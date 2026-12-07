@@ -1,6 +1,6 @@
 # Online reviewer case
 
-[Open the guided comparison](https://rafaorlando3.github.io/rushproof-is50/). The browser compares two simulated plans from a verified InterSystems SCO snapshot. It has two shelf-life policies and a download for the active receipt. The app keeps the 96 orders already covered by the initial plan in both comparisons. Their lot allocations can differ by policy.
+[Open the guided comparison](https://holiday-rush.78-17-93-244.sslip.io/judge/). The browser compares two simulated plans from a verified InterSystems SCO snapshot. It has two shelf-life policies and a download for the active receipt. The app keeps the 96 orders already covered by the initial plan in both comparisons. Their lot allocations can differ by policy.
 
 | Eligibility measured at the promised ship date | RushProof | FEFO | RushProof minus FEFO units at risk |
 | --- | ---: | ---: | ---: |

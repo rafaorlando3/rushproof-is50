@@ -4,7 +4,7 @@
 
 RushProof helps a warehouse decide which baskets to hold and which could be recovered when a shipment arrives.
 
-[Open the guided comparison online](https://rafaorlando3.github.io/rushproof-is50/). It opens without signing in. Switch between the two rules for day 21, see the affected promises, and download the receipt for either plan. The online case replays the verified SCO snapshot.
+[Open the guided comparison online](https://holiday-rush.78-17-93-244.sslip.io/judge/). It opens without signing in. Switch between the two rules for day 21, see the affected promises, and download the receipt for either plan. The online case replays the verified SCO snapshot.
 
 For the complete local SCO application, start Docker, extract the project, and open the included launcher for your operating system.
 
