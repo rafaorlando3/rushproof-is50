@@ -29,7 +29,7 @@ If your system blocks the shortcut, open a terminal in the extracted folder and 
 
 **389 of 389 baskets analyzed, each with a verified decision** on the pinned InterSystems Supply Chain Orchestrator (SCO) snapshot. Of those, **95** can be completed with eligible stock already in the warehouse.
 
-In the guided case, with the same simulated receipt, RushProof completes **131 orders vs 126 with FEFO**, preserves **96 existing reservations**, and leaves **22 fewer units at risk**. [Reproduce the comparison](docs/judge-walkthrough.md#verify-a-coverage-gain-under-the-same-receipt).
+In the guided case, with the same simulated receipt, RushProof completes **131 orders vs 126 with FEFO**, preserves **96 existing reservations**, and leaves **22 fewer units at risk**. [Reproduce the comparison](docs/judge-walkthrough.md#verify-a-coverage-gain-under-the-same-receipt). [Watch the 76-second guided walkthrough with English captions](https://youtu.be/sN6hGfBTZEA).
 
 The simulation projects **366 of 389** on time with **60 days** of shelf life on arrival and **389 of 389** with **66 days**. The 66-day scenario assumes the announced shipments arrive on the expected date, in the announced quantities, with that shelf life. Decisions stay in simulation until receiving verifies the physical stock.
 
@@ -135,6 +135,7 @@ The uncapped window displaces three orders for a further 15-unit reduction in th
 | Bonus | Points requested | Evidence |
 | --- | ---: | --- |
 | Docker Container Usage | 2 | [Compose configuration](compose.yaml), [SCO image and build](Dockerfile), [installation](#start-rushproof), and [warehouse task](#reviewer-walkthrough). |
+| Video | 3 | [Guided SCO walkthrough](https://youtu.be/sN6hGfBTZEA). A recorded snapshot, simulated receipt, and a shelf-life cutoff that keeps the basket on hold. |
 
 ## Reproduce
 
