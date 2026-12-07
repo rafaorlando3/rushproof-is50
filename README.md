@@ -37,7 +37,7 @@ The simulation projects **366 of 389** on time with **60 days** of shelf life on
 
 The clip shows a replay of the captured SCO data.
 
-[View three screenshots from the walkthrough](docs/project-gallery.md) · [Video captions in English, Português, Español and 简体中文](docs/project-gallery.md#walkthrough-languages)
+[Walkthrough screenshots and captions in English, Português, Español and 简体中文](docs/project-gallery.md)
 
 Developer Community articles: [English](https://community.intersystems.com/post/can-single-receipt-recover-more-holiday-orders-sco) · [Português](https://community.intersystems.com/post/o-lote-chega-tempo-cesta-j%C3%A1-pode-sair).
 
