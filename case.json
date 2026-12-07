@@ -1,0 +1,172 @@
+{
+ "case_id": "50e1fd5c-cc22-4c90-be89-cb95d2ae6820",
+ "source_commit": "9634c7482c5ac00b9d0f0780a84ae0042c3c28a4",
+ "snapshot_sha256": "c8b3f84a8cdf0557f59820021637b744f62cf765127c6f146865b2700dacc734",
+ "as_of": "2026-12-11",
+ "protected_count": 96,
+ "receipt": {
+  "sku": "PART001",
+  "quantity": 117,
+  "available_on": "2026-12-11",
+  "expires_on": "2027-01-13"
+ },
+ "notice": "Simulation over the verified SCO snapshot with a hypothetical receipt. No shipment, reservation or stock change was made.",
+ "policies": [
+  {
+   "id": "strict",
+   "minimum_days": 21,
+   "accept_day_21": false,
+   "rushproof": 131,
+   "fefo": 126,
+   "risk_delta": -22,
+   "earlier_fefo_only": 5,
+   "rushproof_only": [
+    {
+     "id": "3865e46e-7cdd-48ec-a91c-442ef2a08940",
+     "ship_by": "2026-12-20"
+    },
+    {
+     "id": "c9929157-74a2-4a07-85c2-b34524b5a281",
+     "ship_by": "2026-12-20"
+    },
+    {
+     "id": "ed886607-4d04-42a2-9acd-e4cfc6964f7e",
+     "ship_by": "2026-12-20"
+    },
+    {
+     "id": "6edd1874-c8d1-4c6e-99b8-2f896c4fcb81",
+     "ship_by": "2026-12-21"
+    },
+    {
+     "id": "e2b16fbc-ce27-463c-b165-892e4b0be589",
+     "ship_by": "2026-12-21"
+    },
+    {
+     "id": "2bd26664-35ec-440a-9db9-e65e31628121",
+     "ship_by": "2026-12-22"
+    },
+    {
+     "id": "50e1fd5c-cc22-4c90-be89-cb95d2ae6820",
+     "ship_by": "2026-12-22"
+    },
+    {
+     "id": "8b00bb2b-b65f-4c81-adcf-8410bd254b98",
+     "ship_by": "2026-12-22"
+    },
+    {
+     "id": "cb2a2da5-dd76-4f44-be17-b4e8debfbabc",
+     "ship_by": "2026-12-22"
+    },
+    {
+     "id": "cf31c678-4376-4eb4-9e9d-4eb05a2600e9",
+     "ship_by": "2026-12-22"
+    }
+   ],
+   "fefo_only": [
+    {
+     "id": "5dd8951b-60b0-4d25-847c-741a3a5fadbe",
+     "ship_by": "2026-12-17"
+    },
+    {
+     "id": "b6e91426-7a31-403d-a68d-487e4df18dd3",
+     "ship_by": "2026-12-18"
+    },
+    {
+     "id": "fc94b526-da28-40a7-94d3-beedbe5f10e9",
+     "ship_by": "2026-12-18"
+    },
+    {
+     "id": "c0e8da11-e4a6-4144-8682-dd3f79a9f8f9",
+     "ship_by": "2026-12-19"
+    },
+    {
+     "id": "f43b0052-bf32-4527-8fd3-e762343e0610",
+     "ship_by": "2026-12-19"
+    }
+   ],
+   "receipt_url": "receipts/strict.json",
+   "receipt_sha256": "7a38dc0bcc0e0489bd6117b15e0c7c8484dcb4f64ec919a64d5f161c56d659b2",
+   "protected_lot_lines_sha256": "a917d7b28334649ab318c7b5e1c696ded895ae4ae5c2b0776d11a627bdc11fc1"
+  },
+  {
+   "id": "inclusive",
+   "minimum_days": 21,
+   "accept_day_21": true,
+   "rushproof": 144,
+   "fefo": 144,
+   "risk_delta": 5,
+   "earlier_fefo_only": 8,
+   "rushproof_only": [
+    {
+     "id": "cb2a2da5-dd76-4f44-be17-b4e8debfbabc",
+     "ship_by": "2026-12-22"
+    },
+    {
+     "id": "243dede0-f66f-44f2-ba51-222011a31d7b",
+     "ship_by": "2026-12-23"
+    },
+    {
+     "id": "3c10f0ed-2a7b-41de-a3af-2e4f62ab99a5",
+     "ship_by": "2026-12-23"
+    },
+    {
+     "id": "9693747f-3d1f-42d4-bb2c-aa49cb83e51c",
+     "ship_by": "2026-12-23"
+    },
+    {
+     "id": "566ebb23-0aee-4dc8-a677-2117d953c861",
+     "ship_by": "2026-12-28"
+    },
+    {
+     "id": "88d49e60-f509-49e8-9c14-3888a1219807",
+     "ship_by": "2026-12-29"
+    },
+    {
+     "id": "a9d13e8d-59cd-4a6a-ae7d-3dfd8a709829",
+     "ship_by": "2026-12-29"
+    },
+    {
+     "id": "fe68cf2f-e2c5-46ab-8326-ab01078d7d3b",
+     "ship_by": "2026-12-29"
+    }
+   ],
+   "fefo_only": [
+    {
+     "id": "2d98041d-b803-43e1-8d59-f73a29ee86b4",
+     "ship_by": "2026-12-17"
+    },
+    {
+     "id": "5dd8951b-60b0-4d25-847c-741a3a5fadbe",
+     "ship_by": "2026-12-17"
+    },
+    {
+     "id": "b6e91426-7a31-403d-a68d-487e4df18dd3",
+     "ship_by": "2026-12-18"
+    },
+    {
+     "id": "fc94b526-da28-40a7-94d3-beedbe5f10e9",
+     "ship_by": "2026-12-18"
+    },
+    {
+     "id": "c0e8da11-e4a6-4144-8682-dd3f79a9f8f9",
+     "ship_by": "2026-12-19"
+    },
+    {
+     "id": "f43b0052-bf32-4527-8fd3-e762343e0610",
+     "ship_by": "2026-12-19"
+    },
+    {
+     "id": "57d6d227-1734-4af6-9353-1dff4cad071e",
+     "ship_by": "2026-12-20"
+    },
+    {
+     "id": "e0bd01df-9f27-43bd-940b-2bed2b83e026",
+     "ship_by": "2026-12-20"
+    }
+   ],
+   "receipt_url": "receipts/inclusive.json",
+   "receipt_sha256": "8474ee012b9a731b93499f719627be99c37f7d3263947417be1a1e4815352bfd",
+   "protected_lot_lines_sha256": "93e03df58231d9e6ac07bf08e53e8a1d9de2aa2219c76e1ca014c72d2f31cfa5"
+  }
+ ]
+}

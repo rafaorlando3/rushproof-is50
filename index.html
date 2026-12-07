@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RushProof — Read-Only SCO Policy Comparison</title>
+  <link rel="icon" href="./favicon.ico">
+  <link rel="stylesheet" href="./review.css">
+</head>
+<body>
+  <a class="skip-link" id="skip-link" href="#main-content">Skip to policy comparison</a>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-group">
+        <span class="brand-mark" aria-hidden="true">RP</span>
+        <div>
+          <p class="brand-name" id="brand-name">RushProof</p>
+          <p class="brand-sub" id="brand-sub">SCO Dispatch Triage · Read-only Judge Demo</p>
+        </div>
+      </div>
+      <div class="lang-control">
+        <label class="lang-label" id="lang-label" for="lang-select">Language</label>
+        <select id="lang-select" class="lang-select" aria-label="Language">
+          <option value="en">English</option>
+          <option value="pt-BR">Português (BR)</option>
+          <option value="es">Español</option>
+          <option value="zh-Hans">简体中文</option>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="container" tabindex="-1">
+    <section id="status-card" class="state-card" role="status" aria-live="polite">
+      <h1 id="status-title" class="state-title">Loading verified SCO case…</h1>
+      <p id="status-detail" class="state-detail">Reading the frozen snapshot comparison from case.json.</p>
+      <div id="status-actions" class="state-actions" hidden>
+        <button id="retry-btn" type="button" class="btn btn-primary">Try again</button>
+      </div>
+    </section>
+
+    <div id="demo-app" class="demo-stack" hidden>
+      <!-- First viewport: Case identity, simulation notice, 2-policy switcher, 131x126 / 144x144 scoreboard, receipt download -->
+      <section class="hero-card" aria-labelledby="hero-heading">
+        <div class="hero-top">
+          <span id="sim-badge" class="sim-badge">Read-only simulation · Verified SCO snapshot</span>
+          <span id="case-meta" class="case-meta"></span>
+        </div>
+
+        <h1 id="hero-heading" class="hero-heading">Guided receipt comparison</h1>
+        <p id="sim-notice" class="sim-notice"></p>
+
+        <div class="policy-bar" role="tablist" id="policy-tablist" aria-label="Shelf-life boundary policy">
+          <!-- Populated by review.js -->
+        </div>
+
+        <div id="policy-panel" class="policy-panel" role="tabpanel" aria-live="polite">
+          <div class="score-grid">
+            <div class="score-tile score-primary">
+              <span class="score-label" id="label-rushproof">RushProof</span>
+              <strong class="score-value" id="val-rushproof">—</strong>
+              <span class="score-unit" id="unit-rushproof">complete orders</span>
+            </div>
+            <div class="score-tile">
+              <span class="score-label" id="label-fefo">FEFO reference</span>
+              <strong class="score-value" id="val-fefo">—</strong>
+              <span class="score-unit" id="unit-fefo">complete orders</span>
+            </div>
+            <div class="score-tile">
+              <span class="score-label" id="label-risk">Units at risk</span>
+              <strong class="score-value" id="val-risk">—</strong>
+              <span class="score-unit" id="unit-risk">vs FEFO</span>
+            </div>
+          </div>
+
+          <p id="policy-takeaway" class="policy-takeaway"></p>
+
+          <div class="cta-row">
+            <a id="receipt-download" class="btn btn-primary" href="./receipts/strict.json" download="rushproof-strict-receipt.json">
+              Download active receipt (JSON)
+            </a>
+            <span id="protected-note" class="protected-note"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Exclusive promises ordered by earliest date -->
+      <section class="card" aria-labelledby="promises-heading">
+        <div class="section-head">
+          <h2 id="promises-heading" class="section-title">Exclusive promises by earliest ship-by date</h2>
+          <p id="promises-summary" class="section-sub"></p>
+        </div>
+
+        <div class="promises-grid">
+          <div class="promise-col">
+            <h3 id="fefo-only-heading" class="col-heading">FEFO only</h3>
+            <p id="fefo-earlier-note" class="earlier-note" hidden></p>
+            <ol id="fefo-only-list" class="promise-list"></ol>
+          </div>
+          <div class="promise-col">
+            <h3 id="rp-only-heading" class="col-heading">RushProof only</h3>
+            <ol id="rp-only-list" class="promise-list"></ol>
+          </div>
+        </div>
+
+        <details id="details-disclosure" class="disclosure">
+          <summary id="details-summary" class="disclosure-summary">Snapshot provenance &amp; receipt verification</summary>
+          <dl id="provenance-list" class="provenance-list"></dl>
+          <p><a id="verify-link" href="https://github.com/rafaorlando3/rushproof-is50/blob/main/docs/judge-online.md">Rebuild and verify the receipts</a></p>
+        </details>
+      </section>
+    </div>
+  </main>
+
+  <script src="./review.js" defer></script>
+</body>
+</html>
