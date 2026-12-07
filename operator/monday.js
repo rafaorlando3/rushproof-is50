@@ -32,8 +32,20 @@
       openCase: "Open guided case",
       deliveryShort: "Delivery {id}",
       deliveryFrom: "{supplier} · {skus} · arrives {date}",
+      deliveryFromRef: "{supplier} · shipment {id} · {skus} · arrives {date}",
       basketLine: "Basket {id}",
       sameDelivery: "Other baskets waiting on this delivery ({count})",
+      briefAria: "Monday first-action summary",
+      briefLabelShipment: "Supplier & shipment",
+      briefLabelBaskets: "Linked baskets",
+      briefLabelExpiry: "Lot expiry",
+      briefBasketsSaved: "{basket} · Simulation: up to {count} baskets (pending confirmation)",
+      briefBasketsWaiting: "{basket} · {count} baskets linked to this shipment (simulation, pending confirmation)",
+      briefBasketsWaitingNoId: "{count} baskets linked to this shipment (simulation, pending confirmation)",
+      briefBasketsSameDelivery: "{basket} + {extra} more on this delivery (simulation, pending confirmation)",
+      briefBasketSingle: "{basket} (simulation, pending confirmation)",
+      briefExpiryVerified: "Verified lot expiry: {date}",
+      briefExpiryCheck: "Not in shipment record — confirm lot and expiry with supplier or at receiving (open guided case).",
       openQueue: "Open order queue",
       openHumidity: "Check warehouse humidity",
       primaryFallbackTitle: "Review held baskets before dispatch",
@@ -89,8 +101,20 @@
       openCase: "Abrir caso guiado",
       deliveryShort: "Entrega {id}",
       deliveryFrom: "{supplier} · {skus} · chega {date}",
+      deliveryFromRef: "{supplier} · remessa {id} · {skus} · chega {date}",
       basketLine: "Cesta {id}",
       sameDelivery: "Outras cestas desta entrega ({count})",
+      briefAria: "Resumo da primeira ação de segunda-feira",
+      briefLabelShipment: "Fornecedor e remessa",
+      briefLabelBaskets: "Cestas vinculadas",
+      briefLabelExpiry: "Validade do lote",
+      briefBasketsSaved: "{basket} · Simulação: até {count} cestas (aguardando confirmação)",
+      briefBasketsWaiting: "{basket} · {count} cestas vinculadas a esta remessa (simulação, aguardando confirmação)",
+      briefBasketsWaitingNoId: "{count} cestas vinculadas a esta remessa (simulação, aguardando confirmação)",
+      briefBasketsSameDelivery: "{basket} + {extra} nesta entrega (simulação, aguardando confirmação)",
+      briefBasketSingle: "{basket} (simulação, aguardando confirmação)",
+      briefExpiryVerified: "Validade verificada do lote: {date}",
+      briefExpiryCheck: "Não consta na remessa — confirme lote e validade com o fornecedor ou no recebimento (abra o caso guiado).",
       openQueue: "Abrir fila de pedidos",
       openHumidity: "Conferir umidade do armazém",
       primaryFallbackTitle: "Revisar cestas retidas antes da expedição",
@@ -146,8 +170,20 @@
       openCase: "Abrir caso guiado",
       deliveryShort: "Entrega {id}",
       deliveryFrom: "{supplier} · {skus} · llega {date}",
+      deliveryFromRef: "{supplier} · envío {id} · {skus} · llega {date}",
       basketLine: "Cesta {id}",
       sameDelivery: "Otras cestas de esta entrega ({count})",
+      briefAria: "Resumen de la primera acción del lunes",
+      briefLabelShipment: "Proveedor y envío",
+      briefLabelBaskets: "Cestas vinculadas",
+      briefLabelExpiry: "Caducidad del lote",
+      briefBasketsSaved: "{basket} · Simulación: hasta {count} cestas (pendiente de confirmación)",
+      briefBasketsWaiting: "{basket} · {count} cestas vinculadas a este envío (simulación, pendiente de confirmación)",
+      briefBasketsWaitingNoId: "{count} cestas vinculadas a este envío (simulación, pendiente de confirmación)",
+      briefBasketsSameDelivery: "{basket} + {extra} en esta entrega (simulación, pendiente de confirmación)",
+      briefBasketSingle: "{basket} (simulación, pendiente de confirmación)",
+      briefExpiryVerified: "Caducidad verificada del lote: {date}",
+      briefExpiryCheck: "No consta en el envío — confirme lote y caducidad con el proveedor o en recepción (abra el caso guiado).",
       openQueue: "Abrir cola de pedidos",
       openHumidity: "Revisar humedad del almacén",
       primaryFallbackTitle: "Revisar cestas retenidas antes del despacho",
@@ -203,8 +239,20 @@
       openCase: "打开引导案例",
       deliveryShort: "到货 {id}",
       deliveryFrom: "{supplier} · {skus} · {date} 到货",
+      deliveryFromRef: "{supplier} · 货单 {id} · {skus} · {date} 到货",
       basketLine: "礼篮 {id}",
       sameDelivery: "等待此到货的其他礼篮（{count}）",
+      briefAria: "周一首要操作摘要",
+      briefLabelShipment: "供应商与货单",
+      briefLabelBaskets: "关联礼篮",
+      briefLabelExpiry: "批次保质期",
+      briefBasketsSaved: "{basket} · 模拟：最多 {count} 个礼篮（待确认）",
+      briefBasketsWaiting: "{basket} · 此货单关联 {count} 个礼篮（模拟，待确认）",
+      briefBasketsWaitingNoId: "此货单关联 {count} 个礼篮（模拟，待确认）",
+      briefBasketsSameDelivery: "{basket} 及同批另外 {extra} 个礼篮（模拟，待确认）",
+      briefBasketSingle: "{basket}（模拟，待确认）",
+      briefExpiryVerified: "已核实批次保质期：{date}",
+      briefExpiryCheck: "货单未提供保质期 — 请向供应商或在收货处核实批次与效期（打开引导案例）。",
       openQueue: "打开订单队列",
       openHumidity: "检查仓库湿度",
       primaryFallbackTitle: "发货前复核暂扣礼篮",
@@ -549,6 +597,68 @@
     return typeof action?.target === "string" && action.target ? msg("deliveryShort", { id: action.target.slice(0, 8) }) : "";
   }
 
+  function findMatchingInbound(payload, action) {
+    if (!action?.target || !Array.isArray(payload?.inbound)) return null;
+    return payload.inbound.find((row) => row && row.shipment_id === action.target) || null;
+  }
+
+  function primaryShipmentLine(action, inboundMatch) {
+    const skus = Array.isArray(action?.skus) ? action.skus.filter((sku) => typeof sku === "string") : [];
+    const supplier = action?.supplier_name || inboundMatch?.supplier_name || "";
+    const eta = action?.eta || inboundMatch?.eta || "";
+    const skuText = skus.length ? skus.join(", ") : (inboundMatch?.sku || "");
+    const rawTarget = typeof action?.target === "string" ? action.target.trim() : "";
+    if (supplier && eta && skuText) {
+      if (rawTarget && rawTarget !== supplier && !rawTarget.includes("·")) {
+        return msg("deliveryFromRef", {
+          supplier,
+          id: rawTarget.slice(0, 8),
+          skus: skuText,
+          date: formatDay(eta),
+        });
+      }
+      return msg("deliveryFrom", { supplier, skus: skuText, date: formatDay(eta) });
+    }
+    if (rawTarget && rawTarget.includes("·")) return rawTarget;
+    return deliveryLine(action);
+  }
+
+  function primaryBasketsLine(primary, rest, sameDelivery, inboundMatch) {
+    const basket = caseId(primary);
+    const basketLabel = basket ? msg("basketLine", { id: basket.slice(0, 8) }) : "";
+    if (Number.isInteger(primary.baskets_saved) && primary.baskets_saved > 0) {
+      return basketLabel
+        ? msg("briefBasketsSaved", { basket: basketLabel, count: formatNum(primary.baskets_saved) })
+        : msg("actionBasketsSaved", { count: formatNum(primary.baskets_saved) });
+    }
+    if (inboundMatch && Number.isInteger(inboundMatch.baskets_waiting) && inboundMatch.baskets_waiting > 0) {
+      return basketLabel
+        ? msg("briefBasketsWaiting", { basket: basketLabel, count: formatNum(inboundMatch.baskets_waiting) })
+        : msg("briefBasketsWaitingNoId", { count: formatNum(inboundMatch.baskets_waiting) });
+    }
+    if (sameDelivery && rest.length > 0 && basketLabel) {
+      return msg("briefBasketsSameDelivery", { basket: basketLabel, extra: formatNum(rest.length) });
+    }
+    if (basketLabel) {
+      return msg("briefBasketSingle", { basket: basketLabel });
+    }
+    return msg("whatifDisclaimer");
+  }
+
+  function primaryExpiryLine(primary) {
+    if (primary?.shelf_life_verified === true && typeof primary?.lot_expiry === "string"
+        && /^\d{4}-\d{2}-\d{2}$/.test(primary.lot_expiry)) {
+      return msg("briefExpiryVerified", { date: formatDay(primary.lot_expiry) });
+    }
+    return msg("briefExpiryCheck");
+  }
+
+  function briefRow(labelKey, valueText) {
+    const row = el("div", "mp-brief-row");
+    row.append(el("dt", "mp-brief-label", msg(labelKey)), el("dd", "mp-brief-value", valueText));
+    return row;
+  }
+
   function caseId(action) {
     const href = typeof action?.case === "string" ? action.case : "";
     const match = href.match(/[?&]case=([^&]+)/);
@@ -576,25 +686,33 @@
       return;
     }
 
+    const rest = actions.slice(1);
+    const sameDelivery = Boolean(primary.target && rest.length && rest.every((act) => act.kind === primary.kind && act.target === primary.target));
+    const inboundMatch = findMatchingInbound(payload, primary);
+
     const title = el("p", "mp-primary-title", actionLabelForKind(primary.kind));
-    const delivery = deliveryLine(primary);
-    const copyText = Number.isInteger(primary.baskets_saved) && primary.baskets_saved > 0
-      ? msg("actionBasketsSaved", { count: formatNum(primary.baskets_saved) })
-      : msg("whatifDisclaimer");
-    const copy = el("p", "mp-primary-copy", copyText);
+    const brief = el("dl", "mp-brief-list");
+    brief.setAttribute("aria-label", msg("briefAria"));
+    if (primary.kind !== "humidity") {
+      const shipmentText = primaryShipmentLine(primary, inboundMatch);
+      if (shipmentText) brief.append(briefRow("briefLabelShipment", shipmentText));
+      brief.append(briefRow("briefLabelBaskets", primaryBasketsLine(primary, rest, sameDelivery, inboundMatch)));
+      brief.append(briefRow("briefLabelExpiry", primaryExpiryLine(primary)));
+    } else {
+      brief.append(briefRow("briefLabelBaskets", msg("whatifDisclaimer")));
+    }
+
     const row = el("div", "mp-primary-cta-row");
     const cta = el("a", "btn btn-primary", actionCtaLabel(primary));
     cta.href = withReturnHint(primary.case || "/queue.html");
     row.append(cta);
-    els.primaryAction.replaceChildren(...[title, delivery ? el("p", "mp-primary-meta", delivery) : null, copy, row].filter(Boolean));
+    els.primaryAction.replaceChildren(title, brief, row);
 
-    const rest = actions.slice(1);
     if (!rest.length) {
       els.moreActionsWrap.hidden = true;
       els.secondaryActions.replaceChildren();
       return;
     }
-    const sameDelivery = primary.target && rest.every((act) => act.kind === primary.kind && act.target === primary.target);
     els.moreActionsSummary.textContent = msg(sameDelivery ? "sameDelivery" : "moreActions", { count: formatNum(rest.length) });
     const items = rest.map((act) => {
       const li = el("li", "mp-action-item");
