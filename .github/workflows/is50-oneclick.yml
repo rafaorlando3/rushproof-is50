@@ -1,0 +1,64 @@
+name: RushProof 1.1.0 installer acceptance
+on:
+  push:
+    branches: [is50-oneclick-acceptance-20261207]
+permissions:
+  contents: read
+env:
+  RELEASE_URL: https://github.com/rafaorlando3/rushproof-is50/releases/download/v1.1.0/RushProof-9634c74.zip
+  RELEASE_SHA256: e2d7a1f1570780e20e567745be95b2888a2c7201b96d5d8994c3cb15408c9023
+jobs:
+  ubuntu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    steps:
+      - name: Open the unmodified Ubuntu launcher and verify the native SCO panel
+        shell: bash
+        run: |
+          set -euo pipefail
+          tmp="$RUNNER_TEMP/rushproof"
+          mkdir "$tmp"
+          curl --fail --silent --show-error --location "$RELEASE_URL" --output "$tmp/release.zip"
+          printf '%s  %s\n' "$RELEASE_SHA256" "$tmp/release.zip" | sha256sum -c -
+          unzip -q "$tmp/release.zip" -d "$tmp"
+          cd "$tmp/RushProof 9634c74"
+          trap 'rc=$?; docker compose logs --no-color --tail=65 rushproof || true; docker compose down --volumes || true; exit "$rc"' EXIT
+          printf 'platform=%s\n' "$(grep '^PRETTY_NAME=' /etc/os-release)"
+          docker version --format 'Engine={{.Server.Version}} OS={{.Server.Os}} Arch={{.Server.Arch}}'
+          docker compose version
+          start=$(date +%s)
+          CI=true RUSHPROOF_INSTALLER_BROWSER=0 timeout 18m './Start Holiday Rush.sh'
+          printf 'launcher_seconds=%s\n' "$(($(date +%s)-start))"
+          python3 -B -m scripts.check_judge_demo http://127.0.0.1:8762 --build-identity --native-kpi --coverage-repair --joint-receipt > "$tmp/proof.json"
+          python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print({"ok": d["ok"], "checks": len(d["checks"])}); assert d["ok"]' "$tmp/proof.json"
+  windows:
+    runs-on: windows-11-arm
+    timeout-minutes: 12
+    steps:
+      - name: Verify the published launcher in a Windows 11 guest
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tmp = Join-Path $env:RUNNER_TEMP 'rushproof'
+          [void](New-Item -ItemType Directory -Path $tmp)
+          $zip = Join-Path $tmp 'release.zip'
+          Invoke-WebRequest -Uri $env:RELEASE_URL -OutFile $zip
+          if ((Get-FileHash -Algorithm SHA256 $zip).Hash.ToLower() -ne $env:RELEASE_SHA256) { throw 'ZIP SHA-256 mismatch' }
+          Expand-Archive -Path $zip -DestinationPath $tmp
+          Set-Location (Join-Path $tmp 'RushProof 9634c74')
+          Get-CimInstance Win32_OperatingSystem | Select-Object Caption,Version,OSArchitecture
+          $engine = $null
+          if (Get-Command docker -ErrorAction SilentlyContinue) {
+            $ErrorActionPreference = 'Continue'
+            $engine = (& docker info --format '{{.OSType}}' 2>$null)
+            $ErrorActionPreference = 'Stop'
+          }
+          if ($engine -eq 'linux') {
+            cmd.exe /d /c 'call "Start Holiday Rush.cmd"'
+            if ($LASTEXITCODE -ne 0) { throw 'Windows launcher failed' }
+            Invoke-WebRequest http://127.0.0.1:8762/api/reviewer-build | Select-Object -ExpandProperty Content
+          } else {
+            Write-Output 'Windows 11 guest detected. No Linux Docker engine available. Running launcher contract tests on Windows; native engine acceptance is a separate gate.'
+            python -B -m unittest discover -s tests -p test_compose_start_windows.py -v
+            if ($LASTEXITCODE -ne 0) { throw 'Windows launcher contract tests failed' }
+          }
