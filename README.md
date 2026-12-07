@@ -2,9 +2,13 @@
 
 ## TL;DR
 
-RushProof helps a warehouse decide which baskets to hold and which could be recovered when a shipment arrives. Start Docker, extract the project, and open the included launcher for your operating system.
+RushProof helps a warehouse decide which baskets to hold and which could be recovered when a shipment arrives.
 
-From the Monday panel, choose **Guided case** in the navigation, then **Start guided case**. Check incoming stock, test the receipt, and choose **Inspect alternative**. With the same simulated shipment and SCO snapshot, RushProof completes **131 orders versus 126 with FEFO**, preserves **96 reservations**, and leaves **22 fewer units at risk**. Download the receipt to replay the calculation.
+[Open the guided comparison online](https://rafaorlando3.github.io/rushproof-is50/). It opens without signing in. Switch between the two rules for day 21, see the affected promises, and download the receipt for either plan. The online case replays the verified SCO snapshot.
+
+For the complete local SCO application, start Docker, extract the project, and open the included launcher for your operating system.
+
+From the Monday panel, choose **Guided case** in the navigation, then **Start guided case**. Check incoming stock, test the receipt, and choose **Inspect alternative**. With the same simulated shipment and SCO snapshot, RushProof completes **131 orders versus 126 with FEFO**, keeps **96 orders from the initial plan covered**, and leaves **22 fewer units at risk**. Download the receipt to replay the calculation.
 
 ## Start RushProof
 
@@ -29,7 +33,7 @@ If your system blocks the shortcut, open a terminal in the extracted folder and 
 
 **389 of 389 baskets analyzed, each with a verified decision** on the pinned InterSystems Supply Chain Orchestrator (SCO) snapshot. Of those, **95** can be completed with eligible stock already in the warehouse.
 
-In the guided case, with the same simulated receipt, RushProof completes **131 orders vs 126 with FEFO**, preserves **96 existing reservations**, and leaves **22 fewer units at risk**. [Reproduce the comparison](docs/judge-walkthrough.md#verify-a-coverage-gain-under-the-same-receipt). [Watch the 76-second guided walkthrough with English captions](https://youtu.be/sN6hGfBTZEA).
+In the guided case, with the same simulated receipt, RushProof completes **131 orders vs 126 with FEFO**, keeps **96 orders from the initial plan covered**, and leaves **22 fewer units at risk**. [Reproduce the comparison](docs/judge-walkthrough.md#verify-a-coverage-gain-under-the-same-receipt). [Watch the 76-second guided walkthrough with English captions](https://youtu.be/sN6hGfBTZEA).
 
 The simulation projects **366 of 389** on time with **60 days** of shelf life on arrival and **389 of 389** with **66 days**. The 66-day scenario assumes the announced shipments arrive on the expected date, in the announced quantities, with that shelf life. Decisions stay in simulation until receiving verifies the physical stock.
 
