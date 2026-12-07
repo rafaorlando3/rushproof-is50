@@ -31,13 +31,15 @@ ASSETS = Path(__file__).resolve().parents[1] / "operator"
 
 class MondayHTTPTests(unittest.TestCase):
     def serve(self, forecast=None, *, available_case=True, group_input=None, model_command=None, live_budget=16,
-              suppliers=None):
+              suppliers=None, native_dashboard=None):
         cases = {"held-one": {"id": "held-one", "lot_query": {}}} if available_case else {}
         workqueue = {"queue": {}, "cases": cases, "suppliers": suppliers or {}}
         if forecast is not None:
             workqueue["monday_forecast"] = forecast
         if group_input is not None:
             workqueue["monday_group_input"] = group_input
+        if native_dashboard is not None:
+            workqueue["native_warehouse_dashboard"] = native_dashboard
         handler = handler_for({"scenarios": []}, ASSETS, model_command=model_command, live_budget=live_budget,
                               workqueue=workqueue, stock_snapshot=SNAPSHOT)
         server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
@@ -72,6 +74,22 @@ class MondayHTTPTests(unittest.TestCase):
             with self.subTest(asset=asset), urlopen(f"{base}/{asset}", timeout=5) as response:
                 self.assertEqual(response.status, 200)
                 self.assertGreater(len(response.read()), 0)
+
+    def test_dashboard_proof_requires_a_verified_receipt_for_the_monday_snapshot(self):
+        path = "/api/warehouse-dashboard-proof"
+        proof = {
+            "verified": True,
+            "snapshot_sha256": snapshot_identity(SNAPSHOT),
+            "dashboard": "RushProof/Warehouse.dashboard",
+        }
+        base = self.serve(FORECAST, native_dashboard=proof).removesuffix("/api/monday")
+        self.assertEqual(self.fetch(base + path), proof)
+        self.assertEqual(self.fetch(base + path + "?snapshot=other", 400)["status"], "invalid_warehouse_dashboard_query")
+        self.fetch(base + path, 404, data=b"{}")
+        for invalid in (None, {**proof, "verified": 1}, {**proof, "snapshot_sha256": "0" * 64}):
+            with self.subTest(proof=invalid):
+                base = self.serve(FORECAST, native_dashboard=invalid).removesuffix("/api/monday")
+                self.assertEqual(self.fetch(base + path, 404)["status"], "warehouse_dashboard_proof_unavailable")
 
     def test_absent_mismatched_or_incomplete_forecast_stays_unavailable(self):
         self.assertEqual(self.fetch(self.serve(), 404), {"status": "monday_not_configured"})

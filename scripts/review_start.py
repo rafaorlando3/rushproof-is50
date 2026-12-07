@@ -26,6 +26,7 @@ from scripts.build_supplier_coverage import read_monday_inputs, read_supplier_na
 from scripts.build_supplier_delivery_evidence import read_supplier_delivery_evidence
 from scripts.native_humidity_advisory import reviewer_card
 from scripts.native_supplier_kpi import install_and_reconcile
+from scripts.native_warehouse_dashboard import install_and_verify as verify_warehouse_dashboard
 from scripts.private_lot import container_command
 from scripts.review_image import (
     DURABLE_DIRECTORY, create_prepared_volume, prepare_image, prepare_storage, prepared_mount,
@@ -360,6 +361,16 @@ def prepare(docker, container, dataset, config, env, temp, *, context, seed, gua
             print("Verified the regional weather issue and humidity Business KPI in SCO.", flush=True)
     except (OSError, RuntimeError, ValueError, LookupError, subprocess.SubprocessError) as exc:
         print(f"Regional humidity evidence is unavailable ({type(exc).__name__}).", file=sys.stderr, flush=True)
+    if "monday_forecast" in queue_payload and queue_payload.get("humidity_advisory", {}).get("state") == "verified":
+        try:
+            dashboard = verify_warehouse_dashboard(docker, context, container)
+        except (OSError, RuntimeError, ValueError, LookupError, subprocess.SubprocessError) as exc:
+            print(f"Native dashboard proof is unavailable ({type(exc).__name__}).", file=sys.stderr, flush=True)
+        else:
+            queue_payload["native_warehouse_dashboard"] = {
+                **dashboard, "snapshot_sha256": queue_payload["monday_forecast"]["snapshot_sha256"],
+            }
+            print("Verified the IRIS warehouse dashboard against both SCO Business KPIs and SQL.", flush=True)
     workqueue = temp / "workqueue-verified.json"
     workqueue.write_text(json.dumps(queue_payload, separators=(",", ":")) + "\n", encoding="utf-8")
     return catalog, recovery, supplier, workqueue

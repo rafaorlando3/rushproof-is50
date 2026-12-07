@@ -201,6 +201,11 @@ def handler_for(catalog, assets, model_command=None, lot_command=None, live_budg
     group_summary_slot = BoundedSemaphore(1)
     public_case_status, public_case_view = read_public_cases(assets)
     humidity = (workqueue or {}).get("humidity_advisory") or {"state": "unavailable", "scope": "regional_outdoor"}
+    native_dashboard = (workqueue or {}).get("native_warehouse_dashboard")
+    if not (monday_status == 200 and isinstance(native_dashboard, dict)
+            and native_dashboard.get("verified") is True
+            and native_dashboard.get("snapshot_sha256") == monday_view["snapshot_sha256"]):
+        native_dashboard = None
     reviewer_example = select_reviewer_example(workqueue)
     order_cases = workqueue["cases"] if workqueue is not None else {}
     supplier_cases = workqueue["suppliers"] if workqueue is not None else {}
@@ -442,6 +447,13 @@ def handler_for(catalog, assets, model_command=None, lot_command=None, live_budg
                     self.send_json(400, {"status": "invalid_humidity_advisory_query"})
                 else:
                     self.send_json(200, humidity)
+            elif url.path == "/api/warehouse-dashboard-proof":
+                if url.query:
+                    self.send_json(400, {"status": "invalid_warehouse_dashboard_query"})
+                elif native_dashboard is None:
+                    self.send_json(404, {"status": "warehouse_dashboard_proof_unavailable"})
+                else:
+                    self.send_json(200, native_dashboard)
             elif url.path == "/api/recovery":
                 if recovery is None:
                     self.send_json(404, {"status": "recovery_not_configured"})

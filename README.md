@@ -49,6 +49,8 @@ Open **Explore tools → Warehouse humidity**. The demo replays a dated NOAA/Nat
 
 The installer records the advisory as a location issue with SCO Issue Management in its isolated container. It reconciles an Analytics Cube and Business KPI with the persisted issues. The card shows the issue identifier and verified warehouse count when those checks succeed. The included weather replay is a project-selected subset for a repeatable historical test. [NWS station](https://api.weather.gov/stations/KMDT) · [NWS data terms](https://www.weather.gov/index.php/disclaimer)
 
+After setup, open the [native warehouse dashboard receipt](http://127.0.0.1:8762/api/warehouse-dashboard-proof). It identifies the IRIS dashboard and its two pivots, reconciles their figures with SQL and SCO Business KPIs, and binds the result to the same Monday snapshot. [Check the dashboard in IRIS](docs/native-warehouse-dashboard.md).
+
 ## Reviewer walkthrough
 
 1. From the Monday panel, choose **Guided case** in the navigation, then **Start guided case**. The **Open guided case** link under **What to do today** follows the current day's priority basket. For the comparison below, start from the navigation. Read why the basket is on hold. Choose **Next: incoming stock**, then **Next: test the receipt**.
