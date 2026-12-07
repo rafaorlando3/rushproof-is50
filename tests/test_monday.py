@@ -430,7 +430,23 @@ class MondayMotorTests(unittest.TestCase):
             "shipment_ids": ["SHIP-eligible-a", "SHIP-eligible-b"], "case": "/?case=recovered",
             "supplier_id": "SUP-1", "supplier_name": "Primary supplier",
             "eta": "2027-01-10", "skus": ["0-EXTRA", "A"],
+            "simulated_baskets_using_shipment": 1,
+            "required_expiry_after": "2027-02-23",
         }])
+
+    def test_action_counts_distinct_simulated_baskets_using_the_same_shipment(self):
+        stock = snapshot([
+            order("first", "2026-12-15", {"A": 1, "B": 1}),
+            order("second", "2026-12-16", {"A": 1}),
+            order("uncovered", "2026-12-17", {"A": 1, "MISSING": 1}),
+        ], [])
+        result = self.build(stock, [
+            line("ship-a", "A", 2, shipment_id="shared"),
+            line("ship-b", "B", 1, shipment_id="shared"),
+        ])
+        self.assertEqual(result["projection"]["recovered_order_ids"], ["first", "second"])
+        self.assertEqual([row["simulated_baskets_using_shipment"] for row in result["actions"]], [2, 2])
+        self.assertEqual(result["actions"][0]["required_expiry_after"], "2027-01-05")
 
     def test_supplier_without_history_does_not_change_the_stock_result(self):
         # Ship three days after ETA, so a two-day historical error and a seven-day error disagree.

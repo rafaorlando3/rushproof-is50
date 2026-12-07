@@ -604,7 +604,7 @@ def _panel_inbound(lines, short_by_sku, model):
     return sorted(rows.values(), key=lambda row: (row["p_on_time"], row["eta"], row["shipment_id"]))[:6]
 
 
-def _actions(allocations, orders_by_id, lines):
+def _actions(allocations, orders_by_id, lines, shelf):
     receipts_by_lot = {}
     skus_by_shipment = defaultdict(set)
     for line in lines:
@@ -615,6 +615,11 @@ def _actions(allocations, orders_by_id, lines):
         line = receipts_by_lot.get(allocation["lot_id"])
         if line is not None:
             used_receipts[allocation["order_id"]][line["lot_id"]] = line
+    baskets_by_shipment = Counter(
+        shipment_id
+        for receipts in used_receipts.values()
+        for shipment_id in {receipt["shipment_id"] for receipt in receipts.values()}
+    )
     actions = []
     ranked = sorted(used_receipts, key=lambda oid: (orders_by_id[oid]["ship_by"], oid))
     for order_id in ranked[:3]:
@@ -629,6 +634,8 @@ def _actions(allocations, orders_by_id, lines):
             "supplier_name": line["supplier_name"] or line["supplier_id"],
             "eta": line["eta"].isoformat(),
             "skus": sorted(skus_by_shipment[target]),
+            "simulated_baskets_using_shipment": baskets_by_shipment[target],
+            "required_expiry_after": (orders_by_id[order_id]["ship_by"] + timedelta(days=shelf)).isoformat(),
             "case": "/?case=" + quote(order_id, safe=""),
         })
     return actions
@@ -822,7 +829,7 @@ def build_monday(snapshot, inbound, history):
         "reference_min_life_all_baskets": reference_scenario["life_days"],
         "reference_min_life_scenario": reference_scenario,
         "customers_at_risk": customers,
-        "actions": _actions(scan["headline_allocations"], orders_by_id, accepted),
+        "actions": _actions(scan["headline_allocations"], orders_by_id, accepted, shelf),
         "notes": {
             "inbound_expiry": EXPIRY_NOTE,
             "reality": "Served and protected baskets use only lots already in the snapshot.",

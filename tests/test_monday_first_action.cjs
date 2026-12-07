@@ -42,6 +42,7 @@ function buildFixture(actionOverrides = {}) {
         eta: "2026-12-11",
         skus: ["PART001"],
         case: "/?case=5dd8951b-60b0-4d25-847c-741a3a5fadbe",
+        simulated_baskets_using_shipment: 12,
         ...actionOverrides,
       },
       {
@@ -62,7 +63,7 @@ function buildFixture(actionOverrides = {}) {
         supplier_name: "Prairie Crunch Snacks",
         sku: "PART001",
         quantity: 117,
-        baskets_waiting: 12,
+        baskets_waiting: 99,
         eta: "2026-12-11",
         eta_p50: "2026-12-11",
         eta_p90: "2026-12-14",
@@ -245,6 +246,7 @@ test("first-action Monday brief renders supplier/shipment, simulated linked bask
         assert.equal(snap.rows.length, 3);
         assert.match(snap.rows[0].value, /Prairie Crunch Snacks.*a91f55ee.*PART001/);
         assert.match(snap.rows[1].value, /5dd8951b.*12.*simulation/i);
+        assert.doesNotMatch(snap.rows[1].value, /99 baskets/);
         assert.match(snap.rows[2].value, /Not in shipment record/i);
         assert.doesNotMatch(snap.rows[2].value, /202[6-9]-\d{2}-\d{2}/, "Must never infer an expiry date");
       }
@@ -290,6 +292,16 @@ test("first-action Monday brief renders supplier/shipment, simulated linked bask
         return document.querySelectorAll(".mp-brief-value")[2]?.textContent || "";
       })()`);
       assert.match(unverifiedExpiry, /Not in shipment record/);
+
+      currentFixture = buildFixture({ required_expiry_after: "2027-01-05" });
+      await send("Page.navigate", { url: `${baseUrl}/monday.html` });
+      await evalJs(`new Promise((resolve) => setTimeout(resolve, 250))`);
+      const requiredExpiry = await evalJs(`(() => {
+        window.HolidayRushLanguage.setLanguage("en");
+        return document.querySelectorAll(".mp-brief-value")[2]?.textContent || "";
+      })()`);
+      assert.match(requiredExpiry, /Require expiry after Jan 5\. Confirm the lot at receiving/);
+      assert.doesNotMatch(requiredExpiry, /Verified lot expiry/);
     });
   } finally {
     server.close();

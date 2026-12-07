@@ -40,11 +40,12 @@
       briefLabelBaskets: "Linked baskets",
       briefLabelExpiry: "Lot expiry",
       briefBasketsSaved: "{basket} · Simulation: up to {count} baskets (pending confirmation)",
-      briefBasketsWaiting: "{basket} · {count} baskets linked to this shipment (simulation, pending confirmation)",
-      briefBasketsWaitingNoId: "{count} baskets linked to this shipment (simulation, pending confirmation)",
+      briefBasketsWaiting: "{basket} · {count} baskets use this shipment in the simulation",
+      briefBasketsWaitingNoId: "{count} baskets use this shipment in the simulation",
       briefBasketsSameDelivery: "{basket} + {extra} more on this delivery (simulation, pending confirmation)",
       briefBasketSingle: "{basket} (simulation, pending confirmation)",
       briefExpiryVerified: "Verified lot expiry: {date}",
+      briefExpiryRequired: "Require expiry after {date}. Confirm the lot at receiving.",
       briefExpiryCheck: "Not in shipment record — confirm lot and expiry with supplier or at receiving (open guided case).",
       openQueue: "Open order queue",
       openHumidity: "Check warehouse humidity",
@@ -109,11 +110,12 @@
       briefLabelBaskets: "Cestas vinculadas",
       briefLabelExpiry: "Validade do lote",
       briefBasketsSaved: "{basket} · Simulação: até {count} cestas (aguardando confirmação)",
-      briefBasketsWaiting: "{basket} · {count} cestas vinculadas a esta remessa (simulação, aguardando confirmação)",
-      briefBasketsWaitingNoId: "{count} cestas vinculadas a esta remessa (simulação, aguardando confirmação)",
+      briefBasketsWaiting: "{basket} · {count} cestas usam esta remessa na simulação",
+      briefBasketsWaitingNoId: "{count} cestas usam esta remessa na simulação",
       briefBasketsSameDelivery: "{basket} + {extra} nesta entrega (simulação, aguardando confirmação)",
       briefBasketSingle: "{basket} (simulação, aguardando confirmação)",
       briefExpiryVerified: "Validade verificada do lote: {date}",
+      briefExpiryRequired: "Exigir validade após {date}. Confirme o lote no recebimento.",
       briefExpiryCheck: "Não consta na remessa — confirme lote e validade com o fornecedor ou no recebimento (abra o caso guiado).",
       openQueue: "Abrir fila de pedidos",
       openHumidity: "Conferir umidade do armazém",
@@ -178,11 +180,12 @@
       briefLabelBaskets: "Cestas vinculadas",
       briefLabelExpiry: "Caducidad del lote",
       briefBasketsSaved: "{basket} · Simulación: hasta {count} cestas (pendiente de confirmación)",
-      briefBasketsWaiting: "{basket} · {count} cestas vinculadas a este envío (simulación, pendiente de confirmación)",
-      briefBasketsWaitingNoId: "{count} cestas vinculadas a este envío (simulación, pendiente de confirmación)",
+      briefBasketsWaiting: "{basket} · {count} cestas usan este envío en la simulación",
+      briefBasketsWaitingNoId: "{count} cestas usan este envío en la simulación",
       briefBasketsSameDelivery: "{basket} + {extra} en esta entrega (simulación, pendiente de confirmación)",
       briefBasketSingle: "{basket} (simulación, pendiente de confirmación)",
       briefExpiryVerified: "Caducidad verificada del lote: {date}",
+      briefExpiryRequired: "Exigir una caducidad posterior al {date}. Confirme el lote al recibirlo.",
       briefExpiryCheck: "No consta en el envío — confirme lote y caducidad con el proveedor o en recepción (abra el caso guiado).",
       openQueue: "Abrir cola de pedidos",
       openHumidity: "Revisar humedad del almacén",
@@ -247,11 +250,12 @@
       briefLabelBaskets: "关联礼篮",
       briefLabelExpiry: "批次保质期",
       briefBasketsSaved: "{basket} · 模拟：最多 {count} 个礼篮（待确认）",
-      briefBasketsWaiting: "{basket} · 此货单关联 {count} 个礼篮（模拟，待确认）",
-      briefBasketsWaitingNoId: "此货单关联 {count} 个礼篮（模拟，待确认）",
+      briefBasketsWaiting: "{basket} · 模拟中有 {count} 个礼篮使用这批来货",
+      briefBasketsWaitingNoId: "模拟中有 {count} 个礼篮使用这批来货",
       briefBasketsSameDelivery: "{basket} 及同批另外 {extra} 个礼篮（模拟，待确认）",
       briefBasketSingle: "{basket}（模拟，待确认）",
       briefExpiryVerified: "已核实批次保质期：{date}",
+      briefExpiryRequired: "有效期须晚于 {date}，请在收货时核实批次。",
       briefExpiryCheck: "货单未提供保质期 — 请向供应商或在收货处核实批次与效期（打开引导案例）。",
       openQueue: "打开订单队列",
       openHumidity: "检查仓库湿度",
@@ -623,18 +627,20 @@
     return deliveryLine(action);
   }
 
-  function primaryBasketsLine(primary, rest, sameDelivery, inboundMatch) {
+  function primaryBasketsLine(primary, rest, sameDelivery) {
     const basket = caseId(primary);
     const basketLabel = basket ? msg("basketLine", { id: basket.slice(0, 8) }) : "";
+    const simulated = primary.simulated_baskets_using_shipment;
+    if (Number.isInteger(simulated) && simulated > 0) {
+      const count = formatNum(simulated);
+      return basketLabel
+        ? msg("briefBasketsWaiting", { basket: basketLabel, count })
+        : msg("briefBasketsWaitingNoId", { count });
+    }
     if (Number.isInteger(primary.baskets_saved) && primary.baskets_saved > 0) {
       return basketLabel
         ? msg("briefBasketsSaved", { basket: basketLabel, count: formatNum(primary.baskets_saved) })
         : msg("actionBasketsSaved", { count: formatNum(primary.baskets_saved) });
-    }
-    if (inboundMatch && Number.isInteger(inboundMatch.baskets_waiting) && inboundMatch.baskets_waiting > 0) {
-      return basketLabel
-        ? msg("briefBasketsWaiting", { basket: basketLabel, count: formatNum(inboundMatch.baskets_waiting) })
-        : msg("briefBasketsWaitingNoId", { count: formatNum(inboundMatch.baskets_waiting) });
     }
     if (sameDelivery && rest.length > 0 && basketLabel) {
       return msg("briefBasketsSameDelivery", { basket: basketLabel, extra: formatNum(rest.length) });
@@ -649,6 +655,11 @@
     if (primary?.shelf_life_verified === true && typeof primary?.lot_expiry === "string"
         && /^\d{4}-\d{2}-\d{2}$/.test(primary.lot_expiry)) {
       return msg("briefExpiryVerified", { date: formatDay(primary.lot_expiry) });
+    }
+    if (typeof primary.required_expiry_after === "string"
+        && /^\d{4}-\d{2}-\d{2}$/.test(primary.required_expiry_after)
+        && Number.isFinite(Date.parse(primary.required_expiry_after))) {
+      return msg("briefExpiryRequired", { date: formatDay(primary.required_expiry_after) });
     }
     return msg("briefExpiryCheck");
   }
@@ -693,10 +704,10 @@
     const title = el("p", "mp-primary-title", actionLabelForKind(primary.kind));
     const brief = el("dl", "mp-brief-list");
     brief.setAttribute("aria-label", msg("briefAria"));
-    if (primary.kind !== "humidity") {
+    if (primary.kind === "confirm_lot" || primary.kind === "expedite") {
       const shipmentText = primaryShipmentLine(primary, inboundMatch);
       if (shipmentText) brief.append(briefRow("briefLabelShipment", shipmentText));
-      brief.append(briefRow("briefLabelBaskets", primaryBasketsLine(primary, rest, sameDelivery, inboundMatch)));
+      brief.append(briefRow("briefLabelBaskets", primaryBasketsLine(primary, rest, sameDelivery)));
       brief.append(briefRow("briefLabelExpiry", primaryExpiryLine(primary)));
     } else {
       brief.append(briefRow("briefLabelBaskets", msg("whatifDisclaimer")));
