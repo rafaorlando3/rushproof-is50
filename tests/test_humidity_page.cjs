@@ -27,6 +27,32 @@ const VERIFIED_PAYLOAD = Object.freeze({
   }),
 });
 
+test("the evidence shows the qualifying interval only for a verified and consistent replay", () => {
+  const weather_rule = {
+    threshold_percent: 80,
+    minimum_duration_minutes: 60,
+    qualified_window_utc: ["2026-12-11T13:00:00Z", "2026-12-11T14:00:00Z"],
+  };
+  const report = { ...VERIFIED_PAYLOAD, weather_rule };
+  for (const language of ["en", "pt", "es", "zh"]) {
+    const rows = WeatherAdvisory.buildViewModel(report, language).evidenceRows;
+    assert.match(rows.find((row) => row.key === "activation_rule").value, /80%.*60/);
+    assert.ok(rows.some((row) => row.key === "qualifying_window"));
+  }
+  const invalid = [
+    ["2026-12-11T13:30:00Z", "2026-12-11T14:00:00Z"],
+    ["2026-12-11T14:00:00Z", "2026-12-11T15:30:00Z"],
+  ];
+  for (const qualified_window_utc of invalid) {
+    const rows = WeatherAdvisory.buildViewModel({
+      ...report, weather_rule: { ...weather_rule, qualified_window_utc },
+    }).evidenceRows;
+    assert.ok(!rows.some((row) => row.key === "activation_rule"));
+  }
+  const unavailable = WeatherAdvisory.buildViewModel({ ...report, state: "unavailable" });
+  assert.ok(!unavailable.evidenceRows.some((row) => row.key === "qualifying_window"));
+});
+
 function createDeferred() {
   let resolve;
   let reject;

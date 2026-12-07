@@ -42,6 +42,11 @@ class NativeHumidityAdvisoryTests(unittest.TestCase):
         self.assertEqual(card["state"], "verified")
         self.assertEqual(card["receipt"], {"server_verified": True, "proof_id": "IS50-HUMIDITY-synthetic"})
         self.assertEqual(card["kpi"]["warehouse_open_advisories"], 1)
+        self.assertEqual(card["weather_rule"], {
+            "threshold_percent": 80.0,
+            "minimum_duration_minutes": 60,
+            "qualified_window_utc": weather["qualified_window_utc"],
+        })
         self.assertEqual(card["stock_action"], "none")
 
     def test_invalid_weather_and_boolean_native_count_fail_closed(self):
@@ -193,3 +198,4 @@ class NativeHumidityAdvisoryTests(unittest.TestCase):
                 self.assertEqual(card["state"], expected_state)
                 self.assertNotIn("receipt", card)
                 self.assertNotIn("kpi", card)
+                self.assertNotIn("weather_rule", card)

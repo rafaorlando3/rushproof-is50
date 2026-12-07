@@ -11,7 +11,7 @@ import secrets
 import subprocess
 
 from sco.terminal import TerminalConfig, TerminalSQLClient
-from scripts.humidity_weather import NORMAL, analyze, timestamp
+from scripts.humidity_weather import MINIMUM_DURATION, NORMAL, analyze, timestamp
 from scripts.native_supplier_kpi import IRIS, request as request_kpi, temporary_analytics_user
 from scripts.private_lot import container_command, copy_source, iris_session, require_isolation
 
@@ -196,6 +196,11 @@ def reviewer_card(docker, context, container, locations_csv):
     kpi = native["kpi"]
     return {**envelope, "state": "verified", "weather_source": STATION,
             "weather_sha256": origin["reduced_sha256"],
+            "weather_rule": {
+                "threshold_percent": weather["threshold_percent"],
+                "minimum_duration_minutes": MINIMUM_DURATION // timedelta(minutes=1),
+                "qualified_window_utc": weather["qualified_window_utc"],
+            },
             "receipt": {"server_verified": True, "proof_id": native["issue"]["uid"]},
             "kpi": {"server_verified": True, "name": kpi["name"], "cube": kpi["cube"],
                     "warehouse_open_advisories": kpi["by_warehouse"].get(WAREHOUSE, 0),

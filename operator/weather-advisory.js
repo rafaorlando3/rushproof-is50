@@ -51,6 +51,9 @@
       fieldWarehouse: "Warehouse",
       fieldStation: "External station",
       fieldObservedAt: "Observed (UTC)",
+      fieldActivationRule: "Regional alert rule",
+      activationRule: "At least {threshold}% relative humidity for {minutes} minutes",
+      fieldQualifiedWindow: "Qualifying interval (UTC)",
       fieldBoundary: "External vs. indoor",
       boundaryText: "External NWS weather advisory only — verify indoor warehouse sensor",
       fieldHold: "Stock hold",
@@ -80,6 +83,9 @@
       fieldWarehouse: "Armazém",
       fieldStation: "Estação externa",
       fieldObservedAt: "Observado (UTC)",
+      fieldActivationRule: "Regra do aviso regional",
+      activationRule: "Pelo menos {threshold}% de umidade relativa por {minutes} minutos",
+      fieldQualifiedWindow: "Intervalo que acionou o aviso (UTC)",
       fieldBoundary: "Externo vs. interno",
       boundaryText: "Apenas aviso meteorológico externo NWS — conferir sensor interno do armazém",
       fieldHold: "Retenção de estoque",
@@ -109,6 +115,9 @@
       fieldWarehouse: "Almacén",
       fieldStation: "Estación externa",
       fieldObservedAt: "Observado (UTC)",
+      fieldActivationRule: "Regla del aviso regional",
+      activationRule: "Al menos {threshold}% de humedad relativa durante {minutes} minutos",
+      fieldQualifiedWindow: "Intervalo que activó el aviso (UTC)",
       fieldBoundary: "Externo vs. interno",
       boundaryText: "Solo aviso meteorológico externo NWS — verificar sensor interno del almacén",
       fieldHold: "Retención de stock",
@@ -138,6 +147,9 @@
       fieldWarehouse: "仓库",
       fieldStation: "外部观测站",
       fieldObservedAt: "观测时间 (UTC)",
+      fieldActivationRule: "区域提示规则",
+      activationRule: "相对湿度至少为 {threshold}%，持续 {minutes} 分钟",
+      fieldQualifiedWindow: "触发提示的时间段 (UTC)",
       fieldBoundary: "外部提示与室内传感器",
       boundaryText: "仅限 NWS 外部气象提示 — 请核实仓库室内传感器",
       fieldHold: "库存保留",
@@ -192,6 +204,25 @@
     });
   }
 
+  function normalizeWeatherRule(rule, observedAt) {
+    if (!rule || typeof rule !== "object") return null;
+    const threshold = rule.threshold_percent;
+    const duration = rule.minimum_duration_minutes;
+    const window = rule.qualified_window_utc;
+    if (!Number.isFinite(threshold) || threshold < 0 || threshold > 100
+        || !Number.isInteger(duration) || duration <= 0
+        || !Array.isArray(window) || window.length !== 2
+        || !window.every((value) => typeof value === "string" && UTC_TIMESTAMP_RE.test(value))) {
+      return null;
+    }
+    const [start, end] = window.map(Date.parse);
+    if (!Number.isFinite(start) || !Number.isFinite(end)
+        || end > Date.parse(observedAt) || end - start < duration * 60_000) {
+      return null;
+    }
+    return Object.freeze({ threshold, duration, start, end });
+  }
+
   function normalizeContract(input) {
     if (!input || typeof input !== "object" || Array.isArray(input)) {
       return Object.freeze({
@@ -236,6 +267,9 @@
       station_id: stationOk ? station : "",
       observed_at_utc: dateOk ? observed : "",
       scope: EXPECTED_SCOPE,
+      weatherRule: effectiveState === "verified"
+        ? normalizeWeatherRule(input.weather_rule, observed)
+        : null,
       receipt: effectiveState === "unavailable"
         ? Object.freeze({ server_verified: false, proof_id: "" })
         : receipt,
@@ -273,6 +307,25 @@
       Object.freeze({ key: "external_vs_indoor", label: copy.fieldBoundary, value: copy.boundaryText }),
       Object.freeze({ key: "stock_hold", label: copy.fieldHold, value: copy.holdText }),
     ];
+
+    if (data.weatherRule) {
+      const { threshold, duration, start, end } = data.weatherRule;
+      const format = new Intl.DateTimeFormat(lang, {
+        dateStyle: "medium", timeStyle: "short", timeZone: "UTC",
+      });
+      evidenceRows.push(
+        Object.freeze({
+          key: "activation_rule",
+          label: copy.fieldActivationRule,
+          value: copy.activationRule.replace("{threshold}", String(threshold)).replace("{minutes}", String(duration)),
+        }),
+        Object.freeze({
+          key: "qualifying_window",
+          label: copy.fieldQualifiedWindow,
+          value: `${format.format(start)} → ${format.format(end)}`,
+        }),
+      );
+    }
 
     // ONLY include receipt row when explicitly server-verified
     if (data.receipt.server_verified) {
