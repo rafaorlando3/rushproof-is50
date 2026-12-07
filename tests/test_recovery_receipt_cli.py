@@ -114,3 +114,27 @@ class RecoveryReceiptTests(unittest.TestCase):
                 self.assertFalse(verify_receipt(receipt)["context_checked_against_snapshot"])
                 with self.assertRaisesRegex(ValueError, field):
                     verify_receipt(receipt, SNAPSHOT)
+
+    def test_changed_dispatch_date_cannot_carry_forward_the_existing_comparison(self):
+        receipt = self.receipt()
+        verified = verify_receipt(receipt, SNAPSHOT)
+        self.assertTrue(verified["snapshot_replayed"])
+        self.assertIn("comparison", verified)
+
+        shifted = deepcopy(receipt)
+        shifted["ship_by"] = "2026-12-17"
+        shifted["evidence_sha256"] = json_sha256({name: shifted[name] for name in CONTEXT_FIELDS})
+        self.assertNotIn("comparison", verify_receipt(shifted))
+        with self.assertRaisesRegex(ValueError, "ship_by"):
+            verify_receipt(shifted, SNAPSHOT)
+
+        self.assertEqual(verify_receipt(receipt, SNAPSHOT)["comparison"], verified["comparison"])
+
+    def test_changed_planning_horizon_requires_a_new_snapshot_comparison(self):
+        receipt = self.receipt()
+        self.assertTrue(verify_receipt(receipt, SNAPSHOT)["snapshot_replayed"])
+
+        shorter = {**SNAPSHOT, "risk_through": "2026-12-31"}
+        with self.assertRaisesRegex(ValueError, "supplied snapshot differs"):
+            verify_receipt(receipt, shorter)
+        self.assertNotIn("comparison", verify_receipt(receipt))
