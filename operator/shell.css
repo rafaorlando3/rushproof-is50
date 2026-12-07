@@ -1,0 +1,893 @@
+/* RushProof shared frame. Tokens live here so a visual direction changes in one place. */
+:root {
+  --rp-ink: #14231f;
+  --rp-ink-soft: #44534e;
+  --rp-canvas: #f4f2ee;
+  --rp-surface: #ffffff;
+  --rp-line: #dcd8d0;
+  --rp-accent: #0f5c4d;
+  --rp-accent-ink: #ffffff;
+  --rp-accent-soft: #e3efe9;
+  --rp-warn: #8a4b00;
+  --rp-warn-soft: #fdf1dc;
+  --rp-header: #12302a;
+  --rp-header-ink: #f3f6f4;
+  --rp-radius: 14px;
+  --rp-radius-sm: 10px;
+  --rp-space: 16px;
+  --rp-tabbar-h: 64px;
+  --rp-focus: 3px solid #2f8f7b;
+}
+
+.rp-icon {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Header: brand, sections, search and language on one predictable row. */
+.rp-shell .topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  padding: 10px var(--rp-space);
+}
+
+.rp-shell .topbar-inner {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.rp-shell .topbar-inner > :first-child {
+  flex: none;
+}
+
+.rp-shell .topbar .eyebrow:not(.rp-brand) {
+  display: none;
+}
+
+.rp-shell .topbar .rp-brand {
+  display: block;
+  margin: 0;
+  color: var(--rp-header-ink);
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  text-transform: none;
+}
+
+.rp-shell [data-rp-covered],
+.rp-shell .rp-covered,
+.rp-shell .triage-header-controls {
+  display: none !important;
+}
+
+/* Page title row under the bar, with the page's own small actions. */
+.rp-shell .rp-pagebar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 12px;
+  margin-bottom: 0;
+}
+
+.rp-shell .rp-page-actions .btn {
+  width: auto;
+}
+
+.rp-shell .skip-link:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.rp-page-title {
+  margin: 0;
+  flex: 1 1 auto;
+  font-size: clamp(1.15rem, 3.6vw, 1.5rem);
+  line-height: 1.25;
+  color: var(--rp-ink);
+}
+
+.rp-shell .rp-page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+}
+
+.rp-shell .rp-page-actions .btn {
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  background: var(--rp-surface);
+  color: var(--rp-accent);
+  border: 1px solid var(--rp-line);
+}
+
+.rp-nav-top {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-inline: auto;
+}
+
+.rp-nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  color: inherit;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.92rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.rp-nav-link::-webkit-details-marker {
+  display: none;
+}
+
+.rp-nav-top .rp-nav-link {
+  color: var(--rp-header-ink);
+  opacity: 0.82;
+}
+
+.rp-nav-top .rp-nav-link:hover,
+.rp-nav-top .rp-nav-link[aria-current="page"] {
+  opacity: 1;
+  background: rgb(255 255 255 / 0.12);
+}
+
+.rp-nav-link:focus-visible,
+.rp-search:focus-visible,
+.rp-header-icon:focus-visible,
+.rp-language-choice:focus-visible,
+.rp-back:focus-visible,
+.rp-more-link:focus-visible {
+  outline: var(--rp-focus);
+  outline-offset: 2px;
+}
+
+.rp-header-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.rp-nav-top + .rp-header-tools {
+  margin-left: 0;
+}
+
+.rp-search {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 14px;
+  border: 1px solid rgb(255 255 255 / 0.28);
+  border-radius: 999px;
+  color: var(--rp-header-ink);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+/* Header controls stay icon-only and use the same touch target on every screen. */
+.rp-shell .operator-language[hidden] {
+  display: none;
+}
+
+.rp-header-tools > * {
+  flex-shrink: 0;
+}
+
+.rp-header-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--rp-line);
+  border-radius: var(--rp-radius-sm);
+  background: var(--rp-surface);
+  color: var(--rp-header-ink);
+  cursor: pointer;
+  list-style: none;
+}
+
+.rp-header-icon::-webkit-details-marker {
+  display: none;
+}
+
+.rp-header-icon:hover,
+.rp-language-menu[open] > summary {
+  background: var(--rp-surface-2);
+}
+
+.rp-theme-toggle[aria-pressed="true"] .rp-bulb-rays {
+  display: none;
+}
+
+.rp-language-menu {
+  position: relative;
+}
+
+.rp-language-list {
+  position: absolute;
+  inset-block-start: calc(100% + 8px);
+  inset-inline-end: 0;
+  z-index: 70;
+  display: grid;
+  gap: 3px;
+  min-width: 11.5rem;
+  margin: 0;
+  padding: 6px;
+  border: 1px solid var(--rp-line);
+  border-radius: var(--rp-radius-sm);
+  background: var(--rp-surface);
+  box-shadow: var(--rp-shadow);
+  list-style: none;
+}
+
+.rp-language-choice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--rp-ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.rp-language-choice .rp-icon {
+  visibility: hidden;
+}
+
+.rp-language-choice:hover,
+.rp-language-choice[aria-current="true"] {
+  background: var(--rp-accent-soft);
+  color: var(--rp-accent);
+}
+
+.rp-language-choice[aria-current="true"] .rp-icon {
+  visibility: visible;
+}
+
+@media (max-width: 360px) {
+  .rp-shell .topbar {
+    padding-inline: 8px;
+  }
+
+  .rp-shell .topbar-inner,
+  .rp-header-tools {
+    gap: 6px;
+  }
+}
+
+/* More menu */
+.rp-more {
+  position: relative;
+}
+
+.rp-more-list {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 60;
+  min-width: 240px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: var(--rp-surface);
+  border: 1px solid var(--rp-line);
+  border-radius: var(--rp-radius-sm);
+  box-shadow: 0 12px 32px rgb(20 35 31 / 0.16);
+}
+
+.rp-more-link {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 8px;
+  color: var(--rp-ink);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.rp-more-link:hover,
+.rp-more-link[aria-current="page"] {
+  background: var(--rp-accent-soft);
+}
+
+/* Small back arrow with the order name. */
+.rp-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  margin: 8px var(--rp-space) 0;
+  padding: 0 10px 0 4px;
+  border-radius: 999px;
+  color: var(--rp-accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.rp-back-monday {
+  position: sticky;
+  inset-block-start: var(--rp-monday-topbar-height, 4rem);
+  z-index: 5;
+  background: var(--surface, #fff);
+}
+
+.rp-back:hover {
+  background: var(--rp-accent-soft);
+}
+
+/* Keep the bottom bar until the translated desktop header fits alongside the brand. */
+.rp-tabbar {
+  display: none;
+}
+
+@media (max-width: 1160px) {
+  .rp-search-label {
+    display: none;
+  }
+
+  .rp-search {
+    padding: 0;
+    justify-content: center;
+    width: 44px;
+  }
+}
+
+@media (max-width: 1100px) {
+  .rp-nav-top {
+    display: none;
+  }
+
+  .rp-nav-top + .rp-header-tools {
+    margin-inline-start: auto;
+  }
+
+  .rp-shell {
+    padding-bottom: calc(var(--rp-tabbar-h) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .rp-tabbar {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 50;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    min-height: var(--rp-tabbar-h);
+    padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px));
+    background: var(--rp-surface);
+    border-top: 1px solid var(--rp-line);
+    box-shadow: 0 -6px 20px rgb(20 35 31 / 0.06);
+  }
+
+  .rp-tabbar .rp-nav-link {
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    min-height: 56px;
+    padding: 0 2px;
+    border-radius: 12px;
+    color: var(--rp-ink-soft);
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-align: center;
+  }
+
+  .rp-tabbar .rp-nav-link[aria-current="page"] {
+    color: var(--rp-accent);
+    background: var(--rp-accent-soft);
+  }
+
+  .rp-tabbar .rp-more-list {
+    top: auto;
+    bottom: calc(100% + 8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rp-shell * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+.rp-shell .rp-pagebar .btn {
+  width: auto !important;
+  flex: none;
+}
+
+/* Order search drawer, shared by every page (moved from triage.css). */
+.order-lookup {
+  box-sizing: border-box;
+  width: min(42rem, calc(100% - 1.5rem));
+  max-width: calc(100% - 1.5rem);
+  max-height: calc(100dvh - 1.5rem);
+  padding: 0;
+  overflow-x: hidden;
+  border: 1px solid #bdcec6;
+  border-radius: 18px;
+  background: #f7faf8;
+  color: var(--text);
+  box-shadow: 0 24px 70px #142e28a0;
+  overscroll-behavior: contain;
+}
+
+.order-lookup::backdrop {
+  background: #132e2bbb;
+}
+
+.lookup-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.9rem clamp(0.85rem, 3vw, 1.4rem);
+  background: #193c32;
+  color: #fff;
+}
+
+.lookup-header h2 {
+  margin: 0;
+  min-width: 0;
+  line-height: 1.2;
+  font-size: clamp(1.2rem, 4vw, 1.55rem);
+}
+
+.lookup-header .btn-secondary:focus-visible {
+  outline-color: #ffffff;
+}
+
+.lookup-content {
+  padding: clamp(0.85rem, 3vw, 1.4rem);
+  min-width: 0;
+}
+
+.lookup-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 0.7rem;
+}
+
+.lookup-filters input,
+.lookup-filters select,
+.order-lookup .btn {
+  min-height: 44px;
+}
+
+.order-lookup .btn {
+  min-height: 44px;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.lookup-filters input,
+.lookup-filters select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid #81968b;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--text);
+  font: inherit;
+}
+
+.lookup-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.8rem;
+  margin: 0.65rem 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.lookup-status p {
+  margin: 0;
+}
+
+.order-lookup [hidden] {
+  display: none;
+}
+
+.lookup-results {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lookup-order {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.8rem;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid #cfdbd4;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.lookup-order-info {
+  flex: 1 1 11rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.lookup-order-id {
+  overflow-wrap: anywhere;
+  font-size: 0.92rem;
+}
+
+.lookup-order-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.75rem;
+  margin: 0.2rem 0 0;
+  color: var(--muted);
+  font-size: 0.84rem;
+}
+
+.lookup-open {
+  text-decoration: none;
+  scroll-margin-block: 1rem;
+}
+
+.lookup-open:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.lookup-more {
+  margin-top: 0.7rem;
+}
+
+@media (max-width: 390px) {
+  .lookup-open,
+  .lookup-more,
+  .lookup-status .btn {
+    width: 100%;
+  }
+}
+
+@media (max-width: 540px) {
+  .lookup-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ======================================================================
+   Visual direction A · "Calm Operations" (default theme)
+   Warm neutral canvas, pine green accent, amber only for warnings.
+   Overrides the .rushproof tokens from styles.css with higher specificity,
+   so no page stylesheet needs to change.
+   ====================================================================== */
+html body.rushproof {
+  --bg: #f5f3ef;
+  --surface: #ffffff;
+  --border: #e3ded6;
+  --text: #1c1917;
+  --muted: #57534e;
+  --accent: #2c5e4f;
+  --ok-bg: #e4f1e9;
+  --ok-fg: #1f5a3f;
+  --warn-bg: #fcefd8;
+  --warn-fg: #7a4206;
+  --err-bg: #fde8e6;
+  --err-fg: #9b1c1c;
+  --neutral-bg: #efebe5;
+  --neutral-fg: #3a3632;
+  --rp-ink: #1c1917;
+  --rp-ink-soft: #57534e;
+  --rp-canvas: #f5f3ef;
+  --rp-surface: #ffffff;
+  --rp-surface-2: #efebe5;
+  --rp-line: #e3ded6;
+  --rp-accent: #2c5e4f;
+  --rp-accent-ink: #ffffff;
+  --rp-accent-soft: #e6efea;
+  --rp-header: #ffffff;
+  --rp-header-ink: #1c1917;
+  --rp-radius: 16px;
+  --rp-radius-sm: 12px;
+  --rp-shadow: 0 1px 2px rgb(28 25 23 / 0.05), 0 6px 18px rgb(28 25 23 / 0.06);
+  --rp-focus: 3px solid #2c5e4f;
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* Light header bar with the wordmark, like the prototype. */
+html body.rushproof .topbar {
+  background: var(--rp-header);
+  color: var(--rp-header-ink);
+  border-bottom: 1px solid var(--rp-line);
+  box-shadow: 0 1px 0 rgb(28 25 23 / 0.02);
+}
+
+html body.rushproof .topbar .brand-title,
+html body.rushproof .topbar .rp-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--rp-header-ink);
+  font-size: 1.3rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.rp-brand-mark {
+  width: 24px;
+  height: 24px;
+  color: var(--rp-accent);
+}
+
+html body.rushproof .rp-nav-top .rp-nav-link {
+  color: var(--rp-ink-soft);
+  opacity: 1;
+}
+
+html body.rushproof .rp-nav-top .rp-nav-link:hover {
+  background: var(--rp-surface-2);
+  color: var(--rp-ink);
+}
+
+html body.rushproof .rp-nav-top .rp-nav-link[aria-current="page"] {
+  background: var(--rp-accent-soft);
+  color: var(--rp-accent);
+}
+
+/* Search reads as a field: soft fill, magnifier, quiet label. */
+html body.rushproof .rp-search {
+  background: var(--rp-surface-2);
+  border: 1px solid var(--rp-line);
+  color: var(--rp-ink-soft);
+  border-radius: var(--rp-radius-sm);
+  font-weight: 500;
+}
+
+html body.rushproof .rp-more-list {
+  border-radius: var(--rp-radius-sm);
+  box-shadow: var(--rp-shadow);
+}
+
+/* Cards: rounded, soft shadow, no heavy left rule. */
+html body.rushproof .panel {
+  border-color: var(--rp-line);
+  border-radius: var(--rp-radius);
+  box-shadow: var(--rp-shadow);
+}
+
+html body.rushproof .decision-card,
+html body.rushproof .decision-card.rp-briefed {
+  border-left-width: 1px;
+  border-left-color: var(--rp-line);
+}
+
+html body.rushproof .btn {
+  border-radius: var(--rp-radius-sm);
+}
+
+html body.rushproof .btn-primary {
+  background: var(--rp-accent);
+  border-color: var(--rp-accent);
+  color: var(--rp-accent-ink);
+}
+
+html body.rushproof .badge-warn {
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+}
+
+html body.rushproof .rp-brief {
+  background: var(--rp-surface-2);
+  border-color: var(--rp-line);
+}
+
+html body.rushproof .rp-brief-icon,
+html body.rushproof .rp-brief-source {
+  background: var(--rp-surface);
+}
+
+html body.rushproof .rp-tabbar {
+  background: var(--rp-surface);
+  border-top-color: var(--rp-line);
+}
+
+html body.rushproof .banner {
+  border-radius: var(--rp-radius-sm);
+}
+
+/* ======================================================================
+   Visual direction B · "Night Shift" (optional dark theme)
+   ====================================================================== */
+html[data-rp-theme="night"] {
+  color-scheme: dark;
+}
+
+html[data-rp-theme="night"] body.rushproof {
+  --bg: #0f1720;
+  --surface: #17212b;
+  --border: #2c3a48;
+  --text: #e6edf3;
+  --muted: #a9b6c3;
+  --accent: #5ec4b6;
+  --ok-bg: #12332a;
+  --ok-fg: #8fdcb9;
+  --warn-bg: #3a2a10;
+  --warn-fg: #f4c77a;
+  --err-bg: #3b1717;
+  --err-fg: #ffb4ab;
+  --neutral-bg: #22303c;
+  --neutral-fg: #d5dde5;
+  --rp-ink: #e6edf3;
+  --rp-ink-soft: #a9b6c3;
+  --rp-canvas: #0f1720;
+  --rp-surface: #17212b;
+  --rp-surface-2: #1e2a36;
+  --rp-line: #2c3a48;
+  --rp-accent: #5ec4b6;
+  --rp-accent-ink: #062421;
+  --rp-accent-soft: #16352f;
+  --rp-header: #121b24;
+  --rp-header-ink: #e6edf3;
+  --rp-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.35);
+  --rp-focus: 3px solid #8ee0d4;
+}
+
+/* Page stylesheets still carry some fixed light fills; map the common surfaces to the dark tokens. */
+html[data-rp-theme="night"] body.rushproof :is(.panel, .plain-fact, .plain-fact-action, .lookup-order, .order-lookup,
+  .lookup-header, .tool-card, .reviewer-example, .switcher-panel, .workflow-detail, .scenario-card, .card, details,
+  table, th, td, dl, .receiving-facts > div, .lot-outcome, .kpi, .stat, .metric) {
+  background-color: var(--surface);
+  color: var(--text);
+  border-color: var(--border);
+}
+
+html[data-rp-theme="night"] body.rushproof :is(input, select:not(#operator-language), textarea) {
+  background-color: var(--rp-surface-2);
+  color: var(--text);
+  border-color: var(--border);
+}
+
+html[data-rp-theme="night"] body.rushproof :is(h1, h2, h3, h4, p, li, dt, dd, label, summary, span, strong, small) {
+  color: inherit;
+}
+
+html[data-rp-theme="night"] body.rushproof :is(.btn-secondary, .lookup-open) {
+  background: var(--rp-surface-2);
+  color: var(--rp-ink);
+  border-color: var(--border);
+}
+
+html[data-rp-theme="night"] body.rushproof .btn-primary {
+  background: var(--rp-accent);
+  border-color: var(--rp-accent);
+  color: var(--rp-accent-ink);
+}
+
+html[data-rp-theme="night"] body.rushproof :is(.banner-info, .banner-neutral) {
+  background: var(--neutral-bg);
+  color: var(--neutral-fg);
+  border-color: var(--border);
+}
+
+html[data-rp-theme="night"] body.rushproof :is(.banner-ok, .badge-ok) {
+  background: var(--ok-bg);
+  color: var(--ok-fg);
+  border-color: var(--ok-bg);
+}
+
+html[data-rp-theme="night"] body.rushproof :is(.banner-warn, .badge-warn, .receiving-hold) {
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+  border-color: var(--warn-bg);
+}
+
+html[data-rp-theme="night"] body.rushproof :is(.banner-err, .badge-err) {
+  background: var(--err-bg);
+  color: var(--err-fg);
+  border-color: var(--err-bg);
+}
+
+html[data-rp-theme="night"] body.rushproof :is(.badge-neutral, .rp-readonly) {
+  background: var(--neutral-bg);
+  color: var(--neutral-fg);
+}
+
+html[data-rp-theme="night"] body.rushproof a:not(.btn):not(.rp-nav-link):not(.rp-more-link):not(.rp-search) {
+  color: var(--rp-accent);
+}
+
+/* Night: fixed light fills in page stylesheets, grouped by meaning. */
+html[data-rp-theme="night"] body.rushproof {
+  --rp-ok-tint: #143029;
+  --rp-warn-tint: #2e2614;
+  --rp-info-tint: #172a3d;
+}
+
+html[data-rp-theme="night"] body.rushproof :is(.summary-item, .public-case-metrics .summary-item, .kpi-card,
+  .fact-card, .ba-card, .order-group, .quantity-card, .dispatch-impact-group, .plain-fact, .subcard,
+  .inspector-box, .data-table th, .lot-outcome) {
+  background: var(--rp-surface-2);
+  color: var(--text);
+  border-color: var(--border);
+}
+
+html[data-rp-theme="night"] body.rushproof :is(.plain-fact-action, .subcard-primary, .reviewer-tools li a:hover,
+  .evidence-button[aria-pressed="true"], .evidence-item-btn[aria-selected="true"]) {
+  background: var(--rp-info-tint);
+  color: var(--text);
+  border-color: var(--border);
+}
+
+html[data-rp-theme="night"] body.rushproof :is(.queue-order-link:hover, .queue-item-btn[aria-selected="true"],
+  .quantity-alternative, .dispatch-replenishment, .scenario-card-btn[aria-pressed="true"]) {
+  background: var(--rp-ok-tint);
+  color: var(--text);
+  border-color: var(--border);
+}
+
+html[data-rp-theme="night"] body.rushproof .fact-card-hypothesis {
+  background: var(--rp-warn-tint);
+  color: var(--text);
+  border-color: var(--border);
+}
+
+html[data-rp-theme="night"] body.rushproof .form-field input {
+  background: var(--rp-surface-2);
+  color: var(--text);
+}
+
+html[data-rp-theme="night"] body.rushproof :is(.decision-card, .guided-receiving, .quantity-comparison) {
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--border);
+}
+
+html[data-rp-theme="night"] body.rushproof .rp-brief-skeleton span {
+  background: linear-gradient(90deg, var(--rp-surface-2) 0%, var(--rp-line) 50%, var(--rp-surface-2) 100%);
+}

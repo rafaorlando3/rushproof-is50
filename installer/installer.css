@@ -1,0 +1,349 @@
+/* Setup page. Tokens mirror operator/shell.css (warm canvas, green accent); this page opens from disk
+   before the RushProof server exists, so it cannot load the operator styles over HTTP. */
+:root {
+  --ins-ink: #1c1917;
+  --ins-ink-soft: #57534e;
+  --ins-canvas: #f5f3ef;
+  --ins-surface: #ffffff;
+  --ins-surface-2: #efebe5;
+  --ins-line: #e3ded6;
+  --ins-accent: #2c5e4f;
+  --ins-accent-ink: #ffffff;
+  --ins-accent-soft: #e6efea;
+  --ins-err: #9b2c2c;
+  --ins-err-soft: #fbecea;
+  --ins-warn: #7a4a06;
+  --ins-warn-soft: #fdf1dc;
+  --ins-shadow: 0 1px 2px rgb(28 25 23 / 0.05), 0 6px 18px rgb(28 25 23 / 0.06);
+  --ins-focus: 3px solid #2c5e4f;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ins-ink: #e6edf3;
+    --ins-ink-soft: #a9b6c3;
+    --ins-canvas: #0f1720;
+    --ins-surface: #17212b;
+    --ins-surface-2: #1e2a36;
+    --ins-line: #2c3a48;
+    --ins-accent: #5ec4b6;
+    --ins-accent-ink: #062421;
+    --ins-accent-soft: #12332a;
+    --ins-err: #ffb4ab;
+    --ins-err-soft: #3b1717;
+    --ins-warn: #f4c77a;
+    --ins-warn-soft: #3a2a10;
+    --ins-shadow: none;
+    --ins-focus: 3px solid #5ec4b6;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html { background: var(--ins-canvas); }
+
+body {
+  margin: 0;
+  color: var(--ins-ink);
+  background: var(--ins-canvas);
+  font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", "PingFang SC", "Microsoft YaHei", Helvetica, Arial, sans-serif;
+}
+
+.ins {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 28px 20px 56px;
+}
+
+.ins-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 28px;
+}
+
+.ins-brand {
+  margin: 0;
+  color: var(--ins-ink-soft);
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.ins-lang {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ins-ink-soft);
+  font-size: 0.85rem;
+}
+
+.ins-lang select {
+  min-height: 36px;
+  padding: 4px 8px;
+  border: 1px solid var(--ins-line);
+  border-radius: 8px;
+  color: var(--ins-ink);
+  background: var(--ins-surface);
+  font: inherit;
+}
+
+h1 {
+  margin: 0 0 8px;
+  font-size: clamp(1.6rem, 4vw, 2.1rem);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+h1:focus { outline: none; }
+
+.ins-lead {
+  max-width: 56ch;
+  margin: 0 0 6px;
+  color: var(--ins-ink-soft);
+}
+
+.ins-meta {
+  margin: 0 0 20px;
+  color: var(--ins-ink-soft);
+  font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ins-notice {
+  margin: 0 0 20px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  color: var(--ins-warn);
+  background: var(--ins-warn-soft);
+  font-size: 0.95rem;
+}
+
+/* Steps: number, check or exclamation mark, plus a written state, so color is never the only signal. */
+.ins-steps {
+  margin: 20px 0 16px;
+  padding: 6px 20px;
+  list-style: none;
+  border: 1px solid var(--ins-line);
+  border-radius: 16px;
+  background: var(--ins-surface);
+  box-shadow: var(--ins-shadow);
+}
+
+.ins-step {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: 14px;
+  padding: 16px 0;
+}
+
+.ins-step + .ins-step { border-top: 1px solid var(--ins-line); }
+
+.ins-mark {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 2px solid var(--ins-line);
+  border-radius: 50%;
+  color: var(--ins-ink-soft);
+  font-size: 0.9rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.ins-step[data-state="done"] .ins-mark {
+  border-color: var(--ins-accent);
+  color: var(--ins-accent-ink);
+  background: var(--ins-accent);
+}
+
+.ins-step[data-state="current"] .ins-mark {
+  border-color: var(--ins-accent);
+  color: var(--ins-accent);
+}
+
+.ins-step[data-state="failed"] .ins-mark {
+  border-color: var(--ins-err);
+  color: var(--ins-err);
+  background: var(--ins-err-soft);
+}
+
+.ins-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+  margin: 4px 0 0;
+}
+
+.ins-step-title { font-weight: 600; }
+
+.ins-step[data-state="pending"] .ins-step-title { color: var(--ins-ink-soft); font-weight: 500; }
+
+.ins-state {
+  color: var(--ins-ink-soft);
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.ins-step[data-state="current"] .ins-state { color: var(--ins-accent); font-weight: 600; }
+.ins-step[data-state="failed"] .ins-state { color: var(--ins-err); font-weight: 600; }
+
+.ins-detail {
+  margin: 4px 0 0;
+  color: var(--ins-ink-soft);
+  font-size: 0.92rem;
+}
+
+.ins-detail:empty { display: none; }
+
+/* Work without a trustworthy measure: an indeterminate bar, never a percentage. */
+.ins-activity {
+  display: none;
+  position: relative;
+  overflow: hidden;
+  height: 4px;
+  margin-top: 10px;
+  border-radius: 4px;
+  background: var(--ins-surface-2);
+}
+
+.ins-step[data-state="current"] .ins-activity { display: block; }
+
+.ins-activity::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 35%;
+  border-radius: 4px;
+  background: var(--ins-accent);
+  animation: ins-slide 1.6s ease-in-out infinite;
+}
+
+@keyframes ins-slide {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(290%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ins-activity::after { width: 100%; opacity: 0.45; animation: none; }
+}
+
+.ins-panel {
+  margin: 16px 0;
+  padding: 18px 20px;
+  border: 1px solid var(--ins-line);
+  border-radius: 16px;
+  background: var(--ins-surface);
+  box-shadow: var(--ins-shadow);
+}
+
+.ins-panel h2 {
+  margin: 0 0 6px;
+  font-size: 1.2rem;
+}
+
+/* Headings take focus only from script, to announce a result; they are not in the tab order. */
+.ins-panel h2:focus { outline: none; }
+
+.ins-panel h3 {
+  margin: 14px 0 4px;
+  font-size: 0.95rem;
+}
+
+.ins-panel p { margin: 6px 0; }
+.ins-panel ul { margin: 4px 0; padding-left: 1.2rem; }
+.ins-panel li + li { margin-top: 4px; }
+
+.ins-panel-ready { border-color: var(--ins-accent); background: var(--ins-accent-soft); }
+.ins-panel-error { border-color: var(--ins-err); border-width: 1px 1px 1px 6px; }
+
+.ins-reason {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.ins-retry { font-weight: 600; }
+
+.ins-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  margin-top: 8px;
+  padding: 10px 22px;
+  border-radius: 12px;
+  color: var(--ins-accent-ink);
+  background: var(--ins-accent);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.ins-button:hover { filter: brightness(1.08); }
+
+a { color: var(--ins-accent); text-underline-offset: 3px; }
+
+a:focus-visible,
+select:focus-visible,
+summary:focus-visible,
+pre:focus-visible {
+  outline: var(--ins-focus);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.ins-small {
+  color: var(--ins-ink-soft);
+  font-size: 0.85rem;
+}
+
+.ins-log { margin-top: 8px; }
+
+.ins-log summary {
+  display: list-item;
+  width: fit-content;
+  min-height: 32px;
+  padding-block: 4px;
+  color: var(--ins-accent);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ins-log pre {
+  overflow: auto;
+  max-height: 340px;
+  margin: 8px 0 0;
+  padding: 12px 14px;
+  border: 1px solid var(--ins-line);
+  border-radius: 10px;
+  color: var(--ins-ink);
+  background: var(--ins-surface);
+  font: 0.78rem/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.ins-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 420px) {
+  .ins { padding: 20px 14px 40px; }
+  .ins-steps { padding: 4px 14px; }
+  .ins-button { width: 100%; }
+}
+
+@media (forced-colors: active) {
+  .ins-activity::after { background: Highlight; }
+  .ins-step[data-state="done"] .ins-mark { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+}

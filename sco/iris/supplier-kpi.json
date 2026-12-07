@@ -1,0 +1,19 @@
+{
+  "name": "RushProofSupplierPunctuality",
+  "label": "Supplier shipments on time",
+  "description": "Delivered at LOC-WARE-001 by 2026-12-11 and no later than the committed civil day",
+  "type": "DeepSee",
+  "baseObject": "SupplyShipment",
+  "status": "Active",
+  "issueKpi": false,
+  "deepseeKpiSpec": {
+    "namespace": "SC",
+    "cube": "IS50SupplierDelivery",
+    "kpiMeasure": "%COUNT",
+    "valueType": "percentage",
+    "kpiConditions": ["[DeliveryTiming].[H1].[Status].&[ONTIME]"],
+    "kpiDimensions": [
+      {"name": "supplier", "label": "Supplier", "cubeDimension": "[Supplier].[H1].[Id]"}
+    ]
+  }
+}

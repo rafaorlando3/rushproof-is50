@@ -1,0 +1,4 @@
+.configuracao/
+__pycache__/
+*.py[cod]
+/review-proofs/

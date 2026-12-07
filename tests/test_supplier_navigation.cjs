@@ -1,0 +1,292 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { test } = require("node:test");
+const vm = require("node:vm");
+
+const repoRoot = process.env.IS50_REPO_ROOT || path.resolve(__dirname, "..");
+const supplierScript = fs.readFileSync(path.join(repoRoot, "operator/suppliers.js"), "utf8");
+const messagesScript = fs.readFileSync(path.join(repoRoot, "operator/messages.js"), "utf8");
+
+function makeVerifiedPayload(orderId, { simulationAvailable = true } = {}) {
+  return {
+    as_of: "2026-12-11",
+    simulation_available: simulationAvailable,
+    case: {
+      order_id: orderId,
+      sku: "PART001",
+      warehouse: "WH01",
+      ship_by: "2026-12-12",
+      release_allowed: false,
+      required_units: 10,
+    },
+    shipments: [
+      {
+        shipment_id: "SHP-1",
+        purchase_order_id: "PO-1",
+        supplier_id: "SUP-1",
+        supplier_name: "Northwind",
+        eta: "2026-12-12",
+        quantity: 20,
+        shelf_life_verified: false,
+      },
+    ],
+    simulation_lead: {
+      shipment_id: "SHP-1",
+      purchase_order_id: "PO-1",
+      supplier_id: "SUP-1",
+    },
+    performance: {
+      suppliers: [],
+    },
+  };
+}
+
+function boot(search, fetchResponse, hash = "", clocks = {}) {
+  const elements = new Map();
+  const requests = [];
+  const actions = new Map();
+  let created = 0;
+  function element(id) {
+    if (!elements.has(id)) {
+      const attributes = new Map();
+      elements.set(id, {
+        hidden: true,
+        textContent: "",
+        children: [],
+        get firstChild() { return this.children[0] || null; },
+        appendChild(c) { this.children.push(c); return c; },
+        append(...children) { this.children.push(...children); },
+        removeChild(c) { this.children = this.children.filter((x) => x !== c); return c; },
+        classList: { add() {}, remove() {} },
+        getAttribute: (name) => attributes.get(name) ?? null,
+        setAttribute: (name, value) => attributes.set(name, String(value)),
+        removeAttribute: (name) => attributes.delete(name),
+        addEventListener(type, handler) { actions.set(id + ":" + type, handler); },
+      });
+    }
+    return elements.get(id);
+  }
+
+  vm.runInNewContext(supplierScript, {
+    URLSearchParams,
+    AbortController,
+    setTimeout: clocks.setTimeout ?? (() => 1),
+    clearTimeout: clocks.clearTimeout ?? (() => {}),
+    window: { location: { search, hash } },
+    document: {
+      getElementById: element,
+      createElement: () => element("__tmp__" + created++),
+      addEventListener() {},
+    },
+    fetch: (url, options) => {
+      const back = element("supplier-back-link");
+      requests.push({
+        url,
+        back: back.href,
+        backText: back.textContent,
+        backHidden: back.hidden,
+      });
+      return typeof fetchResponse === "function" ? fetchResponse(options) : fetchResponse;
+    },
+  });
+  return { element, requests, actions };
+}
+
+test("supplier view exposes the same order before and after a failed lookup", async () => {
+  let sendResponse;
+  const response = new Promise((resolve) => { sendResponse = resolve; });
+  const { element, requests } = boot("?order_id=order%2F1", response);
+  assert.deepEqual(requests, [{
+    url: "/api/supplier-coverage?order_id=order%2F1",
+    back: "/?case=order%2F1",
+    backText: "Back to this order",
+    backHidden: false,
+  }]);
+  assert.equal(element("supplier-cta-row").hidden, true);
+  sendResponse({ ok: false, status: 503, text: async () => "" });
+  await new Promise(setImmediate);
+  assert.equal(element("supplier-back-link").href, "/?case=order%2F1");
+  assert.equal(element("btn-reload-suppliers").getAttribute("aria-disabled"), null);
+  assert.equal(element("supplier-cta-row").hidden, true);
+});
+
+test("supplier overview keeps its example shortcut", () => {
+  const { requests } = boot("", new Promise(() => {}));
+  assert.deepEqual(requests, [{
+    url: "/api/supplier-coverage",
+    back: "/?case=allocated",
+    backText: "Back to the allocation case",
+    backHidden: false,
+  }]);
+});
+
+test("an ambiguous, empty or padded order link shows the queue exit without fetching", () => {
+  for (const query of [
+    "?order_id=a&order_id=b",
+    "?order_id=",
+    "?order_id=%20",
+    "?order_id=%20a",
+    "?order_id=a%20",
+    "?order_id=a&order_id=b&from=receiving",
+    "?order_id=&from=receiving",
+  ]) {
+    const { element, requests } = boot(query);
+    assert.deepEqual(requests, [], query);
+    assert.equal(element("supplier-back-link").hidden, true, query);
+    assert.equal(element("btn-reload-suppliers").hidden, true, query);
+    assert.equal(element("btn-reload-suppliers").getAttribute("aria-disabled"), null, query);
+    assert.match(element("suppliers-banner").textContent, /Open the order from the queue/, query);
+  }
+});
+
+test("guided receiving entry keeps Back to step 2 on load/503 and targets guided-recovery only after verification", async () => {
+  const msgCtx = { globalThis: {} };
+  vm.runInNewContext(messagesScript, msgCtx);
+  const entry = msgCtx.globalThis.HolidayRushMessages["Back to step 2 · Incoming stock"];
+  assert.ok(Array.isArray(entry) && entry.length === 3 && entry.every((s) => typeof s === "string" && s.trim()));
+
+  let sendFail;
+  const failPromise = new Promise((resolve) => { sendFail = resolve; });
+  const failRun = boot("?order_id=order%2F1&from=receiving", failPromise, "#suppliers-main");
+  assert.deepEqual(failRun.requests, [{
+    url: "/api/supplier-coverage?order_id=order%2F1",
+    back: "/?case=order%2F1#guided-receiving",
+    backText: "Back to step 2 · Incoming stock",
+    backHidden: false,
+  }]);
+  assert.equal(failRun.element("supplier-cta-row").hidden, true);
+  sendFail({ ok: false, status: 503, text: async () => "" });
+  await new Promise(setImmediate);
+  assert.equal(failRun.element("supplier-back-link").href, "/?case=order%2F1#guided-receiving");
+  assert.equal(failRun.element("supplier-back-link").textContent, "Back to step 2 · Incoming stock");
+  assert.equal(failRun.element("supplier-cta-row").hidden, true);
+  assert.equal(failRun.element("supplier-recovery-link").getAttribute("href"), null);
+
+  const okPayload = makeVerifiedPayload("order/1");
+  const okRun = boot(
+    "?order_id=order%2F1&from=receiving",
+    Promise.resolve({ ok: true, status: 200, text: async () => JSON.stringify(okPayload) }),
+    "#suppliers-main"
+  );
+  await new Promise(setImmediate);
+  assert.equal(okRun.element("supplier-back-link").href, "/?case=order%2F1#guided-receiving");
+  assert.equal(okRun.element("supplier-cta-row").hidden, false);
+  assert.equal(
+    okRun.element("supplier-recovery-link").href,
+    "/recovery.html?order_id=order%2F1&from=receiving#guided-recovery"
+  );
+});
+
+test("duplicate, non-receiving, or orderless from parameters are ignored and preserve legacy destinations and focus hash", async () => {
+  const noOrder = boot(
+    "?from=receiving",
+    Promise.resolve({
+      ok: true,
+      status: 200,
+      text: async () => JSON.stringify(makeVerifiedPayload("allocated-1")),
+    }),
+    "#suppliers-main"
+  );
+  await new Promise(setImmediate);
+  assert.equal(noOrder.element("supplier-back-link").href, "/?case=allocated");
+  assert.equal(noOrder.element("supplier-back-link").textContent, "Back to the allocation case");
+  assert.equal(noOrder.element("supplier-recovery-link").href, "/recovery.html?order_id=allocated-1");
+
+  for (const query of [
+    "?order_id=ord-1&from=receiving&from=receiving",
+    "?order_id=ord-1&from=receiving&from=other",
+    "?order_id=ord-1&from=triage",
+    "?order_id=ord-1&from=RECEIVING",
+    "?order_id=ord-1&from=%20receiving",
+    "?order_id=ord-1&from=",
+    "?order_id=ord-1",
+  ]) {
+    const run = boot(
+      query,
+      Promise.resolve({
+        ok: true,
+        status: 200,
+        text: async () => JSON.stringify(makeVerifiedPayload("ord-1")),
+      }),
+      "#suppliers-main"
+    );
+    await new Promise(setImmediate);
+    assert.equal(run.element("supplier-back-link").href, "/?case=ord-1", query);
+    assert.equal(run.element("supplier-back-link").textContent, "Back to this order", query);
+    assert.equal(run.element("supplier-recovery-link").href, "/recovery.html?order_id=ord-1#recovery-main", query);
+  }
+});
+
+test("a stalled coverage body times out while preserving the guided exit and allowing retry", async () => {
+  let abort;
+  let deliverOldBody;
+  let signal;
+  const lateBody = new Promise((resolve) => { deliverOldBody = resolve; });
+  const ready = JSON.stringify(makeVerifiedPayload("order/1"));
+  let calls = 0;
+  let clears = 0;
+  const { element, requests, actions } = boot("?order_id=order%2F1&from=receiving", (options) => {
+    calls += 1;
+    if (calls === 1) signal = options.signal;
+    return Promise.resolve({ok: true, text: () => calls === 1 ? lateBody : Promise.resolve(ready)});
+  }, "#suppliers-main", {
+    setTimeout(callback, duration) {
+      assert.equal(duration, 10000);
+      abort = callback;
+      return 1;
+    },
+    clearTimeout(id) { assert.equal(id, 1); clears += 1; },
+  });
+  await new Promise(setImmediate);
+  abort();
+  assert.equal(signal.aborted, true);
+  deliverOldBody(ready);
+  await new Promise(setImmediate);
+  assert.equal(element("supplier-cta-row").hidden, true);
+  assert.equal(element("supplier-back-link").href, "/?case=order%2F1#guided-receiving");
+  assert.equal(element("btn-reload-suppliers").getAttribute("aria-disabled"), null);
+  assert.match(element("suppliers-banner").textContent, /Choose Reload data to try again/);
+  actions.get("btn-reload-suppliers:click")();
+  actions.get("btn-reload-suppliers:click")();
+  await new Promise(setImmediate);
+  assert.equal(clears, 2);
+  assert.deepEqual(requests.map(({url}) => url), Array(2).fill("/api/supplier-coverage?order_id=order%2F1"));
+  assert.equal(element("supplier-recovery-link").href,
+    "/recovery.html?order_id=order%2F1&from=receiving#guided-recovery");
+});
+
+test("shipments are ranked by who to confirm first and record IDs are shortened", async () => {
+  const payload = makeVerifiedPayload("50e1fd5c-cc22-4c90-be89-cb95d2ae6820");
+  payload.case.required_units = 100;
+  payload.shipments = [
+    { shipment_id: "a91f55ee-0000-4000-8000-000000000001", purchase_order_id: "PO-1", supplier_id: "SUP-A",
+      supplier_name: "Early but less punctual", eta: "2026-12-10", quantity: 117, shelf_life_verified: false },
+    { shipment_id: "313fe7b5-0000-4000-8000-000000000002", purchase_order_id: "PO-2", supplier_id: "SUP-B",
+      supplier_name: "More punctual", eta: "2026-12-11", quantity: 160, shelf_life_verified: false },
+    { shipment_id: "b4983ee8-0000-4000-8000-000000000003", purchase_order_id: "PO-3", supplier_id: "SUP-B",
+      supplier_name: "Too few units", eta: "2026-12-09", quantity: 40, shelf_life_verified: false },
+  ];
+  payload.simulation_lead = { shipment_id: payload.shipments[0].shipment_id, purchase_order_id: "PO-1", supplier_id: "SUP-A" };
+  payload.performance.suppliers = [
+    { supplier_id: "SUP-A", eligible: 100, on_time: 50 },
+    { supplier_id: "SUP-B", eligible: 100, on_time: 70 },
+  ];
+  const run = boot("?order_id=50e1fd5c-cc22-4c90-be89-cb95d2ae6820",
+    Promise.resolve({ ok: true, status: 200, text: async () => JSON.stringify(payload) }));
+  await new Promise(setImmediate);
+  const texts = (node) => [node.textContent, ...node.children.flatMap(texts)];
+  const rows = run.element("shipments-body").children;
+  assert.equal(rows.length, 3);
+  const names = rows.map((row) => texts(row).find((value) => /punctual|units/.test(value)));
+  assert.deepEqual(names, ["More punctual", "Early but less punctual", "Too few units"]);
+  assert.ok(texts(rows[0]).includes("313fe7b5"));
+  assert.ok(texts(rows[1]).includes("Used in simulation · earliest eligible ETA"));
+  assert.ok(texts(rows[2]).includes("Does not meet this basket's requirements"));
+  assert.equal(run.element("case-order-id").textContent, "50e1fd5c");
+  assert.equal(run.element("case-order-id").getAttribute("title"), "50e1fd5c-cc22-4c90-be89-cb95d2ae6820");
+  const all = rows.flatMap(texts).join(" ");
+  assert.doesNotMatch(all, /release|0000-4000/i);
+});

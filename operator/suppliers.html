@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <script src="/messages.js"></script>
+  <script src="/language.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title data-i18n>Supplier Coverage &amp; On-Time Performance — Holiday Rush</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/suppliers.css" />
+  <link rel="stylesheet" href="/shell.css" />
+</head>
+<body class="rushproof">
+  <a class="skip-link" href="#suppliers-main" data-i18n>Skip to supplier coverage</a>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-title-group">
+        <p class="eyebrow">RushProof</p>
+        <h1 data-i18n>Supplier Coverage &amp; Delivery Reliability</h1>
+      </div>
+      <nav class="suppliers-nav" aria-label="Primary navigation" data-i18n-aria-label>
+        <a id="supplier-back-link" class="btn btn-secondary" data-i18n hidden>Back to the allocation case</a>
+        <a href="/queue.html" class="btn btn-secondary" data-i18n>Order queue</a>
+        <button id="btn-reload-suppliers" type="button" class="btn btn-secondary" data-i18n hidden>Reload data</button>
+      </nav>
+      <label class="operator-language">
+        <span data-i18n>Language</span>
+        <select id="operator-language" aria-label="Language" data-i18n-aria-label>
+          <option value="en" lang="en">English</option>
+          <option value="pt-BR" lang="pt-BR">Português</option>
+          <option value="es" lang="es">Español</option>
+          <option value="zh-Hans" lang="zh-Hans">简体中文</option>
+        </select>
+      </label>
+    </div>
+  </header>
+
+  <main class="container" id="suppliers-main" tabindex="-1" aria-label="Supplier coverage" data-i18n-aria-label>
+    <section id="suppliers-banner" class="banner banner-info" role="status" aria-live="polite" aria-atomic="true">
+      Checking supplier coverage…
+    </section>
+
+    <div id="suppliers-content" class="suppliers-stack hidden">
+      <!-- 1. Decision summary for the blocked basket ingredient -->
+      <section class="panel decision-card" aria-labelledby="decision-summary-heading">
+        <div class="decision-top-row">
+          <div>
+            <p id="source-as-of" class="eyebrow" data-i18n>Source: n/a</p>
+            <h2 id="decision-summary-heading" data-i18n>Blocked Basket Decision Summary</h2>
+          </div>
+          <span id="release-status-badge" class="badge badge-warn">Release: Held</span>
+        </div>
+
+        <p id="case-action" class="case-action" data-i18n>Loading recommended action...</p>
+        <p id="case-verification" class="helper-text"></p>
+        <div id="supplier-cta-row" hidden style="margin-bottom: 0.85rem;">
+          <a id="supplier-recovery-link" class="btn btn-secondary" data-i18n>
+            Simulate inbound recovery for this order
+          </a>
+        </div>
+
+        <p class="notice-box notice-warn" role="note">
+          <strong data-i18n>Verification boundary:</strong> <span data-i18n>Inbound ETAs show which purchase shipments to confirm first. An ETA does</span> <strong data-i18n>not</strong> <span data-i18n>confirm physical arrival, available stock, or the 3-week shelf-life cutoff. No warehouse stock is written or released here.</span>
+        </p>
+
+        <dl class="case-grid">
+          <div class="summary-item">
+            <dt data-i18n>Order ID</dt>
+            <dd id="case-order-id" class="mono">n/a</dd>
+          </div>
+          <div class="summary-item">
+            <dt data-i18n>Blocked SKU</dt>
+            <dd id="case-sku" class="mono">n/a</dd>
+          </div>
+          <div class="summary-item">
+            <dt data-i18n>Missing eligible units</dt>
+            <dd id="case-required">n/a</dd>
+          </div>
+          <div class="summary-item">
+            <dt data-i18n>Order Ship Deadline</dt>
+            <dd id="case-ship-by">n/a</dd>
+          </div>
+          <div class="summary-item">
+            <dt data-i18n>Lot Must Expire After</dt>
+            <dd id="case-cutoff">n/a</dd>
+          </div>
+          <div class="summary-item">
+            <dt data-i18n>Release Allowed</dt>
+            <dd id="case-release-allowed" data-i18n>No (lot confirmation pending)</dd>
+          </div>
+        </dl>
+      </section>
+
+      <!-- 2. Inbound shipments to confirm -->
+      <section class="panel" aria-labelledby="shipments-heading">
+        <div class="panel-header">
+          <h2 id="shipments-heading" data-i18n>Inbound Shipments to Confirm</h2>
+          <span id="shipments-count-badge" class="badge badge-neutral">0 shipments</span>
+        </div>
+        <p class="helper-text" data-i18n>
+          Confirm actual receipt date, quantity, and lot expiration date before counting any inbound shipment toward the blocked basket.
+        </p>
+
+        <p id="overdue-eta" class="helper-text" hidden></p>
+        <div id="shipments-empty" class="banner banner-warn hidden" role="status" data-i18n>
+          No open inbound purchase shipments found for this SKU in the current snapshot.
+        </div>
+
+        <p id="shipments-criteria" class="rp-sup-criteria" data-i18n>Order to confirm: shipments due by the ship date with enough units first, then the supplier's on-time rate, then the earlier ETA. Confirming a lot does not release the basket by itself.</p>
+        <div id="shipments-table-wrap" class="rp-sup-wrap" role="region" aria-label="Inbound purchase shipments" data-i18n-aria-label>
+          <ol id="shipments-body" class="rp-sup-list"></ol>
+        </div>
+      </section>
+
+      <!-- 3. Historical Supplier On-Time Performance -->
+      <details class="panel workflow-detail">
+        <summary data-i18n>Supplier performance and delivery history</summary>
+        <div class="panel-header">
+          <h2 id="performance-heading" data-i18n>Supplier On-Time Delivery Scoreboard</h2>
+          <span id="overall-rate-badge" class="badge badge-neutral">Overall: n/a</span>
+        </div>
+        <p class="helper-text">
+          <span data-i18n>Counts unique shipments with status</span> <strong data-i18n>Delivered</strong> <span data-i18n>on or before the snapshot date and an existing committed date (same day counts as on time). Missing dates and open ETAs are never imputed as delivered or late.</span>
+        </p>
+        <p id="native-kpi-verification" class="helper-text kpi-verification" hidden role="note"></p>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <p class="kpi-label" data-i18n>Eligible Delivered Shipments</p>
+            <p id="kpi-overall-eligible" class="kpi-value">n/a</p>
+            <p id="kpi-overall-sub" class="kpi-sub" data-i18n>Snapshot denominator</p>
+          </div>
+          <div class="kpi-card">
+            <p class="kpi-label" data-i18n>On-Time Deliveries</p>
+            <p id="kpi-overall-ontime" class="kpi-value">n/a</p>
+            <p id="kpi-overall-rate" class="kpi-sub" data-i18n>Rate: n/a</p>
+          </div>
+          <div class="kpi-card">
+            <p class="kpi-label" data-i18n>Late Deliveries</p>
+            <p id="kpi-overall-late" class="kpi-value">n/a</p>
+            <p class="kpi-sub" data-i18n>Delivered after committed date</p>
+          </div>
+        </div>
+
+        <div id="suppliers-empty" class="banner banner-warn hidden" role="status" data-i18n>
+          No supplier performance records returned in this snapshot.
+        </div>
+
+        <div id="suppliers-table-wrap" class="table-wrap" tabindex="0" role="region" aria-label="Supplier reliability results" data-i18n-aria-label>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th data-i18n>Supplier</th>
+                <th data-i18n>Supplier ID</th>
+                <th class="num" data-i18n>Eligible</th>
+                <th class="num" data-i18n>On Time</th>
+                <th class="num" data-i18n>Late</th>
+                <th class="num" data-i18n>On-Time Rate</th>
+              </tr>
+            </thead>
+            <tbody id="suppliers-perf-body"></tbody>
+          </table>
+        </div>
+
+        <div id="delivery-evidence-panel" class="evidence-drilldown hidden" aria-labelledby="delivery-evidence-heading">
+          <div class="panel-header">
+            <h3 id="delivery-evidence-heading" class="exclusions-heading" data-i18n>Warehouse Delivery History</h3>
+            <span id="delivery-evidence-badge" class="badge badge-neutral">Not selected</span>
+          </div>
+          <p id="delivery-evidence-status" class="helper-text" role="status" aria-live="polite"></p>
+          <p class="notice-box notice-warn" role="note">
+            <strong data-i18n>Historical sample only:</strong> <span data-i18n>Shows up to five recent late deliveries for the selected supplier across the warehouse. Keep the basket on hold until the arriving lot and its shelf life are confirmed.</span>
+          </p>
+          <div id="delivery-evidence-table-wrap" class="table-wrap hidden" tabindex="0" role="region" aria-label="Late delivered shipments sample" data-i18n-aria-label>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th data-i18n>Shipment ID</th>
+                  <th data-i18n>Verified Purchase Orders</th>
+                  <th data-i18n>Committed</th>
+                  <th data-i18n>Delivered</th>
+                  <th class="num" data-i18n>Days Late</th>
+                </tr>
+              </thead>
+              <tbody id="delivery-evidence-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="exclusions-block">
+          <div class="panel-header">
+            <h3 class="exclusions-heading" data-i18n>Excluded Shipments by Reason</h3>
+            <span id="exclusions-total-badge" class="badge badge-neutral">0 excluded</span>
+          </div>
+          <dl id="exclusions-grid" class="exclusions-grid"></dl>
+        </div>
+      </details>
+    </div>
+  </main>
+
+  <script src="/shell.js"></script>
+  <script src="/triage-search.js"></script>
+  <script src="/suppliers.js"></script>
+</body>
+</html>

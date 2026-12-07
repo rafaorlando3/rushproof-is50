@@ -1,0 +1,116 @@
+"""Check replay and integrity for the operator's recovery download."""
+from copy import deepcopy
+import unittest
+
+from rushproof.inbound_recovery import CONTEXT_FIELDS, scenario_proposal
+from rushproof.recovery import simulate
+from rushproof.triage import json_sha256
+from scripts.verify_recovery_receipt import verify_receipt
+from tests.test_inbound_recovery import SNAPSHOT, build
+
+
+class RecoveryReceiptTests(unittest.TestCase):
+    def receipt(self, index=0):
+        deck = build()
+        scenario = deck.pop("scenarios")[index]
+        return {**deck, "scenario": scenario}
+
+    def test_replays_contextual_and_legacy_downloads(self):
+        for index in (0, 1, 2, 3, 4):
+            receipt = self.receipt(index)
+            self.assertTrue(verify_receipt(receipt, SNAPSHOT)["context_checked_against_snapshot"])
+            self.assertTrue(verify_receipt(receipt, SNAPSHOT)["snapshot_replayed"])
+            self.assertFalse(verify_receipt(receipt)["context_checked_against_snapshot"])
+            self.assertIsNone(verify_receipt(receipt["scenario"])["evidence_sha256"])
+
+    def test_only_replayed_receipts_report_the_plan_comparison(self):
+        for index, status in ((0, "recoverable"), (1, "blocked")):
+            with self.subTest(status=status):
+                receipt = self.receipt(index)
+                sim = receipt["scenario"]["simulation"]
+                result = verify_receipt(receipt, SNAPSHOT)
+                self.assertEqual(result["status"], status)
+                self.assertEqual(result["comparison"], {
+                    "mode": "simulation",
+                    "resulting_plan": sim["after"],
+                    "same_input_fefo": sim["same_input_fefo"],
+                    "protected_count": len(sim["protected_order_ids"]),
+                })
+                self.assertNotIn("comparison", verify_receipt(receipt))
+
+    def test_refuses_changed_evidence_and_changed_simulation(self):
+        receipt = self.receipt()
+        receipt["native_lead"]["quantity"] += 1
+        with self.assertRaisesRegex(ValueError, "evidence fingerprint"):
+            verify_receipt(receipt)
+        receipt = self.receipt()
+        receipt["scenario"]["simulation"]["after"]["complete_orders"] += 1
+        with self.assertRaisesRegex(ValueError, "simulation fingerprint"):
+            verify_receipt(receipt)
+
+    def test_replay_rejects_an_altered_result_even_with_a_new_fingerprint(self):
+        receipt = self.receipt()
+        simulation = receipt["scenario"]["simulation"]
+        self.assertTrue(verify_receipt(receipt, SNAPSHOT)["snapshot_replayed"])
+        simulation["after"]["complete_orders"] += 1
+        simulation["simulation_sha256"] = json_sha256({
+            key: value for key, value in simulation.items() if key != "simulation_sha256"
+        })
+        self.assertFalse(verify_receipt(receipt)["snapshot_replayed"])
+        with self.assertRaisesRegex(ValueError, "Replaying the simulation produced a different result"):
+            verify_receipt(receipt, SNAPSHOT)
+
+    def test_refuses_changed_snapshot_and_mixed_order(self):
+        receipt = self.receipt()
+        moved = deepcopy(SNAPSHOT)
+        moved["lots"][0]["quantity"] += 1
+        with self.assertRaisesRegex(ValueError, "snapshot differs"):
+            verify_receipt(receipt, moved)
+        receipt["order_id"] = "another"
+        context = {field: receipt[field] for field in CONTEXT_FIELDS}
+        receipt["evidence_sha256"] = json_sha256(context)
+        with self.assertRaisesRegex(ValueError, "do not describe the same"):
+            verify_receipt(receipt)
+
+
+    def test_rejects_rehashed_expiry_control_with_eligible_or_oversized_lot(self):
+        receipt = self.receipt(1)
+        original = receipt["scenario"]["simulation"]
+        changed = deepcopy(original["proposal"])
+        changed["lot"].update(expires_on="2027-01-03", quantity=999)
+        receipt["scenario"]["simulation"] = simulate(
+            SNAPSHOT, order_id="B", proposal=changed,
+            protected_order_ids=original["protected_order_ids"], priority_sku="PART001",
+        )
+        self.assertEqual(receipt["scenario"]["simulation"]["status"], "recoverable")
+        with self.assertRaisesRegex(ValueError, "named scenario"):
+            verify_receipt(receipt, SNAPSHOT)
+
+    def test_rejects_evidence_from_another_snapshot_even_without_replay(self):
+        receipt = self.receipt()
+        original = receipt["scenario"]["simulation"]
+        moved = deepcopy(SNAPSHOT)
+        moved["lots"][0]["expires_on"] = "2028-01-15"
+        receipt["scenario"]["simulation"] = simulate(
+            moved, order_id="B", proposal=original["proposal"],
+            protected_order_ids=original["protected_order_ids"], priority_sku="PART001",
+        )
+        with self.assertRaisesRegex(ValueError, "different snapshots"):
+            verify_receipt(receipt)
+
+
+    def test_rejects_rehashed_cutoff_or_deficit_inconsistent_with_snapshot(self):
+        for index, field, changed in ((1, "expiry_cutoff_exclusive", "2027-01-03"), (0, "deficit_units", 5)):
+            with self.subTest(field=field):
+                receipt = self.receipt(index)
+                receipt[field] = changed
+                context = {name: receipt[name] for name in CONTEXT_FIELDS}
+                receipt["evidence_sha256"] = json_sha256(context)
+                scenario = receipt["scenario"]
+                scenario["simulation"] = simulate(
+                    SNAPSHOT, order_id="B", proposal=scenario_proposal(context, scenario["id"]),
+                    protected_order_ids=scenario["simulation"]["protected_order_ids"], priority_sku="PART001",
+                )
+                self.assertFalse(verify_receipt(receipt)["context_checked_against_snapshot"])
+                with self.assertRaisesRegex(ValueError, field):
+                    verify_receipt(receipt, SNAPSHOT)

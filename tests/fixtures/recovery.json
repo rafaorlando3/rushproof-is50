@@ -1,0 +1,17 @@
+{
+  "source": {"kind": "synthetic", "name": "two orders recovered from one allocation"},
+  "as_of": "2026-12-11",
+  "risk_through": "2027-01-09",
+  "min_shelf_life_days": 21,
+  "orders": [
+    {"id": "bulk", "ship_by": "2026-12-12", "demand": {"cookie": 4, "bark": 2}},
+    {"id": "small-a", "ship_by": "2026-12-13", "demand": {"cookie": 2, "bark": 1}},
+    {"id": "small-b", "ship_by": "2026-12-13", "demand": {"cookie": 2, "bark": 1}}
+  ],
+  "lots": [
+    {"id": "cookie-usable", "sku": "cookie", "quantity": 4, "available_on": "2026-12-10", "expires_on": "2027-01-08"},
+    {"id": "cookie-too-soon", "sku": "cookie", "quantity": 10, "available_on": "2026-12-10", "expires_on": "2027-01-03"},
+    {"id": "bark-usable", "sku": "bark", "quantity": 2, "available_on": "2026-12-10", "expires_on": "2027-02-01"},
+    {"id": "bark-late", "sku": "bark", "quantity": 10, "available_on": "2026-12-14", "expires_on": "2027-02-01"}
+  ]
+}

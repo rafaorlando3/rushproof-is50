@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title data-i18n>Warehouse humidity — RushProof</title>
+  <script src="/messages.js"></script>
+  <script src="/language.js"></script>
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/weather-advisory.css" />
+  <link rel="stylesheet" href="/shell.css" />
+</head>
+<body class="rushproof">
+  <a class="skip-link" href="#humidity-main" data-i18n>Skip to main content</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div>
+        <p class="eyebrow">RushProof</p>
+        <h1 data-i18n>Warehouse humidity</h1>
+      </div>
+      <nav aria-label="Primary navigation" data-i18n-aria-label>
+        <a class="btn btn-secondary" href="/" data-i18n>Back to Triage</a>
+      </nav>
+      <label class="operator-language">
+        <span data-i18n>Language</span>
+        <select id="operator-language" aria-label="Language" data-i18n-aria-label>
+          <option value="en" lang="en">English</option>
+          <option value="pt-BR" lang="pt-BR">Português</option>
+          <option value="es" lang="es">Español</option>
+          <option value="zh-Hans" lang="zh-Hans">简体中文</option>
+        </select>
+      </label>
+    </div>
+  </header>
+
+  <main class="container" id="humidity-main" tabindex="-1">
+    <p id="humidity-loading" role="status" data-i18n>Checking regional conditions…</p>
+    <div id="humidity-advisory-slot"></div>
+  </main>
+  <script src="/shell.js"></script>
+  <script src="/triage-search.js"></script>
+  <script src="/weather-advisory.js"></script>
+  <script src="/humidity.js"></script>
+</body>
+</html>

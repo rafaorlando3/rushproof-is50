@@ -1,0 +1,865 @@
+"""Serve the reviewer demo on loopback and proxy the sample lot requests to IRIS."""
+
+import argparse
+import base64
+import errno
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+import logging
+from pathlib import Path
+import os
+import shlex
+import subprocess
+import sys
+from threading import BoundedSemaphore, Lock, Thread
+from urllib.error import URLError
+from urllib.parse import parse_qs, urlencode, urlsplit
+from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+from rushproof import group_actions
+from rushproof.dual_receipt import build_dual_receipt
+from rushproof.group_actions import build as build_monday_groups, preview as preview_monday_groups
+from rushproof.monday_oracle import check as check_monday_forecast
+from rushproof.operator_joint_receipt import SCHEMA_VERSION as JOINT_RECEIPT_SCHEMA
+from rushproof.public_case_audit import audit_public_cases
+from rushproof.reviewer_build import BUILD_ROUTE, asset_identities, reviewer_manifest, snapshot_identity
+from rushproof.operator_receipt import OperatorReceiptRehearsal
+from rushproof.reviewer_example import select_reviewer_example
+from rushproof.step_suggestion import receiving_scenario, recovery_scenario
+from rushproof.triage import json_sha256
+from rushproof.triage_ai import prioritize
+from scripts.gpt_triage import KEY_ENV as GPT_TRIAGE_KEY_ENV
+from scripts.gpt_summary_audio import GPT_VOICES, gpt_voice_available, synthesize_gpt_summary
+from scripts.private_lot import COMPOSE_CONTAINER, require_isolation
+from scripts.summary_audio import MAX_SUMMARY_CHARACTERS, VOICES, synthesize_summary
+
+
+DEFAULT_VOICE_BUDGET = 16
+DEFAULT_LIVE_BUDGET = 16
+LOGGER = logging.getLogger(__name__)
+
+
+ASSETS = {
+    "/": ("triage.html", "text/html; charset=utf-8"),
+    "/favicon.ico": ("favicon.ico", "image/x-icon"),
+    "/triage.html": ("triage.html", "text/html; charset=utf-8"),
+    "/shell.css": ("shell.css", "text/css; charset=utf-8"),
+    "/shell.js": ("shell.js", "text/javascript; charset=utf-8"),
+    "/triage.css": ("triage.css", "text/css; charset=utf-8"),
+    "/brief.css": ("brief.css", "text/css; charset=utf-8"),
+    "/triage.js": ("triage.js", "text/javascript; charset=utf-8"),
+    "/triage-details.js": ("triage-details.js", "text/javascript; charset=utf-8"),
+    "/triage-menu.js": ("triage-menu.js", "text/javascript; charset=utf-8"),
+    "/triage-guide.js": ("triage-guide.js", "text/javascript; charset=utf-8"),
+    "/triage-search.js": ("triage-search.js", "text/javascript; charset=utf-8"),
+    "/triage-summary.js": ("triage-summary.js", "text/javascript; charset=utf-8"),
+    "/recovery.html": ("recovery.html", "text/html; charset=utf-8"),
+    "/recovery.css": ("recovery.css", "text/css; charset=utf-8"),
+    "/recovery.js": ("recovery.js", "text/javascript; charset=utf-8"),
+    "/receiving-horizon.js": ("receiving-horizon.js", "text/javascript; charset=utf-8"),
+    "/humidity.html": ("humidity.html", "text/html; charset=utf-8"),
+    "/weather-advisory.css": ("weather-advisory.css", "text/css; charset=utf-8"),
+    "/weather-advisory.js": ("weather-advisory.js", "text/javascript; charset=utf-8"),
+    "/humidity.js": ("humidity.js", "text/javascript; charset=utf-8"),
+    "/public-cases.html": ("public-cases.html", "text/html; charset=utf-8"),
+    "/public-cases.css": ("public-cases.css", "text/css; charset=utf-8"),
+    "/public-cases.js": ("public-cases.js", "text/javascript; charset=utf-8"),
+    "/editable-receipt.js": ("editable-receipt.js", "text/javascript; charset=utf-8"),
+    "/editable-joint-receipt.js": ("editable-joint-receipt.js", "text/javascript; charset=utf-8"),
+    "/joint-handoff.js": ("joint-handoff.js", "text/javascript; charset=utf-8"),
+    "/recovery-quantity.js": ("recovery-quantity.js", "text/javascript; charset=utf-8"),
+    "/suppliers.html": ("suppliers.html", "text/html; charset=utf-8"),
+    "/suppliers.css": ("suppliers.css", "text/css; charset=utf-8"),
+    "/suppliers.js": ("suppliers.js", "text/javascript; charset=utf-8"),
+    "/queue.html": ("queue.html", "text/html; charset=utf-8"),
+    "/queue.css": ("queue.css", "text/css; charset=utf-8"),
+    "/queue.js": ("queue.js", "text/javascript; charset=utf-8"),
+    "/monday.html": ("monday.html", "text/html; charset=utf-8"),
+    "/monday.js": ("monday.js", "text/javascript; charset=utf-8"),
+    "/monday.css": ("monday.css", "text/css; charset=utf-8"),
+    "/monday-page.css": ("monday-page.css", "text/css; charset=utf-8"),
+    "/monday-charts.js": ("monday-charts.js", "text/javascript; charset=utf-8"),
+    "/groups.css": ("groups.css", "text/css; charset=utf-8"),
+    "/groups.js": ("groups.js", "text/javascript; charset=utf-8"),
+    "/styles.css": ("styles.css", "text/css; charset=utf-8"),
+    "/language.js": ("language.js", "text/javascript; charset=utf-8"),
+    "/messages.js": ("messages.js", "text/javascript; charset=utf-8"),
+}
+
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def lot_lookup(query, lot_command):
+    if lot_command:
+        run = subprocess.run(
+            lot_command, input=json.dumps(query), capture_output=True, text=True,
+            timeout=12, check=True,
+        )
+        return json.loads(run.stdout)
+
+    origin = os.environ.get("SCO_LOT_URL")
+    username = os.environ.get("SCO_LOT_USER")
+    password = os.environ.get("SCO_LOT_PASSWORD")
+    if not origin or not username or not password:
+        raise ValueError("The private SCO lot service is not configured")
+    address = urlsplit(origin)
+    if address.scheme != "https" and address.hostname not in {"127.0.0.1", "localhost", "::1"}:
+        raise ValueError("The SCO lot service needs HTTPS or a loopback address")
+    if address.username or address.password or address.query or address.fragment:
+        raise ValueError("Invalid SCO lot service URL")
+    auth = base64.b64encode(f"{username}:{password}".encode()).decode()
+    request = Request(f"{origin}?{urlencode(query)}", headers={
+        "Authorization": f"Basic {auth}", "Accept": "application/json",
+    })
+    with build_opener(NoRedirect()).open(request, timeout=5) as result:
+        return json.load(result)
+
+
+def receiving_horizon_for(workqueue, stock_snapshot):
+    if workqueue is None or "receiving_horizon" not in workqueue:
+        return 404, {"status": "receiving_horizon_not_configured"}
+    envelope = workqueue["receiving_horizon"]
+    queue_hash = workqueue["queue"].get("snapshot", {}).get("sha256")
+    if isinstance(envelope, dict) and isinstance(queue_hash, str) and len(queue_hash) == 64:
+        body = {key: value for key, value in envelope.items() if key != "evidence_sha256"}
+        counts = [envelope.get(key) for key in
+                  ("protected_orders", "verified_stock_orders", "optimistic_fefo_orders", "total_orders")]
+        if (isinstance(envelope.get("shipments"), list) and envelope["shipments"]
+                and all(type(count) is int and count >= 0 for count in counts)
+                and counts == sorted(counts) and counts[-1] > 0
+                and type(envelope.get("schema_version")) is int and envelope["schema_version"] == 1
+                and envelope.get("mode") == "conditional_receiving_simulation"
+                and envelope.get("dispatch_guarantee") is False
+                and envelope.get("snapshot_sha256") == queue_hash
+                and (stock_snapshot is None or snapshot_identity(stock_snapshot) == queue_hash)
+                and envelope.get("evidence_sha256") == json_sha256(body)):
+            return 200, envelope
+    return 409, {"status": "receiving_horizon_incompatible"}
+
+
+def read_public_cases(assets):
+    try:
+        case_view = json.loads((assets / "public-cases.json").read_text(encoding="utf-8"))
+        audit_public_cases(case_view)
+    except FileNotFoundError:
+        return 404, {"status": "public_cases_not_configured"}
+    except (OSError, ValueError):
+        return 409, {"status": "public_cases_incompatible"}
+    return 200, case_view
+
+
+def monday_forecast_for(workqueue, stock_snapshot):
+    forecast = (workqueue or {}).get("monday_forecast")
+    if forecast is None:
+        return 404, {"status": "monday_not_configured"}
+    rejected = (409, {"status": "monday_forecast_unverified"})
+    if not isinstance(forecast, dict) or not isinstance(stock_snapshot, dict):
+        return rejected
+    if (forecast.get("as_of") != stock_snapshot.get("as_of")
+            or forecast.get("snapshot_sha256") != snapshot_identity(stock_snapshot)):
+        return rejected
+    try:
+        problems = check_monday_forecast(forecast, stock_snapshot)
+    except (AttributeError, KeyError, TypeError, ValueError):
+        return rejected
+    if problems:
+        return rejected
+    order_cases = workqueue.get("cases", {})
+    for action in forecast.get("actions", []):
+        case_id = parse_qs(urlsplit(action["case"]).query)["case"][0]
+        if case_id not in order_cases:
+            return rejected
+    return 200, {**forecast, "mode": "simulation", "release_allowed": False}
+
+
+def handler_for(catalog, assets, model_command=None, lot_command=None, live_budget=DEFAULT_LIVE_BUDGET, *,
+                recovery=None, supplier_coverage=None, workqueue=None, stock_snapshot=None, source_root=None,
+                voice_budget=DEFAULT_VOICE_BUDGET):
+    queue = workqueue["queue"] if workqueue is not None else None
+    receiving_status, receiving_view = receiving_horizon_for(workqueue, stock_snapshot)
+    monday_status, monday_view = monday_forecast_for(workqueue, stock_snapshot)
+    group_input = (workqueue or {}).get("monday_group_input")
+    group_status, group_view = 404, {"status": "monday_groups_not_configured"}
+    group_inbound = None
+    if group_input is not None:
+        group_status, group_view = 409, {"status": "monday_groups_unverified"}
+        if (monday_status == 200 and isinstance(group_input, dict)
+                and group_input.get("snapshot_sha256") == monday_view["snapshot_sha256"]
+                and isinstance(group_input.get("inbound"), list)):
+            try:
+                groups = build_monday_groups(stock_snapshot, group_input["inbound"])
+            except (AttributeError, KeyError, RuntimeError, TypeError, ValueError):
+                pass
+            else:
+                group_inbound = group_input["inbound"]
+                group_status = 200
+                group_view = {**groups, "snapshot_sha256": monday_view["snapshot_sha256"]}
+    group_slots = BoundedSemaphore(2)
+    group_summary_slot = BoundedSemaphore(1)
+    public_case_status, public_case_view = read_public_cases(assets)
+    humidity = (workqueue or {}).get("humidity_advisory") or {"state": "unavailable", "scope": "regional_outdoor"}
+    reviewer_example = select_reviewer_example(workqueue)
+    order_cases = workqueue["cases"] if workqueue is not None else {}
+    supplier_cases = workqueue["suppliers"] if workqueue is not None else {}
+    inbound_recovery = workqueue.get("inbound_recovery", {}) if workqueue is not None else {}
+    dual_receipts = {
+        order_id: receipt for order_id, deck in inbound_recovery.items()
+        if (receipt := build_dual_receipt(deck)) is not None and receipt["primary"]["order_id"] == order_id
+    }
+    rehearsal = (OperatorReceiptRehearsal(stock_snapshot, inbound_recovery, supplier_cases, dual_receipts=dual_receipts)
+                 if stock_snapshot is not None and inbound_recovery else None)
+    reviewer_build = None
+    if source_root is not None and rehearsal is not None and reviewer_example is not None:
+        stock_digest = snapshot_identity(stock_snapshot)
+        if stock_digest == queue.get("snapshot", {}).get("sha256"):
+            manifest = reviewer_manifest(source_root, ASSETS)
+            reviewer_build = {
+                "schema_version": manifest["schema_version"],
+                "scope": "startup_source",
+                "source_sha256": manifest["sha256"],
+                "snapshot_sha256": stock_digest,
+                "receipt_schema_version": JOINT_RECEIPT_SCHEMA,
+                "assets": asset_identities(manifest, ASSETS),
+            }
+    rehearsal_slots = BoundedSemaphore(2)
+    # Reserve capacity for two running and at most two waiting rehearsals.
+    rehearsal_admission = BoundedSemaphore(4)
+    inbound_views = {}
+    for order_id, deck in inbound_recovery.items():
+        flags = {}
+        if order_id in dual_receipts:
+            flags["dual_receipt_available"] = True
+        if rehearsal and rehearsal.available_for(order_id):
+            flags["editable_receipt_available"] = True
+        inbound_views[order_id] = {**deck, **flags}
+    if not inbound_recovery.keys() <= supplier_cases.keys():
+        raise ValueError("Inbound recovery requires supplier coverage for the same order")
+    supplier_performance = workqueue.get("supplier_performance") if workqueue is not None else None
+    supplier_delivery_evidence = workqueue.get("supplier_delivery_evidence") if workqueue is not None else None
+    examples = {scenario["id"]: scenario for scenario in catalog["scenarios"]}
+    if examples.keys() & order_cases.keys():
+        raise ValueError("Order cases must use distinct IDs from the examples")
+    scenarios = examples | order_cases
+    lot_queries = {frozenset(scenario["lot_query"].items()) for scenario in scenarios.values()}
+    live_requests = 0
+    hosted_voice_requests = 0
+    budget_lock = Lock()
+    speech_slot = BoundedSemaphore(1)
+    live_model_slot = BoundedSemaphore(1)
+
+    def reserve_live_request():
+        nonlocal live_requests
+        with budget_lock:
+            if not model_command or live_requests >= live_budget:
+                return False
+            live_requests += 1
+            return True
+
+    def live_suggestion(scenario):
+        if not live_model_slot.acquire(blocking=False):
+            return None, "busy"
+        try:
+            if not reserve_live_request():
+                return None, "budget"
+            return prioritize(scenario, model_command), None
+        finally:
+            live_model_slot.release()
+
+    def compare_suggestion(scenario, mode):
+        if mode == "live":
+            result, _ = live_suggestion(scenario)
+            if result is not None:
+                return result
+        return {**prioritize(scenario), "mode": "fallback" if mode == "live" else "deterministic"}
+
+    def hosted_voice_budget_available(*, reserve=False):
+        nonlocal hosted_voice_requests
+        with budget_lock:
+            if hosted_voice_requests >= voice_budget:
+                return False
+            if reserve:
+                hosted_voice_requests += 1
+            return True
+
+    class DemoHandler(BaseHTTPRequestHandler):
+        def send_data(self, status, content_type, payload, *, filename=None):
+            self.send_response(status)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(len(payload)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            if filename is not None:
+                self.send_header("Content-Disposition", f'attachment; filename="{filename}"')
+            self.end_headers()
+            self.wfile.write(payload)
+
+        def send_json(self, status, value):
+            self.send_data(status, "application/json", json.dumps(value).encode())
+
+        def log_message(self, message, *args):
+            # Do not log user input or provider details.
+            pass
+
+        def step_suggestion(self):
+            # Steps 2 and 3: the model may only pick one verified candidate and cite its evidence.
+            try:
+                if self.headers.get_content_type() != "application/json":
+                    raise ValueError("Expected JSON request")
+                length = int(self.headers.get("Content-Length", "0"))
+                if not 1 <= length <= 512:
+                    raise ValueError("Invalid request length")
+                body = json.loads(self.rfile.read(length))
+                if (not isinstance(body, dict) or set(body) != {"step", "order_id", "mode"}
+                        or body["step"] not in {"receiving", "recovery"}
+                        or body["mode"] not in {"live", "deterministic"}
+                        or not isinstance(body["order_id"], str) or not body["order_id"].strip()):
+                    raise ValueError("Invalid suggestion request")
+            except (ValueError, TypeError):
+                self.send_json(400, {"status": "invalid_request"})
+                return
+            order_id, step, mode = body["order_id"], body["step"], body["mode"]
+            if step == "receiving":
+                view = supplier_cases.get(order_id)
+                scenario = receiving_scenario(view, supplier_performance) if view is not None else None
+            else:
+                deck = inbound_recovery.get(order_id)
+                scenario = recovery_scenario(deck) if deck is not None else None
+            if scenario is None:
+                self.send_json(404, {"status": "no_suggestion_candidates"})
+                return
+            result = compare_suggestion(scenario, mode)
+            self.send_json(200, {**result, "step": step, "order_id": order_id,
+                                 "candidate_ids": [c["id"] for c in scenario["candidates"]]})
+
+        def send_order_view(self, query, cases, *, add_performance=False, dual_download=False):
+            values = parse_qs(query, keep_blank_values=True)
+            ids = values.get("order_id", [])
+            if values.keys() != {"order_id"} or len(ids) != 1 or not ids[0].strip():
+                self.send_json(400, {"status": "invalid_order_query"})
+                return
+            view = cases.get(ids[0])
+            if view is None:
+                self.send_json(404, {"status": "order_view_not_found"})
+                return
+            if add_performance:
+                if supplier_performance is not None:
+                    view = {**view, "performance": supplier_performance}
+                if ids[0] in inbound_recovery:
+                    lead = inbound_recovery[ids[0]]["native_lead"]
+                    view = {**view, "simulation_available": True, "simulation_lead": lead}
+            if dual_download:
+                filename = f'holiday-rush-two-receipt-{view["receipt_sha256"][:12]}.json'
+                self.send_data(200, "application/json", json.dumps(view).encode(), filename=filename)
+            else:
+                self.send_json(200, view)
+
+        def send_supplier_delivery_evidence(self, query):
+            values = parse_qs(query, keep_blank_values=True)
+            if values.keys() != {"order_id", "supplier_id"} or any(
+                len(value) != 1 or not value[0] or value[0].strip() != value[0]
+                for value in values.values()
+            ):
+                self.send_json(400, {"status": "invalid_supplier_evidence_query"})
+                return
+            if supplier_delivery_evidence is None:
+                self.send_json(404, {"status": "supplier_delivery_evidence_not_configured"})
+                return
+            view = supplier_delivery_evidence.get(values["supplier_id"][0])
+            if values["order_id"][0] not in supplier_cases or view is None:
+                self.send_json(404, {"status": "supplier_delivery_evidence_not_found"})
+                return
+            self.send_json(200, view)
+
+        def do_GET(self):
+            url = urlsplit(self.path)
+            if url.path == "/api/scenarios":
+                self.send_json(200, catalog)
+            elif url.path == BUILD_ROUTE:
+                if reviewer_build is None or url.query:
+                    self.send_json(404, {"status": "reviewer_build_unavailable"})
+                else:
+                    self.send_json(200, reviewer_build)
+            elif url.path == "/api/summary-voices":
+                available = hosted_voice_budget_available() and gpt_voice_available()
+                self.send_json(200, {"available": available, "default": GPT_VOICES[0] if available else None,
+                                     "voices": GPT_VOICES if available else []})
+            elif url.path == "/api/reviewer-example":
+                if reviewer_example is None or url.query:
+                    self.send_json(404, {"status": "reviewer_example_not_available"})
+                else:
+                    self.send_json(200, reviewer_example)
+            elif url.path == "/reviewer-start":
+                if url.query:
+                    self.send_json(400, {"status": "invalid_reviewer_start_query"})
+                    return
+                destination = "/queue.html" if queue is not None else "/"
+                if reviewer_example is not None:
+                    destination = "/?" + urlencode({"case": reviewer_example["order_id"]}) + "#triage-main"
+                self.send_response(303)
+                self.send_header("Location", destination)
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+            elif url.path == "/api/order-queue":
+                if queue is None:
+                    self.send_json(404, {"status": "order_queue_not_configured"})
+                else:
+                    self.send_json(200, queue)
+            elif url.path == "/api/order-case":
+                self.send_order_view(url.query, order_cases)
+            elif url.path == "/api/dual-receipt":
+                self.send_order_view(url.query, dual_receipts, dual_download=True)
+            elif url.path == "/api/inbound-recovery":
+                self.send_order_view(url.query, inbound_views)
+            elif url.path == "/api/public-cases":
+                if url.query:
+                    self.send_json(400, {"status": "invalid_public_cases_query"})
+                elif public_case_status == 200:
+                    filename = f'holiday-rush-public-cases-{public_case_view["evidence_sha256"][:12]}.json'
+                    self.send_data(200, "application/json", json.dumps(public_case_view).encode(), filename=filename)
+                else:
+                    self.send_json(public_case_status, public_case_view)
+            elif url.path == "/api/receiving-horizon":
+                if url.query:
+                    self.send_json(400, {"status": "invalid_receiving_horizon_query"})
+                else:
+                    self.send_json(receiving_status, receiving_view)
+            elif url.path == "/api/monday":
+                if url.query:
+                    self.send_json(400, {"status": "invalid_monday_query"})
+                else:
+                    self.send_json(monday_status, monday_view)
+            elif url.path == "/api/monday/groups":
+                if url.query:
+                    self.send_json(400, {"status": "invalid_monday_groups_query"})
+                else:
+                    self.send_json(group_status, group_view)
+            elif url.path == "/api/humidity-advisory":
+                if url.query:
+                    self.send_json(400, {"status": "invalid_humidity_advisory_query"})
+                else:
+                    self.send_json(200, humidity)
+            elif url.path == "/api/recovery":
+                if recovery is None:
+                    self.send_json(404, {"status": "recovery_not_configured"})
+                else:
+                    self.send_json(200, recovery)
+            elif url.path == "/api/supplier-coverage":
+                if url.query:
+                    self.send_order_view(url.query, supplier_cases, add_performance=True)
+                elif supplier_coverage is None:
+                    self.send_json(404, {"status": "supplier_coverage_not_configured"})
+                else:
+                    self.send_json(200, supplier_coverage)
+            elif url.path == "/api/supplier-delivery-evidence":
+                self.send_supplier_delivery_evidence(url.query)
+            elif url.path == "/api/lot":
+                query = parse_qs(url.query, keep_blank_values=True)
+                selection = {key: values[0] for key, values in query.items() if len(values) == 1}
+                if len(query) != len(selection) or frozenset(selection.items()) not in lot_queries:
+                    self.send_json(400, {"status": "unknown_lot_query"})
+                    return
+                try:
+                    response = lot_lookup(selection, lot_command)
+                    if not isinstance(response, dict) or response.get("status") not in {"eligible", "no_eligible_lot"}:
+                        raise ValueError("Unexpected lot service result")
+                    if any(response.get(field) != value for field, value in selection.items()):
+                        raise ValueError("Lot service returned another request")
+                except (OSError, ValueError, URLError, subprocess.SubprocessError):
+                    self.send_json(503, {"status": "sco_unavailable"})
+                    return
+                self.send_json(200, response)
+            elif url.path in ASSETS:
+                asset, content_type = ASSETS[url.path]
+                path = assets / asset
+                if path.is_file():
+                    self.send_data(200, content_type, path.read_bytes())
+                else:
+                    self.send_json(404, {"status": "not_found"})
+            else:
+                self.send_json(404, {"status": "not_found"})
+
+        def rehearse_receipt(self, *, joint=False):
+            if rehearsal is None:
+                self.send_json(404, {"status": "receipt_simulation_unavailable"})
+                return
+            try:
+                if self.headers.get_content_type() != "application/json":
+                    raise ValueError("Expected JSON request")
+                length = int(self.headers.get("Content-Length", "0"))
+                if not 1 <= length <= (1024 if joint else 512):
+                    raise ValueError("Invalid request length")
+                original_timeout = self.connection.gettimeout()
+                self.connection.settimeout(3)
+                try:
+                    body = json.loads(self.rfile.read(length))
+                finally:
+                    self.connection.settimeout(original_timeout)
+                fields = ({"order_id", "reference_inputs", "reference_simulation_sha256", "primary_quantity", "secondary"}
+                          if joint else {"order_id", "quantity", "arrival", "expiry"})
+                if not isinstance(body, dict) or body.keys() != fields:
+                    raise ValueError("Unexpected receipt request fields")
+                order_id = body.pop("order_id")
+                if not isinstance(order_id, str) or not order_id:
+                    raise ValueError("Expected an order ID")
+            except TimeoutError:
+                self.close_connection = True
+                self.send_json(408, {"status": "receipt_request_timeout"})
+                return
+            except (TypeError, ValueError):
+                self.send_json(400, {"status": "invalid_request"})
+                return
+            if not rehearsal.available_for(order_id):
+                self.send_json(404, {"status": "receipt_case_not_found"})
+                return
+            status, result = 503, {"status": "receipt_simulation_busy"}
+            if not rehearsal_admission.acquire(blocking=False):
+                self.send_json(status, result)
+                return
+            try:
+                # Nearby requests can share the next free slot, without
+                # leaving unbounded HTTP threads waiting for the solver.
+                if rehearsal_slots.acquire(timeout=1.5):
+                    try:
+                        run = rehearsal.rehearse_joint if joint else rehearsal.rehearse
+                        status, result = 200, run(order_id, body)
+                    except ValueError as exc:
+                        status, result = 400, {"status": "invalid_receipt", "detail": str(exc)}
+                    except (RuntimeError, OverflowError):
+                        status, result = 503, {"status": "receipt_simulation_unavailable"}
+                    finally:
+                        rehearsal_slots.release()
+            finally:
+                rehearsal_admission.release()
+            self.send_json(status, result)
+
+        def read_summary(self):
+            if self.headers.get("Sec-Fetch-Site") == "cross-site":
+                self.send_json(403, {"status": "summary_origin"})
+                return
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if self.headers.get_content_type() != "application/json" or not 1 <= length <= 4096:
+                    raise ValueError("Invalid summary request")
+                original_timeout = self.connection.gettimeout()
+                self.connection.settimeout(3)
+                try:
+                    raw = self.rfile.read(length)
+                finally:
+                    self.connection.settimeout(original_timeout)
+                body = json.loads(raw)
+                if not isinstance(body, dict) or body.keys() not in (
+                    {"language", "text"}, {"language", "text", "voice"},
+                ):
+                    raise ValueError("Invalid summary request fields")
+                language, content, voice = body["language"], body["text"], body.get("voice")
+                if "voice" in body and voice not in GPT_VOICES:
+                    raise ValueError("Invalid GPT voice")
+                if not isinstance(language, str) or language not in VOICES or not isinstance(content, str):
+                    raise ValueError("Invalid summary language or text")
+                content = " ".join(content.split())
+                if not 1 <= len(content) <= MAX_SUMMARY_CHARACTERS or any(ord(c) < 32 for c in content):
+                    raise ValueError("Invalid summary length or control character")
+            except TimeoutError:
+                self.close_connection = True
+                self.send_json(408, {"status": "summary_request_timeout"})
+                return
+            except (ValueError, TypeError):
+                self.send_json(400, {"status": "invalid_summary"})
+                return
+
+            if voice is not None and not gpt_voice_available():
+                self.send_json(503, {"status": "summary_voice_unavailable"})
+                return
+            if not speech_slot.acquire(blocking=False):
+                self.send_json(503, {"status": "summary_busy"})
+                return
+            try:
+                if voice is not None and not hosted_voice_budget_available(reserve=True):
+                    self.send_json(429, {"status": "summary_voice_budget"})
+                    return
+                wave = (synthesize_summary(language, content) if voice is None
+                        else synthesize_gpt_summary(language, content, voice))
+            except (OSError, RuntimeError, ValueError, subprocess.SubprocessError):
+                self.send_json(503, {"status": "summary_voice_unavailable"})
+                return
+            finally:
+                speech_slot.release()
+            self.send_data(200, "audio/wav", wave)
+
+        def group_selection(self, *, summary=False):
+            if group_status != 200:
+                self.send_json(group_status, group_view)
+                return
+            if self.headers.get("Sec-Fetch-Site") == "cross-site":
+                self.send_json(403, {"status": "monday_group_origin"})
+                return
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if self.headers.get_content_type() != "application/json" or not 1 <= length <= 65536:
+                    raise ValueError("Invalid group selection request")
+                old_timeout = self.connection.gettimeout()
+                self.connection.settimeout(3)
+                try:
+                    body = json.loads(self.rfile.read(length))
+                finally:
+                    self.connection.settimeout(old_timeout)
+                fields = {"snapshot_sha256", "life_days", "selected_order_ids", "excluded_order_ids"}
+                if summary:
+                    fields.add("group_keys")
+                if not isinstance(body, dict) or body.keys() != fields:
+                    raise ValueError("Invalid group selection fields")
+                life = body["life_days"]
+                if type(life) is not int or str(life) not in group_view["lives"]:
+                    raise ValueError("Unsupported group validity")
+                selected, excluded = body["selected_order_ids"], body["excluded_order_ids"]
+                for ids in (selected, excluded):
+                    if (not isinstance(ids, list) or len(ids) > group_view["held"]
+                            or any(not isinstance(value, str) or not value for value in ids)
+                            or len(set(ids)) != len(ids)):
+                        raise ValueError("Invalid basket list")
+                if summary:
+                    keys = body["group_keys"]
+                    if (not isinstance(keys, list) or not 1 <= len(keys) <= len(group_view["groups"])
+                            or any(not isinstance(key, str) for key in keys) or len(set(keys)) != len(keys)):
+                        raise ValueError("Invalid group list")
+                    groups = [group for group in group_view["groups"] if group["key"] in keys]
+                    group_order_ids = {
+                        order_id for group in groups for lane in [group["same_solution"], *group["similar"]]
+                        if lane is not None for order_id in lane["order_ids"]
+                    }
+                    if excluded or len(groups) != len(keys) or set(selected) != group_order_ids:
+                        raise ValueError("Selection does not match marked groups")
+            except TimeoutError:
+                self.close_connection = True
+                self.send_json(408, {"status": "monday_group_timeout"})
+                return
+            except (TypeError, ValueError):
+                self.send_json(400, {"status": "invalid_monday_group_selection"})
+                return
+            if body["snapshot_sha256"] != group_view["snapshot_sha256"]:
+                self.send_json(409, {"status": "monday_group_snapshot_changed"})
+                return
+            if not group_slots.acquire(blocking=False):
+                self.send_json(503, {"status": "monday_group_simulation_busy"})
+                return
+            try:
+                result = preview_monday_groups(stock_snapshot, group_inbound, life, selected, excluded)
+            except ValueError:
+                self.send_json(400, {"status": "invalid_monday_group_selection"})
+                return
+            except (RuntimeError, OverflowError):
+                self.send_json(503, {"status": "monday_group_simulation_unavailable"})
+                return
+            finally:
+                group_slots.release()
+            if summary:
+                return groups, result
+            self.send_json(200, {**result, "snapshot_sha256": group_view["snapshot_sha256"]})
+
+        def summarize_group_selection(self):
+            if not model_command:
+                self.send_json(503, {"status": "monday_group_summary_unavailable"})
+                return
+            if not group_summary_slot.acquire(blocking=False):
+                self.send_json(503, {"status": "monday_group_summary_busy"})
+                return
+            try:
+                selection = self.group_selection(summary=True)
+                if selection is None:
+                    return
+                try:
+                    facts = group_actions.summary_facts(*selection)
+                except ValueError as exc:
+                    LOGGER.warning("Monday group facts invalid: %s", exc)
+                    self.send_json(503, {"status": "monday_group_facts_invalid"})
+                    return
+                counts = {key: facts[key] for key in ("checked", "joint_on_time")}
+                evidence = [{"id": "preview", "label": "Joint simulation",
+                             "detail": json.dumps(counts)}]
+                candidates = [{"id": "timing", "label": "Review the joint on-time estimate",
+                               "priority": 0, "evidence_ids": ["preview"]}]
+                reasons = {}
+                for index, reason in enumerate(facts["reasons"]):
+                    reason_id = f"group-{index}"
+                    reasons[reason_id] = reason
+                    evidence.append({"id": reason_id, "label": "Calculated group reason",
+                                     "detail": json.dumps(reason)})
+                    label = ("Check shared-stock competition" if reason["kind"] == "competition"
+                             else "Confirm the incoming component's shelf life")
+                    candidates.append({"id": reason_id, "label": label,
+                                       "priority": index + 1, "evidence_ids": ["preview", reason_id]})
+                try:
+                    suggestion, unavailable = live_suggestion({
+                        "id": "monday-group-selection", "title": "Group selection",
+                        "focus": "Select one verified reason or the timing estimate to emphasize",
+                        "evidence": evidence, "candidates": candidates,
+                    })
+                except (KeyError, TypeError, ValueError):
+                    self.send_json(503, {"status": "monday_group_summary_failed"})
+                    return
+                if unavailable == "busy":
+                    self.send_json(503, {"status": "monday_group_summary_busy"})
+                    return
+                if unavailable == "budget":
+                    self.send_json(429, {"status": "monday_group_summary_budget"})
+                    return
+                choice = suggestion.get("action_id") if isinstance(suggestion, dict) else None
+                if (not isinstance(choice, str) or suggestion.get("mode") != "live"
+                        or (choice != "timing" and choice not in reasons)):
+                    self.send_json(503, {"status": "monday_group_summary_failed"})
+                    return
+                reason = reasons.get(choice)
+                self.send_json(200, {**counts, "focus": reason["kind"] if reason else "timing",
+                                     **({"sku": reason["sku"]} if reason and reason["kind"] == "main_part" else {})})
+            finally:
+                group_summary_slot.release()
+
+        def do_POST(self):
+            if self.path == "/api/monday/groups/preview":
+                self.group_selection()
+                return
+            if self.path == "/api/monday/groups/summary":
+                self.summarize_group_selection()
+                return
+            if self.path == "/api/read-summary":
+                self.read_summary()
+                return
+            if self.path in {"/api/rehearse-receipt", "/api/rehearse-joint-receipt"}:
+                self.rehearse_receipt(joint=self.path == "/api/rehearse-joint-receipt")
+                return
+            if self.path == "/api/step-suggestion":
+                self.step_suggestion()
+                return
+            if self.path != "/api/triage/priority":
+                self.send_json(404, {"status": "not_found"})
+                return
+            try:
+                if self.headers.get_content_type() != "application/json":
+                    raise ValueError("Expected JSON request")
+                length = int(self.headers.get("Content-Length", "0"))
+                if not 1 <= length <= 1024:
+                    raise ValueError("Invalid request length")
+                body = json.loads(self.rfile.read(length))
+                if not isinstance(body, dict) or set(body) != {"id", "mode"}:
+                    raise ValueError("Invalid priority request")
+                scenario = scenarios[body["id"]]
+                mode = body["mode"]
+                if mode not in {"live", "deterministic"}:
+                    raise ValueError("Invalid mode")
+            except (KeyError, ValueError, TypeError):
+                self.send_json(400, {"status": "invalid_request"})
+                return
+            result = compare_suggestion(scenario, mode)
+            self.send_json(200, result)
+
+    return DemoHandler
+
+
+class ReviewerHTTPServer(ThreadingHTTPServer):
+    # A cold browser opens parallel connections for the first page's assets.
+    request_queue_size = max(64, ThreadingHTTPServer.request_queue_size)
+
+
+def bind_loopback(port, routes, port_fallback):
+    try:
+        return ReviewerHTTPServer(("127.0.0.1", port), routes)
+    except OSError as exc:
+        if not port_fallback or exc.errno != errno.EADDRINUSE:
+            raise
+        return ReviewerHTTPServer(("127.0.0.1", 0), routes)
+
+
+def open_reviewer_browser(url):
+    desktop_environment = {
+        "BROWSER", "DBUS_SESSION_BUS_ADDRESS", "DISPLAY", "HOME", "LANG", "LC_ALL", "LC_CTYPE", "LC_MESSAGES",
+        "PATH", "SYSTEMROOT", "TEMP", "TMP", "TMPDIR", "USERPROFILE", "WAYLAND_DISPLAY", "WINDIR",
+        "XAUTHORITY", "XDG_RUNTIME_DIR",
+    }
+    env = {key: value for key, value in os.environ.items() if key in desktop_environment}
+    opener = "import sys, webbrowser; raise SystemExit(0 if webbrowser.open_new_tab(sys.argv[1]) else 1)"
+    try:
+        result = subprocess.run([sys.executable, "-I", "-c", opener, url], env=env,
+                                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                timeout=10)
+        if result.returncode == 0:
+            return
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+    print(f"Open this demo address in your browser: {url}", flush=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("catalog", type=Path)
+    parser.add_argument("--recovery-catalog", type=Path)
+    parser.add_argument("--supplier-coverage", type=Path)
+    parser.add_argument("--workqueue", type=Path)
+    parser.add_argument("--stock-snapshot", type=Path)
+    parser.add_argument("--port", type=int, default=8762)
+    parser.add_argument("--port-fallback", action="store_true", help="use an available local port if the requested port is busy")
+    parser.add_argument("--compose-bind", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--open-browser", action="store_true", help="open the bound loopback address in the local browser")
+    parser.add_argument("--model-command", default=os.environ.get("IS50_MODEL_COMMAND"))
+    parser.add_argument("--lot-command")
+    parser.add_argument("--live-budget", type=int, default=DEFAULT_LIVE_BUDGET,
+                        help="maximum live calls per demo process, shared across model routes")
+    parser.add_argument("--voice-budget", type=int, default=DEFAULT_VOICE_BUDGET,
+                        help="maximum GPT voice attempts per demo process (0 disables GPT voice)")
+    args = parser.parse_args()
+    if args.live_budget < 0:
+        parser.error("--live-budget must be nonnegative")
+    if args.voice_budget < 0:
+        parser.error("--voice-budget must be nonnegative")
+    if args.compose_bind:
+        try:
+            require_isolation(None, COMPOSE_CONTAINER)
+        except ValueError as exc:
+            parser.error(str(exc))
+    catalog = json.loads(args.catalog.read_text(encoding="utf-8"))
+    recovery = (json.loads(args.recovery_catalog.read_text(encoding="utf-8"))
+                if args.recovery_catalog else None)
+    supplier = (json.loads(args.supplier_coverage.read_text(encoding="utf-8"))
+                if args.supplier_coverage else None)
+    workqueue = json.loads(args.workqueue.read_text(encoding="utf-8")) if args.workqueue else None
+    stock_snapshot = json.loads(args.stock_snapshot.read_text(encoding="utf-8")) if args.stock_snapshot else None
+    assets = Path(__file__).resolve().parents[1] / "operator"
+    if workqueue is not None and "receiving_horizon" not in workqueue:
+        fixture = assets / "receiving-horizon.json"
+        if fixture.is_file():
+            try:
+                workqueue["receiving_horizon"] = json.loads(fixture.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                workqueue["receiving_horizon"] = {}
+    model_command = shlex.split(args.model_command) if args.model_command else None
+    if model_command is None and os.environ.get(GPT_TRIAGE_KEY_ENV, "").strip():
+        model_command = [sys.executable, "-m", "scripts.gpt_triage"]
+    routes = handler_for(
+        catalog, assets, model_command,
+        shlex.split(args.lot_command) if args.lot_command else None, args.live_budget,
+        recovery=recovery, supplier_coverage=supplier, workqueue=workqueue, stock_snapshot=stock_snapshot,
+        source_root=assets.parent, voice_budget=args.voice_budget,
+    )
+    try:
+        server = (ReviewerHTTPServer(("0.0.0.0", args.port), routes) if args.compose_bind
+                  else bind_loopback(args.port, routes, args.port_fallback))
+    except OSError as exc:
+        if exc.errno != errno.EADDRINUSE:
+            raise
+        parser.exit(1, f"Could not start reviewer demo. Port {args.port} is busy. Retry with a different --port.\n")
+    with server:
+        url = f"http://127.0.0.1:{server.server_port}"
+        print(f"Reviewer demo at {url}", flush=True)
+        if args.open_browser:
+            Thread(target=open_reviewer_browser, args=(url,), daemon=True).start()
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
+
+
+if __name__ == "__main__":
+    main()

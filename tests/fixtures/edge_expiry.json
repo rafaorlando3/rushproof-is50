@@ -1,0 +1,12 @@
+{
+  "as_of": "2026-12-11",
+  "risk_through": "2027-01-09",
+  "min_shelf_life_days": 21,
+  "orders": [
+    {"id": "edge", "ship_by": "2026-12-12", "demand": {"bark": 1}}
+  ],
+  "lots": [
+    {"id": "bark-edge", "sku": "bark", "quantity": 1, "available_on": "2026-12-10", "expires_on": "2027-01-02"},
+    {"id": "bark-ok", "sku": "bark", "quantity": 1, "available_on": "2026-12-10", "expires_on": "2027-01-03"}
+  ]
+}

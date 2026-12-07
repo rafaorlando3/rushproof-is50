@@ -1,0 +1,13 @@
+{
+  "provider": "U.S. NOAA National Weather Service",
+  "station_url": "https://api.weather.gov/stations/KMDT",
+  "source_artifact": "external NWS archived station observations",
+  "source_original_sha256": "bd3faae736ff60d07b39796bb407d5c36028a33345514a30007b5124913fc489",
+  "reduced_sha256": "618fea50e5f78b2d7bd3e85d2638ada0ac938a6b44f6ed0247c964c46121bbc4",
+  "adapter_as_of_utc": "2026-11-29T08:56:00+00:00",
+  "reduced_original_replay_equal": true,
+  "observations_retained": 20,
+  "not_an_indoor_measurement": true,
+  "scope_context": "regional historical data for the fictional warehouse; fixture filtered by the project",
+  "reuse_policy": "https://www.weather.gov/index.php/disclaimer"
+}

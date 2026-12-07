@@ -1,0 +1,305 @@
+# Holiday Rush · SCO Monday Panel & Dispatch Triage
+
+## TL;DR
+
+RushProof helps a warehouse decide which baskets to hold and which could be recovered when a shipment arrives. Start Docker, extract the project, and open the included launcher for your operating system.
+
+From the Monday panel, choose **Guided case** in the navigation, then **Start guided case**. Check incoming stock, test the receipt, and choose **Inspect alternative**. With the same simulated shipment and SCO snapshot, RushProof completes **131 orders versus 126 with FEFO**, preserves **96 reservations**, and leaves **22 fewer units at risk**. Download the receipt to replay the calculation.
+
+## Start RushProof
+
+Extract the archive and open the extracted **RushProof** folder. In Windows Explorer, right-click the ZIP and choose **Extract All**. Start Docker with Compose v2.
+
+| System | Start |
+| --- | --- |
+| macOS | Double-click **Start Holiday Rush.command**. |
+| Windows 11 | Double-click **Start Holiday Rush.cmd** with Docker Desktop in Linux container mode. The same setup page opens in your default browser. For the WSL 2 backend, the Linux guest must expose the x86-64 CPU features required by SCO, including AVX and AVX2. |
+| Ubuntu Desktop | In Files, right-click **Start Holiday Rush.sh** and choose **Run as a Program**. |
+| Ubuntu Server or SSH | Run `sh scripts/compose_start.sh` from the project folder. |
+
+If Ubuntu Files hides **Run as a Program**, open the shortcut’s **Properties**, turn on **Executable as Program**, then open the menu again.
+
+The launcher checks Docker, local port **8762**, and free space visible to the Docker engine before the SCO build. Leave at least **11 GiB** there and connect to the internet for the first build. The download and verification can take several minutes. Keep the launcher open until it opens the [Monday morning panel](http://127.0.0.1:8762/monday.html) or displays the setup error.
+
+On macOS and on an Ubuntu desktop, the launcher also opens a setup page in your browser. It follows five steps: check Docker, port and space; download and prepare the SCO image; start SCO; load the official data and run the checks; verify the Monday panel. Each step shows its real state and elapsed time, without an estimated percentage. On Ubuntu Desktop, this page opens the verified panel in the same tab when setup finishes. If a step fails, the page names the problem and what to do, and **Show the setup log** opens the Docker output, which stays on your computer. Press Enter in the launcher window to try again. Without a desktop, for example over SSH, the same steps print in the terminal.
+
+If your system blocks the shortcut, open a terminal in the extracted folder and run `docker compose up --build`. After **Reviewer demo at** appears, open the panel link. Stop the demo from the same folder with `docker compose down`, or stop the **rushproof-is50** project in Docker Desktop.
+
+## Monday morning panel
+
+**389 of 389 baskets analyzed, each with a verified decision** on the pinned InterSystems Supply Chain Orchestrator (SCO) snapshot. Of those, **95** can be completed with eligible stock already in the warehouse.
+
+In the guided case, with the same simulated receipt, RushProof completes **131 orders vs 126 with FEFO**, preserves **96 existing reservations**, and leaves **22 fewer units at risk**. [Reproduce the comparison](docs/judge-walkthrough.md#verify-a-coverage-gain-under-the-same-receipt).
+
+The simulation projects **366 of 389** on time with **60 days** of shelf life on arrival and **389 of 389** with **66 days**. The 66-day scenario assumes the announced shipments arrive on the expected date, in the announced quantities, with that shelf life. Decisions stay in simulation until receiving verifies the physical stock.
+
+![Short replay of the Monday panel, basket waterfall, and shelf-life simulation](docs/monday-panel.gif)
+
+The clip shows a replay of the captured SCO data.
+
+[One-click acceptance protocol and status](docs/one-click-acceptance.md)
+
+## Warehouse humidity
+
+Open **Explore tools → Warehouse humidity**. The demo replays a dated NOAA/National Weather Service outdoor observation from station KMDT. The data shows a regional condition and prompts Sam to check the indoor sensor. The screenshot date and the official stock snapshot date refer to different sources. The advisory never releases a basket or moves stock.
+
+The installer records the advisory as a location issue with SCO Issue Management in its isolated container. It reconciles an Analytics Cube and Business KPI with the persisted issues. The card shows the issue identifier and verified warehouse count when those checks succeed. The included weather replay is a project-selected subset for a repeatable historical test. [NWS station](https://api.weather.gov/stations/KMDT) · [NWS data terms](https://www.weather.gov/index.php/disclaimer)
+
+## Reviewer walkthrough
+
+1. From the Monday panel, choose **Guided case** in the navigation, then **Start guided case**. The **Open guided case** link under **What to do today** follows the current day's priority basket. For the comparison below, start from the navigation. Read why the basket is on hold. Choose **Next: incoming stock**, then **Next: test the receipt**.
+2. Choose **Inspect alternative** near the top. With the same simulated receipt, RushProof completes **131** orders and FEFO completes **126**, with **96** existing reservations preserved and **22** fewer units at risk. **Dispatch impact** shows **10** orders covered only by RushProof and **5** only by FEFO. The earliest exclusive promise is in the FEFO plan. Keep the basket on hold until receiving checks the lot, quantity and expiry.
+3. After **Inspect alternative**, choose **Download this scenario's proof** below the result heading. With a keyboard, press Tab once from the heading, then Enter. Save the file as `receipt.json` in the RushProof folder. You can replay it in the running Docker demo from that folder.
+
+   ```sh
+   docker compose cp receipt.json rushproof:/tmp/rushproof-receipt.json
+   docker compose exec -T -w /opt/rushproof rushproof python3 -m scripts.verify_recovery_receipt /tmp/rushproof-receipt.json --snapshot /proof/runtime/snapshot.json
+   ```
+
+   The replay uses the stock from the running demo and prints `"snapshot_replayed": true` with both totals and the protected count.
+
+The counts describe one plan over the dated 389-order snapshot with a specific simulated receipt. See [two more orders and three controls](docs/judge-walkthrough.md#verify-a-coverage-gain-under-the-same-receipt) to compare the same-input FEFO results and verify when the original plan stays in place.
+
+### Try another receipt
+
+Choose **Test your own receipt** beside the purchase lead. Enter **58 units** with the displayed dates and run the simulation. This receipt yields **128** complete orders against **122** with FEFO. Use **Download simulation proof** for that run. Under **Ingredient shortages by deadline**, choose **Test two receipts together** to test one-day expiry changes. The [walkthrough](docs/judge-walkthrough.md#rehearse-two-receipts-together) gives the inputs and both results.
+
+Use **Show why** on the decision screen to open **Evidence**, **Lot check**, or **Compare with AI**. Open **AI help** for a short explanation, the suggested next step, and actions you can choose. The modal prepares one audio player. Press Play when you want to hear it. On reopen, the tab can reuse the last online recording for two minutes if the case, step, language, voice, and guidance still match. If the server cannot prepare an audio file, the modal offers a compatible device voice when available and keeps the guidance visible.
+
+The Docker-only quick start uses the fixed rule and device speech where available. For the advanced reviewer launcher, the demo operator can enable OpenAI voices by installing the optional `websocket-client` package for the launcher’s Python and setting `SCO_SUMMARY_OPENAI_API_KEY` in its environment. Opening **AI help** requests audio in Cedar by default when the service is configured. Only the short guidance text is sent for speech generation. The launcher can fall back to its installed macOS or eSpeak NG voices. To start with a different basket, choose **Find an order** and search by order ID or blocking cause without leaving triage. Set `SCO_TRIAGE_OPENAI_API_KEY` on the server to enable online suggestions at the basket decision and in **Compare with AI**. RushProof validates the action and cited evidence against the verified case and keeps the fixed rule available. The incoming-stock step gets its suggested action from the recorded shipment checks.
+
+Each demo process allows up to 16 GPT voice attempts, including failed provider attempts. Local playback has a separate path. When starting `scripts.serve_triage` directly, set `--voice-budget` to adjust the limit or use `--voice-budget 0` to disable GPT voice.
+
+**Run live AI check** is available under the evidence when configured by the demo operator. The browser never asks visitors for a key.
+
+The demo reads stock in a private, dated SCO snapshot. The browser never receives an IRIS or model credential. The local launcher binds to loopback. Lot requests are limited to cases in the loaded snapshot, including the two reviewer examples. These are read-only decisions.
+
+The downloaded evidence distinguishes a pending SCO lot check, a failed check,
+and a response received. Keep the snapshot and scenario fingerprints with the
+receipt to compare repeated runs. They identify the data, and are not
+signatures or proof of who issued a receipt. Recompute the SHA-256 over the
+compact, sorted-key JSON as produced by Python's `json.dumps` with
+`sort_keys=True, separators=(",", ":")`, then encode as UTF-8. Omit the
+top-level `source` from the normalized planning snapshot, and omit `sha256`
+from the scenario retrieved from `/api/scenarios` or `/api/order-case`. An older catalog may omit a
+fingerprint.
+
+### Optional guarded allocation
+
+For an opt-in rehearsal on the pinned SCO snapshot, the guided case completes **133** orders against **126** with FEFO and leaves **51** fewer units at risk. Order `02a33955` completes **148** against **140** with FEFO and leaves **11** fewer units at risk. In each comparison, both plans use the same hypothetical receipt and keep the **96** existing reservations. Keep the basket on hold until receiving checks the physical lot, quantity and expiry. [Run, check and replay the optional rehearsal](docs/judge-walkthrough.md#optional-guarded-allocation).
+
+## Rehearse dispatch recovery
+
+From the reviewer demo, open **Explore tools**, then select **Recovery examples**. The queue exposes four rehearsals derived from the pinned SCO inventory. Select one to see feasibility, the protected orders and the result against FEFO with the same input. The added lot in a receipt case is hypothetical. Both plans get the same supply, and hashes describe the scenario and decisions. This app makes no change to warehouse stock.
+
+From **Explore tools**, choose **Check receiving for all orders** to inspect a conditional plan for the entire dated snapshot. The published shipment records provide quantities and expected arrival dates. Their lot expiry dates still need confirmation. Choose a shipment to compare the order count if it is removed and see which replacement shipments could restore coverage. Each line shows the quantity and minimum expiry to check physically at receiving. The downloadable JSON binds the comparison to the dated stock fingerprint.
+
+From **Explore tools**, select **Public cases** to repeat the comparison on recorded purchases with simulated stock and receipt conditions. Choose a tested day or the full sample, then compare the timely, expiry-cutoff and late-arrival replays under the same assumptions. **Sources and method** states the source, license and stock policy. The comparison download contains daily counts, provenance and the evidence digest. Reconcile the downloaded counts and verify the digest with `python3 -m rushproof.public_case_audit <comparison.json>`. Engel, Gaol, Kurniawan & Budiharto, [Anonymous Transactional Dataset v2](https://data.mendeley.com/datasets/kcgf45y24m/2). Dingdong-Inc, [FreshRetailNet-50K](https://huggingface.co/datasets/Dingdong-Inc/FreshRetailNet-50K). Both use [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+Copy the browser address after selecting a store-day and receipt condition to reopen the same comparison. On the demo host, `/public-cases.html?day=SHOP001-2025-07-01&condition=expiry_boundary` opens one shelf-life cutoff replay.
+
+To reproduce the public-case comparison from raw purchases, download `Transactions.csv` from Anonymous Transactional Dataset v2. Run the following command from the source folder with SciPy available in that Python environment. The optional replay rebuilds each day's simulated stock from its prior purchases, checks the allocation and proves the coverage ceiling with exact rational arithmetic. The regular demo uses the bundled comparison and requires no SciPy installation.
+
+```sh
+python3 -m scripts.replay_public_cases "/path/to/Transactions.csv"
+```
+
+From a specific order's supplier view, choose **Simulate inbound recovery for this order** when a shipment in the snapshot can cover the single-item shortage. Compare the minimum simulated quantity with arrival after dispatch, expiry on the cutoff, and no receipt. When two quantities are available, **Compare receipt quantities** shows the minimum and announced total for the same shipment. Each card shows the resulting plan and its FEFO comparison. Select **Inspect minimum** or **Inspect announced total** to open its details and download the corresponding receipt. Each simulation protects the same 96 complete orders in this snapshot. The shipment ETA and announced units come from SCO. The assumed arrival, quantity available and expiry are simulation inputs. The downloadable record keeps them with the order and the result. Save the scenario download as `receipt.json` to verify its content fingerprints with `python3 -m scripts.verify_recovery_receipt receipt.json`. Add `--snapshot snapshot.json` with the stock from that run to replay the simulation. The fingerprints can detect edits and do not authenticate the sender.
+
+If a scenario remains blocked, the final plan shown preserves the original coverage. The same-input FEFO total can differ because it considers the same hypothetical receipt. The technical proof exposes which previously uncovered orders each plan would cover. When the announced quantity's first allocation blocks, the demo may show a verified alternative under the same hypothetical receipt. It keeps each protected lot reservation, covers the target and either serves more complete orders than FEFO or reduces the units at risk when coverage ties.
+
+## Review inbound supplier evidence
+
+The blocked order queue shows 24 results at a time. Search and cause filters cover the full queue. **Show more orders** adds the next set, and returning from an order restores the visible results and focus.
+
+For a single-item shortage, open **Go to step 2 · Check incoming stock** and expand **More shipment details**, or choose **Suppliers** in its queue row to inspect shipped purchase-order lines. The list uses ETA from the dated SCO snapshot and shows the shipment, purchase order and supplier together. Ask the supplier to confirm the arriving lot and expiry. ETA alone provides no allocatable stock.
+
+On-time delivery compares each completed shipment with its committed calendar date. Open overdue shipments remain visible in exclusions. The standard SCO review install builds the `IS50SupplierDelivery` analytics cube for the official warehouse and snapshot. The cube links supply shipments to purchase orders, and the `RushProofSupplierPunctuality` Business KPI returns counts for the warehouse and each supplier. The app verifies those counts against a separate shipment query before it marks the figures as verified. Supplier names are display labels from the pinned official dataset. Use **Late delivery history** in a supplier row to view up to five recent late arrivals for that supplier across the warehouse, with verified purchase order IDs and promised and delivered dates.
+
+## Initial recovery study
+
+Recover complete holiday basket orders from warehouse inventory in InterSystems Supply Chain Orchestrator. Compare an exact 12-order recovery window against eligible FEFO with atomic allocation by order. The proof preserves prior pick allocations, reschedules the selected window and checks that the gain persists when later orders return to FEFO.
+
+In the pinned CrunchCo snapshot, the candidate with a one-displacement cap fulfills 7 complete orders versus 6 under eligible FEFO in the recovery window. Two orders gain coverage and one loses it. The independent oracle verifies both objectives under the same cap.
+
+| 389-order horizon replay | Complete orders | Units remaining at risk |
+| --- | ---: | ---: |
+| Eligible FEFO by promise date and order ID | 95 | 116,461 |
+| Eligible FEFO, breaking same-day ties by lower bottleneck usage | 96 | 116,453 |
+| Optimized window with one displacement, then FEFO | 96 | 116,440 |
+
+The uncapped window displaces three orders for a further 15-unit reduction in the expiry-risk proxy. No dispatch or physical spoilage was measured.
+
+## Technology Bonus Table
+
+| Bonus | Points requested | Evidence |
+| --- | ---: | --- |
+| Docker Container Usage | 2 | [Compose configuration](compose.yaml), [SCO image and build](Dockerfile), [installation](#start-rushproof), and [warehouse task](#reviewer-walkthrough). |
+
+## Reproduce
+
+Run from the repository root with Python 3.10+ and Docker. The Docker host needs enough space for the official SCO image. The bundled operator review runs as a static HTML file. Start with the synthetic check to verify the tools locally.
+
+```sh
+python3 -m unittest discover -s tests -q
+python3 -m rushproof tests/fixtures/recovery.json --output recovery-report.json
+python3 operator/render.py --report recovery-report.json --out recovery-operator.html
+```
+
+### Native SCO run
+
+Use a new, dedicated container. These commands leave the container disconnected from external networks and require no published ports. If you use a remote Docker context, set the Docker CLI context before running and pass the same name to the extraction command.
+
+```sh
+docker run -d --name is50-sco-proof \
+  --label org.odin.workspace=intersystems-50 \
+  --network none --cpus 1.5 --memory 2g --pids-limit 384 \
+  containers.intersystems.com/intersystems/supplychainorchestrator-community@sha256:b3f81d4a530251b9ed937125599b5f9c1fbde8f9b965b1a9f2098ec1febf6197
+
+docker inspect --format '{{.State.Health.Status}}' is50-sco-proof
+```
+
+When the health status is `healthy`, load the published snapshot into this empty instance. The importer refuses nonempty target tables.
+
+```sh
+git clone https://github.com/isc-chlangle/sc-developer-contest-setup.git contest-data
+git -C contest-data checkout --detach 90f15b90705043aab2cd79092db925acc3604a62
+python3 scripts/load_crunchco.py contest-data/dataset > load-crunchco.os
+docker exec -i is50-sco-proof iris session IRIS -U SC < load-crunchco.os > seed.log
+grep '^IS50_IMPORT_OK$' seed.log
+```
+
+Read and compare the native snapshot. Supply availability comes from the seeded on-hand stock, with the snapshot date set to December 11, 2026. The recovery wave uses six orders before the first FEFO rejection and includes the first rejection. Replay later orders with FEFO and the remaining stock.
+
+```sh
+python3 -m sco.terminal --docker-context default > snapshot.json
+python3 -m scripts.first_shortage snapshot.json --orders 12 --look-back 6 \
+  --max-displaced 1 --horizon-check horizon.json > recovery-window.json
+python3 -m rushproof recovery-window.json --max-displaced 1 --output report.json
+python3 -m rushproof.brief report.json --focus dispatch --output brief-report.json
+python3 operator/render.py --report brief-report.json --out operator-view.html
+```
+
+Open `operator-view.html`, compare the plans and inspect allocation rows by order or lot ID. The order changes table identifies recovered and displaced orders and their remaining eligible component shortages. The report includes the source mode, selected cohort, allocation lines, oracle result and exclusions. Use `--look-back 0` to reproduce the window beginning at the first rejection. In that window both methods completed one order.
+
+### Reviewer demo with native lot lookup
+
+After the native run, keep the isolated container and `snapshot.json`. In the project root, set a locally generated password in the environment for the dedicated read-only IRIS service account. The install script requires an isolated container with no network or published ports. The reader role has database read access and a table-level `SELECT` grant for SCO inventory. The installer checks that grant and refuses a reader with broader inventory privileges before loading the endpoint. Use the same credential if you reinstall in an existing proof container.
+
+```sh
+read -s SCO_LOT_PASSWORD
+export SCO_LOT_PASSWORD
+python3 -m scripts.private_lot --docker-context default --install
+python3 -m rushproof.triage snapshot.json --priority-sku PART001 --output triage-native.json
+python3 -m scripts.build_triage_scenarios triage-native.json triage-scenarios.json
+python3 -m scripts.serve_triage triage-scenarios.json \
+  --lot-command "python3 -m scripts.private_lot --docker-context default"
+```
+
+Open `http://127.0.0.1:8762/`. The bundle works with fixed rules and an authenticated live SCO lookup. To opt in to model comparisons, configure `IS50_MODEL_COMMAND` on the demo server. It must read a request on stdin and emit one JSON object with an allowed `action_id` and its exact `evidence_ids`. Supply provider credentials through the demo server's secret store. `--live-budget` limits model calls for each demo process and defaults to 16. The prototype display shows live or fallback status and elapsed model time.
+
+`GET /is50/lot` on the private IRIS gateway accepts `sku`, `warehouse`, and ISO `as_of`, plus optional `ship_by` (defaults to `as_of`). It returns the first on-hand lot expiring strictly after `ship_by + 21 days`, with stable lot ID as a tie-breaker. It returns `no_eligible_lot` with null lot fields when the cutoff rules out every lot. Inventory or gateway errors surface as errors.
+
+```sh
+python3 -m unittest discover -s tests -q
+python3 -m scripts.score_triage_ai --self-test
+```
+
+### AI-assisted review
+
+Pass an already configured CLI that accepts a prompt on standard input and returns JSON. For example, with Claude Code already authenticated:
+
+```sh
+python3 -m rushproof.brief report.json --focus dispatch \
+  --model-command "claude -p --model opus --tools '' --no-session-persistence" \
+  --output brief-report.json
+```
+
+The model receives a small set of aggregate findings and selects two finding IDs. The operator sees evidence and actions generated from the validated comparison. Invalid model output falls back to a rules-based brief. The solver does not depend on the provider.
+
+## Proof scope
+
+- An order must receive every BOM ingredient. Usable stock is available at the planned ship date and expires strictly after the ship date plus 21 days.
+- The original dataset uses one warehouse. This run takes 400 open orders, keeps 389 eligible with an applicable ship date, and uses 119 positive dated lots out of 120 imported rows.
+- This is a frozen-snapshot replay with fixed ship dates. It models on-hand inventory and excludes future inbound lots without a verified expiry.
+- The exact candidate searches up to 14 orders at a time. The full queue result covers a single optimized wave followed by FEFO. It does not establish a full-horizon optimum.
+- The configured cap permits one FEFO-covered order to lose its allocation inside the window. Use `--max-displaced 0` to require the candidate to retain all FEFO-covered orders in the window.
+
+### Triage an open order
+
+On the triage proof branch, run the same typed rules on a snapshot with a different
+date and different lots before running the native snapshot.
+
+```sh
+python3 -m rushproof.triage tests/fixtures/triage.json --output triage-demo.json
+python3 -m rushproof.triage snapshot.json --priority-sku PART001 --output triage-native.json
+```
+
+For each unfilled order, compare the original eligible stock with the eligible
+stock left after the plan. A structural shortage stays infeasible even with
+exclusive access to the snapshot's stock. An allocation conflict depends on the
+current plan. The component row records the required units, validity cutoff,
+units by eligibility bucket and the oldest eligible lot with units remaining.
+
+## Advanced native rehearsal with Python
+
+The native developer tools use Python 3.10 or newer and Docker. The default setup uses Git to download the public dataset. With a local dataset supplied through `--dataset`, Git is optional.
+
+For the default local launch, check the engine with `docker --context default version` in the terminal you will use for setup. On Docker Desktop installations with a local `desktop-linux` context, use `docker --context desktop-linux version`. Look for a **Server** section. The plain `docker version` command reports the active context, which may point to a remote engine. If you plan to pass `--docker-context <name>` to the launcher, check that same context with `docker --context <name> version`. On Linux, if access to the Docker socket is denied, switch to an approved rootless context or ask your administrator for access. The launcher needs a Docker connection from your account and does not run `sudo` on the host.
+
+On macOS, run the shortcut with an explicit native option such as `--verify-only` to use the Python launcher.
+
+For a terminal start, replace the example path with your Git checkout or unpacked source folder. Keep the quotes so paths with spaces work. Run the commands one at a time in the same terminal.
+
+```sh
+cd "/path/to/Holiday Rush source"
+python3 -m scripts.review_start --open-browser --snapshot-out snapshot.json
+```
+
+In Windows PowerShell, use your Windows path and replace `python3` with `py -3` if that is how you invoke Python.
+
+This advanced command prepares SCO, loads the contest data, and opens the guided review in your browser. If your terminal cannot open a browser, use the address printed after **Reviewer demo at**. The launcher uses the local Docker Desktop engine when detected. Pass `--docker-context <name>` explicitly to target another Docker engine. For a remote `DOCKER_HOST`, use `--docker-context default` to confirm that choice. The launcher uses port 8762 if available and chooses a free local port if it is busy. Press Ctrl+C when you finish.
+
+On an online start, the launcher downloads or validates the contest data before starting SCO. If the image is missing, Docker shows pull and extraction progress in the terminal. A cached image skips the transfer. With the local dataset and `--offline`, the launcher proceeds to local container setup and data import.
+
+The default setup starts the pinned vendor image directly and mounts a fresh Docker data volume for the run. Press Ctrl+C to clean up the rehearsal container and volume. The storage preparation step allows up to 15 minutes for Docker on an online run and 6 minutes offline. If an online download exceeds the limit, run the pinned `docker pull` command shown in the terminal and reopen the shortcut or repeat the original start command.
+
+The launcher waits for the pinned image's Docker health check before importing inventory. If IRIS reports an alert during setup or Docker reports an unhealthy container while the demo is open, press Ctrl+C and try the optional `--prepare-sco-image` path below. If the alert persists, inspect the IRIS System Monitor.
+
+If `snapshot.json` already exists, choose an unused filename for `--snapshot-out`. You can also use `--snapshot-dir review-proofs` to give each launch its own folder. When the macOS shortcut opens the demo, it defaults to `--snapshot-dir review-proofs` and saves `snapshot.json` in a new folder. Keep it with the proof from the same launch.
+
+If the inventory download stops, run the same command again. The launcher validates the CSV files before starting a fresh SCO container. To use a local copy, pass `--dataset /path/to/contest-data/dataset`. The [native SCO instructions](#native-sco-run) show how to obtain the pinned copy.
+
+### Run without dependency downloads (`--offline`)
+
+To start the demo without downloading the dataset or pulling the SCO image, pass `--offline` with a local copy of the pinned dataset:
+
+```sh
+python3 -m scripts.review_start --offline --dataset /path/to/dataset
+```
+
+`--offline` requires both the pinned dataset copy at `/path/to/dataset` and the pinned SCO image already loaded in the selected Docker context (the detected local Docker Desktop engine, `default`, or an explicit `--docker-context <name>`). Add `--verify-only` to prepare the isolated container, validate the import and catalogs, and exit without keeping the server running.
+
+`--offline` stops dependency downloads from GitHub and the container registry; it is separate from Docker transport. Using a remote `--docker-context` still talks to that remote Docker engine, where the pinned SCO image must already be present.
+
+### Prepare a private SCO image (`--prepare-sco-image`)
+
+This opt-in option prepares a private copy of the digest-pinned SCO image before starting a rehearsal with a fresh volume. The copy keeps the original IRIS System Monitor configuration and Docker health check. On exit, the launcher removes its temporary container, image, and volume.
+
+From the source folder, use the macOS shortcut in Terminal or call the Python launcher directly. Each command opens the demo and saves a snapshot for that run.
+
+```sh
+"./Start Holiday Rush.command" --prepare-sco-image
+```
+
+```sh
+python3 -m scripts.review_start --open-browser --prepare-sco-image --snapshot-dir review-proofs
+```
+
+For offline preparation, add `--offline --dataset "/path/to/dataset"` when the pinned dataset is available at that path and the pinned image is already loaded on the selected Docker engine.
+
+In a clean Linux rehearsal with the pinned inputs downloaded during setup, both launch modes produced the same stock, decisions, and replay receipts. The prepared mode reported zero IRIS System Monitor alerts during the observed run. Startup time depends on the registry connection and host resources.
+
+## License and data sources
+
+The entry source is prepared under the [MIT License](LICENSE). The SCO Community Edition distribution retains its own terms. The [official CrunchCo setup](https://github.com/isc-chlangle/sc-developer-contest-setup) is a separate upstream dependency pinned in the instructions above. The repository does not redistribute the SCO container. The public-case comparison is derived from CC BY 4.0 data. The comparison page and JSON identify the original creators and describe the transformations.

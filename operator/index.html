@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Holiday Rush — SCO Basket Recovery Operator View</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div>
+        <p class="eyebrow">InterSystems Supply Chain Orchestrator · Holiday Rush Proof</p>
+        <h1>Monday Morning Basket Recovery</h1>
+      </div>
+      <div class="controls">
+        <label class="file-btn" for="report-file">Load CLI Report JSON</label>
+        <input id="report-file" type="file" accept="application/json,.json" hidden />
+        <span id="source-badge" class="badge badge-neutral" aria-live="polite">No report loaded</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" id="app-root">
+    <section id="status-banner" class="banner banner-info" role="status" aria-live="polite">
+      Load a Holiday Rush CLI report JSON (containing <code>source</code>, <code>baseline</code>,
+      <code>candidate</code>, <code>oracle</code>, and <code>comparison</code>) to inspect the
+      dispatch recovery decision.
+    </section>
+
+    <section id="comparison-section" class="panel hidden" aria-labelledby="comparison-heading">
+      <div class="panel-header">
+        <h2 id="comparison-heading">Decision Comparison (Candidate vs. Baseline)</h2>
+        <span id="oracle-badge" class="badge badge-neutral">Oracle: n/a</span>
+      </div>
+      <div id="kpi-grid" class="kpi-grid"></div>
+      <div id="comparison-details" class="meta-list"></div>
+    </section>
+
+    <section id="brief-section" class="panel hidden" aria-labelledby="brief-heading">
+      <div class="panel-header">
+        <h2 id="brief-heading">Operator Brief</h2>
+        <span id="brief-mode" class="badge badge-neutral"></span>
+      </div>
+      <ul id="brief-items" class="brief-list"></ul>
+    </section>
+
+    <section id="changes-section" class="panel hidden" aria-labelledby="changes-heading">
+      <div class="panel-header">
+        <h2 id="changes-heading">Order Changes and Remaining Shortages</h2>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">Order</th><th scope="col">Decision</th><th scope="col">Eligible units short</th></tr></thead>
+          <tbody id="changes-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="source-section" class="panel hidden" aria-labelledby="source-heading">
+      <div class="panel-header">
+        <h2 id="source-heading">Data Source &amp; SCO Provenance</h2>
+      </div>
+      <div id="source-meta" class="meta-list"></div>
+      <details id="omissions-panel" class="disclosure">
+        <summary>Omitted records &amp; undated lots (<span id="omissions-count">0</span>)</summary>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Entity</th>
+                <th>Record ID</th>
+                <th>Reason</th>
+                <th>Detail</th>
+              </tr>
+            </thead>
+            <tbody id="omissions-body"></tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+
+    <section id="plans-section" class="plans-grid hidden" aria-label="Allocation plans">
+      <article class="panel" aria-labelledby="candidate-heading">
+        <div class="panel-header">
+          <h2 id="candidate-heading">Candidate Plan</h2>
+          <span id="candidate-status" class="badge badge-neutral">n/a</span>
+        </div>
+        <div id="candidate-summary" class="summary-grid"></div>
+        <div class="filter-row">
+          <label for="candidate-filter">Filter lines</label>
+          <input id="candidate-filter" type="search" placeholder="order_id or lot_id..." />
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Order ID</th>
+                <th>Lot ID</th>
+                <th class="num">Qty</th>
+              </tr>
+            </thead>
+            <tbody id="candidate-allocations"></tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="panel" aria-labelledby="baseline-heading">
+        <div class="panel-header">
+          <h2 id="baseline-heading">Baseline Plan (Eligible FEFO)</h2>
+          <span id="baseline-status" class="badge badge-neutral">n/a</span>
+        </div>
+        <div id="baseline-summary" class="summary-grid"></div>
+        <div class="filter-row">
+          <label for="baseline-filter">Filter lines</label>
+          <input id="baseline-filter" type="search" placeholder="order_id or lot_id..." />
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Order ID</th>
+                <th>Lot ID</th>
+                <th class="num">Qty</th>
+              </tr>
+            </thead>
+            <tbody id="baseline-allocations"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <section id="oracle-section" class="panel hidden" aria-labelledby="oracle-heading">
+      <div class="panel-header">
+        <h2 id="oracle-heading">Independent Oracle Verification</h2>
+      </div>
+      <div id="oracle-meta" class="meta-list"></div>
+    </section>
+  </main>
+
+  <script id="embedded-report" type="application/json"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

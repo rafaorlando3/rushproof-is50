@@ -1,0 +1,20 @@
+{
+  "source": {"kind": "synthetic", "name": "committed, arriving late and shelf-life boundary"},
+  "as_of": "2027-02-01",
+  "risk_through": "2027-03-31",
+  "min_shelf_life_days": 21,
+  "orders": [
+    {"id": "committed", "ship_by": "2027-02-02", "demand": {"cookie": 2}},
+    {"id": "competing-basket", "ship_by": "2027-02-03", "demand": {"cookie": 1}},
+    {"id": "shelf-life-boundary", "ship_by": "2027-02-03", "demand": {"bark": 1}},
+    {"id": "supplier-late", "ship_by": "2027-02-03", "demand": {"nut": 1}},
+    {"id": "with-stock", "ship_by": "2027-02-03", "demand": {"mint": 1}}
+  ],
+  "lots": [
+    {"id": "cookies", "sku": "cookie", "quantity": 2, "available_on": "2027-02-01", "expires_on": "2027-03-01"},
+    {"id": "exact-cutoff", "sku": "bark", "quantity": 1, "available_on": "2027-02-01", "expires_on": "2027-02-24"},
+    {"id": "tomorrow", "sku": "nut", "quantity": 2, "available_on": "2027-02-04", "expires_on": "2027-03-10"},
+    {"id": "mint-new", "sku": "mint", "quantity": 2, "available_on": "2027-02-01", "expires_on": "2027-03-10"},
+    {"id": "mint-older", "sku": "mint", "quantity": 2, "available_on": "2027-02-03", "expires_on": "2027-03-02"}
+  ]
+}

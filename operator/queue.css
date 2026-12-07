@@ -1,0 +1,271 @@
+/* Blocked Order Queue View — built on /styles.css .rushproof shell and tokens */
+
+.queue-stack [hidden] {
+  display: none;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  background: var(--accent);
+  color: #ffffff;
+  padding: 0.55rem 1rem;
+  border-radius: 0 0 6px 0;
+  font-weight: 600;
+  z-index: 100;
+}
+
+.skip-link:focus {
+  left: 0;
+}
+
+.skip-link:focus-visible {
+  outline-color: #ffffff;
+}
+
+.topbar-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.queue-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.5rem 0.95rem;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-decoration: none;
+  text-align: center;
+  cursor: pointer;
+  line-height: 1.25;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.btn-sm {
+  min-height: 44px;
+  padding: 0.45rem 0.75rem;
+  font-size: 0.84rem;
+}
+
+.btn:disabled,
+.btn[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: #06463f;
+}
+
+.btn-secondary {
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--border);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: var(--bg);
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+main:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.queue-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.queue-stack > .panel,
+.form-field,
+.kpi-card,
+.banner {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.queue-stack > .panel {
+  border-radius: 12px;
+}
+
+.queue-stack > .panel[aria-labelledby="filters-heading"] {
+  border-left: 4px solid var(--accent);
+}
+
+#queue-table-wrap:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.readonly-line {
+  margin: 0 0 0.9rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.filters-grid {
+  display: grid;
+  grid-template-columns: minmax(min(100%, 200px), 1.4fr) minmax(min(100%, 180px), 1fr) auto;
+  gap: 0.75rem;
+  align-items: end;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.form-field label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.operator-language select {
+  min-height: 44px;
+}
+
+.form-field input,
+.form-field select {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 0.9rem;
+  color: var(--text);
+  background: var(--surface);
+}
+
+.form-actions {
+  display: flex;
+  align-items: end;
+  min-width: 0;
+}
+
+.order-note {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.82rem;
+}
+
+#queue-table-wrap .data-table {
+  min-width: 0;
+}
+
+.queue-order-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.25rem 0.4rem;
+  border-radius: 6px;
+  font-weight: 600;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  transition: background-color 120ms ease;
+}
+
+.queue-order-link:hover {
+  background: #e9f6f0;
+}
+
+.action-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.muted-note {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.queue-more {
+  margin-top: 0.85rem;
+}
+
+.queue-more[hidden] {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .filters-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .form-actions .btn,
+  .queue-more {
+    width: 100%;
+  }
+}
+
+@media (max-width: 540px) {
+  .topbar {
+    padding: 0.85rem 0.9rem;
+  }
+  .container {
+    padding: 0 0.85rem;
+  }
+  #queue-table-wrap .data-table td,
+  #queue-table-wrap .data-table th {
+    padding: 0.5rem 0.35rem;
+  }
+  #queue-table-wrap .data-table td:first-child {
+    white-space: normal;
+  }
+  .queue-order-link {
+    min-inline-size: 9rem;
+  }
+  .queue-nav {
+    width: 100%;
+  }
+  .queue-nav .btn {
+    flex: 1 1 9.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .queue-order-link {
+    transition: none;
+  }
+}

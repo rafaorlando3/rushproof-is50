@@ -1,0 +1,424 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { test } = require("node:test");
+const vm = require("node:vm");
+
+const busyResponse = () => ({ ok: false, status: 503, json: async () => ({ status: "receipt_simulation_busy" }) });
+
+function bootEditorModule(name, load, fetchHandler = busyResponse, sessionStorage) {
+  const script = fs.readFileSync(path.join(__dirname, "../operator", name + ".js"), "utf8");
+  const nodes = new Map();
+  const requests = [];
+  let focused = null;
+  function element(id) {
+    if (!nodes.has(id)) {
+      const attributes = new Map();
+      nodes.set(id, {
+        id, value: "", textContent: "", hidden: true, events: new Map(),
+        addEventListener(type, listener) { this.events.set(type, listener); },
+        setAttribute: (name, value) => attributes.set(name, value),
+        removeAttribute: (name) => attributes.delete(name),
+        getAttribute: (name) => attributes.get(name) ?? null,
+        focus() { focused = id; },
+        querySelector: () => element("submit-button"),
+        reportValidity: () => true,
+        replaceChildren() {},
+        append() {},
+        appendChild() {},
+        get valueAsNumber() {
+          return id.endsWith("-quantity") ? Number(this.value) : Date.parse(this.value);
+        },
+      });
+    }
+    return nodes.get(id);
+  }
+
+  const sandbox = {
+    document: { getElementById: element, createElement: () => ({}) },
+    fetch: async (route, options) => {
+      requests.push({ route, body: JSON.parse(options.body) });
+      return fetchHandler(route, options);
+    },
+    AbortController,
+    sessionStorage,
+    RecoveryQuantity: {summarizeRecovery: () => ({targetStatus: "neither"})},
+  };
+  vm.runInNewContext(script, sandbox);
+  load(sandbox);
+  const field = (suffix) => element(name + "-" + suffix);
+  return {
+    field, requests,
+    submit: () => field("form").events.get("submit")({ preventDefault() {} }),
+    edit: () => field("form").events.get("input")(),
+    focused: () => focused,
+  };
+}
+
+function bootEditor(storage, identity = {}, fetchHandler = busyResponse) {
+  return bootEditorModule("editable-receipt", (sandbox) => {
+    sandbox.EditableReceipt.load({
+      editable_receipt_available: true, order_id: "order-a", as_of: "2026-12-11",
+      ship_by: "2026-12-22", expiry_cutoff_exclusive: "2027-01-12",
+      native_lead: { quantity: 60 },
+      scenarios: [{ id: "minimum_receipt", simulation: {
+        proposal: { lot: { quantity: 1, available_on: "2026-12-11", expires_on: "2027-01-13" } },
+        protected_order_ids: [],
+      } }],
+      snapshot_sha256: "a".repeat(64), evidence_sha256: "b".repeat(64),
+      ...identity,
+    });
+  }, fetchHandler, storage);
+}
+
+function storageFixture() {
+  const saved = new Map();
+  return { getItem: (name) => saved.get(name) ?? null, setItem: (name, value) => saved.set(name, value),
+    removeItem: (name) => saved.delete(name) };
+}
+
+test("reopening the same snapshot restores fields without a result or request", () => {
+  const storage = storageFixture();
+  const editor = bootEditor(storage);
+  assert.equal(editor.field("shortcut").getAttribute("aria-describedby"), "receipt-scope-note");
+  editor.field("quantity").value = "58";
+  editor.field("arrival").value = "2026-12-12";
+  editor.field("expiry").value = "";
+  editor.edit();
+
+  const resumed = bootEditor(storage);
+  assert.deepEqual(["quantity", "arrival", "expiry"].map((key) => resumed.field(key).value),
+    ["58", "2026-12-12", ""]);
+  assert.equal(resumed.field("draft-note").hidden, false);
+  assert.match(resumed.field("shortcut").getAttribute("aria-describedby"), /editable-receipt-draft-note$/);
+  assert.equal(resumed.field("result").hidden, true);
+  assert.equal(resumed.field("download").hidden, true);
+  assert.equal(resumed.requests.length, 0);
+});
+
+test("opening another order, snapshot or evidence retains defaults and preserves the original draft", () => {
+  const storage = storageFixture();
+  const editor = bootEditor(storage);
+  editor.field("quantity").value = "58";
+  editor.edit();
+  for (const identity of [{order_id: "order-b"}, {snapshot_sha256: "c".repeat(64)},
+    {evidence_sha256: "c".repeat(64)}]) {
+    const other = bootEditor(storage, identity);
+    assert.equal(other.field("quantity").value, 1);
+    assert.equal(other.field("draft-note").hidden, true);
+    assert.equal(other.field("draft-reset").hidden, true);
+  }
+  assert.equal(bootEditor(storage).field("quantity").value, "58");
+});
+
+test("a storage failure preserves the normal form and shows no saved-draft claim", async () => {
+  const denied = () => { throw new Error("Storage denied"); };
+  const editor = bootEditor({getItem: denied, setItem: denied, removeItem: denied});
+  editor.field("quantity").value = "58";
+  editor.edit();
+  assert.equal(editor.field("draft-note").hidden, true);
+  assert.equal(editor.field("draft-reset").hidden, false);
+  await editor.submit();
+  assert.equal(editor.requests.length, 1);
+  assert.equal(editor.requests[0].body.quantity, 58);
+});
+
+test("using the suggested values clears the scope and returns focus to quantity", () => {
+  const storage = storageFixture();
+  const editor = bootEditor(storage);
+  editor.field("quantity").value = "58";
+  editor.edit();
+  assert.equal(editor.field("draft-reset").hidden, false);
+  editor.field("draft-reset").events.get("click")();
+  assert.equal(editor.focused(), editor.field("quantity").id);
+  assert.equal(editor.field("draft-reset").hidden, true);
+  assert.equal(editor.field("draft-note").hidden, true);
+  assert.equal(bootEditor(storage).field("quantity").value, 1);
+});
+
+function blockedReceipt(_route, options) {
+  const request = JSON.parse(options.body);
+  const inputs = {quantity: request.quantity, arrival: request.arrival, expiry: request.expiry};
+  const plan = {target_complete: false, complete_orders: 96, remaining_at_risk: 12};
+  return {ok: true, json: async () => ({
+    order_id: request.order_id, snapshot_sha256: "a".repeat(64), evidence_sha256: "b".repeat(64),
+    scenario: {
+      id: "operator_receipt", origin: "hypothetical_receipt", inputs, inputs_sha256: "c".repeat(64),
+      simulation: {
+        mode: "simulation", order_id: request.order_id, snapshot_sha256: "a".repeat(64),
+        simulation_sha256: "d".repeat(64), violations: [], status: "blocked", reason: "Insufficient supply.",
+        after: plan, same_input_fefo: plan, protected_order_ids: [],
+      },
+    },
+  })};
+}
+
+test("an expiry cutoff fills only expiry, requires a second submission and invalidates the old proof", async () => {
+  const storage = storageFixture();
+  const editor = bootEditor(storage, {}, blockedReceipt);
+  editor.field("quantity").value = "58";
+  editor.field("arrival").value = "2026-12-12";
+  editor.field("expiry").value = "2027-01-12";
+  editor.edit();
+  await editor.submit();
+  assert.equal(editor.field("expiry-next-action").hidden, false);
+  assert.match(editor.field("expiry-next-copy").textContent, /2027-01-13/);
+  assert.equal(editor.field("download").hidden, false);
+
+  editor.field("expiry-next").events.get("click")();
+  assert.equal(editor.field("expiry").value, "2027-01-13");
+  assert.equal(editor.field("quantity").value, "58");
+  assert.equal(editor.field("arrival").value, "2026-12-12");
+  assert.equal(editor.requests.length, 1);
+  assert.equal(editor.field("download").hidden, true);
+  assert.equal(editor.field("result").hidden, true);
+  assert.equal(editor.field("expiry-next-action").hidden, true);
+  assert.equal(editor.focused(), editor.field("expiry").id);
+  assert.match(editor.field("status").textContent, /Keep this basket on hold.*2027-01-13/);
+  assert.equal(bootEditor(storage).field("expiry").value, "2027-01-13");
+});
+
+test("late, zero, and unrepresentable date cases do not offer an expiry action", async () => {
+  for (const [qty, arrival, expiry, cutoff] of [
+    ["58", "2026-12-23", "2027-01-12", "2027-01-12"],
+    ["0", "2026-12-12", "2027-01-12", "2027-01-12"],
+    ["58", "2026-12-12", "2027-01-12", "9999-12-31"],
+    ["58", "2026-12-12", "2027-01-12", "2027-02-31"],
+  ]) {
+    const editor = bootEditor(null, {expiry_cutoff_exclusive: cutoff}, blockedReceipt);
+    editor.field("quantity").value = qty;
+    editor.field("arrival").value = arrival;
+    editor.field("expiry").value = expiry;
+    await editor.submit();
+    assert.equal(editor.field("expiry-next-action").hidden, true);
+    assert.equal(editor.requests.length, 1);
+  }
+});
+
+function jointFixture() {
+  const lead = {
+    sku: "PART004", quantity: 60, shipment_id: "ship-b", purchase_order_id: "po-b",
+    supplier_name: "Supplier B", eta: "2026-12-14", status: "Shipped",
+    shelf_life_verified: false, source_proof_sha256: "a".repeat(64),
+  };
+  const reference = {
+    inputs: { quantity: 58, arrival: "2026-12-11", expiry: "2027-01-13" },
+    simulation: { simulation_sha256: "b".repeat(64), protected_order_ids: ["locked-order"] },
+    ingredient_fit: { cohort_order_count: 1, protected_count: 1 },
+  };
+  const source = {
+    order_id: "order-a", sku: "PART001", as_of: "2026-12-11", ship_by: "2026-12-27",
+    evidence_sha256: "c".repeat(64), native_lead: { quantity: 60 },
+    dispatch_replenishment: { ...lead, announced_quantity: lead.quantity, proof_sha256: lead.source_proof_sha256 },
+  };
+  return { data: { joint_receipt_option: lead, scenario: reference }, source };
+}
+
+function bootJointEditor(fetchHandler, fixture = jointFixture()) {
+  return bootEditorModule("editable-joint-receipt",
+    (sandbox) => sandbox.JointReceipt.load(fixture.data, fixture.source), fetchHandler);
+}
+
+test("expiry on or before arrival is explained and focused without a request", async () => {
+  for (const invalidDay of ["2026-12-10", "2026-12-11"]) {
+    const editor = bootEditor();
+    const expiry = editor.field("expiry");
+    expiry.value = invalidDay;
+    await editor.submit();
+
+    assert.equal(editor.requests.length, 0);
+    assert.equal(editor.focused(), expiry.id);
+    assert.equal(expiry.getAttribute("aria-invalid"), "true");
+    assert.equal(expiry.getAttribute("aria-describedby"), editor.field("status").id);
+    assert.match(editor.field("status").textContent, /Keep this basket on hold.*expiry after the arrival/);
+    assert.equal(editor.field("quantity").value, 1);
+    assert.equal(editor.field("arrival").value, "2026-12-11");
+    assert.equal(expiry.value, invalidDay);
+    assert.equal(editor.field("download").hidden, true);
+  }
+});
+
+test("editing clears the field error and admits the commercial cutoff test", async () => {
+  const editor = bootEditor();
+  const expiry = editor.field("expiry");
+  expiry.value = "2026-12-11";
+  await editor.submit();
+  assert.equal(expiry.getAttribute("aria-invalid"), "true");
+
+  expiry.value = "2027-01-12";
+  editor.edit();
+  assert.equal(expiry.getAttribute("aria-invalid"), null);
+  assert.equal(expiry.getAttribute("aria-describedby"), null);
+  assert.equal(editor.field("status").textContent, "");
+
+  await editor.submit();
+  assert.deepEqual(editor.requests, [{
+    route: "/api/rehearse-receipt",
+    body: { order_id: "order-a", quantity: 1, arrival: "2026-12-11", expiry: "2027-01-12" },
+  }]);
+});
+
+test("second-lot correction keeps the hold and clears the field error before retry", async () => {
+  const editor = bootJointEditor();
+  const expiry = editor.field("second-expiry");
+  editor.field("second-quantity").value = "2";
+  expiry.value = "2026-12-14";
+  await editor.submit();
+
+  assert.equal(editor.requests.length, 0);
+  assert.equal(editor.focused(), expiry.id);
+  assert.equal(expiry.getAttribute("aria-describedby"), editor.field("status").id);
+  assert.equal(expiry.getAttribute("aria-invalid"), "true");
+  assert.equal(editor.field("status-hold").hidden, true);
+  assert.match(editor.field("status-detail").textContent, /Keep this basket on hold.*second arrival/);
+  assert.equal(editor.field("download").hidden, true);
+
+  expiry.value = "2027-01-08";
+  editor.edit();
+  assert.equal(expiry.getAttribute("aria-invalid"), null);
+  assert.equal(expiry.getAttribute("aria-describedby"), null);
+  await editor.submit();
+  assert.equal(editor.requests.length, 1);
+  assert.equal(editor.requests[0].route, "/api/rehearse-joint-receipt");
+  assert.deepEqual(editor.requests[0].body.secondary, { quantity: 2, arrival: "2026-12-14", expiry: "2027-01-08" });
+});
+
+test("waiting and 503 keep the hold, preserve values, and leave the download hidden", async () => {
+  let reply;
+  const pending = new Promise((resolve) => { reply = resolve; });
+  const editor = bootJointEditor(() => pending);
+  const values = ["first-quantity", "second-quantity", "second-arrival", "second-expiry"];
+  const submittedValues = values.map((name) => editor.field(name).value);
+  const operation = editor.submit();
+
+  assert.equal(editor.field("status-hold").hidden, false);
+  assert.equal(editor.field("status-detail").textContent, "Checking both receipts against the same orders…");
+  assert.equal(editor.field("submit").getAttribute("aria-disabled"), "true");
+  assert.equal(editor.field("download").hidden, true);
+
+  reply(busyResponse());
+  await operation;
+  assert.equal(editor.field("status-hold").hidden, false);
+  assert.match(editor.field("status-detail").textContent, /Simulations are busy.*values are still here/);
+  assert.deepEqual(values.map((name) => editor.field(name).value), submittedValues);
+  assert.equal(editor.field("download").hidden, true);
+  assert.equal(editor.field("handoff").hidden, true);
+  assert.equal(editor.field("submit").getAttribute("aria-disabled"), null);
+});
+
+test("a changed reference keeps the hold and asks to rerun the first simulation", async () => {
+  const detail = "The reference simulation changed. Run the first simulation again.";
+  const editor = bootJointEditor(() => ({
+    ok: false, status: 400, json: async () => ({ status: "invalid_receipt", detail }),
+  }));
+  await editor.submit();
+  assert.equal(editor.field("status-hold").hidden, false);
+  assert.equal(editor.field("status-detail").textContent, detail);
+  assert.equal(editor.field("download").hidden, true);
+});
+
+test("editing while pending drops both late failure and late success", async () => {
+  for (const ok of [false, true]) {
+    let reply;
+    let signal;
+    const pending = new Promise((resolve) => { reply = resolve; });
+    const editor = bootJointEditor((_route, options) => {
+      signal = options.signal;
+      return pending;
+    });
+    const operation = editor.submit();
+
+    editor.field("second-quantity").value = "3";
+    editor.edit();
+    assert.equal(signal.aborted, true);
+    let attemptedRender = false;
+    reply({ ...busyResponse(), get ok() { attemptedRender = true; return ok; } });
+    await operation;
+
+    assert.equal(attemptedRender, false);
+    assert.equal(editor.field("second-quantity").value, "3");
+    assert.equal(editor.field("status-hold").hidden, true);
+    assert.equal(editor.field("status-detail").textContent, "");
+    assert.equal(editor.field("download").hidden, true);
+    assert.equal(editor.field("submit").getAttribute("aria-disabled"), null);
+  }
+});
+
+async function rehearseShortage(mutate = () => {}) {
+  const fixture = jointFixture();
+  const editor = bootJointEditor((_route, options) => {
+    const input = JSON.parse(options.body);
+    const payload = {
+      kind: "operator_joint_receipt",
+      mode: "hypothetical",
+      schema_version: 3,
+      receipt_sha256: "d".repeat(64),
+      reference: {
+        order_id: fixture.source.order_id,
+        sku: fixture.source.sku,
+        evidence_sha256: fixture.source.evidence_sha256,
+        scenario: fixture.data.scenario,
+      },
+      inputs: { primary_quantity: input.primary_quantity, secondary: input.secondary },
+      secondary_lead: fixture.data.joint_receipt_option,
+      result: {
+        status: "cohort_shortage",
+        allocation: null,
+        cohort_order_ids: [fixture.source.order_id],
+        protected_count: 1,
+        protected_plan_sha256: "e".repeat(64),
+        shortages: [{
+          sku: "PART004", required_units: 3, assignable_units: 1, shortfall_units: 2, first_short_date: "2026-12-24",
+        }],
+        secondary_date_limits: null,
+        secondary_expiry_recovery: { tested_expiry_day: input.secondary.expiry, earliest_completing_expiry_day: "2027-01-08" },
+      },
+    };
+    mutate(payload);
+    return { ok: true, status: 200, json: async () => payload };
+  }, fixture);
+  editor.field("second-quantity").value = "2";
+  editor.field("second-expiry").value = "2027-01-07";
+  await editor.submit();
+  return editor;
+}
+
+test("the verified expiry hint works without the optional handoff module", async () => {
+  const editor = await rehearseShortage();
+  assert.equal(editor.field("expiry-recovery").hidden, false);
+  assert.match(editor.field("expiry-recovery").textContent, /2027-01-08.*2027-01-07/);
+  assert.match(editor.field("status-detail").textContent, /on hold.*earliest second-lot expiry/);
+  assert.equal(editor.field("download").hidden, false);
+  assert.equal(editor.field("handoff").hidden, true);
+});
+
+test("results retain JSON without proposing an unverified expiry", async () => {
+  const cases = [
+    ["absent hint", (receipt) => { delete receipt.result.secondary_expiry_recovery; }],
+    ["unchanged date", (receipt) => { receipt.result.secondary_expiry_recovery.earliest_completing_expiry_day = "2027-01-07"; }],
+    ["impossible day", (receipt) => { receipt.result.secondary_expiry_recovery.earliest_completing_expiry_day = "2027-02-29"; }],
+    ["different shortage", (receipt) => { receipt.result.shortages[0].sku = "OTHER"; }],
+    ["legacy receipt", (receipt) => { receipt.schema_version = 2; }],
+    ["foreign field", (receipt) => { receipt.result.secondary_expiry_recovery.other_date = "2027-01-09"; }],
+    ["different assumption", (receipt) => { receipt.result.secondary_expiry_recovery.tested_expiry_day = "2027-01-06"; }],
+  ];
+  for (const [label, mutate] of cases) {
+    const editor = await rehearseShortage(mutate);
+    assert.equal(editor.field("expiry-recovery").hidden, true, label);
+    assert.equal(editor.field("expiry-recovery").textContent, "", label);
+    assert.equal(editor.field("status-detail").textContent, "Keep the basket on hold. The simulated receipts leave this group short.", label);
+    assert.equal(editor.field("download").hidden, false, label);
+  }
+});
+
+test("an inconsistent shortage exposes neither the expiry hint nor the receipt", async () => {
+  const editor = await rehearseShortage((receipt) => {
+    receipt.result.shortages[0].assignable_units = 2;
+  });
+  assert.equal(editor.field("status-hold").hidden, false);
+  assert.match(editor.field("status-detail").textContent, /result could not be verified/);
+  assert.equal(editor.field("expiry-recovery").hidden, true);
+  assert.equal(editor.field("download").hidden, true);
+});

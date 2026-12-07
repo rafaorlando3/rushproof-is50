@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <script src="/messages.js"></script>
+  <script src="/language.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title data-i18n>Can this basket ship? — Holiday Rush Warehouse Triage</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="/brief.css" />
+  <link rel="stylesheet" href="./triage.css" />
+  <link rel="stylesheet" href="/shell.css" />
+</head>
+<body class="rushproof">
+  <a class="skip-link" href="#triage-main" data-i18n>Skip to main decision</a>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-title-group">
+        <p class="eyebrow" data-i18n>CrunchCo warehouse</p>
+        <p class="brand-title">RushProof</p>
+      </div>
+      <label class="operator-language">
+        <span data-i18n>Language</span>
+        <select id="operator-language" aria-label="Language" data-i18n-aria-label>
+          <option value="en" lang="en">English</option>
+          <option value="pt-BR" lang="pt-BR">Português</option>
+          <option value="es" lang="es">Español</option>
+          <option value="zh-Hans" lang="zh-Hans">简体中文</option>
+        </select>
+      </label>
+      <nav class="triage-header-controls" aria-label="Primary navigation" data-i18n-aria-label hidden>
+        <a href="/queue.html" data-order-search class="btn btn-secondary tool-card-link">
+          <span class="tool-icon" aria-hidden="true"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h10M3 8h10M3 12h6"/></svg></span>
+          <span class="tool-label" data-i18n>Find an order</span>
+        </a>
+        <details class="triage-quick-tools">
+          <summary class="btn btn-secondary tool-card-link">
+            <span class="tool-icon" aria-hidden="true">⋯</span>
+            <span class="tool-label" data-i18n>Tools</span>
+          </summary>
+          <div class="triage-quick-menu">
+            <a href="/recovery.html" class="btn btn-secondary tool-card-link">
+              <span class="tool-icon" aria-hidden="true"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8a5 5 0 1 1 1.5 3.6M3 4v4h4"/></svg></span>
+              <span class="tool-label" data-i18n>Recovery examples</span>
+            </a>
+            <button id="btn-refresh-scenarios" type="button" class="btn btn-secondary tool-card-link">
+              <span class="tool-icon" aria-hidden="true"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 8a5 5 0 1 1-1.4-3.5M13 3v3.5H9.5"/></svg></span>
+              <span class="tool-label" data-i18n>Reload cases</span>
+            </button>
+          </div>
+        </details>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container" id="triage-main" tabindex="-1" aria-label="Warehouse decision" data-i18n-aria-label>
+    <section id="global-banner" class="banner banner-info" role="status" aria-live="polite">
+      <span id="global-banner-message" data-i18n>Status: Loading warehouse cases...</span>
+      <div id="case-startup-actions" class="case-startup-actions">
+        <a id="triage-page-reload" href="" data-i18n>Reload this page</a>
+        <a id="triage-fallback-guide" href="/reviewer-start" data-i18n>Open guided example</a>
+        <a href="/queue.html" data-order-search data-i18n>Order queue</a>
+      </div>
+    </section>
+    <details id="case-load-error" class="case-load-error" hidden>
+      <summary data-i18n>Technical details</summary>
+      <p id="case-load-error-detail"></p>
+    </details>
+
+    <section id="reviewer-example" class="panel reviewer-example" hidden aria-labelledby="reviewer-example-heading">
+      <div class="reviewer-example-copy">
+        <p class="eyebrow" data-i18n>Start here</p>
+        <h1 id="reviewer-example-heading" class="reviewer-example-heading" data-i18n>Follow one basket from hold to decision</h1>
+        <p class="reviewer-example-text" data-i18n>See what is holding a basket. Check incoming stock, test a change, and save proof.</p>
+        <p class="reviewer-demo-scope" data-i18n>Read-only demo with sample stock.</p>
+      </div>
+      <div class="reviewer-example-actions">
+        <a id="reviewer-example-link" href="/" class="btn btn-primary btn-large reviewer-example-link" data-i18n>Start guided case</a>
+        <a href="/queue.html" data-order-search class="btn btn-secondary btn-large reviewer-example-link" data-i18n>Find an order</a>
+      </div>
+      <details class="reviewer-tools">
+        <summary data-i18n>Explore tools</summary>
+        <ul class="reviewer-tools-grid">
+          <li>
+            <a href="/queue.html" data-order-search class="tool-card">
+              <span class="tool-icon" aria-hidden="true"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h10M3 8h10M3 12h6"/></svg></span>
+              <span class="tool-label" data-i18n>Order queue</span>
+            </a>
+          </li>
+          <li>
+            <a href="/suppliers.html" class="tool-card">
+              <span class="tool-icon" aria-hidden="true"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="8" height="7" rx="1"/><path d="M10 6h2.5L14 8.5V11h-4M5 12.5a1 1 0 1 0 0 .01M12 12.5a1 1 0 1 0 0 .01"/></svg></span>
+              <span class="tool-label" data-i18n>Supplier coverage</span>
+            </a>
+          </li>
+          <li>
+            <a href="/recovery.html" class="tool-card">
+              <span class="tool-icon" aria-hidden="true"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8a5 5 0 1 1 1.5 3.6M3 4v4h4"/></svg></span>
+              <span class="tool-label" data-i18n>Recovery examples</span>
+            </a>
+          </li>
+          <li>
+            <a href="/public-cases.html" class="tool-card">
+              <span class="tool-icon" aria-hidden="true"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13V8M8 13V4M13 13V6"/></svg></span>
+              <span class="tool-label" data-i18n>Public cases</span>
+            </a>
+          </li>
+          <li>
+            <a href="/humidity.html" class="tool-card">
+              <span class="tool-icon" aria-hidden="true"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2C5.5 5.5 3.5 7.5 3.5 10a4.5 4.5 0 0 0 9 0C12.5 7.5 10.5 5.5 8 2Z"/></svg></span>
+              <span class="tool-label" data-i18n>Warehouse humidity</span>
+            </a>
+          </li>
+          <li id="receiving-horizon-link" hidden>
+            <a href="/recovery.html#receiving-horizon" class="tool-card">
+              <span class="tool-icon" aria-hidden="true"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="2.5" width="11" height="11" rx="1.5"/><path d="M5.5 8l1.8 1.8L11 6"/></svg></span>
+              <span class="tool-label" data-i18n>Check receiving for all orders</span>
+            </a>
+          </li>
+        </ul>
+      </details>
+    </section>
+
+    <!-- First-screen primary decision card: plain English, zero IDs/jargon before action -->
+    <section id="decision-section" class="panel decision-card hidden" aria-labelledby="decision-heading">
+      <p id="guided-decision-step" class="eyebrow" hidden data-i18n>Step 1 of 3 · Check the basket</p>
+      <ol class="rp-steps" aria-hidden="true">
+        <li class="rp-step is-current"><span class="rp-step-dot">1</span><span class="rp-step-label" data-i18n>Basket</span></li>
+        <li class="rp-step"><span class="rp-step-dot">2</span><span class="rp-step-label" data-i18n>Incoming</span></li>
+        <li class="rp-step"><span class="rp-step-dot">3</span><span class="rp-step-label" data-i18n>Test</span></li>
+      </ol>
+      <div class="decision-top-row">
+        <h1 id="decision-heading" class="hero-question" tabindex="-1" data-i18n>Can this basket ship?</h1>
+        <span id="ship-status-badge" class="badge badge-warn">Checking</span>
+      </div>
+
+      <p id="ship-answer" class="ship-answer" aria-live="polite">Keep this basket on hold while checks run.</p>
+      <section id="rp-brief" class="rp-brief" aria-labelledby="rp-brief-title" data-state="loading" hidden>
+        <div class="rp-brief-head">
+          <span class="rp-brief-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M12 3l1.9 6.1L20 11l-6.1 1.9L12 19l-1.9-6.1L4 11l6.1-1.9L12 3Z"/></svg></span>
+          <h2 id="rp-brief-title" class="rp-brief-title" data-i18n>Summary</h2>
+          <span id="rp-brief-source" class="rp-brief-source"></span>
+        </div>
+        <div class="rp-brief-skeleton" aria-hidden="true"><span></span><span></span></div>
+        <p id="rp-brief-text" class="rp-brief-text"></p>
+        <div class="rp-brief-foot">
+          <button id="rp-brief-play" type="button" class="rp-brief-play" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="rp-play" d="M8 5v14l11-7z"/><path class="rp-pause" d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
+            <span id="rp-brief-play-label" data-i18n>Listen</span>
+          </button>
+          <span id="rp-brief-audio-note" class="rp-brief-note" role="status"></span>
+          <button type="button" class="rp-brief-more" data-triage-summary="basket" data-i18n>Full analysis</button>
+        </div>
+        <audio id="rp-brief-audio" preload="auto" hidden></audio>
+      </section>
+      <button id="btn-open-lot-check" type="button" class="btn btn-secondary btn-large"
+        aria-controls="lot-tab-panel" hidden data-i18n>Open lot check</button>
+      <a id="supplier-case-link" class="btn btn-secondary" hidden data-i18n>Check inbound supply for this case</a>
+
+      <div class="plain-facts-grid">
+        <div class="plain-fact">
+          <h2 class="fact-heading" data-i18n>Cause</h2>
+          <p id="plain-cause" class="fact-body">Loading cause...</p>
+        </div>
+        <div class="plain-fact plain-fact-action">
+          <h2 class="fact-heading" data-i18n>Next action</h2>
+          <p id="plain-next-action" class="fact-body fact-body-strong">Loading recommended step...</p>
+        </div>
+      </div>
+
+      <p id="order-context" class="readonly-line hidden"></p>
+
+      <p class="readonly-line rp-readonly" title="Read-only: no stock changes." data-i18n-title><span data-i18n>Read-only</span><span class="rp-visually-hidden" data-i18n>: no stock changes.</span></p>
+
+      <div class="primary-cta-row">
+        <button
+          id="btn-show-why"
+          type="button"
+          class="btn btn-primary btn-large"
+          aria-expanded="false"
+          aria-controls="details-panel"
+        >
+          Show why
+        </button>
+        <span id="rule-summary-text" class="cta-status" aria-live="polite">Rule check: loading...</span>
+      </div>
+    </section>
+
+    <section id="guided-receiving" class="panel guided-receiving" aria-labelledby="guided-receiving-heading" hidden>
+      <div class="receiving-step">
+        <p id="guided-receiving-step" class="eyebrow" data-i18n>Step 2 of 3 · Check incoming stock</p>
+        <span class="receiving-progress" aria-hidden="true"><span></span><span></span><span></span></span>
+        <ol class="rp-steps" aria-hidden="true">
+          <li class="rp-step is-done"><span class="rp-step-dot">1</span><span class="rp-step-label" data-i18n>Basket</span></li>
+          <li class="rp-step is-current"><span class="rp-step-dot">2</span><span class="rp-step-label" data-i18n>Incoming</span></li>
+          <li class="rp-step"><span class="rp-step-dot">3</span><span class="rp-step-label" data-i18n>Test</span></li>
+        </ol>
+      </div>
+      <h1 id="guided-receiving-heading" tabindex="-1" aria-describedby="guided-receiving-step" data-i18n>Can incoming stock cover the shortage?</h1>
+      <p id="guided-receiving-hold" class="receiving-hold" data-i18n>Keep the basket on hold until the arriving lot and its expiry are confirmed.</p>
+      <section id="rp-brief-receiving" class="rp-brief rp-brief-step" aria-labelledby="rp-brief-receiving-title" data-state="loading" hidden>
+        <div class="rp-brief-head">
+          <span class="rp-brief-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M12 3l1.9 6.1L20 11l-6.1 1.9L12 19l-1.9-6.1L4 11l6.1-1.9L12 3Z"/></svg></span>
+          <h2 id="rp-brief-receiving-title" class="rp-brief-title" data-i18n>Summary</h2>
+          <span id="rp-brief-receiving-source" class="rp-brief-source"></span>
+        </div>
+        <div class="rp-brief-skeleton" aria-hidden="true"><span></span><span></span></div>
+        <p id="rp-brief-receiving-text" class="rp-brief-text"></p>
+        <figure id="guided-timeline" class="rp-timeline" hidden></figure>
+        <div class="rp-brief-foot">
+          <button id="rp-brief-receiving-play" type="button" class="rp-brief-play" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="rp-play" d="M8 5v14l11-7z"/><path class="rp-pause" d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
+            <span id="rp-brief-receiving-play-label" data-i18n>Listen</span>
+          </button>
+          <span id="rp-brief-receiving-audio-note" class="rp-brief-note" role="status"></span>
+          <button type="button" class="rp-brief-more rp-receiving-more" data-triage-summary="receiving" data-i18n>Full analysis</button>
+        </div>
+        <audio id="rp-brief-receiving-audio" preload="auto" hidden></audio>
+      </section>
+      <div class="receiving-verdict">
+        <p id="guided-receiving-status" class="guided-receiving-status" role="status" aria-live="polite"></p>
+        <p id="guided-receiving-dates" class="receiving-dates" hidden></p>
+      </div>
+      <div class="guided-receiving-actions">
+        <a id="guided-to-simulation" class="btn btn-primary" hidden data-i18n>Next: test the receipt</a>
+        <button id="guided-retry-receiving" class="btn btn-secondary" type="button" hidden data-i18n>Retry shipment check</button>
+        <button id="guided-back-to-basket" class="btn btn-secondary" type="button" data-i18n>Back to the basket</button>
+      </div>
+      <details id="guided-receiving-tools" class="workflow-detail receiving-tools" hidden>
+        <summary data-i18n>More shipment details</summary>
+        <div class="receiving-detail-content">
+          <dl class="receiving-facts">
+            <div>
+              <dt data-i18n>Units needed for this basket</dt>
+              <dd id="guided-shortage-quantity"></dd>
+            </div>
+            <div>
+              <dt data-i18n>Ship by</dt>
+              <dd id="guided-basket-deadline"></dd>
+            </div>
+            <div>
+              <dt data-i18n>Must expire after</dt>
+              <dd id="guided-expiry-cutoff"></dd>
+            </div>
+          </dl>
+          <dl id="guided-matched-shipment" class="receiving-facts receiving-lead" hidden>
+            <div>
+              <dt data-i18n>Supplier</dt>
+              <dd id="guided-lead-supplier"></dd>
+            </div>
+            <div>
+              <dt data-i18n>Shipment ID</dt>
+              <dd id="guided-lead-shipment"></dd>
+            </div>
+            <div>
+              <dt data-i18n>Purchase order ID</dt>
+              <dd id="guided-lead-purchase"></dd>
+            </div>
+          </dl>
+          <a id="guided-supplier-details" class="btn btn-secondary" href="/suppliers.html" data-i18n>Open supplier dashboard</a>
+        </div>
+      </details>
+    </section>
+
+    <!-- Scenario comparison switcher (populated directly from GET /api/scenarios) -->
+    <details id="scenario-switcher-section" class="panel switcher-panel workflow-detail hidden">
+      <summary data-i18n>Compare other cases</summary>
+      <div class="panel-header">
+        <h2 id="compare-heading" data-i18n>Compare two blocked basket cases</h2>
+        <span id="scenario-count-badge" class="badge badge-neutral">0 cases</span>
+      </div>
+      <p class="helper-text" data-i18n>
+        Pick a case to see why the basket cannot ship and what to do next.
+      </p>
+      <div id="scenario-buttons" class="scenario-compare-grid" role="group" aria-label="Warehouse cases to compare" data-i18n-aria-label></div>
+    </details>
+
+    <!-- Collapsible detailed evidence, SCO lot check, and on-demand Live AI comparison -->
+    <section
+      id="details-panel"
+      class="details-stack hidden"
+      aria-labelledby="details-heading"
+    >
+      <div class="details-intro-bar">
+        <h2 id="details-heading" data-i18n>Why this decision is verified</h2>
+        <span id="rule-mode-badge" class="badge badge-neutral">Rule: pending</span>
+      </div>
+
+      <div id="contingency-banner" class="banner banner-warn hidden" role="alert" aria-live="assertive"></div>
+
+      <div class="evidence-tabs" role="tablist" aria-labelledby="details-heading">
+        <button id="evidence-tab" type="button" role="tab" data-evidence-tab="evidence"
+          aria-selected="true" aria-controls="evidence-tab-panel" tabindex="0" data-i18n>Evidence</button>
+        <button id="lot-tab" type="button" role="tab" data-evidence-tab="lot"
+          aria-selected="false" aria-controls="lot-tab-panel" tabindex="-1" data-i18n>Lot check</button>
+        <button id="ai-tab" type="button" role="tab" data-evidence-tab="ai"
+          aria-selected="false" aria-controls="ai-tab-panel" tabindex="-1" data-i18n>Compare with AI</button>
+      </div>
+
+      <!-- 1. Traceable evidence records -->
+      <div id="evidence-tab-panel" class="panel evidence-tabs-panel" role="tabpanel"
+        aria-labelledby="evidence-tab" tabindex="0">
+        <div class="panel-header">
+          <h3 id="evidence-heading" data-i18n>1. Evidence behind this block</h3>
+          <span id="evidence-count-badge" class="badge badge-neutral">0 facts</span>
+        </div>
+        <p class="helper-text" data-i18n>
+          Select any item with mouse or arrow keys to read the exact numbers and dates.
+        </p>
+
+        <div id="evidence-list" class="evidence-list" role="listbox" aria-label="Evidence records" data-i18n-aria-label></div>
+
+        <div id="evidence-inspector" class="inspector-box" aria-live="polite">
+          <p class="inspector-eyebrow" data-i18n>Selected fact</p>
+          <p id="inspector-title" class="inspector-title">Select an item above to read its details.</p>
+          <p id="inspector-detail" class="inspector-detail"></p>
+          <p id="inspector-refs" class="inspector-refs"></p>
+        </div>
+        <button id="btn-download-evidence" type="button" class="btn btn-secondary evidence-download" data-i18n>
+          Download decision evidence
+        </button>
+      </div>
+
+      <!-- 2. Live SCO Next-Expiring Lot check -->
+      <div id="lot-tab-panel" class="panel evidence-tabs-panel" role="tabpanel"
+        aria-labelledby="lot-tab" tabindex="0" hidden>
+        <div class="panel-header">
+          <h3 id="lot-heading" data-i18n>Check the lot in SCO</h3>
+          <button id="btn-check-lot" form="lot-query-form" type="submit" class="btn btn-secondary" data-i18n>Recheck lot in SCO</button>
+        </div>
+
+        <p class="lot-caution" role="note" data-i18n>This check covers one ingredient. Keep the basket on hold.</p>
+
+        <div id="lot-error-banner" class="banner banner-err hidden" role="alert" aria-live="assertive"></div>
+        <details id="lot-error-details" class="case-load-error" hidden>
+          <summary data-i18n>Technical details</summary>
+          <p id="lot-error-detail"></p>
+        </details>
+
+        <p id="lot-freshness-banner" class="lot-freshness-banner" hidden role="status" aria-live="polite" aria-atomic="true"></p>
+
+        <div class="lot-outcome">
+          <strong data-i18n>Result</strong>
+          <p id="lot-res-status" role="status" aria-live="polite" data-i18n>Not checked yet</p>
+        </div>
+        <dl id="lot-result-grid" class="lot-result-grid">
+          <div class="summary-item">
+            <dt data-i18n>Lot ID</dt>
+            <dd id="lot-res-id">None</dd>
+          </div>
+          <div class="summary-item">
+            <dt data-i18n>Expires on</dt>
+            <dd id="lot-res-expires">None</dd>
+          </div>
+          <div class="summary-item">
+            <dt data-i18n>Physical units in this lot</dt>
+            <dd id="lot-res-qty">None</dd>
+          </div>
+        </dl>
+        <details class="workflow-detail lot-more">
+          <summary data-i18n>More lot details</summary>
+          <p><span id="lot-status-badge" class="badge badge-neutral">Lot check: pending</span></p>
+          <form id="lot-query-form" class="lot-form" novalidate>
+            <div class="form-field">
+              <label for="lot-sku" data-i18n>Ingredient code</label>
+              <input id="lot-sku" name="sku" readonly type="text" required />
+            </div>
+            <div class="form-field">
+              <label for="lot-warehouse" data-i18n>Warehouse</label>
+              <input id="lot-warehouse" name="warehouse" readonly type="text" required />
+            </div>
+            <div class="form-field">
+              <label for="lot-as-of" data-i18n>Ship date checked</label>
+              <input id="lot-as-of" name="as_of" readonly type="text" placeholder="YYYY-MM-DD" required  data-i18n-placeholder/>
+            </div>
+          </form>
+          <dl class="lot-result-grid">
+            <div class="summary-item">
+              <dt data-i18n>Must expire after</dt>
+              <dd id="lot-res-cutoff">None</dd>
+            </div>
+            <div class="summary-item">
+              <dt data-i18n>Eligible units left in the saved pick plan</dt>
+              <dd id="lot-res-pick-plan">Unavailable</dd>
+            </div>
+            <div class="summary-item">
+              <dt data-i18n>Checked scope</dt>
+              <dd id="lot-res-scope">None</dd>
+            </div>
+          </dl>
+          <p class="helper-text" data-i18n>SCO checks the lot against the three-week shelf-life rule and reports its physical units. Use the pick-plan evidence for eligible units left after allocations and the decision for the whole basket.</p>
+        </details>
+      </div>
+
+      <!-- 3. Fixed Rule vs. Optional Live AI comparison -->
+      <div id="ai-tab-panel" class="panel evidence-tabs-panel" role="tabpanel"
+        aria-labelledby="ai-tab" tabindex="0" hidden>
+        <div class="panel-header">
+          <h3 id="ai-heading" data-i18n>3. Optional live AI check vs. fixed rule</h3>
+          <button id="btn-run-live-ai" type="button" class="btn btn-secondary" disabled data-i18n>
+            Run live AI check
+          </button>
+        </div>
+        <p class="helper-text" data-i18n>
+          Compare the fixed rule with live AI. Running the check sends the selected case evidence to the configured AI provider.
+        </p>
+
+        <div class="decision-grid">
+          <div class="subcard subcard-primary">
+            <div class="subcard-head">
+              <h4 data-i18n>Fixed rule (default)</h4>
+              <span id="det-latency" class="meta-chip">n/a</span>
+            </div>
+            <p id="det-action-label" class="action-title">Waiting for rule check...</p>
+            <p id="det-action-meta" class="action-meta"></p>
+            <div class="chip-group-wrap">
+              <span class="chip-group-label" data-i18n>Evidence used:</span>
+              <div id="det-evidence-chips" class="chip-row" role="group" aria-label="Fixed rule evidence links" data-i18n-aria-label></div>
+            </div>
+          </div>
+
+          <div class="subcard">
+            <div class="subcard-head">
+              <h4 data-i18n>Live AI check</h4>
+              <span id="live-mode-badge" class="badge badge-neutral">AI: not run</span>
+            </div>
+            <p id="live-action-label" class="action-title" role="status">Not run yet.</p>
+            <p id="live-action-meta" class="action-meta"></p>
+            <div id="comparison-verdict" class="verdict-box hidden" role="status" aria-live="polite"></div>
+            <div class="chip-group-wrap">
+              <span class="chip-group-label" data-i18n>Evidence cited by AI:</span>
+              <div id="live-evidence-chips" class="chip-row" role="group" aria-label="Live AI evidence links" data-i18n-aria-label></div>
+            </div>
+          </div>
+        </div>
+
+        <details class="disclosure">
+          <summary><span data-i18n>All possible actions for this case (</span><span id="candidates-count">0</span>)</summary>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th data-i18n>Action</th>
+                  <th class="num" data-i18n>Priority</th>
+                  <th data-i18n>Evidence keys</th>
+                  <th data-i18n>Selection status</th>
+                </tr>
+              </thead>
+              <tbody id="candidates-body"></tbody>
+            </table>
+          </div>
+        </details>
+      </div>
+    </section>
+    <dialog id="order-lookup" class="order-lookup" aria-labelledby="order-lookup-title">
+      <div class="lookup-header">
+        <h2 id="order-lookup-title" data-i18n>Find an order</h2>
+        <form method="dialog">
+          <button class="btn btn-secondary" data-i18n>Close search</button>
+        </form>
+      </div>
+      <div class="lookup-content">
+        <div class="lookup-filters">
+          <div class="form-field">
+            <label for="lookup-query" data-i18n>Order ID (full or partial)</label>
+            <input id="lookup-query" type="search" autocomplete="off" spellcheck="false" autofocus />
+          </div>
+          <div class="form-field">
+            <label for="lookup-cause" data-i18n>Blocking cause</label>
+            <select id="lookup-cause">
+              <option value="all" data-i18n>All causes</option>
+              <option value="structural_shortage" data-i18n>Structural shortage</option>
+              <option value="allocation_competition" data-i18n>Allocation competition</option>
+            </select>
+          </div>
+        </div>
+        <div class="lookup-status">
+          <p id="lookup-count" role="status" aria-live="polite" aria-atomic="true"></p>
+          <button id="lookup-clear" class="btn btn-secondary" type="button" hidden data-i18n>Clear filters</button>
+          <button id="lookup-retry" class="btn btn-secondary" type="button" hidden data-i18n>Try again</button>
+        </div>
+        <ul id="lookup-results" class="lookup-results" aria-label="Blocked orders" data-i18n-aria-label></ul>
+        <button id="lookup-more" class="btn btn-secondary lookup-more" type="button" hidden data-i18n>Show more orders</button>
+      </div>
+    </dialog>
+  </main>
+
+  <footer class="container triage-footer">
+    <a id="reviewer-build-link" class="reviewer-build-link" href="/api/reviewer-build" hidden data-i18n>
+      Review build and stock snapshot
+    </a>
+  </footer>
+
+  <script src="/shell.js"></script>
+  <script src="/triage-details.js"></script>
+  <script src="/triage-menu.js"></script>
+  <script src="./triage.js"></script>
+  <script src="/triage-guide.js"></script>
+  <script src="/triage-search.js"></script>
+  <script src="/triage-summary.js"></script>
+  <script src="/receiving-horizon.js"></script>
+</body>
+</html>

@@ -1,0 +1,545 @@
+/* Monday panel page layout (Neon, IS50). Reuses shell.css & monday.css tokens (light + dark). */
+
+.mp-main {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 12px 12px 40px;
+  box-sizing: border-box;
+}
+
+.mp-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.mp-intro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 12px;
+}
+
+.mp-meta {
+  margin: 4px 0 0;
+  color: var(--muted, #57534e);
+  font-size: 0.85rem;
+}
+
+.mp-sim-pill {
+  margin: 0;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--warn-bg, #fcefd8);
+  color: var(--warn-fg, #7a4206);
+  font-size: 0.8rem;
+  font-weight: 600;
+  max-width: 100%;
+}
+
+html[data-rp-theme="night"] .mp-sim-pill {
+  background: rgba(244, 199, 122, 0.16);
+  color: #f4c77a;
+}
+
+/* Loading / empty / unavailable state card */
+.mp-state-card {
+  padding: 16px;
+  border: 1px solid var(--border, #e3ded6);
+  border-radius: 14px;
+  background: var(--surface, #ffffff);
+  color: var(--text, #1c1917);
+}
+
+.mp-state-card[data-state="error"] {
+  border-inline-start: 4px solid #9b2c2c;
+}
+
+.mp-state-card[data-state="empty"] {
+  border-inline-start: 4px solid var(--accent, #2c5e4f);
+}
+
+html[data-rp-theme="night"] .mp-state-card[data-state="error"] {
+  border-inline-start-color: #ff9b8f;
+}
+
+.mp-state-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.mp-state-detail {
+  margin: 6px 0 0;
+  color: var(--muted, #57534e);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.mp-state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* Mobile-first layout: Action FIRST, then KPIs, then collapsible charts */
+.mp-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.mp-card {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--border, #e3ded6);
+  border-radius: 14px;
+  background: var(--surface, #ffffff);
+  color: var(--text, #1c1917);
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+}
+
+.mp-area-actions {
+  align-self: start;
+}
+
+.mp-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  margin-bottom: 10px;
+}
+
+.mp-card-head h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.mp-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--rp-surface-2, #efebe5);
+  color: var(--muted, #57534e);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+/* Primary action */
+.mp-primary-action {
+  display: grid;
+  gap: 8px;
+}
+
+.mp-primary-title {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.mp-primary-meta {
+  margin: 0;
+  color: var(--text, #1c1917);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.mp-primary-copy {
+  margin: 0;
+  color: var(--muted, #57534e);
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.mp-primary-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.mp-primary-cta-row .btn,
+.mp-state-actions .btn,
+.mp-action-link {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+.mp-more-actions {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border, #e3ded6);
+}
+
+.mp-more-actions summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--accent, #2c5e4f);
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.mp-action-list,
+.mp-customer-list {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mp-action-item,
+.mp-customer-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--rp-surface-2, #efebe5);
+}
+
+.mp-action-item-text {
+  min-width: 0;
+  flex: 1 1 180px;
+}
+
+.mp-action-item-title {
+  margin: 0;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.mp-action-item-meta {
+  margin: 2px 0 0;
+  color: var(--muted, #57534e);
+  font-size: 0.8rem;
+}
+
+/* Collapsible chart folds */
+.mp-fold-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  min-height: 44px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.mp-fold-summary::-webkit-details-marker {
+  display: none;
+}
+
+.mp-fold-title {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.mp-fold-brief {
+  color: var(--muted, #57534e);
+  font-size: 0.82rem;
+}
+
+.mp-chart-body {
+  margin-top: 10px;
+}
+
+.mp-chart-sep {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border, #e3ded6);
+}
+
+.mp-disclaimer {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--rp-surface-2, #efebe5);
+  color: var(--muted, #57534e);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+/* Critical part selector buttons */
+.mp-part-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.mp-part-tab {
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid var(--border, #e3ded6);
+  border-radius: 8px;
+  background: var(--surface, #ffffff);
+  color: var(--text, #1c1917);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mp-part-tab[aria-selected="true"] {
+  border-color: var(--accent, #2c5e4f);
+  background: var(--accent, #2c5e4f);
+  color: #ffffff;
+}
+
+/* Focus visible for keyboard navigation */
+.mp-main a:focus-visible,
+.mp-main button:focus-visible,
+.mp-main summary:focus-visible,
+.mp-main input:focus-visible,
+.mp-main select:focus-visible,
+.mp-main textarea:focus-visible {
+  outline: 3px solid var(--accent, #2c5e4f);
+  outline-offset: 2px;
+}
+
+/* Supplier message drafts (Item 6) */
+.mp-drafts-body {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.mp-draft-controls {
+  display: grid;
+  gap: 4px;
+}
+
+.mp-draft-label {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text, #1c1917);
+}
+
+.mp-draft-select {
+  min-height: 44px;
+  width: 100%;
+  max-width: 100%;
+  padding: 6px 10px;
+  border: 1px solid var(--border, #e3ded6);
+  border-radius: 8px;
+  background: var(--surface, #ffffff);
+  color: var(--text, #1c1917);
+  font-size: 0.9rem;
+  box-sizing: border-box;
+}
+
+.mp-draft-facts {
+  display: grid;
+  gap: 6px;
+}
+
+.mp-draft-fact-row {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--rp-surface-2, #efebe5);
+  font-size: 0.84rem;
+  line-height: 1.4;
+}
+
+.mp-draft-alt-note {
+  margin: 4px 0 0;
+  color: var(--warn-fg, #7a4206);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+html[data-rp-theme="night"] .mp-draft-alt-note {
+  color: #f4c77a;
+}
+
+.mp-draft-text {
+  width: 100%;
+  max-width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border, #e3ded6);
+  border-radius: 10px;
+  background: var(--rp-surface-2, #efebe5);
+  color: var(--text, #1c1917);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  resize: vertical;
+  box-sizing: border-box;
+}
+
+.mp-draft-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.mp-draft-actions .btn {
+  min-height: 44px;
+}
+
+.mp-copy-status {
+  color: var(--accent, #2c5e4f);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+html[data-rp-theme="night"] .mp-copy-status {
+  color: #8ee0c5;
+}
+
+/* Desktop dashboard grid (>= 960px): KPIs top, Actions left + Waterfall right, 2-col cards below */
+@media (min-width: 960px) {
+  .mp-main {
+    padding: 16px 20px 48px;
+  }
+
+  .mp-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      "kpis kpis"
+      "actions waterfall"
+      "inbound parts"
+      "cliff whatif"
+      "drafts drafts"
+      "groups groups"
+      "customers customers";
+    gap: 14px;
+  }
+
+  .mp-area-kpis { grid-area: kpis; }
+  .mp-area-actions { grid-area: actions; }
+  .mp-area-waterfall { grid-area: waterfall; }
+  .mp-area-inbound { grid-area: inbound; }
+  .mp-area-parts { grid-area: parts; }
+  .mp-area-cliff { grid-area: cliff; }
+  .mp-area-whatif { grid-area: whatif; }
+  .mp-area-drafts { grid-area: drafts; }
+  .mp-area-groups { grid-area: groups; }
+  .mp-area-customers { grid-area: customers; }
+}
+
+@media (max-width: 420px) {
+  .mp-card {
+    padding: 12px;
+  }
+
+  .mp-primary-cta-row .btn,
+  .mp-state-actions .btn {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mp-card,
+  .mp-part-tab {
+    transition: none;
+  }
+}
+
+/* Buttons on the Monday page. The shared .btn base lives in queue.css, which this page does not load,
+   so links styled as buttons kept the browser underline and had no padding. */
+.mp-card .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 10px 18px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.mp-card .btn-primary {
+  background: var(--accent, #2c5e4f);
+  color: #ffffff;
+}
+
+.mp-card .btn-primary:hover {
+  background: #06463f;
+}
+
+.mp-card .btn-secondary {
+  background: var(--surface, #ffffff);
+  border-color: var(--border, #e3ded6);
+  color: var(--text, #1c1917);
+}
+
+.mp-card .btn-secondary:hover {
+  border-color: var(--accent, #2c5e4f);
+  color: var(--accent, #2c5e4f);
+}
+
+.mp-card .btn:focus-visible {
+  outline: 3px solid var(--accent, #2c5e4f);
+  outline-offset: 2px;
+}
+
+html[data-rp-theme="night"] .mp-card .btn-primary:hover {
+  filter: brightness(1.1);
+}
+/* Folded cards on narrow screens: a chevron shows the header opens the chart. Without it the closed cards
+   read as empty boxes. Desktop opens every fold, so the chevron is phone and tablet only. */
+@media (max-width: 959px) {
+  .mp-fold-summary {
+    position: relative;
+    padding-right: 28px;
+  }
+
+  .mp-fold-summary::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    right: 6px;
+    width: 8px;
+    height: 8px;
+    border-right: 2px solid var(--muted, #57534e);
+    border-bottom: 2px solid var(--muted, #57534e);
+    transform: translateY(-70%) rotate(45deg);
+    transition: transform 0.15s ease;
+  }
+
+  .mp-fold[open] > .mp-fold-summary::after {
+    transform: translateY(-30%) rotate(-135deg);
+  }
+}
+
+.mp-fold-summary:focus-visible {
+  outline: 2px solid var(--accent, #2c5e4f);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mp-fold-summary::after { transition: none; }
+}

@@ -1,0 +1,507 @@
+(function () {
+  "use strict";
+
+  function showCopy(element, source, values = {}) {
+    if (globalThis.HolidayRushLanguage) {
+      globalThis.HolidayRushLanguage.message(element, source, values);
+    } else {
+      element.textContent = source.replace(/\{([A-Za-z]+)\}/g, (token, key) =>
+        Object.hasOwn(values, key) ? String(values[key]) : token);
+    }
+  }
+
+  const panel = document.getElementById("editable-receipt");
+  if (!panel) return;
+
+  const element = (name) => document.getElementById("editable-receipt-" + name);
+  const form = element("form");
+  const quantity = element("quantity");
+  const arrival = element("arrival");
+  const expiry = element("expiry");
+  const status = element("status");
+  const result = element("result");
+  const download = element("download");
+  const dispatch = (suffix) => document.getElementById("editable-dispatch-" + suffix);
+  const impactPanel = dispatch("impact");
+  const constraintPanel = dispatch("constraint");
+  const fitPanel = document.getElementById("editable-ingredient-fit");
+  const shortcut = element("shortcut");
+  const draftNote = element("draft-note");
+  const draftReset = element("draft-reset");
+  const expiryAction = element("expiry-next-action");
+  const expiryCopy = element("expiry-next-copy");
+  const expiryButton = element("expiry-next");
+  const submit = form.querySelector("button[type=submit]");
+  let context = null;
+  let controller = null;
+  let receipt = null;
+  let suggested = null;
+  let draftScope = null;
+  let nextExpiry = null;
+  const draftKey = "holiday-rush:receipt-draft:v1";
+  const draftFields = ["quantity", "arrival", "expiry"];
+
+  function draftIdentity(payload) {
+    const { order_id, snapshot_sha256, evidence_sha256 } = payload;
+    if (typeof order_id !== "string" || !order_id || order_id.length > 128
+      || !digest.test(snapshot_sha256) || !digest.test(evidence_sha256)) return null;
+    return [order_id, snapshot_sha256, evidence_sha256].join(":");
+  }
+
+  function validDraftValues(values) {
+    return typeof values?.quantity === "string" && values.quantity.length <= 24
+      && /^(-?(?:\d+|\d*\.\d+)(?:[eE][+-]?\d+)?)?$/.test(values.quantity)
+      && ["arrival", "expiry"].every((field) => values[field] === "" || canonicalDate(values[field]));
+  }
+
+  function readDraft() {
+    if (!draftScope) return null;
+    try {
+      const raw = globalThis.sessionStorage?.getItem(draftKey);
+      if (!raw || raw.length > 512) return null;
+      const stored = JSON.parse(raw);
+      return stored?.scope === draftScope && validDraftValues(stored.values) ? stored.values : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function updateDraftControls(dirty, saved) {
+    if (draftReset) draftReset.hidden = !dirty;
+    if (draftNote) draftNote.hidden = !saved;
+    if (shortcut && draftNote) {
+      shortcut.setAttribute("aria-describedby", saved ? "receipt-scope-note " + draftNote.id : "receipt-scope-note");
+      showCopy(shortcut, saved ? "Resume receipt draft" : "Test your own receipt");
+    }
+  }
+
+  function setReceiptValues(values) {
+    quantity.value = values.quantity;
+    arrival.value = values.arrival;
+    expiry.value = values.expiry;
+  }
+
+  function updateDraft() {
+    if (!suggested) return;
+    const values = { quantity: String(quantity.value), arrival: arrival.value, expiry: expiry.value };
+    const dirty = draftFields.some((field) => String(suggested[field]) !== values[field]);
+    let saved = false;
+    try {
+      const storage = globalThis.sessionStorage;
+      if (storage && draftScope) {
+        if (dirty && validDraftValues(values)) {
+          storage.setItem(draftKey, JSON.stringify({ scope: draftScope, values }));
+          saved = true;
+        } else if (!dirty && readDraft()) {
+          storage.removeItem(draftKey);
+        }
+      }
+    } catch {
+      // A blocked browser store still allows editing and running the form.
+    }
+    updateDraftControls(dirty, saved);
+  }
+
+  function resetResult() {
+    globalThis.JointReceipt?.load?.(null);
+    controller?.abort();
+    controller = null;
+    receipt = null;
+    nextExpiry = null;
+    if (expiryAction) expiryAction.hidden = true;
+    download.hidden = true;
+    result.hidden = true;
+    impactPanel.hidden = true;
+    constraintPanel.hidden = true;
+    fitPanel.hidden = true;
+    expiry.removeAttribute("aria-invalid");
+    expiry.removeAttribute("aria-describedby");
+    showCopy(status, "");
+    submit.removeAttribute("aria-disabled");
+  }
+
+  function load(payload) {
+    resetResult();
+    context = null;
+    suggested = null;
+    draftScope = null;
+    updateDraftControls(false, false);
+    panel.hidden = true;
+    panel.open = false;
+    element("comparison").open = false;
+    if (shortcut) shortcut.hidden = true;
+    if (payload?.editable_receipt_available !== true) return;
+
+    const minimum = payload.scenarios.find((item) => item.id === "minimum_receipt")?.simulation;
+    const lot = minimum?.proposal?.lot;
+    const announced = payload.native_lead?.quantity;
+    if (!lot || !Number.isSafeInteger(announced) || announced < lot.quantity
+      || !Array.isArray(minimum.protected_order_ids)) return;
+    context = payload;
+    quantity.max = announced;
+    arrival.min = payload.as_of;
+    suggested = { quantity: lot.quantity, arrival: lot.available_on, expiry: lot.expires_on };
+    draftScope = draftIdentity(payload);
+    const saved = readDraft();
+    setReceiptValues(saved || suggested);
+    updateDraftControls(Boolean(saved), Boolean(saved));
+    panel.hidden = false;
+    if (shortcut) shortcut.hidden = false;
+  }
+
+  shortcut?.addEventListener("click", () => {
+    if (!context || panel.hidden) return;
+    panel.open = true;
+    quantity.focus();
+  });
+
+  const digest = /^[a-f0-9]{64}$/;
+  const validCounts = (numbers) =>
+    numbers.every((value) => Number.isSafeInteger(value) && value >= 0);
+
+  function inspect(data, request, source) {
+    const scenario = data?.scenario;
+    const sim = scenario?.simulation;
+    const expected = source.scenarios.find((item) => item.id === "minimum_receipt").simulation;
+    if (data?.order_id !== request.order_id || data.evidence_sha256 !== source.evidence_sha256
+      || data.snapshot_sha256 !== source.snapshot_sha256 || scenario?.id !== "operator_receipt"
+      || scenario.origin !== "hypothetical_receipt" || !digest.test(scenario.inputs_sha256)
+      || ["quantity", "arrival", "expiry"].some((field) => request[field] !== scenario.inputs?.[field])
+      || sim?.mode !== "simulation" || sim.order_id !== request.order_id
+      || sim.snapshot_sha256 !== data.snapshot_sha256
+      || sim.reference_plan_sha256 !== expected.reference_plan_sha256 || !digest.test(sim.simulation_sha256)
+      || !Array.isArray(sim.violations) || sim.violations.length
+      || !["recoverable", "blocked"].includes(sim.status)
+      || typeof sim.reason !== "string" || sim.after?.target_complete !== (sim.status === "recoverable")
+      || !Array.isArray(sim.protected_order_ids) || sim.protected_order_ids.length !== expected.protected_order_ids.length
+      || sim.protected_order_ids.some((id, index) => id !== expected.protected_order_ids[index])) {
+      throw new Error("The simulation could not be verified for this order and input.");
+    }
+    return sim;
+  }
+
+  const targetMessages = {
+    recovered: "Only the proposed plan covers this basket.",
+    "fefo-only": "Only FEFO would cover this basket.",
+    both: "Both plans cover this basket in the simulation.",
+    neither: "Neither plan covers this basket.",
+  };
+
+  function showDelta(element, delta, total) {
+    const message = delta > 0 ? "{total}, which is {count} more than FEFO."
+      : delta < 0 ? "{total}, which is {count} fewer than FEFO." : "{total}, the same as FEFO.";
+    showCopy(element, message, {total, count: Math.abs(delta)});
+  }
+
+  function showComparison(sim, comparison) {
+    showCopy(element("target-summary"), targetMessages[comparison.targetStatus]);
+    if (sim.status === "blocked") {
+      showCopy(element("orders-summary"), "Saved plan: {saved}. FEFO with this receipt: {fefo}.",
+        {saved: sim.after.complete_orders, fefo: sim.same_input_fefo.complete_orders});
+      showCopy(element("risk-summary"), "Saved plan: {saved}. FEFO with this receipt: {fefo}.",
+        {saved: sim.after.remaining_at_risk, fefo: sim.same_input_fefo.remaining_at_risk});
+      return;
+    }
+    showDelta(element("orders-summary"), comparison.coverageDelta, sim.after.complete_orders);
+    showDelta(element("risk-summary"), comparison.riskDelta, sim.after.remaining_at_risk);
+  }
+
+  function canonicalDate(value) {
+    if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const date = new Date(value + "T00:00:00Z");
+    return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+  }
+
+  function suggestExpiry(cutoff) {
+    if (!expiryAction || !expiryCopy || !expiryButton || !canonicalDate(cutoff)) return;
+    const nextDay = new Date(cutoff + "T00:00:00Z");
+    nextDay.setUTCDate(nextDay.getUTCDate() + 1);
+    const next = nextDay.toISOString().slice(0, 10);
+    if (!canonicalDate(next)) return;
+    nextExpiry = next;
+    showCopy(expiryCopy, "Earliest date past the shelf-life cutoff: {date}. Run a simulation to check this receipt.",
+      {date: next});
+    expiryAction.hidden = false;
+  }
+
+  function matchingRows(rows, orderIds) {
+    if (!Array.isArray(rows) || !Array.isArray(orderIds) || rows.length !== orderIds.length) return false;
+    const remaining = new Set(orderIds);
+    let previous = "";
+    for (const row of rows) {
+      if (typeof row?.order_id !== "string" || !canonicalDate(row.ship_by) || !remaining.delete(row.order_id)) return false;
+      const key = row.ship_by + " " + row.order_id;
+      if (key <= previous) return false;
+      previous = key;
+    }
+    return remaining.size === 0;
+  }
+
+  function inspectImpact(scenario, simulation) {
+    const impact = scenario.dispatch_impact;
+    if (simulation.status === "blocked" && !Object.hasOwn(scenario, "dispatch_impact")
+      && !Object.hasOwn(scenario, "dispatch_impact_sha256")) return null;
+    if (simulation.status !== "recoverable" || impact?.scenario_id !== "operator_receipt"
+      || !digest.test(scenario.dispatch_impact_sha256)
+      || impact.protected_count !== simulation.protected_order_ids.length
+      || !matchingRows(impact.alternative_only, simulation.covered_by_candidate_only)
+      || !matchingRows(impact.fefo_only, simulation.covered_by_same_input_fefo_only)) {
+      throw new Error("The dispatch comparison could not be verified for this simulation.");
+    }
+    return impact;
+  }
+
+  function inspectConstraint(scenario, impact, source) {
+    if (!Object.hasOwn(scenario, "dispatch_constraint")
+      && !Object.hasOwn(scenario, "dispatch_constraint_sha256")) return null;
+    const proof = scenario.dispatch_constraint;
+    if (!impact || proof?.scenario_id !== "operator_receipt" || !digest.test(scenario.dispatch_constraint_sha256)
+      || typeof proof.sku !== "string" || !proof.sku || proof.sku.trim() !== proof.sku
+      || !validCounts([proof.demand_units, proof.capacity_upper_bound, proof.cohort_order_count])
+      || proof.capacity_upper_bound >= proof.demand_units || proof.cohort_order_count < 1
+      || proof.cohort_order_count > proof.demand_units
+      || !canonicalDate(proof.ship_by_through) || proof.ship_by_through < source.as_of
+      || proof.ship_by_through > source.ship_by) {
+      throw new Error("The eligible-stock comparison could not be verified for this simulation.");
+    }
+    return proof;
+  }
+
+  function inspectIngredientFit(scenario, impact, sim, source) {
+    if (!Object.hasOwn(scenario, "ingredient_fit") && !Object.hasOwn(scenario, "ingredient_fit_sha256")) return null;
+    const fit = scenario.ingredient_fit;
+    const requiredFields = ["required_units", "assignable_units", "shortfall_units"];
+    let lastSku = "";
+    const matchingIngredient = (row) => {
+      if (typeof row?.sku !== "string" || row.sku <= lastSku || row.sku.trim() !== row.sku
+        || !validCounts(requiredFields.map((key) => row[key])) || row.shortfall_units < 1
+        || row.required_units - row.assignable_units !== row.shortfall_units
+        || !canonicalDate(row.first_short_date) || row.first_short_date < source.as_of
+        || row.first_short_date > source.ship_by) return false;
+      lastSku = row.sku;
+      return true;
+    };
+    if (!impact || fit?.scenario_id !== "operator_receipt" || !digest.test(scenario.ingredient_fit_sha256)
+      || fit.protected_count !== impact.protected_count || !Number.isSafeInteger(fit.cohort_order_count)
+      || fit.cohort_order_count < 1 || fit.cohort_order_count > sim.same_input_fefo.complete_orders - impact.protected_count + 1
+      || !Array.isArray(fit.ingredients) || !fit.ingredients.length || !fit.ingredients.every(matchingIngredient)) {
+      throw new Error("The ingredient shortages could not be verified for this simulation.");
+    }
+    return fit;
+  }
+
+  function renderIngredientFit(fit) {
+    if (!fit) return;
+    const count = fit.cohort_order_count;
+    showCopy(document.getElementById("editable-ingredient-fit-summary"), count === 1
+      ? "This basket is the only order in this group. These ingredients have shortages after existing reservations."
+      : "This basket and earlier FEFO deadlines make up {count} orders. These ingredients have shortages after existing reservations.", {count});
+    const list = document.getElementById("editable-ingredient-fit-list");
+    list.replaceChildren();
+    for (const row of fit.ingredients) {
+      const item = document.createElement("li");
+      const sku = document.createElement("strong");
+      sku.textContent = row.sku;
+      const details = document.createElement("span");
+      showCopy(details, row.shortfall_units === 1
+        ? "{available} of {required} units fit the deadlines. {shortfall} unit short. First shortage by {date}."
+        : "{available} of {required} units fit the deadlines. {shortfall} units short. First shortage by {date}.", {
+        available: row.assignable_units,
+        required: row.required_units,
+        shortfall: row.shortfall_units,
+        date: row.first_short_date,
+      });
+      item.append(sku, " · ", details);
+      list.appendChild(item);
+    }
+    fitPanel.hidden = false;
+  }
+
+  function renderConstraint(proof) {
+    if (!proof) return;
+    const count = proof.cohort_order_count;
+    showCopy(dispatch("constraint-summary"), count === 1
+      ? "The order due through {date} needs {units} units of {sku}. At most {capacity} units are eligible after existing reservations."
+      : "Among this basket and earlier orders covered by FEFO, {count} orders due through {date} need {units} units of {sku}. At most {capacity} units are eligible after existing reservations.", {
+      count,
+      date: proof.ship_by_through,
+      units: proof.demand_units,
+      sku: proof.sku,
+      capacity: proof.capacity_upper_bound,
+    });
+    const gap = proof.demand_units - proof.capacity_upper_bound;
+    showCopy(dispatch("constraint-gap"), gap === 1
+      ? "Meeting those deadlines together requires at least {count} more eligible unit."
+      : "Meeting those deadlines together requires at least {count} more eligible units.", {count: gap});
+    constraintPanel.hidden = false;
+  }
+
+  function describeGroup(name, rows) {
+    const summary = dispatch(name + "-summary");
+    const list = dispatch(name + "-list");
+    const first = rows[0];
+    showCopy(summary, first
+      ? (rows.length === 1 ? "{count} order. Earliest due {date}." : "{count} orders. Earliest due {date}.")
+      : "No orders in this group.", {count: rows.length, date: first?.ship_by});
+    list.replaceChildren();
+    for (const {order_id, ship_by} of rows) {
+      const item = document.createElement("li");
+      item.textContent = ship_by + " · " + order_id;
+      list.appendChild(item);
+    }
+  }
+
+  function renderImpact(impact) {
+    if (!impact) return;
+    const {alternative_only: alternative, fefo_only: fefo} = impact;
+    describeGroup("alt", alternative);
+    describeGroup("fefo", fefo);
+    const firstAlternative = alternative[0]?.ship_by;
+    const earlier = firstAlternative ? fefo.filter((row) => row.ship_by < firstAlternative).length : 0;
+    let summary = "Compare which orders each plan covers before changing priorities.";
+    if (earlier) {
+      summary = earlier === 1
+        ? "FEFO covers {count} order due before the first order covered only by the alternative."
+        : "FEFO covers {count} orders due before the first order covered only by the alternative.";
+    } else if (!alternative.length && !fefo.length) {
+      summary = "Both plans cover the same orders under this receipt.";
+    }
+    showCopy(dispatch("impact-summary"), summary, {count: earlier});
+    const details = impactPanel.querySelector(".editable-dispatch-details");
+    details.hidden = !alternative.length && !fefo.length;
+    details.open = false;
+    impactPanel.hidden = false;
+  }
+
+  form.addEventListener("input", () => {
+    resetResult();
+    updateDraft();
+  });
+  draftReset?.addEventListener("click", () => {
+    if (!suggested) return;
+    resetResult();
+    setReceiptValues(suggested);
+    quantity.focus();
+    updateDraft();
+  });
+  expiryButton?.addEventListener("click", () => {
+    if (!context || !nextExpiry) return;
+    const date = nextExpiry;
+    resetResult();
+    expiry.value = date;
+    updateDraft();
+    showCopy(status, "Keep this basket on hold. Expiry updated to {date}. Run the simulation to check this receipt.",
+      {date});
+    expiry.focus();
+  });
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!context || controller || !form.reportValidity()) return;
+    resetResult();
+    if (expiry.valueAsNumber <= arrival.valueAsNumber) {
+      showCopy(status, "Keep this basket on hold. Enter an expiry after the arrival.");
+      expiry.setAttribute("aria-invalid", "true");
+      expiry.setAttribute("aria-describedby", status.id);
+      expiry.focus();
+      return;
+    }
+    const source = context;
+    const request = {
+      order_id: source.order_id,
+      quantity: quantity.valueAsNumber,
+      arrival: arrival.value,
+      expiry: expiry.value,
+    };
+    const pending = new AbortController();
+    controller = pending;
+    submit.setAttribute("aria-disabled", "true");
+    showCopy(status, "Keep this basket on hold. Checking this receipt against the saved plan…");
+    try {
+      const response = await fetch("/api/rehearse-receipt", {
+        method: "POST",
+        headers: {"Content-Type": "application/json", Accept: "application/json"},
+        body: JSON.stringify(request),
+        signal: pending.signal,
+      });
+      const data = await response.json();
+      if (controller !== pending) return;
+      if (!response.ok) {
+        if (response.status === 503 && data.status === "receipt_simulation_busy") {
+          throw new Error("Simulations are busy. Your values are still here. Try again in a moment.");
+        }
+        if (data.status === "invalid_receipt") {
+          if (request.arrival < source.as_of) throw new Error("Enter an arrival on or after the snapshot date.");
+          if (request.expiry <= request.arrival) throw new Error("Enter an expiry after the arrival.");
+          throw new Error("Check the receipt quantities and dates, then try again.");
+        }
+        throw new Error("This simulation is unavailable. Try again.");
+      }
+      const sim = inspect(data, request, source);
+      const comparison = globalThis.RecoveryQuantity?.summarizeRecovery(sim);
+      if (!comparison) throw new Error("The simulation could not be verified for this order and input.");
+      const impact = inspectImpact(data.scenario, sim);
+      const constraint = inspectConstraint(data.scenario, impact, source);
+      const fit = inspectIngredientFit(data.scenario, impact, sim, source);
+      const complete = sim.status === "recoverable";
+      let decision = sim.reason;
+      if (complete) {
+        decision = "Keep this basket on hold. The simulated receipt covers it. Verify the physical lot and its expiry before dispatch.";
+      } else if (request.quantity > 0 && request.arrival > source.ship_by) {
+        decision = "Keep this basket on hold. This receipt arrives after the ship date.";
+      } else if (request.quantity > 0 && request.expiry <= source.expiry_cutoff_exclusive) {
+        decision = "Keep this basket on hold. This lot expires too soon for this basket.";
+        if (canonicalDate(source.ship_by)) suggestExpiry(source.expiry_cutoff_exclusive);
+      } else {
+        decision = "Keep this basket on hold. " + decision;
+      }
+      showComparison(sim, comparison);
+      showCopy(element("decision"), decision);
+      showCopy(element("plan"), complete ? "{count} complete orders" : "{count} complete orders in the saved plan",
+        {count: sim.after.complete_orders});
+      showCopy(element("fefo"), "{count} complete orders with the same receipt",
+        {count: sim.same_input_fefo.complete_orders});
+      showCopy(element("risk"), "{count} units at risk, compared with {fefo} under FEFO", {
+        count: sim.after.remaining_at_risk,
+        fefo: sim.same_input_fefo.remaining_at_risk,
+      });
+      element("protected").textContent = String(sim.protected_order_ids.length);
+      renderImpact(impact);
+      renderConstraint(constraint);
+      renderIngredientFit(fit);
+      if (data.joint_receipt_option && typeof globalThis.JointReceipt?.load !== "function") {
+        document.getElementById("recovery-module-status").hidden = false;
+      } else {
+        globalThis.JointReceipt?.load?.(data, source);
+      }
+      const {joint_receipt_option, ...primaryReceipt} = data;
+      receipt = joint_receipt_option ? primaryReceipt : data;
+      result.hidden = false;
+      download.hidden = false;
+      showCopy(status, decision);
+    } catch (error) {
+      if (controller === pending) {
+        const message = error instanceof TypeError || error instanceof SyntaxError
+          ? "This simulation is unavailable. Try again." : error.message;
+        showCopy(status, "Keep this basket on hold. " + message);
+      }
+    } finally {
+      if (controller === pending) {
+        controller = null;
+        submit.removeAttribute("aria-disabled");
+      }
+    }
+  });
+
+  download.addEventListener("click", () => {
+    if (!receipt) return;
+    const sha = receipt.scenario.simulation.simulation_sha256;
+    const documentUrl = URL.createObjectURL(new Blob([JSON.stringify(receipt, null, 2) + "\n"], {type:"application/json"}));
+    const anchor = document.createElement("a");
+    anchor.href = documentUrl;
+    anchor.download = "holiday-rush-rehearsal-" + sha.slice(0, 12) + ".json";
+    anchor.click();
+    window.setTimeout(() => URL.revokeObjectURL(documentUrl), 1000);
+  });
+
+  globalThis.EditableReceipt = {load};
+})();

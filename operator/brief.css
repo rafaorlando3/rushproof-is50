@@ -1,0 +1,918 @@
+/* Shared summary card: verified sentence, Listen (Cedar on click or local voice), AI dots,
+   and the explanatory charts of steps 2 and 3. Loaded before each page stylesheet. */
+
+/* Summary block */
+.rp-brief {
+  margin: 0 0 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--rp-line, #dcd8d0);
+  border-radius: var(--rp-radius, 14px);
+  background: var(--rp-accent-soft, #e3efe9);
+}
+
+.rp-brief-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.rp-brief-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--rp-surface, #fff);
+  color: var(--rp-accent, #0f5c4d);
+}
+
+.rp-brief-icon svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+
+.rp-brief[data-state="loading"] .rp-brief-icon {
+  animation: rp-pulse 1.2s ease-in-out infinite;
+}
+
+.rp-brief-title {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.rp-brief-source {
+  margin-left: auto;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--rp-surface, #fff);
+  color: var(--rp-ink-soft, #44534e);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.rp-brief-source:empty {
+  display: none;
+}
+
+.rp-brief-skeleton {
+  display: none;
+  gap: 8px;
+  padding: 6px 0 8px;
+}
+
+.rp-brief[data-state="loading"] .rp-brief-skeleton {
+  display: grid;
+}
+
+.rp-brief[data-state="loading"] .rp-brief-text {
+  display: none;
+}
+
+.rp-brief-skeleton span {
+  height: 12px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, rgb(255 255 255 / 0.5) 0%, #ffffff 50%, rgb(255 255 255 / 0.5) 100%);
+  background-size: 200% 100%;
+  animation: rp-shimmer 1.2s linear infinite;
+}
+
+.rp-brief-skeleton span:last-child {
+  width: 70%;
+}
+
+.rp-brief-text {
+  margin: 0 0 10px;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--rp-ink, #14231f);
+}
+
+.rp-brief[data-state="ready"] .rp-brief-text {
+  animation: rp-fade 0.3s ease-out;
+}
+
+.rp-brief-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.rp-brief-play {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--rp-accent, #0f5c4d);
+  color: var(--rp-accent-ink, #fff);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rp-brief-play svg {
+  width: 22px;
+  height: 22px;
+  fill: currentColor;
+}
+
+.rp-brief-play .rp-pause,
+.rp-brief-play[aria-pressed="true"] .rp-play {
+  display: none;
+}
+
+.rp-brief-play[aria-pressed="true"] .rp-pause {
+  display: inline;
+}
+
+.rp-brief-play[hidden] {
+  display: none;
+}
+
+.rp-brief-note {
+  font-size: 0.85rem;
+  color: var(--rp-ink-soft, #44534e);
+}
+
+.rp-brief-note:empty {
+  display: none;
+}
+
+.rp-brief-more {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--rp-accent, #0f5c4d);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.rp-brief-play:focus-visible,
+.rp-brief-more:focus-visible {
+  outline: var(--rp-focus, 3px solid #2f8f7b);
+  outline-offset: 2px;
+}
+
+@keyframes rp-shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
+@keyframes rp-pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.08); opacity: 0.75; }
+}
+
+@keyframes rp-fade {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rp-brief *,
+  .rp-brief {
+    animation: none !important;
+  }
+}
+
+.rp-brief .rp-brief-title {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* AI working indicator: three dots that move between a line and a triangle.
+   Shared by the summary reveal, the Listen button and the full analysis. Static with reduced motion. */
+.rp-ai-dots {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  color: inherit;
+}
+
+.rp-ai-dots span {
+  --lx: 0px;
+  --ly: 0px;
+  --tx: 0px;
+  --ty: 0px;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  margin: -2.5px 0 0 -2.5px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 1;
+  transform: translate(var(--lx), var(--ly));
+}
+
+.rp-ai-dots span:nth-child(1) { --lx: -7px; --tx: -6px; --ty: 3.5px; }
+.rp-ai-dots span:nth-child(2) { --ty: -6.5px; }
+.rp-ai-dots span:nth-child(3) { --lx: 7px; --tx: 6px; --ty: 3.5px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .rp-ai-dots {
+    animation: rp-ai-turn 2.4s ease-in-out infinite;
+  }
+
+  .rp-ai-dots span,
+  .triage-summary-loading-dots.rp-ai-dots span {
+    animation: rp-ai-morph 2.4s ease-in-out infinite;
+  }
+
+  .rp-ai-dots span:nth-child(2) {
+    animation-delay: 60ms;
+  }
+
+  .rp-ai-dots span:nth-child(3) {
+    animation-delay: 120ms;
+  }
+}
+
+@keyframes rp-ai-morph {
+  0%, 12% { transform: translate(var(--lx), var(--ly)) scale(1); opacity: 0.85; }
+  38%, 62% { transform: translate(var(--tx), var(--ty)) scale(1.15); opacity: 1; }
+  88%, 100% { transform: translate(var(--lx), var(--ly)) scale(1); opacity: 0.85; }
+}
+
+@keyframes rp-ai-turn {
+  0%, 30% { transform: rotate(0deg); }
+  50%, 62% { transform: rotate(120deg); }
+  100% { transform: rotate(180deg); }
+}
+
+/* The full analysis keeps its own dots element; give it the shared shape. */
+.triage-summary-loading-dots.rp-ai-dots {
+  display: inline-block;
+  width: 30px;
+  height: 30px;
+  color: var(--rp-accent, var(--accent));
+}
+
+.triage-summary-loading-dots.rp-ai-dots span {
+  display: block;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  background: currentColor;
+  opacity: 1;
+}
+
+.triage-summary-loading-dots.rp-ai-dots span:nth-child(1) { --lx: -9px; --tx: -8px; --ty: 4.5px; }
+.triage-summary-loading-dots.rp-ai-dots span:nth-child(2) { --ty: -8.5px; }
+.triage-summary-loading-dots.rp-ai-dots span:nth-child(3) { --lx: 9px; --tx: 8px; --ty: 4.5px; }
+
+/* Summary icon: dots while the summary is being prepared, the sparkle once it is ready. */
+.rp-brief-icon .rp-ai-dots {
+  display: none;
+  width: 20px;
+  height: 20px;
+}
+
+.rp-brief[data-state="loading"] .rp-brief-icon {
+  animation: none;
+}
+
+.rp-brief[data-state="loading"] .rp-brief-icon svg {
+  display: none;
+}
+
+.rp-brief[data-state="loading"] .rp-brief-icon .rp-ai-dots {
+  display: inline-block;
+}
+
+/* Listen button: dots replace the play icon while the voice is prepared. */
+.rp-brief-play .rp-ai-dots {
+  display: none;
+}
+
+.rp-brief-play[aria-busy="true"] svg {
+  display: none;
+}
+
+.rp-brief-play[aria-busy="true"] .rp-ai-dots {
+  display: inline-block;
+}
+
+/* Chips used inside the summary cards. */
+.rp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  margin: 0;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.rp-chip-warn {
+  background: var(--warn-bg, #fcefd8);
+  color: var(--warn-fg, #7a4206);
+}
+
+.rp-chip-accent {
+  background: var(--rp-accent-soft, #e6efea);
+  color: var(--rp-accent, #2c5e4f);
+}
+
+.rp-chip-ok {
+  background: var(--ok-bg, #e4f1e9);
+  color: var(--ok-fg, #1f5a3f);
+}
+
+/* Step 2 timeline (design explored in v0). Marks in the SVG, every word in fixed lanes below. */
+.rp-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 6px 0 12px;
+}
+
+.rp-timeline[hidden] {
+  display: none;
+}
+
+.rp-tl-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.rp-tl-track {
+  stroke: var(--rp-line, #e3ded6);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.rp-tl-accent {
+  stroke: var(--rp-accent, #2c5e4f);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.rp-tl-band {
+  fill: var(--rp-accent-soft, #e6efea);
+}
+
+.rp-tl-zone {
+  fill: var(--ok-bg, #e4f1e9);
+}
+
+.rp-tl-cut {
+  stroke: var(--ok-fg, #1f5a3f);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+}
+
+.rp-tl-ship {
+  stroke: var(--rp-ink, #1c1917);
+  stroke-width: 1.5;
+}
+
+.rp-tl-stem {
+  stroke: var(--rp-ink-soft, #57534e);
+  stroke-width: 1;
+  stroke-opacity: 0.6;
+}
+
+.rp-tl-dot {
+  fill: var(--rp-surface, #fff);
+  stroke: var(--rp-ink-soft, #57534e);
+  stroke-width: 1.6;
+}
+
+.rp-tl-halo {
+  fill: var(--rp-accent-soft, #e6efea);
+  stroke: var(--rp-accent, #2c5e4f);
+  stroke-width: 1;
+  stroke-opacity: 0.35;
+}
+
+.rp-tl-lead {
+  fill: var(--rp-accent, #2c5e4f);
+  stroke: var(--rp-surface, #fff);
+  stroke-width: 2.5;
+}
+
+.rp-tl-facts {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--rp-line, #e3ded6);
+  border-radius: 12px;
+  background: var(--rp-line, #e3ded6);
+  list-style: none;
+}
+
+.rp-tl-fact {
+  display: grid;
+  grid-template-columns: 14px auto 1fr;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  background: var(--rp-surface, #fff);
+}
+
+.rp-tl-k {
+  color: var(--rp-ink-soft, #57534e);
+  font-size: 0.88rem;
+  white-space: nowrap;
+}
+
+.rp-tl-v {
+  color: var(--rp-ink, #1c1917);
+  font-size: 0.95rem;
+  font-weight: 650;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.rp-tl-swatch {
+  width: 12px;
+  height: 12px;
+}
+
+.rp-tl-swatch-lead {
+  border: 2px solid var(--rp-accent-soft, #e6efea);
+  border-radius: 50%;
+  background: var(--rp-accent, #2c5e4f);
+  box-shadow: 0 0 0 1px var(--rp-accent, #2c5e4f);
+}
+
+.rp-tl-swatch-ship {
+  width: 2px;
+  height: 14px;
+  margin-left: 5px;
+  background: var(--rp-ink, #1c1917);
+}
+
+.rp-tl-swatch-zone {
+  border: 1.5px dashed var(--ok-fg, #1f5a3f);
+  border-radius: 3px;
+  background: var(--ok-bg, #e4f1e9);
+}
+
+.rp-timeline-caption {
+  margin: 0;
+  color: var(--rp-ink-soft, #57534e);
+  font-size: 0.86rem;
+}
+
+@media (min-width: 560px) {
+  .rp-tl-facts {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .rp-tl-fact {
+    grid-template-columns: 14px 1fr;
+    grid-template-rows: auto auto;
+    row-gap: 2px;
+  }
+
+  .rp-tl-fact .rp-tl-v {
+    grid-column: 2;
+    text-align: left;
+  }
+}
+
+/* Reveal: the track draws, the marks pop in, the zones fade in (only when motion is allowed). */
+@media (prefers-reduced-motion: no-preference) {
+  .rp-brief[data-state="ready"] .rp-tl-draw {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: rp-tl-draw 900ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  }
+
+  .rp-brief[data-state="ready"] .rp-tl-accent.rp-tl-draw {
+    animation-delay: 200ms;
+  }
+
+  .rp-brief[data-state="ready"] .rp-tl-pop {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: rp-tl-pop 460ms cubic-bezier(0.2, 0.9, 0.3, 1.25) 500ms both;
+  }
+
+  .rp-brief[data-state="ready"] .rp-tl-fade {
+    animation: rp-tl-fade 600ms ease-out 350ms both;
+  }
+
+  .rp-brief[data-state="ready"] .rp-cmp-bar {
+    transform-origin: left center;
+    animation: rp-cmp-grow 900ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  }
+
+  .rp-brief[data-state="ready"] .rp-cmp-bar-plan {
+    animation-delay: 200ms;
+  }
+
+  .rp-brief[data-state="ready"] .rp-cmp-delta {
+    animation: rp-tl-fade 500ms ease-out 900ms both;
+  }
+}
+
+@keyframes rp-tl-draw {
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes rp-tl-pop {
+  from { opacity: 0; transform: scale(0.3); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes rp-tl-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes rp-cmp-grow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* Step 3 comparison (design explored in v0): two bars on one zoomed scale and the difference. */
+.rp-compare {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 6px 0 12px;
+}
+
+.rp-compare[hidden] {
+  display: none;
+}
+
+.rp-cmp {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 14px;
+  row-gap: 6px;
+}
+
+.rp-cmp-label {
+  display: flex;
+  flex-direction: column;
+}
+
+.rp-cmp-name {
+  color: var(--rp-ink, #1c1917);
+  font-size: 0.98rem;
+  font-weight: 700;
+}
+
+.rp-cmp-sub {
+  color: var(--rp-ink-soft, #57534e);
+  font-size: 0.8rem;
+}
+
+.rp-cmp-value {
+  color: var(--rp-ink, #1c1917);
+  font-size: 1.05rem;
+  font-weight: 700;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.rp-cmp-track {
+  grid-column: 1 / -1;
+  position: relative;
+  height: 26px;
+  margin-bottom: 8px;
+  border-radius: 8px;
+  background: var(--rp-surface-2, #efebe5);
+}
+
+.rp-cmp-bar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 8px;
+}
+
+.rp-cmp-bar-fefo {
+  background: var(--rp-ink-soft, #57534e);
+}
+
+.rp-cmp-bar-plan {
+  background: var(--rp-accent, #2c5e4f);
+}
+
+/* Axis break: the scale does not start at zero. */
+.rp-cmp-break {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  left: 3%;
+  width: 7px;
+  transform: skewX(-12deg);
+  border-inline: 1.5px solid var(--rp-ink-soft, #57534e);
+  background: var(--rp-surface, #fff);
+}
+
+.rp-cmp-delta {
+  grid-column: 1 / -1;
+  position: relative;
+  height: 34px;
+  margin-top: -12px;
+}
+
+.rp-cmp-delta-span {
+  position: absolute;
+  top: 2px;
+  height: 9px;
+  border: 2px solid var(--rp-accent, #2c5e4f);
+  border-top: 0;
+  border-radius: 0 0 4px 4px;
+}
+
+.rp-cmp-delta-label {
+  position: absolute;
+  top: 13px;
+  transform: translateX(-50%);
+  color: var(--rp-accent, #2c5e4f);
+  font-size: 0.9rem;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.rp-cmp-axis {
+  grid-column: 1 / -1;
+  position: relative;
+  height: 24px;
+  border-top: 1px solid var(--rp-line, #e3ded6);
+}
+
+.rp-cmp-axis span {
+  position: absolute;
+  top: 5px;
+  transform: translateX(-50%);
+  color: var(--rp-ink-soft, #57534e);
+  font-size: 0.74rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.rp-cmp-axis .first {
+  transform: none;
+}
+
+.rp-cmp-axis .last {
+  transform: translateX(-100%);
+}
+
+.rp-cmp-note {
+  margin: 0;
+  color: var(--rp-ink-soft, #57534e);
+  font-size: 0.82rem;
+}
+
+@media (min-width: 760px) {
+  .rp-cmp {
+    grid-template-columns: 160px 1fr 110px;
+    grid-auto-flow: dense;
+    row-gap: 0;
+  }
+
+  .rp-cmp-value {
+    grid-column: 3;
+  }
+
+  .rp-cmp-track,
+  .rp-cmp-delta,
+  .rp-cmp-axis {
+    grid-column: 2;
+  }
+
+  .rp-cmp-track {
+    margin: 9px 0;
+  }
+
+  .rp-cmp-delta {
+    margin-top: -6px;
+  }
+}
+
+/* Step 3 AI suggestion, shown only after a checked AI answer on opening the full analysis. */
+.rp-brief-ai {
+  display: grid;
+  gap: 4px;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-left: 3px solid var(--rp-accent, #0f5c4d);
+  border-radius: 0 12px 12px 0;
+  background: var(--rp-surface-2, #efebe5);
+}
+
+.rp-brief-ai[hidden] {
+  display: none;
+}
+
+.rp-brief-ai-live {
+  display: grid;
+  gap: 4px;
+}
+
+.rp-brief-ai-wait {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--rp-ink-soft, #44534e);
+  font-size: 0.9rem;
+}
+
+.rp-brief-ai-wait[hidden],
+.rp-brief-ai-label[hidden] {
+  display: none;
+}
+
+.rp-brief-ai-label {
+  margin: 0;
+  color: var(--rp-ink-soft, #44534e);
+  font-size: 0.78rem;
+  font-weight: 650;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.rp-brief-ai-text {
+  margin: 0;
+  color: var(--rp-ink, #1c1917);
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.rp-brief-ai-open {
+  justify-self: start;
+  min-height: 44px;
+}
+
+.rp-brief-ai-open[hidden] {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rp-brief-ai[data-state="ready"] {
+    animation: rp-fade 240ms ease-out;
+  }
+}
+
+/* Ask AI: a visible, optional action. Same link weight as Full analysis, with the AI dots beside it. */
+.rp-brief-ask,
+.triage-summary-ask .btn {
+  justify-self: start;
+}
+
+.rp-brief-ask {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--rp-accent, #0f5c4d);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--rp-accent, #0f5c4d);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.rp-brief-ask[hidden],
+.rp-brief-ai-note[hidden] {
+  display: none;
+}
+
+.rp-brief-ask[aria-disabled="true"] {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.rp-brief-ask:focus-visible {
+  outline: var(--rp-focus, 3px solid #2f8f7b);
+  outline-offset: 2px;
+}
+
+.rp-brief-ai-note,
+.triage-summary-ask-note {
+  margin: 0;
+  color: var(--rp-ink-soft, #44534e);
+  font-size: 0.9rem;
+}
+
+.triage-summary-ask-note:empty {
+  display: none;
+}
+
+.triage-summary-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 4px 0 8px;
+}
+
+.triage-summary-ask[hidden],
+.triage-summary-ask-wait[hidden] {
+  display: none;
+}
+
+.triage-summary-ask-note {
+  flex-basis: 100%;
+}
+
+.triage-summary-ask-wait {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--rp-ink-soft, #44534e);
+  font-size: 0.9rem;
+}
+
+.triage-summary-ask .btn[aria-disabled="true"] {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.rp-brief-ai[data-state="idle"],
+.rp-brief-ai[data-state="loading"] {
+  padding: 0;
+  border-left: 0;
+  background: none;
+}
+
+/* Step 3: the current hold leads the card and one verification action follows the result. */
+.rp-brief-hold {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--warn-bg, #fcefd8);
+  color: var(--warn-fg, #7a4206);
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.rp-brief-hold[hidden],
+.rp-brief-verify[hidden] {
+  display: none;
+}
+
+.rp-brief-verify {
+  min-height: 44px;
+  margin: 0 0 14px;
+}
+
+@media (max-width: 600px) {
+  .rp-brief-verify {
+    width: 100%;
+  }
+}
+
+@media (max-width: 400px) {
+  .rp-brief-hold {
+    padding: 8px 10px;
+    font-size: 0.94rem;
+    line-height: 1.35;
+  }
+
+  .rp-brief-verify {
+    margin-bottom: 12px;
+  }
+}
+
+@media (max-width: 400px) {
+  .rp-brief-recovery {
+    padding-top: 10px;
+  }
+
+  .rp-brief-recovery .rp-brief-head {
+    margin-bottom: 6px;
+  }
+
+  .rp-brief-recovery .rp-brief-icon {
+    width: 24px;
+    height: 24px;
+  }
+}

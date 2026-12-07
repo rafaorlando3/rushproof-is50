@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title data-i18n>Public cases — RushProof</title>
+  <script src="/messages.js"></script>
+  <script src="/language.js"></script>
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/public-cases.css" />
+  <link rel="stylesheet" href="/shell.css" />
+</head>
+<body class="rushproof">
+  <a class="skip-link" href="#public-case-main" data-i18n>Skip to public cases</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div>
+        <p class="eyebrow">RushProof</p>
+        <h1 data-i18n>Public cases</h1>
+      </div>
+      <nav aria-label="Primary navigation" data-i18n-aria-label>
+        <a class="btn btn-secondary" href="/" data-i18n>Back to Triage</a>
+      </nav>
+      <label class="operator-language">
+        <span data-i18n>Language</span>
+        <select id="operator-language" aria-label="Language" data-i18n-aria-label>
+          <option value="en" lang="en">English</option>
+          <option value="pt-BR" lang="pt-BR">Português</option>
+          <option value="es" lang="es">Español</option>
+          <option value="zh-Hans" lang="zh-Hans">简体中文</option>
+        </select>
+      </label>
+    </div>
+  </header>
+
+  <main class="container public-cases" id="public-case-main" tabindex="-1">
+    <p id="public-case-scope" data-i18n>Compare fulfillment rules using real purchases and simulated inventory and receipts.</p>
+    <div class="public-case-status-row">
+      <p id="public-case-status" role="status" aria-live="polite" data-i18n>Loading public cases…</p>
+      <button id="public-case-retry" type="button" class="btn btn-secondary" hidden data-i18n>Try again</button>
+    </div>
+    <p id="public-case-link-status" role="status" aria-live="polite" hidden></p>
+    <noscript><p data-i18n>Enable JavaScript to compare public cases.</p></noscript>
+
+    <section id="public-case-controls" class="panel" aria-labelledby="public-case-heading" aria-describedby="public-case-scope" hidden>
+      <h2 id="public-case-heading" data-i18n>Compare simulated coverage</h2>
+      <div class="public-case-fields">
+        <label for="public-case-day">
+          <span data-i18n>Store and day</span>
+          <select id="public-case-day">
+            <option value="all" data-i18n>All tested days</option>
+          </select>
+        </label>
+        <label for="public-case-condition">
+          <span data-i18n>Receipt condition</span>
+          <select id="public-case-condition">
+            <option value="eligible_arrival" data-i18n>Arrives on time with enough shelf life</option>
+            <option value="expiry_boundary" data-i18n>Expires exactly at the shelf-life cutoff</option>
+            <option value="arrives_late" data-i18n>Arrives after the deadline</option>
+          </select>
+        </label>
+      </div>
+      <dl class="public-case-metrics">
+        <div class="summary-item summary-item-recorded"><dt data-i18n>Recorded baskets</dt><dd id="public-case-baskets">—</dd></div>
+        <div class="summary-item"><dt data-i18n>Complete with FEFO</dt><dd id="public-case-fefo">—</dd><dd class="public-case-share" id="public-case-fefo-rate"></dd></div>
+        <div class="summary-item"><dt data-i18n>Complete with RushProof</dt><dd id="public-case-rushproof">—</dd><dd class="public-case-share" id="public-case-rushproof-rate"></dd></div>
+        <div class="summary-item summary-item-ceiling">
+          <dt data-i18n>Verified maximum</dt>
+          <dd id="public-case-ceiling">—</dd>
+          <dd class="public-case-share" id="public-case-ceiling-rate"></dd>
+          <dd class="public-case-metric-note" data-i18n>Maximum possible under the selected stock and receipt assumptions.</dd>
+        </div>
+      </dl>
+      <a id="public-case-download" class="btn btn-secondary" href="/api/public-cases"
+        download="rushproof-public-cases.json" aria-describedby="public-case-audit-instructions" hidden data-i18n>Download the comparison</a>
+      <p id="public-case-audit-instructions"></p>
+      <p><code id="public-case-audit-command"></code></p>
+    </section>
+
+    <details class="panel public-case-method">
+      <summary data-i18n>Sources and method</summary>
+      <p data-i18n>Demand comes from each store's first recorded day of the month. Simulated stock and receipts use average purchases from recorded days in the preceding seven calendar days.</p>
+      <p data-i18n>Store-days without any purchase history in that window are excluded.</p>
+      <p data-i18n>The simulation tests a 21-day shelf-life rule. Both allocation methods use the same basket demand, stock and receipt assumptions.</p>
+      <p>Engel, Gaol, Kurniawan &amp; Budiharto. <a href="https://data.mendeley.com/datasets/kcgf45y24m/2">Anonymous Transactional Dataset, v2</a>.
+        <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
+      <h3 data-i18n>Observed retail stockouts</h3>
+      <p data-i18n>In the first 100 product-days displayed by Dingdong, 39 had a partial stockout and two had a stockout throughout the 06:00–22:00 window. These entries describe observed availability.</p>
+      <p>Dingdong-Inc. <a href="https://huggingface.co/datasets/Dingdong-Inc/FreshRetailNet-50K">FreshRetailNet-50K</a>.
+        <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
+    </details>
+  </main>
+  <script src="/shell.js"></script>
+  <script src="/triage-search.js"></script>
+  <script src="/public-cases.js"></script>
+</body>
+</html>

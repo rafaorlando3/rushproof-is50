@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <script src="/messages.js"></script>
+  <script src="/language.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Monday Panel — RushProof</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/shell.css" />
+  <link rel="stylesheet" href="/monday.css" />
+  <link rel="stylesheet" href="/monday-page.css" />
+  <link rel="stylesheet" href="/groups.css" />
+</head>
+<body class="rushproof">
+  <a class="skip-link" href="#monday-main" id="monday-skip-link">Skip to Monday panel</a>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-title-group">
+        <p class="eyebrow">RushProof</p>
+        <h1 id="monday-page-title">Monday morning panel</h1>
+      </div>
+      <nav aria-label="Primary navigation" data-i18n-aria-label>
+        <a href="/" class="btn btn-secondary" data-i18n>Back to Triage</a>
+        <a href="/queue.html" class="btn btn-secondary" data-i18n>Orders</a>
+      </nav>
+      <label class="operator-language">
+        <span data-i18n>Language</span>
+        <select id="operator-language" aria-label="Language" data-i18n-aria-label>
+          <option value="en" lang="en">English</option>
+          <option value="pt-BR" lang="pt-BR">Português</option>
+          <option value="es" lang="es">Español</option>
+          <option value="zh-Hans" lang="zh-Hans">简体中文</option>
+        </select>
+      </label>
+    </div>
+  </header>
+
+  <main class="container mp-main" id="monday-main" tabindex="-1">
+    <div class="mp-intro">
+      <div class="mp-intro-copy">
+        <p id="monday-meta" class="mp-meta">Read-only SCO snapshot.</p>
+      </div>
+      <p id="monday-simulation-note" class="mp-sim-pill" hidden></p>
+    </div>
+
+    <section id="monday-status" class="mp-state-card" role="status" aria-live="polite">
+      <p id="monday-status-title" class="mp-state-title">Loading Monday panel…</p>
+      <p id="monday-status-detail" class="mp-state-detail"></p>
+      <div id="monday-status-actions" class="mp-state-actions" hidden>
+        <button id="monday-retry-btn" type="button" class="btn btn-primary">Try again</button>
+        <a id="monday-fallback-queue" href="/queue.html" class="btn btn-secondary">Open order queue</a>
+      </div>
+    </section>
+
+    <div id="monday-content" class="mp-layout" hidden>
+      <!-- Primary action FIRST in DOM so mobile (320/390px) shows action before charts -->
+      <section id="monday-actions-card" class="mp-card mp-area-actions" aria-labelledby="monday-actions-heading">
+        <div class="mp-card-head">
+          <h3 id="monday-actions-heading">What to do today</h3>
+          <span id="monday-readonly-badge" class="mp-badge">Read-only</span>
+        </div>
+        <div id="monday-primary-action" class="mp-primary-action"></div>
+        <details id="monday-more-actions-wrap" class="mp-more-actions" hidden>
+          <summary id="monday-more-actions-summary">More actions</summary>
+          <ul id="monday-secondary-actions" class="mp-action-list"></ul>
+        </details>
+      </section>
+
+      <!-- KPI strip -->
+      <section id="monday-kpis-card" class="mp-card mp-area-kpis" aria-labelledby="monday-kpis-heading">
+        <h3 id="monday-kpis-heading" class="mp-sr-only">Key indicators</h3>
+        <div id="monday-kpis"></div>
+      </section>
+
+      <!-- Waterfall -->
+      <section id="monday-waterfall-card" class="mp-card mp-area-waterfall" aria-labelledby="monday-waterfall-heading">
+        <details id="monday-fold-waterfall" class="mp-fold">
+          <summary class="mp-fold-summary">
+            <span id="monday-waterfall-heading" class="mp-fold-title">Basket waterfall</span>
+            <span id="monday-waterfall-brief" class="mp-fold-brief"></span>
+          </summary>
+          <div id="monday-waterfall" class="mp-chart-body"></div>
+        </details>
+      </section>
+
+      <!-- Incoming shipments -->
+      <section id="monday-inbound-card" class="mp-card mp-area-inbound" aria-labelledby="monday-inbound-heading" hidden>
+        <details id="monday-fold-inbound" class="mp-fold">
+          <summary class="mp-fold-summary">
+            <span id="monday-inbound-heading" class="mp-fold-title">Incoming shipments</span>
+            <span id="monday-inbound-brief" class="mp-fold-brief"></span>
+          </summary>
+          <div id="monday-inbound" class="mp-chart-body"></div>
+        </details>
+      </section>
+
+      <!-- Critical parts -->
+      <section id="monday-parts-card" class="mp-card mp-area-parts" aria-labelledby="monday-parts-heading" hidden>
+        <details id="monday-fold-parts" class="mp-fold">
+          <summary class="mp-fold-summary">
+            <span id="monday-parts-heading" class="mp-fold-title">Critical parts</span>
+            <span id="monday-parts-brief" class="mp-fold-brief"></span>
+          </summary>
+          <div id="monday-parts-tabs" class="mp-part-tabs" role="tablist" hidden></div>
+          <div id="monday-curve" class="mp-chart-body"></div>
+        </details>
+      </section>
+
+      <!-- Expiry cliff -->
+      <section id="monday-cliff-card" class="mp-card mp-area-cliff" aria-labelledby="monday-cliff-heading" hidden>
+        <details id="monday-fold-cliff" class="mp-fold">
+          <summary class="mp-fold-summary">
+            <span id="monday-cliff-heading" class="mp-fold-title">Expiry cliff</span>
+            <span id="monday-cliff-brief" class="mp-fold-brief"></span>
+          </summary>
+          <div id="monday-cliff" class="mp-chart-body"></div>
+        </details>
+      </section>
+
+      <!-- What-if simulation -->
+      <section id="monday-whatif-card" class="mp-card mp-area-whatif" aria-labelledby="monday-whatif-heading" hidden>
+        <details id="monday-fold-whatif" class="mp-fold">
+          <summary class="mp-fold-summary">
+            <span id="monday-whatif-heading" class="mp-fold-title">What-if simulation</span>
+            <span id="monday-whatif-brief" class="mp-fold-brief"></span>
+          </summary>
+          <p id="monday-whatif-disclaimer" class="mp-disclaimer"></p>
+          <div id="monday-whatif-shelf" class="mp-chart-body"></div>
+          <div id="monday-whatif-delay" class="mp-chart-body mp-chart-sep" hidden></div>
+        </details>
+      </section>
+
+      <!-- Supplier drafts (Item 6, read-only deterministic copy) -->
+      <section id="monday-drafts-card" class="mp-card mp-area-drafts" aria-labelledby="monday-drafts-heading">
+        <details id="monday-fold-drafts" class="mp-fold">
+          <summary class="mp-fold-summary">
+            <span id="monday-drafts-heading" class="mp-fold-title">Supplier message drafts</span>
+            <span id="monday-drafts-brief" class="mp-fold-brief"></span>
+          </summary>
+          <p id="monday-drafts-empty" class="mp-disclaimer" hidden></p>
+          <div id="monday-drafts-body" class="mp-drafts-body" hidden>
+            <div class="mp-draft-controls">
+              <label for="monday-draft-supplier" id="monday-draft-supplier-label" class="mp-draft-label">Supplier</label>
+              <select id="monday-draft-supplier" class="mp-draft-select"></select>
+            </div>
+            <p id="monday-draft-origin" class="mp-disclaimer"></p>
+            <div id="monday-draft-facts" class="mp-draft-facts"></div>
+            <label for="monday-draft-text" id="monday-draft-text-label" class="mp-draft-label">Deterministic draft (copy only, nothing is sent)</label>
+            <textarea id="monday-draft-text" class="mp-draft-text" readonly rows="8"></textarea>
+            <div class="mp-draft-actions">
+              <button id="monday-draft-copy" type="button" class="btn btn-primary">Copy draft</button>
+              <span id="monday-draft-copy-status" class="mp-copy-status" role="status" aria-live="polite"></span>
+            </div>
+          </div>
+        </details>
+      </section>
+
+      <!-- Group simulation (Item 7, single mount point; labels translated dynamically via groups.js) -->
+      <section id="monday-groups-card" class="mp-card mp-area-groups" aria-labelledby="rpg-title">
+        <div data-rushproof-groups></div>
+      </section>
+
+      <!-- Customers at risk (optional) -->
+      <section id="monday-customers-card" class="mp-card mp-area-customers" aria-labelledby="monday-customers-heading" hidden>
+        <details id="monday-fold-customers" class="mp-fold">
+          <summary class="mp-fold-summary">
+            <span id="monday-customers-heading" class="mp-fold-title">Customers at risk</span>
+            <span id="monday-customers-brief" class="mp-fold-brief"></span>
+          </summary>
+          <ul id="monday-customers-list" class="mp-customer-list"></ul>
+        </details>
+      </section>
+    </div>
+  </main>
+
+  <script src="/shell.js"></script>
+  <script src="/monday-charts.js"></script>
+  <script src="/monday.js"></script>
+  <script src="/groups.js"></script>
+</body>
+</html>

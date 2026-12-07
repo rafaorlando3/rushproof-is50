@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <script src="/messages.js"></script>
+  <script src="/language.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title data-i18n>Recovery Simulation Queue — Holiday Rush Warehouse Triage</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/brief.css" />
+  <link rel="stylesheet" href="/recovery.css" />
+  <link rel="stylesheet" href="/shell.css" />
+</head>
+<body class="rushproof">
+  <a class="skip-link" href="#recovery-main" data-i18n>Skip to recovery simulation</a>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-title-group">
+        <p class="eyebrow">RushProof</p>
+        <h1 data-i18n>Basket Recovery Simulation</h1>
+      </div>
+      <nav class="recovery-nav" aria-label="Primary navigation" data-i18n-aria-label>
+        <a id="recovery-back-supplier" class="btn btn-secondary" hidden>Back to suppliers</a>
+        <a id="recovery-back-triage" href="/" class="btn btn-secondary">Back to Triage</a>
+        <button id="btn-reload-recovery" type="button" class="btn btn-secondary" hidden data-i18n>Reload simulation</button>
+      </nav>
+      <label class="operator-language">
+        <span data-i18n>Language</span>
+        <select id="operator-language" aria-label="Language" data-i18n-aria-label>
+          <option value="en" lang="en">English</option>
+          <option value="pt-BR" lang="pt-BR">Português</option>
+          <option value="es" lang="es">Español</option>
+          <option value="zh-Hans" lang="zh-Hans">简体中文</option>
+        </select>
+      </label>
+    </div>
+  </header>
+
+  <main class="container" id="recovery-main" tabindex="-1" aria-label="Basket recovery simulation" data-i18n-aria-label>
+    <section id="recovery-banner" class="banner banner-info" role="status" aria-live="polite">
+      <span data-i18n>Keep the basket on hold while the simulation loads.</span>
+      <a id="recovery-page-reload" href="" data-i18n>Reload this page</a>
+    </section>
+    <button id="btn-retry-recovery" class="btn btn-secondary recovery-retry" type="button" hidden data-i18n>Reload simulation</button>
+    <div id="recovery-return-from-error" hidden>
+      <a id="recovery-return-from-error-link" class="btn btn-secondary recovery-retry" href="/" data-i18n>Back to Triage</a>
+    </div>
+    <p id="recovery-invalid-order" hidden>
+      <a id="recovery-return-queue" href="/queue.html" class="btn btn-secondary" data-i18n>Order queue</a>
+    </p>
+    <details id="recovery-error-details" class="recovery-error-details" hidden>
+      <summary class="editable-dispatch-toggle" data-i18n>Technical details</summary>
+      <p id="recovery-error-detail" class="helper-text"></p>
+    </details>
+
+    <section id="recovery-module-status" class="banner banner-warn recovery-module-status" hidden>
+      <p role="alert" data-i18n>Keep this basket on hold. A receipt form did not load.</p>
+      <div class="recovery-nav">
+        <a id="recovery-module-reload" class="btn btn-secondary" href="/recovery.html" data-i18n>Reload this page</a>
+        <a id="recovery-module-back-order" class="btn btn-secondary" href="/" data-i18n>Return to this order</a>
+      </div>
+    </section>
+
+    <noscript>
+      <p class="banner banner-warn" data-i18n>Enable JavaScript to run receipt simulations, or return to triage.</p>
+    </noscript>
+
+    <section id="rp-brief-recovery" class="rp-brief rp-brief-step rp-brief-recovery" aria-labelledby="rp-brief-recovery-title" data-state="loading" hidden>
+      <div class="rp-brief-head">
+        <span class="rp-brief-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M12 3l1.9 6.1L20 11l-6.1 1.9L12 19l-1.9-6.1L4 11l6.1-1.9L12 3Z"/></svg></span>
+        <h2 id="rp-brief-recovery-title" class="rp-brief-title" data-i18n>Summary</h2>
+        <span id="rp-brief-recovery-source" class="rp-brief-source"></span>
+      </div>
+      <div class="rp-brief-skeleton" aria-hidden="true"><span></span><span></span></div>
+      <p id="rp-brief-recovery-hold" class="rp-brief-hold" hidden></p>
+      <button id="rp-brief-recovery-verify" type="button" class="btn btn-primary rp-brief-verify" hidden></button>
+      <p id="rp-brief-recovery-text" class="rp-brief-text"></p>
+      <figure id="recovery-compare" class="rp-compare" hidden></figure>
+      <div class="rp-brief-foot">
+        <button id="rp-brief-recovery-play" type="button" class="rp-brief-play" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="rp-play" d="M8 5v14l11-7z"/><path class="rp-pause" d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
+          <span id="rp-brief-recovery-play-label" data-i18n>Listen</span>
+        </button>
+        <span id="rp-brief-recovery-audio-note" class="rp-brief-note" role="status"></span>
+        <button id="rp-brief-recovery-more" type="button" class="rp-brief-more" aria-controls="quantity-comparison" data-i18n>Full analysis</button>
+      </div>
+      <div id="rp-brief-recovery-ai" class="rp-brief-ai" hidden>
+        <button id="rp-brief-recovery-ask" type="button" class="rp-brief-ask" data-i18n>Ask AI for a suggestion</button>
+        <div class="rp-brief-ai-live" role="status">
+          <p id="rp-brief-recovery-ai-wait" class="rp-brief-ai-wait" hidden><span id="rp-brief-recovery-ai-dots"></span><span data-i18n>AI is checking the scenarios…</span></p>
+          <p id="rp-brief-recovery-ai-note" class="rp-brief-ai-note" hidden data-i18n>No AI suggestion right now. The checked facts above still apply.</p>
+          <p id="rp-brief-recovery-ai-label" class="rp-brief-ai-label" hidden data-i18n>AI suggestion, checked against the case evidence</p>
+          <p id="rp-brief-recovery-ai-text" class="rp-brief-ai-text"></p>
+        </div>
+        <button id="rp-brief-recovery-ai-open" type="button" class="rp-brief-more rp-brief-ai-open" hidden data-i18n>Open this scenario</button>
+      </div>
+      <audio id="rp-brief-recovery-audio" preload="auto" hidden></audio>
+    </section>
+
+    <div id="quantity-alternative" class="quantity-alternative" hidden role="region" aria-label="Verified alternative under the same hypothetical supply" data-i18n-aria-label>
+      <p class="quantity-alternative-row quantity-alternative-row-action">
+        <strong class="quantity-alternative-label" data-i18n>Current action</strong>
+        <span id="quantity-alternative-action" class="quantity-alternative-action"></span>
+      </p>
+      <button
+        id="inspect-coverage-repair"
+        type="button"
+        class="btn btn-secondary quantity-alternative-btn"
+        aria-controls="recovery-workspace"
+        data-i18n>
+        Inspect alternative
+      </button>
+      <p class="quantity-alternative-row quantity-alternative-row-simulation">
+        <strong class="quantity-alternative-label" data-i18n>Simulation result</strong>
+        <span id="quantity-alternative-summary" class="quantity-alternative-summary"></span>
+      </p>
+      <button
+        id="download-coverage-repair"
+        type="button"
+        class="btn btn-secondary quantity-alternative-btn"
+        disabled
+        data-i18n>
+        Download alternative proof
+      </button>
+    </div>
+
+    <!-- Contextual Inbound Order & Observed Purchase Lead (shown only when ?order_id=... is active) -->
+    <section id="inbound-context-panel" class="panel inbound-context-panel hidden" aria-labelledby="inbound-context-heading" tabindex="-1">
+      <div class="panel-header">
+        <div>
+          <p class="eyebrow" data-i18n>Step 3 of 3 · Test a receipt</p>
+          <h2 id="inbound-context-heading" data-i18n>Order &amp; Inbound Purchase Lead</h2>
+        </div>
+        <span id="lead-shelf-badge" class="badge badge-warn">Shelf life: Unverified</span>
+      </div>
+
+      <p id="receipt-scope-note" class="notice-box notice-warn" role="note">
+        <strong data-i18n>Purchase lead vs. warehouse balance:</strong> <span data-i18n>The inbound shipment below is a purchase lead from SCO. It does</span> <strong data-i18n>not</strong> <span data-i18n>confirm physical receipt, available stock balance, or lot shelf life. Every scenario below tests a hypothetical assumption separately.</span>
+      </p>
+
+      <button
+        id="editable-receipt-shortcut"
+        type="button"
+        class="btn btn-secondary editable-receipt-shortcut"
+        aria-controls="editable-receipt"
+        aria-describedby="receipt-scope-note"
+        hidden
+       data-i18n>
+        Test your own receipt
+      </button>
+      <p id="editable-receipt-draft-note" class="editable-receipt-draft-note" hidden data-i18n>Draft saved in this tab.</p>
+
+      <dl class="context-grid">
+        <div class="summary-item">
+          <dt data-i18n>Order ID</dt>
+          <dd id="ctx-order-id" class="mono">n/a</dd>
+        </div>
+        <div class="summary-item">
+          <dt data-i18n>Blocked SKU</dt>
+          <dd id="ctx-sku" class="mono">n/a</dd>
+        </div>
+        <div class="summary-item">
+          <dt data-i18n>Ship Deadline</dt>
+          <dd id="ctx-ship-by">n/a</dd>
+        </div>
+        <div class="summary-item">
+          <dt data-i18n>Lot Must Expire After</dt>
+          <dd id="ctx-cutoff">n/a</dd>
+        </div>
+        <div class="summary-item">
+          <dt data-i18n>Supplier</dt>
+          <dd id="ctx-supplier">n/a</dd>
+        </div>
+        <div class="summary-item">
+          <dt data-i18n>Shipment / Purchase Order</dt>
+          <dd id="ctx-shipment-po" class="mono">n/a</dd>
+        </div>
+        <div class="summary-item">
+          <dt data-i18n>Announced ETA / Qty</dt>
+          <dd id="ctx-eta-qty">n/a</dd>
+        </div>
+        <div class="summary-item">
+          <dt data-i18n>Lot Shelf-Life Verified</dt>
+          <dd id="ctx-shelf-verified">No (purchase lead only)</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section id="quantity-comparison" class="panel quantity-comparison" hidden aria-labelledby="quantity-comparison-heading">
+      <div class="panel-header">
+        <div>
+          <h2 id="quantity-comparison-heading" data-i18n>Compare receipt quantities</h2>
+        </div>
+        <span class="badge badge-warn" data-i18n>Hypothetical receipt</span>
+      </div>
+
+      <p class="helper-text" data-i18n>Same shipment, ETA and expiry assumption. The FEFO number shows what earliest-expiry allocation could cover with that quantity. The basket stays on hold pending lot and shelf-life confirmation.</p>
+      <p id="quantity-description" class="quantity-description" role="status"></p>
+
+      <div class="quantity-cards">
+        <article id="quantity-minimum" class="quantity-card" aria-labelledby="quantity-minimum-heading">
+          <div class="quantity-card-head">
+            <h3 id="quantity-minimum-heading" class="quantity-card-title" data-i18n>Minimum Required Quantity</h3>
+          </div>
+          <dl class="quantity-metrics">
+            <div class="quantity-metric">
+              <dt data-i18n>Hypothetical units</dt>
+              <dd data-quantity="units" data-i18n>n/a</dd>
+            </div>
+            <div class="quantity-metric">
+              <dt data-i18n>Simulation verdict</dt>
+              <dd data-quantity="verdict" data-i18n>n/a</dd>
+            </div>
+            <div class="quantity-metric">
+              <dt data-i18n>Complete orders in resulting plan</dt>
+              <dd data-quantity="plan" data-i18n>n/a</dd>
+            </div>
+            <div class="quantity-metric">
+              <dt data-i18n>Hypothetical FEFO orders</dt>
+              <dd data-quantity="fefo" data-i18n>n/a</dd>
+            </div>
+            <div class="quantity-metric">
+              <dt data-i18n>Units at risk in resulting plan</dt>
+              <dd data-quantity="risk" data-i18n>n/a</dd>
+            </div>
+            <div class="quantity-metric">
+              <dt data-i18n>Protected orders kept</dt>
+              <dd data-quantity="protected" data-i18n>n/a</dd>
+            </div>
+          </dl>
+          <div class="quantity-card-actions">
+            <button type="button" class="btn btn-secondary quantity-inspect-btn" data-quantity="inspect" aria-controls="recovery-workspace" aria-describedby="quantity-minimum-heading" data-i18n>
+              Inspect minimum
+            </button>
+          </div>
+        </article>
+
+        <article id="quantity-full" class="quantity-card" aria-labelledby="quantity-full-heading">
+          <div class="quantity-card-head">
+            <h3 id="quantity-full-heading" class="quantity-card-title" data-i18n>Full Announced Quantity</h3>
+          </div>
+          <dl class="quantity-metrics">
+            <div class="quantity-metric">
+              <dt data-i18n>Hypothetical units</dt>
+              <dd data-quantity="units" data-i18n>n/a</dd>
+            </div>
+            <div class="quantity-metric">
+              <dt data-i18n>Simulation verdict</dt>
+              <dd data-quantity="verdict" data-i18n>n/a</dd>
+            </div>
+            <div class="quantity-metric">
+              <dt data-i18n>Complete orders in resulting plan</dt>
+              <dd data-quantity="plan" data-i18n>n/a</dd>
+            </div>
+            <div class="quantity-metric">
+              <dt data-i18n>Hypothetical FEFO orders</dt>
+              <dd data-quantity="fefo" data-i18n>n/a</dd>
+            </div>
+            <div class="quantity-metric">
+              <dt data-i18n>Units at risk in resulting plan</dt>
+              <dd data-quantity="risk" data-i18n>n/a</dd>
+            </div>
+            <div class="quantity-metric">
+              <dt data-i18n>Protected orders kept</dt>
+              <dd data-quantity="protected" data-i18n>n/a</dd>
+            </div>
+          </dl>
+          <div class="quantity-card-actions">
+            <button type="button" class="btn btn-secondary quantity-inspect-btn" data-quantity="inspect" aria-controls="recovery-workspace" aria-describedby="quantity-full-heading" data-i18n>
+              Inspect announced total
+            </button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <details id="editable-receipt" class="panel editable-receipt" hidden>
+      <summary class="editable-receipt-toggle" data-i18n>Try your own receipt</summary>
+      <div class="editable-receipt-body">
+        <p class="editable-receipt-note" data-i18n>
+          Simulation only. Review any result against the physical lot before dispatch.
+        </p>
+        <p class="editable-receipt-note" data-i18n>The suggested quantity and dates are filled in. Change a field to test a different receipt.</p>
+        <form id="editable-receipt-form" class="editable-receipt-form">
+          <div class="editable-receipt-field">
+            <label for="editable-receipt-quantity" data-i18n>Quantity</label>
+            <input id="editable-receipt-quantity" name="quantity" type="number" step="1" min="0" required />
+          </div>
+          <div class="editable-receipt-field">
+            <label for="editable-receipt-arrival" data-i18n>Arrival</label>
+            <input id="editable-receipt-arrival" name="arrival" type="date" required />
+          </div>
+          <div class="editable-receipt-field">
+            <label for="editable-receipt-expiry" data-i18n>Expiry</label>
+            <input id="editable-receipt-expiry" name="expiry" type="date" required />
+          </div>
+          <div class="editable-receipt-actions">
+            <button type="submit" class="btn btn-primary editable-receipt-submit" data-i18n>Run receipt simulation</button>
+            <button id="editable-receipt-draft-reset" type="button" class="btn btn-secondary editable-receipt-draft-reset" hidden data-i18n>Use suggested values</button>
+          </div>
+        </form>
+        <p id="editable-receipt-status" class="editable-receipt-status" role="status" aria-live="polite"></p>
+        <div id="editable-receipt-expiry-next-action" class="editable-receipt-expiry-next-action" hidden>
+          <p id="editable-receipt-expiry-next-copy" class="editable-receipt-expiry-next-copy"></p>
+          <button id="editable-receipt-expiry-next" type="button" aria-describedby="editable-receipt-expiry-next-copy" class="btn btn-secondary editable-receipt-expiry-next" data-i18n>Use this expiry in the simulation</button>
+        </div>
+        <div id="editable-receipt-result" class="editable-receipt-result" hidden>
+          <dl class="quantity-metrics editable-receipt-metrics">
+            <div class="quantity-metric">
+              <dt data-i18n>This basket</dt>
+              <dd id="editable-receipt-target-summary"></dd>
+            </div>
+            <div class="quantity-metric">
+              <dt data-i18n>Complete orders</dt>
+              <dd id="editable-receipt-orders-summary"></dd>
+            </div>
+            <div class="quantity-metric">
+              <dt data-i18n>Units at risk of expiring</dt>
+              <dd id="editable-receipt-risk-summary"></dd>
+            </div>
+          </dl>
+          <details id="editable-receipt-comparison" class="editable-receipt-comparison">
+            <summary class="editable-dispatch-toggle" data-i18n>See comparison numbers</summary>
+            <p class="helper-text" data-i18n>FEFO allocates eligible stock starting with the earliest expiry.</p>
+            <dl class="quantity-metrics editable-receipt-metrics">
+              <div class="quantity-metric">
+                <dt data-i18n>Decision</dt>
+                <dd id="editable-receipt-decision"></dd>
+              </div>
+              <div class="quantity-metric">
+                <dt data-i18n>Pick plan</dt>
+                <dd id="editable-receipt-plan"></dd>
+              </div>
+              <div class="quantity-metric">
+                <dt data-i18n>FEFO comparison</dt>
+                <dd id="editable-receipt-fefo"></dd>
+              </div>
+              <div class="quantity-metric">
+                <dt data-i18n>Risk</dt>
+                <dd id="editable-receipt-risk"></dd>
+              </div>
+              <div class="quantity-metric">
+                <dt data-i18n>Protected orders kept</dt>
+                <dd id="editable-receipt-protected"></dd>
+              </div>
+            </dl>
+          </details>
+          <section id="editable-dispatch-impact" class="editable-dispatch-impact" hidden aria-labelledby="editable-dispatch-impact-heading">
+            <h3 id="editable-dispatch-impact-heading" class="editable-dispatch-impact-heading" data-i18n>Dispatch trade-off</h3>
+            <p id="editable-dispatch-impact-summary" class="editable-dispatch-impact-summary"></p>
+            <aside id="editable-dispatch-constraint" class="editable-dispatch-constraint" hidden aria-labelledby="editable-dispatch-constraint-heading">
+              <h4 id="editable-dispatch-constraint-heading" class="editable-dispatch-constraint-heading" data-i18n>Why some deadlines cannot fit together</h4>
+              <p id="editable-dispatch-constraint-summary" class="editable-dispatch-constraint-summary"></p>
+              <p id="editable-dispatch-constraint-gap" class="editable-dispatch-constraint-gap"></p>
+              <p class="editable-dispatch-constraint-note" data-i18n>These limits apply to the simulated receipt.</p>
+            </aside>
+            <section id="editable-ingredient-fit" class="editable-ingredient-fit" hidden aria-labelledby="editable-ingredient-fit-heading">
+              <h4 id="editable-ingredient-fit-heading" class="editable-ingredient-fit-heading" data-i18n>Ingredient shortages by deadline</h4>
+              <p id="editable-ingredient-fit-summary" class="editable-ingredient-fit-summary"></p>
+              <ul id="editable-ingredient-fit-list" class="editable-ingredient-fit-list" aria-label="Ingredient shortages by deadline" data-i18n-aria-label></ul>
+            </section>
+            <details id="editable-joint-receipt" class="editable-joint-receipt" hidden>
+              <summary id="editable-joint-receipt-heading" class="editable-joint-receipt-heading" data-i18n>Test two receipts together</summary>
+              <p class="editable-joint-receipt-note" data-i18n>
+                Keep the basket on hold until both physical lots and their expiry dates are verified.
+              </p>
+              <form id="editable-joint-receipt-form" class="editable-joint-receipt-form">
+                <fieldset class="editable-joint-receipt-fieldset">
+                  <legend class="editable-joint-receipt-legend">
+                    First shipment (<span id="editable-joint-receipt-first-sku"></span>)
+                  </legend>
+                  <p id="editable-joint-receipt-reference" class="editable-joint-receipt-reference"></p>
+                  <div class="editable-joint-receipt-field">
+                    <label for="editable-joint-receipt-first-quantity" data-i18n>First shipment quantity</label>
+                    <input id="editable-joint-receipt-first-quantity" name="first_quantity" type="number" step="1" min="0" required />
+                  </div>
+                </fieldset>
+                <fieldset class="editable-joint-receipt-fieldset">
+                  <legend class="editable-joint-receipt-legend">
+                    Second shipment (<span id="editable-joint-receipt-second-sku"></span>)
+                  </legend>
+                  <p id="editable-joint-receipt-supplier" class="editable-joint-receipt-reference"></p>
+                  <div class="editable-joint-receipt-grid">
+                    <div class="editable-joint-receipt-field">
+                      <label for="editable-joint-receipt-second-quantity" data-i18n>Second shipment quantity</label>
+                      <input id="editable-joint-receipt-second-quantity" name="second_quantity" type="number" step="1" min="0" required />
+                    </div>
+                    <div class="editable-joint-receipt-field">
+                      <label for="editable-joint-receipt-second-arrival" data-i18n>Second shipment arrival date</label>
+                      <input id="editable-joint-receipt-second-arrival" name="second_arrival" type="date" required />
+                    </div>
+                    <div class="editable-joint-receipt-field">
+                      <label for="editable-joint-receipt-second-expiry" data-i18n>Second shipment expiry date</label>
+                      <input id="editable-joint-receipt-second-expiry" name="second_expiry" type="date" required />
+                    </div>
+                  </div>
+                </fieldset>
+                <div class="editable-joint-receipt-actions">
+                  <button id="editable-joint-receipt-submit" type="submit" class="btn btn-primary editable-joint-receipt-submit" data-i18n>Run two-receipt rehearsal</button>
+                </div>
+              </form>
+              <p id="editable-joint-receipt-status" class="editable-joint-receipt-status" role="status" aria-live="polite" aria-atomic="true">
+                <span id="editable-joint-receipt-status-hold" hidden data-i18n>Keep this basket on hold.</span>
+                <span id="editable-joint-receipt-status-detail"></span>
+              </p>
+              <div id="editable-joint-receipt-result" class="editable-joint-receipt-result" hidden>
+                <p id="editable-joint-receipt-summary" class="editable-joint-receipt-summary"></p>
+                <p id="editable-joint-receipt-assumptions-heading" class="editable-joint-receipt-summary" data-i18n>Receipt assumptions used</p>
+                <ul id="editable-joint-receipt-assumptions" class="editable-joint-receipt-assumptions" aria-labelledby="editable-joint-receipt-assumptions-heading"></ul>
+                <section id="editable-joint-receipt-window" class="editable-joint-receipt-window" hidden aria-labelledby="editable-joint-receipt-window-heading">
+                  <h5 id="editable-joint-receipt-window-heading" class="editable-joint-receipt-window-heading" data-i18n>Conditional date limits for the second shipment</h5>
+                  <p class="editable-joint-receipt-window-note" data-i18n>Keep the other date and quantity shown for each check. If both dates change, the same orders may no longer fit. Run a new rehearsal.</p>
+                  <p id="editable-joint-receipt-latest-arrival" class="editable-joint-receipt-window-line"></p>
+                  <p id="editable-joint-receipt-earliest-expiry" class="editable-joint-receipt-window-line"></p>
+                </section>
+                <p id="editable-joint-receipt-expiry-recovery" class="editable-joint-receipt-summary" hidden></p>
+                <dl class="quantity-metrics editable-joint-receipt-metrics">
+                  <div class="quantity-metric">
+                    <dt data-i18n>Decision</dt>
+                    <dd id="editable-joint-receipt-decision"></dd>
+                  </div>
+                  <div class="quantity-metric">
+                    <dt data-i18n>Orders tested</dt>
+                    <dd id="editable-joint-receipt-coverage"></dd>
+                  </div>
+                  <div class="quantity-metric">
+                    <dt data-i18n>Protected orders kept</dt>
+                    <dd id="editable-joint-receipt-protected"></dd>
+                  </div>
+                  <div class="quantity-metric">
+                    <dt data-i18n>Remaining shortages</dt>
+                    <dd id="editable-joint-receipt-shortages"></dd>
+                  </div>
+                </dl>
+                <button
+                  id="editable-joint-receipt-download"
+                  type="button"
+                  class="btn btn-secondary editable-joint-receipt-download"
+                  hidden
+                 data-i18n>
+                  Download two-receipt rehearsal proof
+                </button>
+                <button
+                  id="editable-joint-receipt-handoff"
+                  type="button"
+                  class="btn btn-secondary editable-joint-receipt-handoff"
+                  hidden
+                 data-i18n>
+                  Download shift handoff (.txt)
+                </button>
+              </div>
+            </details>
+            <div class="editable-dispatch-groups">
+              <div class="editable-dispatch-group" role="group" aria-labelledby="editable-dispatch-alt-heading">
+                <h4 id="editable-dispatch-alt-heading" class="editable-dispatch-group-title" data-i18n>Only in the alternative</h4>
+                <p id="editable-dispatch-alt-summary" class="editable-dispatch-group-summary"></p>
+              </div>
+              <div class="editable-dispatch-group" role="group" aria-labelledby="editable-dispatch-fefo-heading">
+                <h4 id="editable-dispatch-fefo-heading" class="editable-dispatch-group-title" data-i18n>Only in FEFO</h4>
+                <p id="editable-dispatch-fefo-summary" class="editable-dispatch-group-summary"></p>
+              </div>
+            </div>
+            <details class="editable-dispatch-details">
+              <summary class="editable-dispatch-toggle" data-i18n>Compare order IDs by dispatch plan</summary>
+              <div class="editable-dispatch-lists">
+                <div class="editable-dispatch-list-group">
+                  <h4 class="editable-dispatch-list-title" data-i18n>Only in the alternative</h4>
+                  <ul id="editable-dispatch-alt-list" class="id-list editable-dispatch-list" aria-label="Orders covered only by the alternative" data-i18n-aria-label></ul>
+                </div>
+                <div class="editable-dispatch-list-group">
+                  <h4 class="editable-dispatch-list-title" data-i18n>Only in FEFO</h4>
+                  <ul id="editable-dispatch-fefo-list" class="id-list editable-dispatch-list" aria-label="Orders covered only by FEFO" data-i18n-aria-label></ul>
+                </div>
+              </div>
+            </details>
+          </section>
+          <button
+            id="editable-receipt-download"
+            type="button"
+            class="btn btn-secondary editable-receipt-download"
+            hidden
+           data-i18n>
+            Download simulation proof
+          </button>
+        </div>
+      </div>
+    </details>
+
+    <section id="recovery-workspace" class="recovery-layout hidden" aria-label="Recovery queue and simulation proof" data-i18n-aria-label>
+      <!-- Left column: Scenario queue -->
+      <aside class="panel queue-panel" aria-labelledby="queue-heading">
+        <div class="panel-header">
+          <h2 id="queue-heading" data-i18n>Scenario Queue</h2>
+          <span id="queue-count-badge" class="badge badge-neutral">0 scenarios</span>
+        </div>
+        <p class="helper-text" data-i18n>
+          Choose a scenario with mouse or arrow keys to inspect whether the proposed intervention safely recovers the basket.
+        </p>
+        <div id="scenario-queue" class="queue-list" role="listbox" aria-label="Recovery scenarios" data-i18n-aria-label></div>
+      </aside>
+
+      <!-- Right column: Active simulation decision, before/after, protected orders & proof -->
+      <div class="detail-column">
+        <article class="panel decision-card" aria-labelledby="sim-title">
+          <div class="decision-top-row">
+            <div>
+              <p id="sim-origin-eyebrow" class="eyebrow">Origin: n/a</p>
+              <h2 id="sim-title" class="sim-title" data-i18n>Select a scenario</h2>
+            </div>
+            <span id="sim-status-badge" class="badge badge-neutral">Status: n/a</span>
+          </div>
+
+          <p id="sim-verdict-line" class="sim-verdict"></p>
+          <p id="risk-tradeoff" class="helper-text" hidden></p>
+
+          <div id="sim-proof-actions" class="sim-proof-actions" hidden>
+            <button
+              id="btn-download-recovery"
+              type="button"
+              class="btn btn-primary"
+              aria-describedby="sim-title"
+              hidden
+              disabled
+              data-i18n
+            >
+              Download this scenario's proof
+            </button>
+
+            <button
+              id="sim-proof-shortcut"
+              type="button"
+              class="btn btn-secondary"
+              aria-controls="proof-details"
+              aria-expanded="false"
+              hidden
+              data-i18n
+            >
+              View technical proof
+            </button>
+          </div>
+
+          <div id="sim-hypothetical-note" class="notice-box notice-warn hidden" role="note"></div>
+
+          <div class="action-proof-grid">
+            <div class="fact-card">
+              <h3 class="fact-heading" data-i18n>Proposed Intervention</h3>
+              <p id="sim-proposal-kind" class="fact-strong">n/a</p>
+            </div>
+            <div class="fact-card">
+              <h3 class="fact-heading" data-i18n>Reason &amp; Plan Effect</h3>
+              <p id="sim-reason" class="fact-body">n/a</p>
+            </div>
+            <div id="hypothesis-card" class="fact-card fact-card-hypothesis hidden">
+              <h3 class="fact-heading" data-i18n>Hypothetical Lot Assumption</h3>
+              <p id="sim-hypothesis-main" class="fact-strong">n/a</p>
+              <p id="sim-hypothesis-sub" class="fact-sub"></p>
+            </div>
+          </div>
+
+          <p class="readonly-line" data-i18n>This read-only simulation leaves warehouse stock and reservations unchanged.</p>
+        </article>
+
+        <!-- Before / After comparison -->
+        <article class="panel" aria-labelledby="before-after-heading">
+          <div class="panel-header">
+            <h2 id="before-after-heading" data-i18n>Before vs. After Simulation</h2>
+            <span id="target-complete-badge" class="badge badge-neutral">Target: n/a</span>
+          </div>
+
+          <p id="same-input-fefo" class="helper-text"></p>
+          <p id="coverage-attribution" class="helper-text"></p>
+          <p id="coverage-tradeoff" class="helper-text"></p>
+          <div class="ba-grid">
+            <div class="ba-card">
+              <p class="ba-label" data-i18n>Complete Orders</p>
+              <p id="ba-complete-after" class="ba-value">n/a</p>
+              <p id="ba-complete-sub" class="ba-sub" data-i18n>Before: n/a</p>
+            </div>
+            <div class="ba-card">
+              <p class="ba-label" data-i18n>Remaining Units at Risk</p>
+              <p id="ba-risk-after" class="ba-value">n/a</p>
+              <p id="ba-risk-sub" class="ba-sub" data-i18n>Before: n/a</p>
+            </div>
+            <div class="ba-card">
+              <p class="ba-label" data-i18n>Target Basket Complete</p>
+              <p id="ba-target-after" class="ba-value">n/a</p>
+              <p id="ba-target-sub" class="ba-sub" data-i18n>Before: n/a</p>
+            </div>
+          </div>
+        </article>
+
+        <!-- Dispatch impact (shown only for coverage_repair when dispatch_impact is present) -->
+        <section id="dispatch-impact" class="panel dispatch-impact" hidden aria-labelledby="dispatch-impact-heading">
+          <div class="panel-header">
+            <h2 id="dispatch-impact-heading" data-i18n>Dispatch impact</h2>
+            <span id="dispatch-impact-protected" class="badge badge-neutral">Protected reservations: n/a</span>
+          </div>
+          <p class="helper-text" data-i18n>
+            Both plans assume the same receipt. Keep the basket on hold until you confirm the lot and its shelf life. The two groups below show orders covered by only one plan.
+          </p>
+          <p id="dispatch-impact-timing" class="helper-text" hidden></p>
+
+          <div class="dispatch-impact-grid">
+            <div class="dispatch-impact-group">
+              <h3 class="group-heading" data-i18n>Covered only by alternative plan</h3>
+              <p id="dispatch-impact-alternative-summary" class="dispatch-impact-summary" data-i18n>0 orders</p>
+              <details class="dispatch-impact-details">
+                <summary class="dispatch-impact-toggle" data-i18n>Alternative order IDs and ship-by dates</summary>
+                <ul id="dispatch-impact-alternative-list" class="id-list dispatch-impact-list"></ul>
+              </details>
+            </div>
+
+            <div class="dispatch-impact-group">
+              <h3 class="group-heading" data-i18n>Covered only by same-input FEFO</h3>
+              <p id="dispatch-impact-fefo-summary" class="dispatch-impact-summary" data-i18n>0 orders</p>
+              <details class="dispatch-impact-details">
+                <summary class="dispatch-impact-toggle" data-i18n>FEFO order IDs and ship-by dates</summary>
+                <ul id="dispatch-impact-fefo-list" class="id-list dispatch-impact-list"></ul>
+              </details>
+            </div>
+          </div>
+
+          <div id="dispatch-constraint" class="dispatch-constraint" hidden role="note" aria-labelledby="dispatch-constraint-heading">
+            <h3 id="dispatch-constraint-heading" class="dispatch-constraint-heading" data-i18n>Why these orders cannot all ship</h3>
+            <p id="dispatch-constraint-summary" class="dispatch-constraint-summary"></p>
+            <p class="dispatch-constraint-note" data-i18n>
+              This check keeps existing lot reservations and uses the same hypothetical receipt.
+            </p>
+            <div id="dispatch-replenishment" class="dispatch-replenishment" hidden role="group" aria-labelledby="dispatch-replenishment-heading">
+              <div class="dispatch-replenishment-head">
+                <h4 id="dispatch-replenishment-heading" class="dispatch-replenishment-heading" data-i18n>Second supplier lead to confirm</h4>
+                <span class="dispatch-replenishment-tag" data-i18n>Confirmation pending</span>
+              </div>
+              <p id="dispatch-replenishment-summary" class="dispatch-replenishment-summary"></p>
+              <p id="receiving-decision-fallback" class="dispatch-replenishment-note" data-i18n>
+                Confirm the ETA and expected expiry with the supplier. Keep the basket on hold until the required lots arrive and you verify their expiry dates.
+              </p>
+              <section id="receiving-decision" class="receiving-decision" hidden aria-labelledby="receiving-decision-heading">
+                <h5 id="receiving-decision-heading" class="receiving-decision-heading" data-i18n>Keep the basket on hold</h5>
+                <dl class="receiving-decision-list">
+                  <div>
+                    <dt id="receiving-full-condition"></dt>
+                    <dd id="receiving-full-action"></dd>
+                  </div>
+                  <div>
+                    <dt id="receiving-partial-condition"></dt>
+                    <dd id="receiving-partial-action"></dd>
+                  </div>
+                </dl>
+                <section id="receiving-physical-check" class="receiving-physical-check" hidden aria-labelledby="receiving-physical-heading">
+                  <h6 id="receiving-physical-heading" class="receiving-physical-heading" data-i18n>Check both lots in receiving</h6>
+                  <p id="receiving-observation-note" class="receiving-observation-note" data-i18n>
+                    Check the receiving record to confirm both lots arrived. Read the expiry on each lot label. The purchase records show planned ETAs.
+                  </p>
+                  <p id="receiving-first-lot" class="receiving-first-lot"></p>
+                  <a id="receiving-first-purchase-link" class="receiving-first-purchase-link" href="#inbound-context-panel" data-i18n>View first shipment purchase record</a>
+                </section>
+              </section>
+              <details class="dispatch-replenishment-details">
+                <summary class="dispatch-replenishment-toggle" data-i18n>Details for the second shipment</summary>
+                <p id="dispatch-replenishment-source" class="dispatch-replenishment-source mono"></p>
+              </details>
+              <details id="dispatch-expiry-boundary" class="dispatch-expiry-boundary" hidden>
+                <summary class="dispatch-expiry-toggle" data-i18n>What if the second lot expires one day earlier?</summary>
+                <p id="dispatch-expiry-boundary-summary" class="dispatch-expiry-summary"></p>
+                <ul id="dispatch-expiry-order-ids" class="id-list dispatch-expiry-list" aria-label="Incomplete orders in the shorter shelf-life rehearsal" hidden data-i18n-aria-label></ul>
+              </details>
+              <details id="dispatch-partial-receipt" class="dispatch-expiry-boundary" hidden>
+                <summary class="dispatch-expiry-toggle" data-i18n>What if one fewer eligible unit arrives?</summary>
+                <p id="dispatch-partial-receipt-summary" class="dispatch-expiry-summary"></p>
+                <ul id="dispatch-partial-receipt-order-ids" class="id-list dispatch-expiry-list" aria-label="Incomplete orders in the one-unit-short rehearsal" hidden data-i18n-aria-label></ul>
+              </details>
+              <a
+                id="download-dual-receipt"
+                download
+                class="btn btn-secondary dispatch-replenishment-download"
+                hidden
+               data-i18n>
+                Download two-receipt proof
+              </a>
+            </div>
+          </div>
+        </section>
+
+        <!-- Protected, Recovered, and Displaced Orders -->
+        <article class="panel" aria-labelledby="orders-impact-heading">
+          <div class="panel-header">
+            <h2 id="orders-impact-heading" data-i18n>Protected, Recovered &amp; Displaced Orders</h2>
+            <span id="violations-badge" class="badge badge-neutral">Violations: 0</span>
+          </div>
+          <p class="helper-text" data-i18n>
+            The rehearsal locks the listed orders to their exact lots and quantities. An intervention that reduces prior coverage or creates a partial basket is blocked.
+          </p>
+
+          <div class="order-groups-grid">
+            <details id="orders-protected-details" class="order-group">
+              <summary class="order-group-summary">
+                <h3 id="grp-protected-heading" class="group-heading">
+                  <span data-i18n>Protected orders</span>
+                  <span id="protected-count" class="order-group-count">0</span>
+                </h3>
+              </summary>
+              <ul id="protected-list" class="id-list" aria-labelledby="grp-protected-heading" tabindex="0"></ul>
+            </details>
+
+            <details id="orders-recovered-details" class="order-group">
+              <summary class="order-group-summary">
+                <h3 id="grp-recovered-heading" class="group-heading">
+                  <span data-i18n>Recovered orders</span>
+                  <span id="recovered-count" class="order-group-count">0</span>
+                </h3>
+              </summary>
+              <ul id="recovered-list" class="id-list" aria-labelledby="grp-recovered-heading" tabindex="0"></ul>
+            </details>
+
+            <details id="orders-displaced-details" class="order-group">
+              <summary class="order-group-summary">
+                <h3 id="grp-displaced-heading" class="group-heading">
+                  <span data-i18n>Displaced orders</span>
+                  <span id="displaced-count" class="order-group-count">0</span>
+                </h3>
+              </summary>
+              <ul id="displaced-list" class="id-list" aria-labelledby="grp-displaced-heading" tabindex="0"></ul>
+            </details>
+          </div>
+
+          <div id="violations-box" class="banner banner-err hidden" role="alert" aria-live="assertive"></div>
+        </article>
+
+        <!-- Traceable Proof & Audit Hashes -->
+        <article class="panel" aria-labelledby="proof-heading">
+          <div class="panel-header">
+            <h2 id="proof-heading" tabindex="-1" data-i18n>Traceable Proof &amp; Audit Fingerprint</h2>
+            <button
+              id="btn-toggle-proof"
+              type="button"
+              class="btn btn-secondary"
+              aria-expanded="false"
+              aria-controls="proof-details"
+              hidden
+              data-i18n
+            >
+              Show technical proof
+            </button>
+          </div>
+
+          <div id="proof-details" class="hidden">
+            <dl class="proof-grid">
+              <div class="summary-item">
+                <dt data-i18n>Target Order ID</dt>
+                <dd id="proof-order-id" class="mono">n/a</dd>
+              </div>
+              <div class="summary-item">
+                <dt data-i18n>Schema Version / Mode</dt>
+                <dd id="proof-schema-mode" class="mono">n/a</dd>
+              </div>
+              <div class="summary-item">
+                <dt data-i18n>Scenario origin key</dt>
+                <dd id="proof-origin-key" class="mono">n/a</dd>
+              </div>
+              <div class="summary-item">
+                <dt data-i18n>Intervention key</dt>
+                <dd id="proof-intervention-key" class="mono">n/a</dd>
+              </div>
+              <div class="summary-item">
+                <dt data-i18n>Hypothetical lot evidence reference</dt>
+                <dd id="proof-evidence-ref" class="mono">n/a</dd>
+              </div>
+              <div class="summary-item">
+                <dt data-i18n>Snapshot SHA-256</dt>
+                <dd id="proof-snapshot-sha" class="mono">n/a</dd>
+              </div>
+              <div class="summary-item">
+                <dt data-i18n>Simulation SHA-256</dt>
+                <dd id="proof-sim-sha" class="mono">n/a</dd>
+              </div>
+            </dl>
+            <div id="proof-extra-wrap" class="extra-fields hidden">
+              <h3 class="fact-heading" data-i18n>Additional Simulation Details</h3>
+              <dl id="proof-extra-list" class="proof-grid"></dl>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <details id="receiving-horizon" class="panel" hidden>
+      <summary id="receiving-horizon-toggle" data-i18n>Check receiving for all orders</summary>
+      <div id="receiving-horizon-body" class="receiving-horizon-body">
+        <p id="receiving-horizon-status" role="status" aria-live="polite"></p>
+        <label for="receiving-horizon-shipment" data-i18n>Choose a shipment to check</label>
+        <select id="receiving-horizon-shipment" class="receiving-horizon-select"></select>
+        <ul id="receiving-horizon-lines"></ul>
+        <div id="receiving-horizon-fallback" class="notice-box notice-warn" aria-live="polite"></div>
+        <a id="receiving-horizon-download" class="btn btn-secondary" href="/api/receiving-horizon"
+          download="receiving-plan.json" data-i18n>Download receiving proof</a>
+      </div>
+    </details>
+  </main>
+
+  <script src="/shell.js"></script>
+  <script src="/triage-search.js"></script>
+  <script src="/recovery-quantity.js"></script>
+  <script src="/joint-handoff.js"></script>
+  <script src="/editable-joint-receipt.js"></script>
+  <script src="/editable-receipt.js"></script>
+  <script src="/recovery.js"></script>
+  <script src="/triage-summary.js"></script>
+  <script src="/receiving-horizon.js"></script>
+</body>
+</html>

@@ -1,0 +1,229 @@
+{
+  "schema_version": 1,
+  "mode": "conditional_receiving_simulation",
+  "dispatch_guarantee": false,
+  "snapshot_sha256": "c8b3f84a8cdf0557f59820021637b744f62cf765127c6f146865b2700dacc734",
+  "total_orders": 389,
+  "verified_stock_orders": 96,
+  "optimistic_fefo_orders": 389,
+  "protected_orders": 96,
+  "shipments": [
+    {
+      "shipment_id": "36e86923-ca13-47e2-ae82-f5d4acee8d44",
+      "supplier_id": "SUP-0006",
+      "lines": [
+        {
+          "sku": "PART007",
+          "eta": "2026-12-16",
+          "required_quantity": 96,
+          "minimum_expiry_inclusive": "2027-02-16"
+        }
+      ],
+      "replacement_shipments": [
+        "1aae842e-5850-423d-b6a2-18ee6535b151"
+      ],
+      "without_orders": 335,
+      "alternative_orders": 389
+    },
+    {
+      "shipment_id": "807ac1b0-2006-4747-9a50-be6afa19d467",
+      "supplier_id": "SUP-0001",
+      "lines": [
+        {
+          "sku": "PART009",
+          "eta": "2026-12-17",
+          "required_quantity": 97,
+          "minimum_expiry_inclusive": "2027-02-16"
+        }
+      ],
+      "replacement_shipments": [
+        "1c3f92d6-a4a1-4a0a-bd3e-2e4d4ad13e32"
+      ],
+      "without_orders": 310,
+      "alternative_orders": 389
+    },
+    {
+      "shipment_id": "80ee1cef-aafa-48eb-8569-746203cf826f",
+      "supplier_id": "SUP-0003",
+      "lines": [
+        {
+          "sku": "PART015",
+          "eta": "2026-12-12",
+          "required_quantity": 101,
+          "minimum_expiry_inclusive": "2027-02-16"
+        },
+        {
+          "sku": "PART010",
+          "eta": "2026-12-12",
+          "required_quantity": 34,
+          "minimum_expiry_inclusive": "2027-02-16"
+        },
+        {
+          "sku": "PART006",
+          "eta": "2026-12-12",
+          "required_quantity": 36,
+          "minimum_expiry_inclusive": "2027-02-16"
+        }
+      ],
+      "replacement_shipments": [
+        "70a70c59-a128-498b-b322-008e583038dc"
+      ],
+      "without_orders": 308,
+      "alternative_orders": 389
+    },
+    {
+      "shipment_id": "81b8b7b9-c823-4381-a91b-d9d44fc91f95",
+      "supplier_id": "SUP-0005",
+      "lines": [
+        {
+          "sku": "PART001",
+          "eta": "2026-12-12",
+          "required_quantity": 27,
+          "minimum_expiry_inclusive": "2027-02-16"
+        }
+      ],
+      "replacement_shipments": [
+        "822ba292-11dc-4e01-a12c-ea9845c23082"
+      ],
+      "without_orders": 383,
+      "alternative_orders": 389
+    },
+    {
+      "shipment_id": "99571a54-2447-4517-bc51-04cd31d803c3",
+      "supplier_id": "SUP-0003",
+      "lines": [
+        {
+          "sku": "PART004",
+          "eta": "2026-12-15",
+          "required_quantity": 371,
+          "minimum_expiry_inclusive": "2027-02-16"
+        }
+      ],
+      "replacement_shipments": [
+        "10596417-dd97-4670-b28b-33cf6ec09863",
+        "e9fc26e0-1454-4aef-b7c4-52c38d87b373"
+      ],
+      "without_orders": 264,
+      "alternative_orders": 389
+    },
+    {
+      "shipment_id": "a4d7b9fc-95b6-4c94-b1f9-dbc8a34f44d0",
+      "supplier_id": "SUP-0002",
+      "lines": [
+        {
+          "sku": "PART001",
+          "eta": "2026-12-13",
+          "required_quantity": 430,
+          "minimum_expiry_inclusive": "2027-02-10"
+        },
+        {
+          "sku": "PART011",
+          "eta": "2026-12-13",
+          "required_quantity": 51,
+          "minimum_expiry_inclusive": "2027-02-16"
+        }
+      ],
+      "replacement_shipments": [
+        "822ba292-11dc-4e01-a12c-ea9845c23082"
+      ],
+      "without_orders": 332,
+      "alternative_orders": 389
+    },
+    {
+      "shipment_id": "be9cb7cb-6875-4cc7-b13c-61eb7257cbc2",
+      "supplier_id": "SUP-0003",
+      "lines": [
+        {
+          "sku": "PART014",
+          "eta": "2026-12-12",
+          "required_quantity": 28,
+          "minimum_expiry_inclusive": "2027-02-16"
+        },
+        {
+          "sku": "PART005",
+          "eta": "2026-12-12",
+          "required_quantity": 85,
+          "minimum_expiry_inclusive": "2027-02-16"
+        }
+      ],
+      "replacement_shipments": [
+        "134ab82d-db77-45ec-9a0f-82aed5a5c664",
+        "313fe7b5-b269-44cf-b499-28260d37ac9b"
+      ],
+      "without_orders": 306,
+      "alternative_orders": 389
+    },
+    {
+      "shipment_id": "deb80f67-33ec-4ed7-ad3d-f3abb1e9ebde",
+      "supplier_id": "SUP-0005",
+      "lines": [
+        {
+          "sku": "PART008",
+          "eta": "2026-12-16",
+          "required_quantity": 290,
+          "minimum_expiry_inclusive": "2027-02-16"
+        },
+        {
+          "sku": "PART003",
+          "eta": "2026-12-16",
+          "required_quantity": 311,
+          "minimum_expiry_inclusive": "2027-02-16"
+        }
+      ],
+      "replacement_shipments": [
+        "1a2c5e98-262c-4ae9-b0a0-178b0b37234e",
+        "30228a6f-5df6-4847-82c6-0dafcf16a7b4"
+      ],
+      "without_orders": 319,
+      "alternative_orders": 389
+    },
+    {
+      "shipment_id": "e1c0c46b-129c-417b-9ebd-78c1ff1ae020",
+      "supplier_id": "SUP-0002",
+      "lines": [
+        {
+          "sku": "PART012",
+          "eta": "2026-12-14",
+          "required_quantity": 67,
+          "minimum_expiry_inclusive": "2027-02-16"
+        },
+        {
+          "sku": "PART013",
+          "eta": "2026-12-14",
+          "required_quantity": 42,
+          "minimum_expiry_inclusive": "2027-02-16"
+        }
+      ],
+      "replacement_shipments": [
+        "50777ba6-8964-49d1-9609-252fd06f8662"
+      ],
+      "without_orders": 352,
+      "alternative_orders": 389
+    },
+    {
+      "shipment_id": "f9cf1253-8c6c-4b4b-9218-20d123d66fe0",
+      "supplier_id": "SUP-0004",
+      "lines": [
+        {
+          "sku": "PART002",
+          "eta": "2026-12-12",
+          "required_quantity": 68,
+          "minimum_expiry_inclusive": "2027-02-16"
+        },
+        {
+          "sku": "PART016",
+          "eta": "2026-12-12",
+          "required_quantity": 214,
+          "minimum_expiry_inclusive": "2027-02-16"
+        }
+      ],
+      "replacement_shipments": [
+        "12071144-abe7-454d-af11-00c8880ed942",
+        "b4d1db98-a3e6-4c0c-80a5-1486e941356c"
+      ],
+      "without_orders": 275,
+      "alternative_orders": 389
+    }
+  ],
+  "evidence_sha256": "10175f6aa418f35c5e0484e17f5c0b38b6a61655193cb90e7ea336e459541b83"
+}

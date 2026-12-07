@@ -1,0 +1,646 @@
+{
+  "schema_version": 1,
+  "kind": "public_inputs_simulation",
+  "source": {
+    "title": "Anonymous Transactional Dataset",
+    "doi": "10.17632/kcgf45y24m.2",
+    "contributors": [
+      "Mychael Maoeretz Engel",
+      "Ford Lumban Gaol",
+      "Aditya Kurniawan",
+      "Widodo Budiharto"
+    ],
+    "version": 2,
+    "url": "https://data.mendeley.com/datasets/kcgf45y24m/2",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "transactions_sha256": "36f2412969f8241e72b5f3eb395e5af13a7ba042de1e6ecdbe32bee23723ef90",
+    "benchmark_report_sha256": "f2b327644dc5b7707ab10b4979fa752b41e0361b7b51aee3e4ff4f03aafb5d15"
+  },
+  "method": {
+    "observed": [
+      "recorded_food_and_beverage_baskets"
+    ],
+    "simulated": [
+      "stock_and_receipts",
+      "lot_expiry",
+      "dispatch_deadline",
+      "basket_reservations"
+    ],
+    "stock_basis": "previous_seven_calendar_days",
+    "min_shelf_life_days": 21,
+    "case_selection": "first_recorded_day_per_outlet_and_month"
+  },
+  "sample": {
+    "baskets": 1626,
+    "days": 24,
+    "outlets": 3,
+    "excluded_days": 3
+  },
+  "excluded": [
+    {
+      "id": "SHOP001-2025-01-02",
+      "date": "2025-01-02",
+      "outlet": "SHOP001",
+      "baskets": 82
+    },
+    {
+      "id": "SHOP002-2025-01-02",
+      "date": "2025-01-02",
+      "outlet": "SHOP002",
+      "baskets": 51
+    },
+    {
+      "id": "SHOP003-2025-01-02",
+      "date": "2025-01-02",
+      "outlet": "SHOP003",
+      "baskets": 58
+    }
+  ],
+  "cases": [
+    {
+      "id": "SHOP001-2025-02-01",
+      "date": "2025-02-01",
+      "outlet": "SHOP001",
+      "baskets": 111,
+      "results": {
+        "eligible_arrival": {
+          "fefo": 34,
+          "rushproof": 34,
+          "exact_ceiling": 34
+        },
+        "expiry_boundary": {
+          "fefo": 1,
+          "rushproof": 1,
+          "exact_ceiling": 1
+        },
+        "arrives_late": {
+          "fefo": 1,
+          "rushproof": 1,
+          "exact_ceiling": 1
+        }
+      }
+    },
+    {
+      "id": "SHOP002-2025-02-01",
+      "date": "2025-02-01",
+      "outlet": "SHOP002",
+      "baskets": 40,
+      "results": {
+        "eligible_arrival": {
+          "fefo": 1,
+          "rushproof": 1,
+          "exact_ceiling": 1
+        },
+        "expiry_boundary": {
+          "fefo": 0,
+          "rushproof": 0,
+          "exact_ceiling": 0
+        },
+        "arrives_late": {
+          "fefo": 0,
+          "rushproof": 0,
+          "exact_ceiling": 0
+        }
+      }
+    },
+    {
+      "id": "SHOP003-2025-02-01",
+      "date": "2025-02-01",
+      "outlet": "SHOP003",
+      "baskets": 72,
+      "results": {
+        "eligible_arrival": {
+          "fefo": 9,
+          "rushproof": 9,
+          "exact_ceiling": 9
+        },
+        "expiry_boundary": {
+          "fefo": 0,
+          "rushproof": 0,
+          "exact_ceiling": 0
+        },
+        "arrives_late": {
+          "fefo": 0,
+          "rushproof": 0,
+          "exact_ceiling": 0
+        }
+      }
+    },
+    {
+      "id": "SHOP001-2025-03-01",
+      "date": "2025-03-01",
+      "outlet": "SHOP001",
+      "baskets": 76,
+      "results": {
+        "eligible_arrival": {
+          "fefo": 36,
+          "rushproof": 37,
+          "exact_ceiling": 37
+        },
+        "expiry_boundary": {
+          "fefo": 2,
+          "rushproof": 2,
+          "exact_ceiling": 2
+        },
+        "arrives_late": {
+          "fefo": 2,
+          "rushproof": 2,
+          "exact_ceiling": 2
+        }
+      }
+    },
+    {
+      "id": "SHOP002-2025-03-01",
+      "date": "2025-03-01",
+      "outlet": "SHOP002",
+      "baskets": 44,
+      "results": {
+        "eligible_arrival": {
+          "fefo": 2,
+          "rushproof": 2,
+          "exact_ceiling": 2
+        },
+        "expiry_boundary": {
+          "fefo": 0,
+          "rushproof": 0,
+          "exact_ceiling": 0
+        },
+        "arrives_late": {
+          "fefo": 0,
+          "rushproof": 0,
+          "exact_ceiling": 0
+        }
+      }
+    },
+    {
+      "id": "SHOP003-2025-03-01",
+      "date": "2025-03-01",
+      "outlet": "SHOP003",
+      "baskets": 73,
+      "results": {
+        "eligible_arrival": {
+          "fefo": 25,
+          "rushproof": 25,
+          "exact_ceiling": 25
+        },
+        "expiry_boundary": {
+          "fefo": 0,
+          "rushproof": 0,
+          "exact_ceiling": 0
+        },
+        "arrives_late": {
+          "fefo": 0,
+          "rushproof": 0,
+          "exact_ceiling": 0
+        }
+      }
+    },
+    {
+      "id": "SHOP001-2025-04-01",
+      "date": "2025-04-01",
+      "outlet": "SHOP001",
+      "baskets": 85,
+      "results": {
+        "eligible_arrival": {
+          "fefo": 38,
+          "rushproof": 39,
+          "exact_ceiling": 39
+        },
+        "expiry_boundary": {
+          "fefo": 3,
+          "rushproof": 3,
+          "exact_ceiling": 3
+        },
+        "arrives_late": {
+          "fefo": 3,
+          "rushproof": 3,
+          "exact_ceiling": 3
+        }
+      }
+    },
+    {
+      "id": "SHOP002-2025-04-01",
+      "date": "2025-04-01",
+      "outlet": "SHOP002",
+      "baskets": 22,
+      "results": {
+        "eligible_arrival": {
+          "fefo": 0,
+          "rushproof": 0,
+          "exact_ceiling": 0
+        },
+        "expiry_boundary": {
+          "fefo": 0,
+          "rushproof": 0,
+          "exact_ceiling": 0
+        },
+        "arrives_late": {
+          "fefo": 0,
+          "rushproof": 0,
+          "exact_ceiling": 0
+        }
+      }
+    },
+    {
+      "id": "SHOP003-2025-04-01",
+      "date": "2025-04-01",
+      "outlet": "SHOP003",
+      "baskets": 25,
+      "results": {
+        "eligible_arrival": {
+          "fefo": 10,
+          "rushproof": 10,
+          "exact_ceiling": 10
+        },
+        "expiry_boundary": {
+          "fefo": 0,
+          "rushproof": 0,
+          "exact_ceiling": 0
+        },
+        "arrives_late": {
+          "fefo": 0,
+          "rushproof": 0,
+          "exact_ceiling": 0
+        }
+      }
+    },
+    {
+      "id": "SHOP001-2025-05-01",
+      "date": "2025-05-01",
+      "outlet": "SHOP001",
+      "baskets": 76,
+      "results": {
+        "eligible_arrival": {
+          "fefo": 30,
+          "rushproof": 30,
+          "exact_ceiling": 30
+        },
+        "expiry_boundary": {
+          "fefo": 1,
+          "rushproof": 1,
+          "exact_ceiling": 1
+        },
+        "arrives_late": {
+          "fefo": 1,
+          "rushproof": 1,
+          "exact_ceiling": 1
+        }
+      }
+    },
+    {
+      "id": "SHOP002-2025-05-01",
+      "date": "2025-05-01",
+      "outlet": "SHOP002",
+      "baskets": 33,
+      "results": {
+        "eligible_arrival": {
+          "fefo": 0,
+          "rushproof": 0,
+          "exact_ceiling": 0
+        },
+        "expiry_boundary": {
+          "fefo": 0,
+          "rushproof": 0,
+          "exact_ceiling": 0
+        },
+        "arrives_late": {
+          "fefo": 0,
+          "rushproof": 0,
+          "exact_ceiling": 0
+        }
+      }
+    },
+    {
+      "id": "SHOP003-2025-05-01",
+      "date": "2025-05-01",
+      "outlet": "SHOP003",
+      "baskets": 55,
+      "results": {
+        "eligible_arrival": {
+          "fefo": 0,
+          "rushproof": 0,
+          "exact_ceiling": 0
+        },
+        "expiry_boundary": {
+          "fefo": 0,
+          "rushproof": 0,
+          "exact_ceiling": 0
+        },
+        "arrives_late": {
+          "fefo": 0,
+          "rushproof": 0,
+          "exact_ceiling": 0
+        }
+      }
+    },
+    {
+      "id": "SHOP001-2025-06-01",
+      "date": "2025-06-01",
+      "outlet": "SHOP001",
+      "baskets": 138,
+      "results": {
+        "eligible_arrival": {
+          "fefo": 37,
+          "rushproof": 38,
+          "exact_ceiling": 38
+        },
+        "expiry_boundary": {
+          "fefo": 2,
+          "rushproof": 2,
+          "exact_ceiling": 2
+        },
+        "arrives_late": {
+          "fefo": 2,
+          "rushproof": 2,
+          "exact_ceiling": 2
+        }
+      }
+    },
+    {
+      "id": "SHOP002-2025-06-01",
+      "date": "2025-06-01",
+      "outlet": "SHOP002",
+      "baskets": 52,
+      "results": {
+        "eligible_arrival": {
+          "fefo": 3,
+          "rushproof": 3,
+          "exact_ceiling": 3
+        },
+        "expiry_boundary": {
+          "fefo": 0,
+          "rushproof": 0,
+          "exact_ceiling": 0
+        },
+        "arrives_late": {
+          "fefo": 0,
+          "rushproof": 0,
+          "exact_ceiling": 0
+        }
+      }
+    },
+    {
+      "id": "SHOP003-2025-06-01",
+      "date": "2025-06-01",
+      "outlet": "SHOP003",
+      "baskets": 88,
+      "results": {
+        "eligible_arrival": {
+          "fefo": 9,
+          "rushproof": 9,
+          "exact_ceiling": 9
+        },
+        "expiry_boundary": {
+          "fefo": 0,
+          "rushproof": 0,
+          "exact_ceiling": 0
+        },
+        "arrives_late": {
+          "fefo": 0,
+          "rushproof": 0,
+          "exact_ceiling": 0
+        }
+      }
+    },
+    {
+      "id": "SHOP001-2025-07-01",
+      "date": "2025-07-01",
+      "outlet": "SHOP001",
+      "baskets": 121,
+      "results": {
+        "eligible_arrival": {
+          "fefo": 57,
+          "rushproof": 59,
+          "exact_ceiling": 59
+        },
+        "expiry_boundary": {
+          "fefo": 11,
+          "rushproof": 11,
+          "exact_ceiling": 11
+        },
+        "arrives_late": {
+          "fefo": 11,
+          "rushproof": 11,
+          "exact_ceiling": 11
+        }
+      }
+    },
+    {
+      "id": "SHOP002-2025-07-01",
+      "date": "2025-07-01",
+      "outlet": "SHOP002",
+      "baskets": 70,
+      "results": {
+        "eligible_arrival": {
+          "fefo": 8,
+          "rushproof": 8,
+          "exact_ceiling": 8
+        },
+        "expiry_boundary": {
+          "fefo": 0,
+          "rushproof": 0,
+          "exact_ceiling": 0
+        },
+        "arrives_late": {
+          "fefo": 0,
+          "rushproof": 0,
+          "exact_ceiling": 0
+        }
+      }
+    },
+    {
+      "id": "SHOP003-2025-07-01",
+      "date": "2025-07-01",
+      "outlet": "SHOP003",
+      "baskets": 67,
+      "results": {
+        "eligible_arrival": {
+          "fefo": 20,
+          "rushproof": 20,
+          "exact_ceiling": 20
+        },
+        "expiry_boundary": {
+          "fefo": 1,
+          "rushproof": 1,
+          "exact_ceiling": 1
+        },
+        "arrives_late": {
+          "fefo": 1,
+          "rushproof": 1,
+          "exact_ceiling": 1
+        }
+      }
+    },
+    {
+      "id": "SHOP001-2025-08-01",
+      "date": "2025-08-01",
+      "outlet": "SHOP001",
+      "baskets": 95,
+      "results": {
+        "eligible_arrival": {
+          "fefo": 42,
+          "rushproof": 43,
+          "exact_ceiling": 43
+        },
+        "expiry_boundary": {
+          "fefo": 3,
+          "rushproof": 3,
+          "exact_ceiling": 3
+        },
+        "arrives_late": {
+          "fefo": 3,
+          "rushproof": 3,
+          "exact_ceiling": 3
+        }
+      }
+    },
+    {
+      "id": "SHOP002-2025-08-01",
+      "date": "2025-08-01",
+      "outlet": "SHOP002",
+      "baskets": 38,
+      "results": {
+        "eligible_arrival": {
+          "fefo": 8,
+          "rushproof": 8,
+          "exact_ceiling": 8
+        },
+        "expiry_boundary": {
+          "fefo": 1,
+          "rushproof": 1,
+          "exact_ceiling": 1
+        },
+        "arrives_late": {
+          "fefo": 1,
+          "rushproof": 1,
+          "exact_ceiling": 1
+        }
+      }
+    },
+    {
+      "id": "SHOP003-2025-08-01",
+      "date": "2025-08-01",
+      "outlet": "SHOP003",
+      "baskets": 83,
+      "results": {
+        "eligible_arrival": {
+          "fefo": 19,
+          "rushproof": 19,
+          "exact_ceiling": 19
+        },
+        "expiry_boundary": {
+          "fefo": 0,
+          "rushproof": 0,
+          "exact_ceiling": 0
+        },
+        "arrives_late": {
+          "fefo": 0,
+          "rushproof": 0,
+          "exact_ceiling": 0
+        }
+      }
+    },
+    {
+      "id": "SHOP001-2025-09-01",
+      "date": "2025-09-01",
+      "outlet": "SHOP001",
+      "baskets": 79,
+      "results": {
+        "eligible_arrival": {
+          "fefo": 33,
+          "rushproof": 33,
+          "exact_ceiling": 33
+        },
+        "expiry_boundary": {
+          "fefo": 5,
+          "rushproof": 5,
+          "exact_ceiling": 5
+        },
+        "arrives_late": {
+          "fefo": 5,
+          "rushproof": 5,
+          "exact_ceiling": 5
+        }
+      }
+    },
+    {
+      "id": "SHOP002-2025-09-01",
+      "date": "2025-09-01",
+      "outlet": "SHOP002",
+      "baskets": 29,
+      "results": {
+        "eligible_arrival": {
+          "fefo": 0,
+          "rushproof": 0,
+          "exact_ceiling": 0
+        },
+        "expiry_boundary": {
+          "fefo": 0,
+          "rushproof": 0,
+          "exact_ceiling": 0
+        },
+        "arrives_late": {
+          "fefo": 0,
+          "rushproof": 0,
+          "exact_ceiling": 0
+        }
+      }
+    },
+    {
+      "id": "SHOP003-2025-09-01",
+      "date": "2025-09-01",
+      "outlet": "SHOP003",
+      "baskets": 54,
+      "results": {
+        "eligible_arrival": {
+          "fefo": 13,
+          "rushproof": 13,
+          "exact_ceiling": 13
+        },
+        "expiry_boundary": {
+          "fefo": 0,
+          "rushproof": 0,
+          "exact_ceiling": 0
+        },
+        "arrives_late": {
+          "fefo": 0,
+          "rushproof": 0,
+          "exact_ceiling": 0
+        }
+      }
+    }
+  ],
+  "totals": {
+    "eligible_arrival": {
+      "fefo": 434,
+      "rushproof": 440,
+      "exact_ceiling": 440
+    },
+    "expiry_boundary": {
+      "fefo": 30,
+      "rushproof": 30,
+      "exact_ceiling": 30
+    },
+    "arrives_late": {
+      "fefo": 30,
+      "rushproof": 30,
+      "exact_ceiling": 30
+    }
+  },
+  "diagnostic": {
+    "kind": "diagnostic_only",
+    "source": "https://huggingface.co/datasets/Dingdong-Inc/FreshRetailNet-50K",
+    "creator": "Dingdong-Inc",
+    "license": "CC BY 4.0",
+    "scope": "first_100_training_viewer_rows",
+    "buckets": {
+      "none": 59,
+      "partial": 39,
+      "continuous": 2
+    },
+    "rows": 100,
+    "source_sha256": "c6b554ac9ba7c7fed6669149b55be117f5995753a797cb907a791e80f15371df"
+  },
+  "evidence_sha256": "f6be81bcb25793087fb9c53d575bfcfb9847a0b6c2b5c6517a5d8132755707f2"
+}

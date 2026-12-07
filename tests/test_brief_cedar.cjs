@@ -1,0 +1,739 @@
+"use strict";
+
+// Quick summary voice: Cedar is offered when the server lists it, requested only on click,
+// reused when replayed, and never replaced in silence. All responses are local fakes.
+const assert = require("node:assert/strict");
+const {readFileSync} = require("node:fs");
+const path = require("node:path");
+const {test} = require("node:test");
+const {runInNewContext} = require("node:vm");
+
+const script = readFileSync(path.join(__dirname, "../operator/triage-summary.js"), "utf8");
+const flush = async (rounds = 6) => {
+  for (let i = 0; i < rounds; i += 1) await new Promise(setImmediate);
+};
+
+function wave() {
+  const bytes = new Uint8Array(64);
+  bytes.set([82, 73, 70, 70], 0);
+  bytes.set([87, 65, 86, 69], 8);
+  return new Blob([bytes], {type: "audio/wav"});
+}
+
+class FakeElement {
+  constructor(tag, doc) {
+    this.tagName = String(tag).toUpperCase();
+    this.ownerDocument = doc;
+    this.children = [];
+    this.attributes = new Map();
+    this.listeners = new Map();
+    this.dataset = {};
+    this.style = {};
+    this.hidden = false;
+    this.textContent = "";
+    this.className = "";
+    const element = this;
+    this.classList = {
+      add: (...names) => { const set = new Set(element.className.split(/\s+/).filter(Boolean)); names.forEach((n) => set.add(n)); element.className = [...set].join(" "); },
+      remove: (...names) => { element.className = element.className.split(/\s+/).filter((n) => n && !names.includes(n)).join(" "); },
+      toggle: (name, force) => { const on = force ?? !element.className.split(/\s+/).includes(name); if (on) element.classList.add(name); else element.classList.remove(name); return on; },
+      contains: (name) => element.className.split(/\s+/).includes(name),
+    };
+  }
+  append(...nodes) { this.children.push(...nodes); }
+  prepend(...nodes) { this.children.unshift(...nodes); }
+  replaceChildren(...nodes) { this.children = [...nodes]; }
+  after() {}
+  before() {}
+  replaceWith() {}
+  remove() {}
+  setAttribute(name, value) { this.attributes.set(name, String(value)); }
+  getAttribute(name) { return this.attributes.has(name) ? this.attributes.get(name) : null; }
+  removeAttribute(name) { this.attributes.delete(name); }
+  hasAttribute(name) { return this.attributes.has(name); }
+  addEventListener(name, listener) {
+    if (!this.listeners.has(name)) this.listeners.set(name, []);
+    this.listeners.get(name).push(listener);
+  }
+  removeEventListener() {}
+  dispatch(name) { for (const listener of this.listeners.get(name) || []) listener({type: name, target: this, preventDefault() {}}); }
+  click() { this.dispatch("click"); }
+  closest(selector) { return this.hidden && String(selector).includes("[hidden]") ? this : null; }
+  querySelector() { return null; }
+  querySelectorAll() { return []; }
+  contains() { return false; }
+  focus() { this.ownerDocument.activeElement = this; }
+  showModal() { this.open = true; }
+  close() { this.open = false; }
+  get title() { return this.getAttribute("title") || ""; }
+  set title(value) { this.setAttribute("title", value); }
+}
+
+class FakeAudio extends FakeElement {
+  constructor(doc) {
+    super("audio", doc);
+    this.paused = true;
+    this.plays = 0;
+  }
+  play() { this.plays += 1; this.paused = false; this.dispatch("play"); return Promise.resolve(); }
+  pause() { if (!this.paused) { this.paused = true; this.dispatch("pause"); } }
+  load() {}
+}
+
+const CAPTIONS = {
+  "pt-BR": {"Cause": "Motivo", "Suggested next step": "Próximo passo sugerido"},
+  es: {"Cause": "Motivo", "Suggested next step": "Siguiente paso sugerido"},
+  "zh-Hans": {"Cause": "原因", "Suggested next step": "建议的下一步"},
+};
+
+function setup({voices = {available: true, voices: ["cedar", "marin"]}, cedar = "ok", local = "ok", caseKey = "a".repeat(64),
+  next = "Ask the supplier to confirm the arriving lot and its expiry.", receiving = null, recovery = null, beforeRun = null} = {}) {
+  const calls = [];
+  const pending = [];
+  const observers = [];
+  const docListeners = new Map();
+  let language = "en";
+  const doc = {
+    readyState: "complete",
+    activeElement: null,
+    createElement: (tag) => (tag === "audio" ? new FakeAudio(doc) : new FakeElement(tag, doc)),
+    createElementNS: (_ns, tag) => new FakeElement(tag, doc),
+    getElementById: (id) => byId[id] || null,
+    querySelector: () => null,
+    querySelectorAll: () => [],
+    addEventListener: (name, listener) => {
+      if (!docListeners.has(name)) docListeners.set(name, []);
+      docListeners.get(name).push(listener);
+    },
+    removeEventListener() {},
+    body: null,
+  };
+  const make = (id, tag = "div") => {
+    const node = tag === "audio" ? new FakeAudio(doc) : new FakeElement(tag, doc);
+    node.id = id;
+    return node;
+  };
+  const byId = {
+    "decision-section": make("decision-section", "section"),
+    "rp-brief": make("rp-brief", "section"),
+    "rp-brief-text": make("rp-brief-text", "p"),
+    "rp-brief-source": make("rp-brief-source", "span"),
+    "rp-brief-play": make("rp-brief-play", "button"),
+    "rp-brief-play-label": make("rp-brief-play-label", "span"),
+    "rp-brief-audio-note": make("rp-brief-audio-note", "span"),
+    "rp-brief-audio": make("rp-brief-audio", "audio"),
+    "ship-status-badge": make("ship-status-badge", "span"),
+    "ship-answer": make("ship-answer", "p"),
+    "plain-cause": make("plain-cause", "p"),
+    "plain-next-action": make("plain-next-action", "p"),
+  };
+  if (recovery) {
+    for (const [id, tag] of [["quantity-alternative", "div"], ["quantity-alternative-action", "span"],
+      ["quantity-alternative-summary", "span"], ["recovery-compare", "figure"], ["rp-brief-recovery", "section"],
+      ["rp-brief-recovery-text", "p"], ["rp-brief-recovery-source", "span"], ["rp-brief-recovery-play", "button"],
+      ["rp-brief-recovery-play-label", "span"], ["rp-brief-recovery-audio-note", "span"], ["rp-brief-recovery-audio", "audio"],
+      ["rp-brief-recovery-more", "button"], ["rp-brief-recovery-ai", "div"], ["rp-brief-recovery-ai-wait", "p"],
+      ["rp-brief-recovery-ask", "button"], ["rp-brief-recovery-ai-note", "p"], ["rp-brief-recovery-hold", "p"],
+      ["rp-brief-recovery-verify", "button"], ["editable-receipt-shortcut", "button"], ["inspect-coverage-repair", "button"],
+      ["rp-brief-recovery-ai-dots", "span"], ["rp-brief-recovery-ai-label", "p"], ["rp-brief-recovery-ai-text", "p"],
+      ["rp-brief-recovery-ai-open", "button"]]) {
+      byId[id] = make(id, tag);
+    }
+    byId["rp-brief-recovery-play"].hidden = true;
+    for (const id of ["rp-brief-recovery-ai", "rp-brief-recovery-ai-wait", "rp-brief-recovery-ai-label", "rp-brief-recovery-ai-open",
+      "rp-brief-recovery-ai-note"]) {
+      byId[id].hidden = true;
+    }
+    byId["quantity-alternative"].hidden = !recovery.ready;
+    byId["quantity-alternative-action"].textContent = "Keep the basket on hold until receiving verifies the lot, quantity and expiry.";
+    byId["editable-receipt-shortcut"].textContent = "Test your own receipt";
+    byId["editable-receipt-shortcut"].hidden = recovery.receipt !== true;
+    byId["inspect-coverage-repair"].textContent = "Inspect alternative";
+    byId["quantity-alternative-summary"].textContent = recovery.summary || "";
+    if (recovery.plan !== undefined) byId["quantity-alternative"].setAttribute("data-plan-orders", String(recovery.plan));
+    if (recovery.fefo !== undefined) byId["quantity-alternative"].setAttribute("data-fefo-orders", String(recovery.fefo));
+    if (recovery.risk !== undefined) byId["quantity-alternative"].setAttribute("data-risk-delta", String(recovery.risk));
+    byId["quantity-description"] = make("quantity-description", "p");
+    byId["quantity-description"].textContent = recovery.description || "";
+    const summaryState = recovery.state ?? (recovery.ready ? "ready" : "");
+    if (summaryState) byId["quantity-alternative"].setAttribute("data-summary-state", summaryState);
+  }
+  if (receiving) {
+    for (const [id, tag] of [["guided-receiving", "section"], ["guided-receiving-hold", "p"], ["guided-receiving-status", "p"],
+      ["guided-receiving-dates", "p"], ["guided-to-simulation", "a"], ["rp-brief-receiving", "section"],
+      ["rp-brief-receiving-text", "p"], ["rp-brief-receiving-source", "span"], ["rp-brief-receiving-play", "button"],
+      ["rp-brief-receiving-play-label", "span"], ["rp-brief-receiving-audio-note", "span"], ["rp-brief-receiving-audio", "audio"]]) {
+      byId[id] = make(id, tag);
+    }
+    byId["rp-brief-receiving-play"].hidden = true;
+    byId["guided-receiving-hold"].textContent = "Keep the basket on hold until the arriving lot and its expiry are confirmed.";
+    byId["guided-receiving-status"].textContent = receiving.status;
+    byId["guided-receiving-dates"].textContent = "Ship by Dec 22, 2026. The arriving lot must expire after Jan 12, 2027.";
+    byId["guided-receiving-dates"].hidden = !receiving.dates;
+    byId["guided-to-simulation"].hidden = !receiving.next;
+    if (receiving.next) byId["guided-to-simulation"].setAttribute("href", "/recovery.html?order_id=x&from=receiving");
+    if (receiving.state) byId["guided-receiving"].setAttribute("data-coverage", receiving.state);
+  }
+  doc.body = new FakeElement("body", doc);
+  byId["rp-brief-play"].hidden = true;
+  byId["decision-section"].dataset.summaryCaseKey = caseKey;
+  byId["ship-status-badge"].className = "badge badge-warn";
+  byId["ship-answer"].textContent = "No, keep this basket on hold.";
+  byId["plain-cause"].textContent = "The basket needs 1 unit. Other orders now hold some of the required units.";
+  byId["plain-next-action"].textContent = next;
+
+  const response = (status, type, body) => ({
+    ok: status >= 200 && status < 300,
+    status,
+    headers: {get: (name) => (name.toLowerCase() === "content-type" ? type : null)},
+    json: async () => body,
+    blob: async () => body,
+  });
+  const fetch = (url, options = {}) => {
+    const body = options.body ? JSON.parse(options.body) : null;
+    const call = {url, method: options.method || "GET", body, signal: options.signal};
+    calls.push(call);
+    if (url === "/api/summary-voices") return Promise.resolve(response(200, "application/json", voices));
+    if (url === "/api/read-summary" && body?.voice === "cedar") {
+      if (cedar === "defer") {
+        return new Promise((resolve, reject) => {
+          pending.push({call, resolve: () => resolve(response(200, "audio/wav", wave()))});
+          options.signal?.addEventListener("abort", () => reject(Object.assign(new Error("aborted"), {name: "AbortError"})));
+        });
+      }
+      if (cedar === "fail") return Promise.resolve(response(503, "application/json", {status: "summary_voice_unavailable"}));
+      return Promise.resolve(response(200, "audio/wav", wave()));
+    }
+    if (url === "/api/read-summary") {
+      if (local === "fail") return Promise.resolve(response(503, "application/json", {status: "local_unavailable"}));
+      return Promise.resolve(response(200, "audio/wav", wave()));
+    }
+    return Promise.resolve(response(404, "application/json", {}));
+  };
+
+  class MutationObserver {
+    constructor(callback) { this.callback = callback; observers.push(this); }
+    observe() {}
+    disconnect() {}
+  }
+
+  const context = {
+    document: doc,
+    fetch,
+    Blob,
+    Uint8Array,
+    AbortController,
+    URLSearchParams,
+    URL: {createObjectURL: () => `blob:clip-${calls.length}`, revokeObjectURL() {}},
+    MutationObserver,
+    setTimeout,
+    clearTimeout,
+    Promise,
+    Map,
+    Set,
+    JSON,
+    Array,
+    Object,
+    String,
+    Error,
+    Date,
+    console,
+    matchMedia: () => ({matches: true}),
+    addEventListener() {},
+    HolidayRushLanguage: {
+      message: (node, source, values) => { node.textContent = values?.name ? source.replace("{name}", values.name) : source; },
+      text: (source) => CAPTIONS[language]?.[source] || source,
+      getLanguage: () => language,
+      apply() {},
+    },
+  };
+  context.globalThis = context;
+  beforeRun?.(context);
+  runInNewContext(script, context);
+
+  return {
+    context,
+    document: doc,
+    calls,
+    pending,
+    el: byId,
+    posts: () => calls.filter((call) => call.method === "POST"),
+    cedarPosts: () => calls.filter((call) => call.method === "POST" && call.body?.voice === "cedar"),
+    rerender: () => observers.forEach((observer) => observer.callback([])),
+    setLanguage: (next, cause, step, answer) => {
+      language = next;
+      if (cause) byId["plain-cause"].textContent = cause;
+      if (step) byId["plain-next-action"].textContent = step;
+      if (answer) byId["ship-answer"].textContent = answer;
+      for (const listener of docListeners.get("holidayrush:languagechange") || []) listener({});
+    },
+  };
+}
+
+test("Cedar is offered by default without any paid request until the click", async () => {
+  const page = setup();
+  await flush();
+  const play = page.el["rp-brief-play"];
+  assert.equal(play.hidden, false);
+  assert.equal(play.dataset.mode, "cedar");
+  assert.match(play.getAttribute("aria-description"), /AI-generated voice/);
+  assert.equal(page.el["rp-brief-play-label"].textContent, "Listen");
+  assert.equal(page.el["rp-brief"].dataset.audio, "cedar");
+  assert.equal(page.calls.filter((call) => call.url === "/api/summary-voices").length, 1);
+  assert.equal(page.posts().length, 0);
+
+  page.rerender();
+  page.setLanguage("pt-BR", "A cesta precisa de 1 unidade. Outros pedidos agora reservam parte das unidades.");
+  await flush();
+  page.setLanguage("en", "The basket needs 1 unit. Other orders now hold some of the required units.");
+  await flush();
+  assert.equal(page.posts().length, 0, "no POST on re-render or language change");
+  assert.equal(page.calls.filter((call) => call.url === "/api/summary-voices").length, 1, "discovery runs once");
+});
+
+test("one click sends exactly one Cedar request, then play and pause reuse the same WAV", async () => {
+  const page = setup();
+  await flush();
+  const play = page.el["rp-brief-play"];
+  const audio = page.el["rp-brief-audio"];
+  play.click();
+  await flush();
+  assert.equal(page.cedarPosts().length, 1);
+  assert.deepEqual(Object.keys(page.cedarPosts()[0].body).sort(), ["language", "text", "voice"]);
+  assert.equal(page.cedarPosts()[0].body.language, "en");
+  assert.equal(audio.plays, 1);
+  assert.equal(play.getAttribute("aria-pressed"), "true");
+  assert.equal(page.el["rp-brief-play-label"].textContent, "Pause");
+
+  play.click();
+  assert.equal(audio.paused, true);
+  assert.equal(page.el["rp-brief-play-label"].textContent, "Listen");
+  play.click();
+  await flush();
+  assert.equal(audio.plays, 2);
+  assert.equal(page.cedarPosts().length, 1, "replay reuses the ready WAV");
+
+  // Back to a language already heard: the cached clip is reused without a new request.
+  page.setLanguage("es", "La cesta necesita 1 unidad. Otros pedidos ahora reservan parte de las unidades.");
+  await flush();
+  assert.equal(page.el["rp-brief-play-label"].textContent, "Listen");
+  assert.equal(play.dataset.clip, "");
+  page.setLanguage("en", "The basket needs 1 unit. Other orders now hold some of the required units.");
+  await flush();
+  assert.equal(play.dataset.clip, "ready");
+  play.click();
+  await flush();
+  assert.equal(page.cedarPosts().length, 1);
+  assert.equal(page.posts().length, 1, "no local request while Cedar is offered");
+});
+
+test("a late Cedar answer for an old language or case is ignored", async () => {
+  const page = setup({cedar: "defer"});
+  await flush();
+  const play = page.el["rp-brief-play"];
+  play.click();
+  await flush();
+  assert.equal(play.getAttribute("aria-busy"), "true");
+  assert.equal(page.el["rp-brief-play-label"].textContent, "Listen", "visible label keeps its width");
+  assert.equal(page.el["rp-brief-play"].getAttribute("aria-label"), "Preparing…");
+  page.setLanguage("zh-Hans", "这个礼篮需要 1 件，其他订单现在占用了部分所需库存。");
+  await flush();
+  assert.equal(page.pending[0].call.signal.aborted, true, "the old request is cancelled");
+  page.pending[0].resolve();
+  await flush();
+  assert.equal(play.dataset.clip, "", "old clip not attached");
+  assert.equal(page.el["rp-brief-play-label"].textContent, "Listen");
+  assert.equal(page.el["rp-brief-audio"].plays, 0);
+
+  play.click();
+  await flush();
+  assert.equal(page.pending[1].call.body.language, "zh-Hans");
+  page.el["decision-section"].dataset.summaryCaseKey = "b".repeat(64);
+  page.rerender();
+  await flush();
+  page.pending[1].resolve();
+  await flush();
+  assert.equal(play.dataset.clip, "", "clip for the previous case is ignored");
+  assert.equal(page.el["rp-brief-audio"].plays, 0);
+  assert.equal(page.cedarPosts().length, 2);
+});
+
+test("without Cedar on the server the local voice is labelled as local", async () => {
+  for (const voices of [{available: false, voices: []}, {available: true, voices: ["marin"]}]) {
+    const page = setup({voices});
+    await flush();
+    const play = page.el["rp-brief-play"];
+    assert.equal(page.cedarPosts().length, 0);
+    assert.equal(page.posts().length, 1);
+    assert.equal(page.posts()[0].body.voice, undefined);
+    assert.equal(play.dataset.mode, "clip");
+    assert.equal(page.el["rp-brief-play-label"].textContent, "Local voice");
+    assert.notEqual(page.el["rp-brief-play-label"].textContent.includes("Cedar"), true);
+    assert.equal(page.el["rp-brief-audio"].plays, 0, "no autoplay");
+  }
+});
+
+test("a Cedar failure keeps the text, names Cedar as unavailable and does not switch voice silently", async () => {
+  const page = setup({cedar: "fail"});
+  await flush();
+  const play = page.el["rp-brief-play"];
+  play.focus();
+  play.click();
+  await flush();
+  assert.equal(page.cedarPosts().length, 1);
+  assert.equal(page.el["rp-brief-audio-note"].textContent, "Cedar unavailable");
+  assert.equal(page.el["rp-brief"].dataset.audioReason, "summary_voice_unavailable");
+  assert.equal(page.el["rp-brief-play-label"].textContent, "Local voice");
+  assert.equal(play.dataset.mode, "clip");
+  assert.equal(page.el["rp-brief-audio"].plays, 0, "the local voice waits for its own click");
+  assert.equal(page.document.activeElement, play, "keyboard focus stays on the voice button");
+  assert.equal(page.el["rp-brief-text"].textContent, "Other orders now hold some of the required units.");
+  play.click();
+  await flush();
+  assert.equal(page.el["rp-brief-audio"].plays, 1);
+  assert.equal(page.cedarPosts().length, 1, "no retry of the paid voice from the local button");
+
+  page.setLanguage("pt-BR", "A cesta precisa de 1 unidade. Outros pedidos agora reservam parte das unidades.");
+  await flush();
+  assert.equal(page.el["rp-brief-audio-note"].textContent, "Cedar unavailable", "a recent failure stays visible");
+  assert.equal(page.cedarPosts().length, 1);
+});
+
+test("with no local audio either, the summary stays as text with the reason", async () => {
+  const page = setup({cedar: "fail", local: "fail"});
+  await flush();
+  page.el["rp-brief-play"].click();
+  await flush();
+  assert.equal(page.el["rp-brief-play"].hidden, true);
+  assert.equal(page.el["rp-brief-audio-note"].textContent, "Cedar unavailable");
+  assert.equal(page.el["rp-brief"].dataset.audio, "cedar-unavailable");
+  assert.match(page.el["rp-brief"].dataset.audioReason, /summary_voice_unavailable/);
+});
+
+// Expanded narration: "Listen" explains the decision, the verified cause and the rule's next step.
+const CASE_TEXT = {
+  en: ["No. Keep this basket on hold.", "The basket needs 1 unit. Other orders now hold some of the required units.",
+    "Ask the supplier to confirm the arriving lot and its expiry."],
+  "pt-BR": ["Não. Mantenha esta cesta retida.", "A cesta precisa de 1 unidade. Outros pedidos agora reservam parte das unidades.",
+    "Peça ao fornecedor para confirmar o lote que está chegando e a validade."],
+  es: ["No. Mantén esta cesta retenida.", "La cesta necesita 1 unidad. Otros pedidos ahora reservan parte de las unidades.",
+    "Pide al proveedor que confirme el lote que llega y su caducidad."],
+  "zh-Hans": ["不能。请继续暂缓这个礼篮。", "这个礼篮需要 1 件。其他订单现在占用了部分所需库存。", "请供应商确认到货批次及其有效期。"],
+};
+
+test("in all four languages the audio explains the cause and the next step beyond the card sentence", async () => {
+  const page = setup();
+  await flush();
+  for (const [language, [answer, cause, step]] of Object.entries(CASE_TEXT)) {
+    page.setLanguage(language, cause, step, answer);
+    await flush();
+    const card = page.el["rp-brief-text"].textContent;
+    page.el["rp-brief-play"].click();
+    await flush();
+    const text = page.cedarPosts().at(-1).body.text;
+    assert.equal(page.cedarPosts().at(-1).body.language, language);
+    const lastCause = cause.split(/(?<=[.!?。！？])\s*/).filter(Boolean).at(-1);
+    assert.equal(card, lastCause, "the card keeps only the short sentence");
+    const lead = language === "zh-Hans" ? "AI-generated voice." : "AI-generated voice. ";
+    assert.ok(text.startsWith(lead + answer), `${language}: AI disclosure, then the decision`);
+    assert.ok(text.includes(cause.split(/(?<=[.!?。！？])\s*/)[0]), `${language}: explains the cause, not only the card line`);
+    assert.ok(text.includes(step), `${language}: says the next step`);
+    const caption = (CAPTIONS[language] || {})["Suggested next step"] || "Suggested next step";
+    assert.ok(text.includes(caption), `${language}: next step is labelled`);
+    assert.ok(Array.from(text).length > Array.from(answer + " " + card).length);
+    assert.ok(Array.from(text).length <= 900);
+    page.el["rp-brief-audio"].pause();
+  }
+  assert.equal(page.cedarPosts().length, 4, "one Cedar request per language, only on click");
+});
+
+test("repeated sentences are said once and a pending next step is not narrated", async () => {
+  const page = setup({next: "Keep this basket on hold. Rebuild the pick plan from current SCO stock."});
+  page.el["ship-answer"].textContent = "No. Keep this basket on hold.";
+  page.rerender();
+  await flush();
+  page.el["rp-brief-play"].click();
+  await flush();
+  const text = page.cedarPosts()[0].body.text;
+  assert.equal(text.split("Keep this basket on hold.").length - 1, 1);
+  assert.match(text, /Suggested next step: Rebuild the pick plan from current SCO stock\.$/);
+
+  const waiting = setup({next: "Waiting for verified next step..."});
+  await flush();
+  waiting.el["rp-brief-play"].click();
+  await flush();
+  assert.doesNotMatch(waiting.cedarPosts()[0].body.text, /Waiting|Suggested next step/);
+});
+
+test("a new verified next step replaces the old narration and its pending answer", async () => {
+  const page = setup({cedar: "defer"});
+  await flush();
+  page.el["rp-brief-play"].click();
+  await flush();
+  page.el["plain-next-action"].textContent = "Retry loading the rule check before making a dispatch decision.";
+  page.rerender();
+  await flush();
+  assert.equal(page.pending[0].call.signal.aborted, true);
+  page.pending[0].resolve();
+  await flush();
+  assert.equal(page.el["rp-brief-play"].dataset.clip, "", "old narration is not attached");
+  page.el["rp-brief-play"].click();
+  await flush();
+  assert.match(page.pending[1].call.body.text, /Retry loading the rule check/);
+  assert.doesNotMatch(page.pending[1].call.body.text, /Ask the supplier/);
+});
+
+test("the local voice reads the same expanded narration", async () => {
+  const cedarPage = setup();
+  await flush();
+  cedarPage.el["rp-brief-play"].click();
+  await flush();
+  const localPage = setup({voices: {available: false, voices: []}});
+  await flush();
+  assert.equal(localPage.posts().length, 1);
+  assert.equal(localPage.posts()[0].body.voice, undefined);
+  assert.equal("AI-generated voice. " + localPage.posts()[0].body.text, cedarPage.cedarPosts()[0].body.text,
+    "same narration; only the hosted voice adds the AI disclosure");
+  assert.doesNotMatch(localPage.posts()[0].body.text, /AI-generated/);
+  assert.equal(localPage.el["rp-brief-audio"].plays, 0, "still no autoplay");
+});
+
+test("a long cause stays within 900 characters and keeps the card sentence and the step", async () => {
+  const filler = Array.from({length: 30}, (_, i) => `Order ${i + 1} holds two units of the same stock.`).join(" ");
+  const page = setup();
+  page.el["plain-cause"].textContent = `${filler} Other orders now hold some of the required units.`;
+  page.rerender();
+  await flush();
+  page.el["rp-brief-play"].click();
+  await flush();
+  const text = page.cedarPosts()[0].body.text;
+  assert.ok(Array.from(text).length <= 900);
+  assert.match(text, /Other orders now hold some of the required units\./);
+  assert.match(text, /Suggested next step: Ask the supplier to confirm the arriving lot and its expiry\.$/);
+  assert.doesNotMatch(text, /Order 1 holds/);
+});
+
+test("the button says only Listen and the hosted audio opens with the AI disclosure", async () => {
+  const page = setup();
+  await flush();
+  const label = page.el["rp-brief-play-label"].textContent;
+  assert.equal(label, "Listen");
+  assert.doesNotMatch(label, /Cedar/);
+  assert.match(page.el["rp-brief-play"].title, /AI-generated voice/, "the written disclosure stays on the control");
+  page.el["rp-brief-play"].click();
+  await flush();
+  const text = page.cedarPosts()[0].body.text;
+  assert.match(text, /^AI-generated voice\. No, keep this basket on hold\./);
+  assert.ok(Array.from(text).length <= 900);
+  assert.equal(page.el["rp-brief-play"].children.filter((child) => child.className === "rp-ai-dots").length, 1,
+    "the AI dots live inside the Listen button");
+});
+
+test("leaving the step pauses playback, and a Cedar answer that arrives after leaving is not played", async () => {
+  const page = setup();
+  await flush();
+  const play = page.el["rp-brief-play"];
+  const audio = page.el["rp-brief-audio"];
+  play.click();
+  await flush();
+  assert.equal(audio.paused, false);
+  page.el["rp-brief"].getClientRects = () => [];
+  page.rerender();
+  await flush();
+  assert.equal(audio.paused, true, "audio stops when the step leaves the screen");
+  assert.equal(play.dataset.clip, "ready", "the ready clip is kept for later");
+
+  const late = setup({cedar: "defer"});
+  await flush();
+  late.el["rp-brief-play"].click();
+  await flush();
+  late.el["rp-brief"].getClientRects = () => [];
+  late.rerender();
+  await flush();
+  assert.equal(late.pending[0].call.signal.aborted, true, "the pending Cedar request is cancelled");
+  assert.equal(late.el["rp-brief-play"].getAttribute("aria-busy"), null);
+  late.pending[0].resolve();
+  await flush();
+  assert.equal(late.el["rp-brief-audio"].plays, 0, "nothing plays after leaving");
+});
+
+const stepTwoText = (page) => page.cedarPosts().map((call) => call.body.text).find((text) => /Incoming stock/.test(text)) || "";
+
+test("step 2 without an eligible shipment closes the card with the verified notice and no step 3", async () => {
+  const page = setup({receiving: {state: "no-lead", dates: true, next: false,
+    status: "No announced shipment can be simulated for this shortage. Step 3 is unavailable. Ask the supplier to confirm enough units can arrive by the ship date."}});
+  await flush();
+  assert.equal(page.el["rp-brief-receiving"].dataset.state, "ready", "not stuck loading");
+  assert.equal(page.el["rp-brief-receiving-text"].textContent, "No announced shipment can be simulated for this shortage.");
+  assert.equal(page.el["rp-brief-receiving-source"].textContent, "Verified rule");
+  page.el["rp-brief-receiving-play"].click();
+  await flush();
+  const text = stepTwoText(page);
+  assert.match(text, /Suggested next step: Step 3 is unavailable\. Ask the supplier to confirm enough units can arrive by the ship date\.$/);
+  assert.doesNotMatch(text, /Test the receipt|test how this receipt/i, "no step 3 is offered");
+});
+
+test("step 2 when the shipment check fails offers the retry guidance without inventing evidence", async () => {
+  const page = setup({receiving: {state: "failed", dates: false, next: false,
+    status: "The shipment check could not be verified. Retry or return to the basket."}});
+  await flush();
+  assert.equal(page.el["rp-brief-receiving"].dataset.state, "ready");
+  assert.equal(page.el["rp-brief-receiving-source"].textContent, "Check failed");
+  page.el["rp-brief-receiving-play"].click();
+  await flush();
+  const text = stepTwoText(page);
+  assert.match(text, /Incoming stock: The shipment check could not be verified\. Suggested next step: Retry or return to the basket\.$/);
+  assert.doesNotMatch(text, /Ship by|expects to deliver|units/);
+});
+
+test("step 2 stays loading, with no request, while the shipment check is still running", async () => {
+  const page = setup({receiving: {state: "", dates: false, next: false, status: "Checking shipments for this basket…"}});
+  await flush();
+  assert.equal(page.el["rp-brief-receiving"].dataset.state, "loading");
+  assert.equal(page.el["rp-brief-receiving-play"].hidden, true);
+  assert.equal(stepTwoText(page), "");
+});
+
+const stepThreeText = (page) => page.cedarPosts().map((call) => call.body.text).find((text) => /Simulation result/.test(text)) || "";
+
+test("step 3 card states the verified totals, draws the comparison and narrates the result only on click", async () => {
+  const page = setup({recovery: {ready: true, plan: 131, fefo: 126, risk: -22,
+    summary: "With the same stock snapshot and simulated receipt, the RushProof plan completes 131 orders including this basket. That is 5 more than the earliest-expiry plan (FEFO), which completes 126. 22 fewer remaining units at risk than FEFO."}});
+  await flush();
+  assert.equal(page.el["rp-brief-recovery"].dataset.state, "ready");
+  assert.equal(page.el["rp-brief-recovery-text"].textContent, "In the simulation, the RushProof plan completes 131 orders, 5 more than FEFO.");
+  assert.equal(page.el["rp-brief-recovery-source"].textContent, "Simulation");
+  const figure = page.el["recovery-compare"];
+  assert.equal(figure.hidden, false);
+  const all = (node) => [node, ...node.children.flatMap(all)];
+  const texts = all(figure).map((node) => node.textContent).filter(Boolean);
+  assert.ok(texts.includes("+5 orders"));
+  assert.ok(texts.includes("126 orders") && texts.includes("131 orders"));
+  assert.ok(texts.includes("22 fewer remaining units at risk than FEFO."));
+  assert.equal(stepThreeText(page), "", "nothing paid before the click");
+  page.el["rp-brief-recovery-play"].click();
+  await flush();
+  const text = stepThreeText(page);
+  assert.match(text, /^AI-generated voice\. Simulation result: With the same stock snapshot/);
+  assert.match(text, /Suggested next step: Keep the basket on hold until receiving verifies the lot, quantity and expiry\.$/);
+});
+
+test("step 3 card waits while the simulation has no verified totals", async () => {
+  const page = setup({recovery: {ready: false}});
+  await flush();
+  assert.equal(page.el["rp-brief-recovery"].dataset.state, "loading");
+  assert.equal(page.el["rp-brief-recovery-play"].hidden, true);
+  assert.equal(stepThreeText(page), "");
+});
+
+test("step 3 without a comparable plan closes with the verified result and no gain chart", async () => {
+  const page = setup({recovery: {ready: false, state: "no-alternative",
+    description: "Keep the basket on hold. The simulated minimum (1) keeps the existing plan. The announced quantity (117) keeps the existing plan."}});
+  await flush();
+  assert.equal(page.el["rp-brief-recovery"].dataset.state, "ready", "not stuck loading");
+  assert.equal(page.el["rp-brief-recovery"].hidden, false);
+  assert.equal(page.el["rp-brief-recovery-hold"].textContent, "Keep the basket on hold.",
+    "the hold leads the card so a simulated fit never reads as a release");
+  assert.equal(page.el["rp-brief-recovery-hold"].hidden, false);
+  assert.equal(page.el["rp-brief-recovery-text"].textContent,
+    "The simulated minimum (1) keeps the existing plan. The announced quantity (117) keeps the existing plan.");
+  assert.equal(page.el["rp-brief-recovery-verify"].hidden, true, "no verification action to reuse here");
+  assert.equal(page.el["recovery-compare"].hidden, true, "no gain chart without a comparable plan");
+  assert.equal(stepThreeText(page), "", "nothing paid on load");
+  page.el["rp-brief-recovery-play"].click();
+  await flush();
+  const text = stepThreeText(page);
+  assert.match(text, /^AI-generated voice\. Keep the basket on hold\. Simulation result: The simulated minimum/);
+  assert.doesNotMatch(text, /RushProof plan completes|more than FEFO|Suggested next step/);
+});
+
+test("step 3 folds the card when the simulation fails or has no inbound context, without any request", async () => {
+  for (const state of ["failed", "none"]) {
+    const page = setup({recovery: {ready: false, state}});
+    await flush();
+    assert.equal(page.el["rp-brief-recovery"].hidden, true, state + " folds the card");
+    assert.equal(page.el["rp-brief-recovery-play"].hidden, true);
+    assert.equal(page.posts().filter((call) => /Simulation/.test(call.body?.text || "")).length, 0);
+  }
+});
+
+test("step 3 asks the AI only from the visible action, one request in flight, and Full analysis never asks", async () => {
+  const asked = [];
+  let answer;
+  const selected = [];
+  const page = setup({recovery: {ready: true, plan: 131, fefo: 126, risk: -22, summary: "The plan completes 131 orders."},
+    beforeRun: (context) => {
+      context.RushProofRecoverySuggestion = (signal) => {
+        asked.push(signal);
+        return new Promise((resolve) => { answer = resolve; });
+      };
+    }});
+  await flush();
+  const box = page.el["rp-brief-recovery-ai"];
+  const ask = page.el["rp-brief-recovery-ask"];
+  assert.equal(box.hidden, false, "the optional action is visible once the facts are ready");
+  assert.equal(ask.hidden, false);
+  page.el["rp-brief-recovery-more"].click();
+  await flush();
+  assert.equal(asked.length, 0, "Full analysis opens the verified facts without asking the AI");
+  ask.focus();
+  ask.click();
+  ask.click();
+  assert.equal(asked.length, 1, "at most one request in flight");
+  assert.equal(page.el["rp-brief-recovery-ai-wait"].hidden, false, "the AI dots sit next to the action");
+  assert.equal(ask.getAttribute("aria-disabled"), "true");
+  answer({text: () => "Inspect scenario 1 first (Minimum).", select: () => selected.push(1)});
+  await flush();
+  assert.equal(page.el["rp-brief-recovery-ai-wait"].hidden, true);
+  assert.equal(page.el["rp-brief-recovery-ai-label"].hidden, false);
+  assert.equal(page.el["rp-brief-recovery-ai-text"].textContent, "Inspect scenario 1 first (Minimum).");
+  assert.equal(ask.hidden, true);
+  assert.equal(page.document.activeElement, page.el["rp-brief-recovery-ai-open"], "focus moves to the new action");
+  page.el["rp-brief-recovery-ai-open"].click();
+  assert.deepEqual(selected, [1]);
+  ask.click();
+  await flush();
+  assert.equal(asked.length, 1, "a checked answer is kept for this case");
+});
+
+test("step 3 keeps the facts and says so when the AI answer is a fallback or fails", async () => {
+  for (const outcome of [null, "throw"]) {
+    let calls = 0;
+    const page = setup({recovery: {ready: true, plan: 131, fefo: 126, summary: "The plan completes 131 orders."},
+      beforeRun: (context) => {
+        context.RushProofRecoverySuggestion = async () => {
+          calls += 1;
+          if (outcome === "throw") throw new Error("offline");
+          return outcome;
+        };
+      }});
+    await flush();
+    page.el["rp-brief-recovery-ask"].click();
+    await flush();
+    assert.equal(page.el["rp-brief-recovery-ai-note"].hidden, false, String(outcome));
+    assert.equal(page.el["rp-brief-recovery-ai-text"].textContent, "");
+    assert.equal(page.el["rp-brief-recovery-ai-wait"].hidden, true);
+    assert.equal(page.el["rp-brief-recovery-ask"].getAttribute("aria-disabled"), null, "the action can be tried again");
+    assert.equal(page.el["rp-brief-recovery-text"].textContent, "In the simulation, the RushProof plan completes 131 orders, 5 more than FEFO.");
+    page.el["rp-brief-recovery-ask"].click();
+    await flush();
+    assert.equal(calls, 2);
+  }
+});
+
+test("step 3 leads with the current hold and reuses one existing verification action", async () => {
+  for (const [receipt, label] of [[true, "Test your own receipt"], [false, "Inspect alternative"]]) {
+    const page = setup({recovery: {ready: true, plan: 131, fefo: 126, receipt, summary: "The plan completes 131 orders."}});
+    await flush();
+    assert.equal(page.el["rp-brief-recovery-hold"].textContent,
+      "Keep the basket on hold until receiving verifies the lot, quantity and expiry.");
+    const verify = page.el["rp-brief-recovery-verify"];
+    assert.equal(verify.hidden, false);
+    assert.equal(verify.textContent, label);
+    let clicked = 0;
+    page.el[receipt ? "editable-receipt-shortcut" : "inspect-coverage-repair"].addEventListener("click", () => { clicked += 1; });
+    verify.click();
+    assert.equal(clicked, 1, "the card button runs the page's own action");
+    assert.equal(page.posts().length, 0, "nothing is requested");
+  }
+});

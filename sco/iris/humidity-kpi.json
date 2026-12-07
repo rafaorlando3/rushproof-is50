@@ -1,0 +1,18 @@
+{
+  "name": "RushProofOpenWeatherAdvisories",
+  "label": "Open regional weather advisories",
+  "description": "Counts open regional weather advisories that request an indoor sensor check",
+  "type": "DeepSee",
+  "baseObject": "Issue",
+  "status": "Active",
+  "issueKpi": false,
+  "deepseeKpiSpec": {
+    "namespace": "SC",
+    "cube": "IS50HumidityIssues",
+    "kpiMeasure": "%COUNT",
+    "valueType": "raw",
+    "kpiDimensions": [
+      {"name": "warehouse", "label": "Warehouse", "cubeDimension": "[Warehouse].[H1].[Id]"}
+    ]
+  }
+}

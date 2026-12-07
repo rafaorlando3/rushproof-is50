@@ -1,0 +1,32 @@
+name: rushproof-is50
+
+services:
+  rushproof:
+    build: .
+    ports:
+      - "127.0.0.1:8762:8762"
+    cpus: 2
+    mem_limit: 3g
+    pids_limit: 384
+    healthcheck:
+      test: ["CMD", "/bin/sh", "-c", "cd /opt/rushproof && python3 -m scripts.compose_status --check"]
+      interval: 5s
+      timeout: 10s
+      retries: 6
+      start_period: 900s
+
+  preflight:
+    profiles: ["tools"]
+    image: busybox:1.37.0-uclibc@sha256:7aa3d3c53cc1ed823c6a5967ebaac87700a5b0766af45ff599dbca3506c8b072
+    ports:
+      - "127.0.0.1:8762:8762"
+    command:
+      - sh
+      - -ec
+      - |
+        free=$$(df -Pk / | awk 'NR==2 {print $$4}')
+        if [ -z "$$free" ] || [ "$$free" -lt 11534336 ]; then
+          echo "Docker storage needs at least 11 GiB free before downloading SCO." >&2
+          exit 1
+        fi
+        echo "Docker storage and local port 8762 passed preflight."

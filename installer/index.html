@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Setting up RushProof</title>
+  <link rel="stylesheet" href="installer.css">
+</head>
+<body>
+  <main class="ins" aria-labelledby="ins-title">
+    <header class="ins-head">
+      <p class="ins-brand">Holiday Rush · RushProof</p>
+      <label class="ins-lang">
+        <span id="ins-lang-label">Language</span>
+        <select id="ins-lang">
+          <option value="en">English</option>
+          <option value="pt">Português</option>
+          <option value="es">Español</option>
+          <option value="zh">中文</option>
+        </select>
+      </label>
+    </header>
+
+    <h1 id="ins-title" tabindex="-1">Setting up RushProof</h1>
+    <p id="ins-lead" class="ins-lead">Everything runs on this computer, inside Docker. This page follows the launcher window and updates by itself.</p>
+    <p id="ins-meta" class="ins-meta" hidden></p>
+    <p id="ins-notice" class="ins-notice" role="status" hidden></p>
+
+    <section id="ins-ready" class="ins-panel ins-panel-ready" aria-labelledby="ins-ready-title" hidden>
+      <h2 id="ins-ready-title">The Monday panel is ready</h2>
+      <p id="ins-ready-text"></p>
+      <p><a id="ins-open" class="ins-button" href="http://127.0.0.1:8762/monday.html">Open the Monday panel</a></p>
+      <p id="ins-stop" class="ins-small">To stop the demo, run docker compose down in the RushProof folder.</p>
+    </section>
+
+    <section id="ins-error" class="ins-panel ins-panel-error" aria-labelledby="ins-error-title" hidden>
+      <h2 id="ins-error-title" tabindex="-1">Setup needs your attention</h2>
+      <p id="ins-error-reason" class="ins-reason"></p>
+      <h3 id="ins-error-todo">What to do</h3>
+      <ul id="ins-error-actions"></ul>
+      <p id="ins-error-retry" class="ins-retry"></p>
+      <p><a id="ins-error-log" href="#ins-log">Show the setup log</a></p>
+    </section>
+
+    <ol id="ins-steps" class="ins-steps">
+      <li class="ins-step" data-step="check"><span class="ins-mark" aria-hidden="true">1</span><div class="ins-body"><p class="ins-row"><span class="ins-step-title">Check Docker, local port 8762 and free space</span> <span class="ins-state">Waiting</span></p><p class="ins-detail"></p><span class="ins-activity" aria-hidden="true"></span></div></li>
+      <li class="ins-step" data-step="image"><span class="ins-mark" aria-hidden="true">2</span><div class="ins-body"><p class="ins-row"><span class="ins-step-title">Download and prepare the SCO image</span> <span class="ins-state">Waiting</span></p><p class="ins-detail"></p><span class="ins-activity" aria-hidden="true"></span></div></li>
+      <li class="ins-step" data-step="sco"><span class="ins-mark" aria-hidden="true">3</span><div class="ins-body"><p class="ins-row"><span class="ins-step-title">Start SCO</span> <span class="ins-state">Waiting</span></p><p class="ins-detail"></p><span class="ins-activity" aria-hidden="true"></span></div></li>
+      <li class="ins-step" data-step="data"><span class="ins-mark" aria-hidden="true">4</span><div class="ins-body"><p class="ins-row"><span class="ins-step-title">Load the official data and run the checks</span> <span class="ins-state">Waiting</span></p><p class="ins-detail"></p><span class="ins-activity" aria-hidden="true"></span></div></li>
+      <li class="ins-step" data-step="panel"><span class="ins-mark" aria-hidden="true">5</span><div class="ins-body"><p class="ins-row"><span class="ins-step-title">Verify the Monday panel</span> <span class="ins-state">Waiting</span></p><p class="ins-detail"></p><span class="ins-activity" aria-hidden="true"></span></div></li>
+    </ol>
+
+    <details id="ins-log" class="ins-log">
+      <summary id="ins-log-summary">Setup log</summary>
+      <pre id="ins-log-text" tabindex="0" aria-labelledby="ins-log-summary"></pre>
+    </details>
+    <p id="ins-privacy" class="ins-small">The setup log stays on this computer. Paths in your home folder are shortened to ~.</p>
+
+    <noscript><p class="ins-panel">This page needs JavaScript to follow the setup. The launcher window shows the same steps.</p></noscript>
+    <p id="ins-live" class="ins-sr" aria-live="polite"></p>
+  </main>
+  <script src="installer.js"></script>
+</body>
+</html>

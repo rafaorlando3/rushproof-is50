@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <script src="/messages.js"></script>
+  <script src="/language.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title data-i18n>Blocked Order Queue — Holiday Rush Warehouse Triage</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/queue.css" />
+  <link rel="stylesheet" href="/shell.css" />
+</head>
+<body class="rushproof">
+  <a class="skip-link" href="#queue-main" data-i18n>Skip to blocked order queue</a>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-title-group">
+        <p class="eyebrow">RushProof</p>
+        <h1 data-i18n>Blocked Basket Order Queue</h1>
+      </div>
+      <nav class="queue-nav" aria-label="Primary navigation" data-i18n-aria-label>
+        <a href="/" class="btn btn-secondary" data-i18n>Back to Triage</a>
+        <button id="btn-reload-queue" type="button" class="btn btn-secondary" data-i18n>Reload queue</button>
+      </nav>
+      <label class="operator-language">
+        <span data-i18n>Language</span>
+        <select id="operator-language" aria-label="Language" data-i18n-aria-label>
+          <option value="en" lang="en">English</option>
+          <option value="pt-BR" lang="pt-BR">Português</option>
+          <option value="es" lang="es">Español</option>
+          <option value="zh-Hans" lang="zh-Hans">简体中文</option>
+        </select>
+      </label>
+    </div>
+  </header>
+
+  <main class="container" id="queue-main" tabindex="-1" aria-label="Blocked orders" data-i18n-aria-label>
+    <section id="queue-banner" class="banner banner-info" role="status" aria-live="polite" data-i18n>
+      Loading the order queue…
+    </section>
+
+    <div id="queue-content" class="queue-stack">
+      <!-- Snapshot provenance & counts -->
+      <section id="queue-summary" class="panel" aria-labelledby="snapshot-heading" hidden>
+        <div class="panel-header">
+          <div>
+            <p id="snapshot-as-of" class="eyebrow" data-i18n>Snapshot as of: n/a</p>
+            <h2 id="snapshot-heading" data-i18n>Queue Overview</h2>
+          </div>
+          <span id="snapshot-sha-badge" class="badge badge-neutral mono">SHA-256: n/a</span>
+        </div>
+
+        <p class="readonly-line" data-i18n>
+          Open an order to check what blocks dispatch. The queue is read-only.
+        </p>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <p class="kpi-label" data-i18n>Total Blocked Orders</p>
+            <p id="kpi-total" class="kpi-value">0</p>
+            <p class="kpi-sub" data-i18n>In current snapshot</p>
+          </div>
+          <div class="kpi-card">
+            <p class="kpi-label" data-i18n>Structural Shortage</p>
+            <p id="kpi-structural" class="kpi-value">0</p>
+            <p class="kpi-sub" data-i18n>Not enough eligible stock even alone</p>
+          </div>
+          <div class="kpi-card">
+            <p class="kpi-label" data-i18n>Allocation Competition</p>
+            <p id="kpi-allocation" class="kpi-value">0</p>
+            <p class="kpi-sub" data-i18n>Eligible stock claimed by earlier orders</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Filters (Order ID substring + Cause only — strictly matching API contract) -->
+      <section class="panel" aria-labelledby="filters-heading">
+        <div class="panel-header">
+          <h2 id="filters-heading" data-i18n>Find a Blocked Order</h2>
+          <span id="results-count" class="badge badge-neutral" aria-live="polite" hidden></span>
+        </div>
+
+        <div class="filters-grid">
+          <div class="form-field">
+            <label for="order-search" data-i18n>Order ID (full or partial)</label>
+            <input
+              id="order-search"
+              type="search"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="Search by order ID..."
+             data-i18n-placeholder/>
+          </div>
+
+          <div class="form-field">
+            <label for="cause-filter" data-i18n>Blocking cause</label>
+            <select id="cause-filter">
+              <option value="all" data-i18n>All causes</option>
+              <option value="structural_shortage" data-i18n>Structural shortage</option>
+              <option value="allocation_competition" data-i18n>Allocation competition</option>
+            </select>
+          </div>
+
+          <div class="form-actions">
+            <button id="btn-clear-filters" type="button" class="btn btn-secondary" data-i18n>Clear filters</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Server-ordered table -->
+      <section id="queue-results" class="panel" aria-labelledby="orders-table-heading" hidden>
+        <div class="panel-header">
+          <h2 id="orders-table-heading" data-i18n>Blocked orders</h2>
+          <span class="order-note" data-i18n>Ordered by ship date, then order ID</span>
+        </div>
+
+        <div id="queue-empty-box" class="banner banner-warn hidden" role="status" aria-live="polite"></div>
+
+        <div id="queue-table-wrap" class="table-wrap" role="region" aria-label="Order results table" tabindex="0" data-i18n-aria-label>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col" data-i18n>Order ID</th>
+                <th scope="col" data-i18n>Due</th>
+                <th scope="col" data-i18n>Cause</th>
+                <th scope="col" class="num" data-i18n>Short items</th>
+                <th scope="col" data-i18n>Inbound supply</th>
+              </tr>
+            </thead>
+            <tbody id="queue-body"></tbody>
+          </table>
+        </div>
+        <button id="btn-show-more-queue" type="button" class="btn btn-secondary queue-more" hidden data-i18n>Show more orders</button>
+      </section>
+    </div>
+  </main>
+
+  <script src="/shell.js"></script>
+  <script src="/triage-search.js"></script>
+  <script src="/queue.js"></script>
+</body>
+</html>
