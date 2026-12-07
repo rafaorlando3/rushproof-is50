@@ -1,0 +1,18 @@
+{
+  "order_id": "50e1fd5c-cc22-4c90-be89-cb95d2ae6820",
+  "sku": "PART001",
+  "ship_by": "2026-12-22",
+  "expiry_cutoff_exclusive": "2027-01-12",
+  "as_of": "2026-12-11",
+  "snapshot_sha256": "c8b3f84a8cdf0557f59820021637b744f62cf765127c6f146865b2700dacc734",
+  "deficit_units": 1,
+  "native_lead": {
+    "shipment_id": "a91f55ee-528e-43a5-9dfc-97b445ea05e6",
+    "purchase_order_id": "9c2e279b-358d-4d10-88ce-0f309e8a6ee4",
+    "supplier_id": "SUP-0005",
+    "supplier_name": "Prairie Crunch Snacks",
+    "eta": "2026-12-11",
+    "quantity": 117,
+    "shelf_life_verified": false
+  }
+}
