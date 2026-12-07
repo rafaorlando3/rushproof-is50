@@ -1,0 +1,61 @@
+1
+00:00:00,180 --> 00:00:09,601
+On Monday morning, Sam opens RushProof. The panel analyzes three
+hundred
+eighty-nine baskets from a recorded supply chain orchestrator
+snapshot. Ninety-five can
+
+2
+00:00:09,601 --> 00:00:13,027
+be completed with eligible stock already on hand.
+
+3
+00:00:13,513 --> 00:00:20,378
+From Guided case, Sam opens a held basket. Other orders are
+using some of the stock it needs. The recommendation is to
+
+4
+00:00:20,378 --> 00:00:23,186
+keep it on hold and check the incoming shipment.
+
+5
+00:00:23,680 --> 00:00:30,719
+The next screen shows the purchase lead and expected arrival from
+S C O. Sam checks the quantity, the dispatch deadline, and
+
+6
+00:00:30,719 --> 00:00:32,318
+when the lot must expire.
+
+7
+00:00:32,805 --> 00:00:42,368
+A scheduled shipment does not establish usable stock. Sam tests a
+hypothetical receipt, then opens Inspect alternative to compare
+allocation plans with
+
+8
+00:00:42,368 --> 00:00:45,410
+the same stock, quantity, and shelf-life assumptions.
+
+9
+00:00:45,890 --> 00:00:55,334
+In this scenario, RushProof completes one hundred thirty-one orders
+against one
+hundred twenty-six under first expiring, first out. Both plans
+preserve ninety-six
+
+10
+00:00:55,334 --> 00:01:02,631
+reservations. RushProof leaves twenty-two fewer units at risk. Sam can
+download
+the evidence and replay the decision.
+
+11
+00:01:03,111 --> 00:01:11,521
+Now Sam tries the receipt with expiry exactly at the shelf-life
+cutoff. The basket stays on hold and the prior plan stands.
+
+12
+00:01:11,521 --> 00:01:15,726
+Receiving must verify the real lot, quantity, and expiry before
+dispatch.

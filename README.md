@@ -37,6 +37,10 @@ The simulation projects **366 of 389** on time with **60 days** of shelf life on
 
 The clip shows a replay of the captured SCO data.
 
+[View three screenshots from the walkthrough](docs/project-gallery.md) · [Video captions in English, Português, Español and 简体中文](docs/project-gallery.md#walkthrough-languages)
+
+Developer Community articles: [English](https://community.intersystems.com/post/can-single-receipt-recover-more-holiday-orders-sco) · [Português](https://community.intersystems.com/post/o-lote-chega-tempo-cesta-j%C3%A1-pode-sair).
+
 [One-click acceptance protocol and status](docs/one-click-acceptance.md)
 
 ## Warehouse humidity
@@ -135,6 +139,8 @@ The uncapped window displaces three orders for a further 15-unit reduction in th
 | Bonus | Points requested | Evidence |
 | --- | ---: | --- |
 | Docker Container Usage | 2 | [Compose configuration](compose.yaml), [SCO image and build](Dockerfile), [installation](#start-rushproof), and [warehouse task](#reviewer-walkthrough). |
+| First Article on Developer Community | 2 | [Can a single receipt recover more holiday orders in SCO?](https://community.intersystems.com/post/can-single-receipt-recover-more-holiday-orders-sco) |
+| Second Article on Developer Community | 1 | [O lote chega a tempo. A cesta já pode sair?](https://community.intersystems.com/post/o-lote-chega-tempo-cesta-j%C3%A1-pode-sair) |
 | Video | 3 | [Guided SCO walkthrough](https://youtu.be/sN6hGfBTZEA). A recorded snapshot, simulated receipt, and a shelf-life cutoff that keeps the basket on hold. |
 
 ## Reproduce

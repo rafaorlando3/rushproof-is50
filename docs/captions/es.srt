@@ -1,0 +1,58 @@
+1
+00:00:00,180 --> 00:00:09,601
+El lunes por la mañana, Sam abre RushProof.
+El panel analiza 389 cestas de una captura de SCO.
+De ellas, 95
+
+2
+00:00:09,601 --> 00:00:13,027
+pueden completarse con el inventario apto disponible.
+
+3
+00:00:13,513 --> 00:00:20,378
+En el caso guiado, Sam abre una cesta retenida.
+Otros pedidos ya utilizan parte del inventario necesario.
+
+4
+00:00:20,378 --> 00:00:23,186
+La recomendación es mantener la cesta retenida
+y comprobar el envío entrante.
+
+5
+00:00:23,680 --> 00:00:30,719
+La pantalla siguiente muestra la referencia de compra y la llegada prevista en SCO.
+Sam comprueba la cantidad, el plazo de despacho
+
+6
+00:00:30,719 --> 00:00:32,318
+y la fecha de caducidad que se exige al lote.
+
+7
+00:00:32,805 --> 00:00:42,368
+Un envío previsto aún requiere verificación.
+Sam simula la recepción y abre la opción para examinar el plan alternativo.
+
+8
+00:00:42,368 --> 00:00:45,410
+Compara ambos planes con el mismo inventario,
+la misma cantidad y la misma caducidad.
+
+9
+00:00:45,890 --> 00:00:55,334
+En este escenario, RushProof completa 131 pedidos frente a 126 con FEFO,
+que da prioridad a las existencias que caducan primero.
+
+10
+00:00:55,334 --> 00:01:02,631
+Ambos planes preservan 96 reservas. RushProof deja 22 unidades menos en riesgo.
+Sam puede descargar la evidencia y reproducir la decisión.
+
+11
+00:01:03,111 --> 00:01:11,521
+Sam prueba un lote que caduca justo en el límite exigido.
+La cesta sigue retenida y se mantiene el plan anterior.
+
+12
+00:01:11,521 --> 00:01:15,726
+Antes del despacho, recepción debe verificar
+el lote real, la cantidad y la fecha de caducidad.

@@ -1,0 +1,58 @@
+1
+00:00:00,180 --> 00:00:09,601
+Na segunda de manhã, Sam abre o RushProof.
+O painel analisa 389 cestas de um retrato gravado do SCO.
+Dessas, 95
+
+2
+00:00:09,601 --> 00:00:13,027
+podem ser completadas com o estoque elegível já disponível.
+
+3
+00:00:13,513 --> 00:00:20,378
+No caso guiado, Sam abre uma cesta retida.
+Outros pedidos já usam parte do estoque necessário.
+
+4
+00:00:20,378 --> 00:00:23,186
+A recomendação é manter a cesta retida
+e conferir a remessa prevista.
+
+5
+00:00:23,680 --> 00:00:30,719
+A próxima tela mostra a referência de compra e a chegada prevista no SCO.
+Sam confere a quantidade, o prazo de despacho
+
+6
+00:00:30,719 --> 00:00:32,318
+e a validade exigida do lote.
+
+7
+00:00:32,805 --> 00:00:42,368
+Uma remessa programada ainda precisa ser conferida.
+Sam simula o recebimento e abre a inspeção da alternativa
+
+8
+00:00:42,368 --> 00:00:45,410
+para comparar os planos com o mesmo estoque,
+quantidade e validade.
+
+9
+00:00:45,890 --> 00:00:55,334
+Neste cenário, o RushProof completa 131 pedidos, contra 126 com FEFO,
+que prioriza o estoque que vence primeiro.
+
+10
+00:00:55,334 --> 00:01:02,631
+Os dois planos preservam 96 reservas. O RushProof deixa 22 unidades
+a menos em risco. Sam pode baixar a prova e repetir a decisão.
+
+11
+00:01:03,111 --> 00:01:11,521
+Sam simula um lote que vence no limite de validade.
+A cesta continua retida e o plano anterior é mantido.
+
+12
+00:01:11,521 --> 00:01:15,726
+Antes do despacho, o recebimento precisa
+verificar o lote, a quantidade e a validade reais.
