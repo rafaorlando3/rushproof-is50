@@ -6,6 +6,8 @@ RushProof helps a warehouse decide which baskets to hold and which could be reco
 
 [Open the guided comparison online](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=2d58769). **Judge demo build `2d58769`** opens without signing in. Under the strict 21-day rule, the alternative keeps **131 complete baskets versus 126 with FEFO** and retains **123 of the 126 FEFO promises**, up from 121 in the original RushProof plan. It restores the 18 and 19 December promises and replaces two original orders due 20 and 21 December. The assumed 13 January expiry remains unconfirmed. Download the separate paired-plan receipt in the demo. The inclusive rule remains 144 versus 144. [Reproduce the comparison](docs/judge-online.md#keep-131-and-restore-two-earlier-promises).
 
+[Watch the 66-second paired-plan walkthrough in English](https://youtu.be/5Daqf0q-K04) with English and Simplified Chinese captions. Localized audio and screens: [Portuguese](https://youtu.be/ZroGp7ZUj3A) and [Spanish](https://youtu.be/fDvHow36a7E). [Read the technical follow-up](https://community.intersystems.com/post/same-131-baskets-two-more-fefo-promises-kept).
+
 For the complete local SCO application, start Docker, extract the project, and open the included launcher for your operating system.
 
 From the Monday panel, choose **Guided case** in the navigation, then **Start guided case**. Check incoming stock, test the receipt, and choose **Inspect alternative**. With the same simulated shipment and SCO snapshot, RushProof completes **131 orders versus 126 with FEFO**, keeps **96 orders from the initial plan covered**, and leaves **22 fewer units at risk**. Download the receipt to replay the calculation.
