@@ -1,0 +1,170 @@
+{
+  "proof_schema": "rushproof.expiry-assumption.v1",
+  "expiry_json_sha256": "48476a917f24d6a12f8e812258d7032ce92d60f690ea1000b42d155eeb2fc7fb",
+  "mode": "read_only_simulation_with_sco_source",
+  "source": {
+    "planning_sha256": "c8b3f84a8cdf0557f59820021637b744f62cf765127c6f146865b2700dacc734",
+    "code": "9634c7482c5ac00b9d0f0780a84ae0042c3c28a4",
+    "sco_warehouse": "LOC-WARE-001",
+    "sco_shipment_line": "a91f55ee-528e-43a5-9dfc-97b445ea05e6-10",
+    "receipt_status": "Shipped",
+    "physical_expiry_confirmed": false
+  },
+  "rules": {
+    "minimum_remaining_days_exclusive": 21,
+    "comparison": "Recompute FEFO for every assumed expiry.",
+    "expiry_metric": "Minimum remaining shelf life across a basket's allocated ingredients at ship date.",
+    "stock_metric": "Peak extra units left versus the matching FEFO through any expiry date.",
+    "risk_through": "2027-01-31",
+    "protected_orders": 96
+  },
+  "scenarios": [
+    {
+      "expiry": "2027-01-11",
+      "orders": 123,
+      "improved": 5,
+      "peak": 5,
+      "risk_delta_at_horizon": 0,
+      "difference_vs_jan13": 3,
+      "plan_sha256": "eeb0ee38ecd9c04b1c71c115e60bf9838f122b2eb8306c8e0a66ddb96d3d9525",
+      "improved_orders": [
+        {
+          "id": "60061e07-6ec0-4b56-b22d-9fd101907bf2",
+          "deadline": "2026-12-17",
+          "remaining_days_before": 23,
+          "remaining_days_after": 25
+        },
+        {
+          "id": "846732b0-95a5-4b89-ad8b-8547934c195b",
+          "deadline": "2026-12-19",
+          "remaining_days_before": 22,
+          "remaining_days_after": 23
+        },
+        {
+          "id": "8da4a9f0-3d65-4739-8743-bfa4e2585494",
+          "deadline": "2026-12-19",
+          "remaining_days_before": 22,
+          "remaining_days_after": 23
+        },
+        {
+          "id": "b1a0589f-420d-4392-82d5-b8f90e1a63e5",
+          "deadline": "2026-12-19",
+          "remaining_days_before": 22,
+          "remaining_days_after": 23
+        },
+        {
+          "id": "d30c9632-bd3d-42a6-b8e3-a57b72c8b1c1",
+          "deadline": "2026-12-17",
+          "remaining_days_before": 23,
+          "remaining_days_after": 25
+        }
+      ]
+    },
+    {
+      "expiry": "2027-01-12",
+      "orders": 125,
+      "improved": 6,
+      "peak": 5,
+      "risk_delta_at_horizon": 0,
+      "difference_vs_jan13": 1,
+      "plan_sha256": "bb3c5af06a40ec335e1a0bc92cc22995f38dfc5d9e63cd6157fa47eb87751d67",
+      "improved_orders": [
+        {
+          "id": "12c0df08-1931-48e7-bf4f-469805196c27",
+          "deadline": "2026-12-20",
+          "remaining_days_before": 22,
+          "remaining_days_after": 23
+        },
+        {
+          "id": "60061e07-6ec0-4b56-b22d-9fd101907bf2",
+          "deadline": "2026-12-17",
+          "remaining_days_before": 23,
+          "remaining_days_after": 26
+        },
+        {
+          "id": "846732b0-95a5-4b89-ad8b-8547934c195b",
+          "deadline": "2026-12-19",
+          "remaining_days_before": 22,
+          "remaining_days_after": 23
+        },
+        {
+          "id": "8da4a9f0-3d65-4739-8743-bfa4e2585494",
+          "deadline": "2026-12-19",
+          "remaining_days_before": 22,
+          "remaining_days_after": 23
+        },
+        {
+          "id": "b1a0589f-420d-4392-82d5-b8f90e1a63e5",
+          "deadline": "2026-12-19",
+          "remaining_days_before": 22,
+          "remaining_days_after": 23
+        },
+        {
+          "id": "f43b0052-bf32-4527-8fd3-e762343e0610",
+          "deadline": "2026-12-19",
+          "remaining_days_before": 22,
+          "remaining_days_after": 23
+        }
+      ]
+    },
+    {
+      "expiry": "2027-01-13",
+      "orders": 126,
+      "improved": 8,
+      "peak": 5,
+      "risk_delta_at_horizon": 0,
+      "difference_vs_jan13": 0,
+      "plan_sha256": "63953636826d0e7e11d6ef75cc8a011606ca8e319c75a9c0704596bf0fe46699",
+      "improved_orders": [
+        {
+          "id": "12c0df08-1931-48e7-bf4f-469805196c27",
+          "deadline": "2026-12-20",
+          "remaining_days_before": 22,
+          "remaining_days_after": 23
+        },
+        {
+          "id": "60061e07-6ec0-4b56-b22d-9fd101907bf2",
+          "deadline": "2026-12-17",
+          "remaining_days_before": 23,
+          "remaining_days_after": 27
+        },
+        {
+          "id": "6518aa73-30eb-4f5f-a211-53f1dc80c205",
+          "deadline": "2026-12-21",
+          "remaining_days_before": 22,
+          "remaining_days_after": 23
+        },
+        {
+          "id": "846732b0-95a5-4b89-ad8b-8547934c195b",
+          "deadline": "2026-12-19",
+          "remaining_days_before": 22,
+          "remaining_days_after": 23
+        },
+        {
+          "id": "8583112f-5ba8-4c90-80e5-d881a899da93",
+          "deadline": "2026-12-21",
+          "remaining_days_before": 22,
+          "remaining_days_after": 23
+        },
+        {
+          "id": "8da4a9f0-3d65-4739-8743-bfa4e2585494",
+          "deadline": "2026-12-19",
+          "remaining_days_before": 22,
+          "remaining_days_after": 23
+        },
+        {
+          "id": "b1a0589f-420d-4392-82d5-b8f90e1a63e5",
+          "deadline": "2026-12-19",
+          "remaining_days_before": 22,
+          "remaining_days_after": 23
+        },
+        {
+          "id": "f43b0052-bf32-4527-8fd3-e762343e0610",
+          "deadline": "2026-12-19",
+          "remaining_days_before": 22,
+          "remaining_days_after": 23
+        }
+      ]
+    }
+  ]
+}

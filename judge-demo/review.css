@@ -513,3 +513,59 @@ summary:focus-visible {
     transition: none !important;
   }
 }
+
+.paired-plan {
+  margin: 1rem 0;
+  border: 1px solid var(--border);
+  border-inline-start: 3px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.paired-plan > summary {
+  min-block-size: 44px;
+  padding: 0.7rem 0.85rem;
+  color: var(--accent-strong);
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.paired-plan > summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  border-radius: var(--radius);
+}
+
+.paired-plan-body {
+  padding: 0 0.85rem 0.85rem;
+}
+
+.paired-plan-body p {
+  margin: 0 0 0.65rem;
+}
+
+.paired-changes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem 1.3rem;
+  margin: 0 0 0.65rem;
+}
+
+.paired-changes dt {
+  font-weight: 650;
+}
+
+.paired-changes dd {
+  margin: 0;
+}
+
+.paired-plan-body a,
+#expiry-jump {
+  color: var(--accent-strong);
+}
+
+.paired-plan-body a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+}

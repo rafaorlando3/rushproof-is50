@@ -6,6 +6,8 @@
   <title>RushProof — Read-Only SCO Policy Comparison</title>
   <link rel="icon" href="./favicon.ico">
   <link rel="stylesheet" href="./review.css">
+  <link rel="stylesheet" href="./expiry.css">
+  <link rel="stylesheet" href="./verify-evidence.css">
 </head>
 <body>
   <a class="skip-link" id="skip-link" href="#main-content">Skip to policy comparison</a>
@@ -75,14 +77,35 @@
           </div>
 
           <p id="policy-takeaway" class="policy-takeaway"></p>
+          <details id="paired-plan" class="paired-plan" hidden>
+            <summary id="paired-heading"></summary>
+            <div class="paired-plan-body">
+              <p id="paired-condition"></p>
+              <p id="paired-outcome"></p>
+              <dl class="paired-changes">
+                <div><dt id="paired-restored-label"></dt><dd id="paired-restored"></dd></div>
+                <div><dt id="paired-replaced-label"></dt><dd id="paired-replaced"></dd></div>
+              </dl>
+              <p id="paired-target"></p>
+              <a id="paired-download" href="./receipts/paired-promises.json" download="rushproof-paired-promises.json"></a>
+            </div>
+          </details>
+          <p><a id="expiry-jump" href="#expiry-compare">Compare assumed arrival-lot expiry dates</a></p>
 
           <div class="cta-row">
             <a id="receipt-download" class="btn btn-primary" href="./receipts/strict.json" download="rushproof-strict-receipt.json">
               Download active receipt (JSON)
             </a>
+            <button id="verify-evidence-btn" type="button" class="btn btn-secondary">Verify published evidence</button>
             <span id="protected-note" class="protected-note"></span>
           </div>
+          <div id="verify-evidence-panel" class="ve-panel" aria-live="polite" hidden></div>
         </div>
+      </section>
+
+      <section id="expiry-compare" class="card" aria-labelledby="expiry-heading">
+        <h2 id="expiry-heading" class="section-title">Arrival-lot expiry scenarios</h2>
+        <p role="status">Expiry is unconfirmed. Loading the three simulations…</p>
       </section>
 
       <!-- Exclusive promises ordered by earliest date -->
@@ -114,5 +137,7 @@
   </main>
 
   <script src="./review.js" defer></script>
+  <script src="./expiry.js" defer></script>
+  <script src="./verify-evidence.js" defer></script>
 </body>
 </html>

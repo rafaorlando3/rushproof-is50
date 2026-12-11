@@ -13,6 +13,14 @@
       brandSub: "SCO Dispatch Triage · Read-only Judge Demo",
       langLabel: "Language",
       loadingTitle: "Loading verified SCO case…",
+      expiryJump: "Compare assumed arrival-lot expiry dates",
+      pairedHeading: "Keep {orders} baskets and restore two earlier promises",
+      pairedCondition: "Simulation. Inbound expiry {expiry} is assumed and awaits SCO confirmation.",
+      pairedOutcome: "{kept} of {fefo} FEFO promises preserved, up from {before} in the original RushProof plan. {risk} fewer unused units due to expire by 31 Jan than with FEFO.",
+      pairedRestored: "Back on plan",
+      pairedReplaced: "Leave the original plan",
+      pairedTarget: "The 22 Dec basket stays covered. {lost} FEFO promises still fall outside this plan.",
+      pairedDownload: "Download the paired-plan receipt (JSON)",
       loadingDetail: "Reading the frozen snapshot comparison from case.json.",
       errorTitle: "Could not load case.json",
       errorDetail: "No figures were substituted. Confirm case.json is served beside this page and retry.",
@@ -26,6 +34,7 @@
       tabInclusive: "Inclusive (≥ {days} days)",
       tabInclusiveSub: "Accepts expiry on day {days}",
       labelRushProof: "RushProof",
+      labelRushProofStrict: "RushProof · original plan",
       labelFefo: "FEFO reference",
       labelRisk: "Units at risk",
       unitOrders: "complete orders",
@@ -33,7 +42,8 @@
       takeawayGain: "RushProof completes {rp} orders vs {fefo} with FEFO ({delta} units at risk) while keeping all {prot} orders from the initial plan covered.",
       takeawayTie: "Equal volume ({rp} vs {fefo}, {delta} units at risk) still swaps {rpOnly} RushProof-only and {fefoOnly} FEFO-only promises while keeping {prot} orders from the initial plan covered.",
       takeawayOther: "RushProof: {rp} vs FEFO: {fefo} ({delta} units at risk) with {prot} orders from the initial plan still covered.",
-      downloadBtn: "Download active receipt ({policy} JSON)",
+      downloadStrict: "Download original strict-plan receipt (JSON)",
+      downloadInclusive: "Download inclusive-plan receipt (JSON)",
       protectedNote: "{prot} orders from the initial plan stay covered · hold stays until physical receiving confirms lot and expiry.",
       promisesHeading: "Exclusive promises by earliest ship-by date",
       promisesSummary: "Sorted earliest ship-by first so you can inspect which customer promises change under {policy}.",
@@ -58,6 +68,14 @@
       brandSub: "Triagem de Expedição SCO · Demo Somente Leitura",
       langLabel: "Idioma",
       loadingTitle: "Carregando caso SCO verificado…",
+      expiryJump: "Comparar hipóteses de validade do lote",
+      pairedHeading: "Manter {orders} cestas e recuperar duas promessas mais cedo",
+      pairedCondition: "Simulação. A validade da remessa em {expiry} é uma hipótese e aguarda confirmação no SCO.",
+      pairedOutcome: "{kept} das {fefo} promessas do FEFO mantidas, ante {before} no plano original. Em relação ao FEFO, sobram {risk} unidades a menos com validade até 31/01.",
+      pairedRestored: "Voltam ao plano",
+      pairedReplaced: "Saem do plano original",
+      pairedTarget: "A cesta de 22/12 continua coberta. {lost} promessas do FEFO ainda ficam de fora.",
+      pairedDownload: "Baixar o recibo do plano comparado (JSON)",
       loadingDetail: "Lendo a comparação congelada em case.json.",
       errorTitle: "Não foi possível carregar case.json",
       errorDetail: "Nenhum número foi substituído. Verifique se case.json está disponível ao lado desta página e tente novamente.",
@@ -71,6 +89,7 @@
       tabInclusive: "Inclusiva (≥ {days} dias)",
       tabInclusiveSub: "Aceita vencimento no dia {days}",
       labelRushProof: "RushProof",
+      labelRushProofStrict: "RushProof · plano original",
       labelFefo: "Referência FEFO",
       labelRisk: "Unidades em risco",
       unitOrders: "pedidos completos",
@@ -78,7 +97,8 @@
       takeawayGain: "RushProof completa {rp} pedidos contra {fefo} do FEFO ({delta} unidades em risco), preservando os {prot} pedidos já cobertos pelo plano inicial.",
       takeawayTie: "Empate em volume ({rp} vs {fefo}, {delta} unidades em risco) ainda troca {rpOnly} promessas exclusivas do RushProof por {fefoOnly} do FEFO, mantendo os {prot} pedidos do plano inicial.",
       takeawayOther: "RushProof: {rp} vs FEFO: {fefo} ({delta} unidades em risco) com os {prot} pedidos do plano inicial preservados.",
-      downloadBtn: "Baixar recibo ativo ({policy} JSON)",
+      downloadStrict: "Baixar recibo do plano estrito original (JSON)",
+      downloadInclusive: "Baixar recibo do plano inclusivo (JSON)",
       protectedNote: "{prot} pedidos do plano inicial preservados · retenção mantida até o recebimento físico confirmar lote e validade.",
       promisesHeading: "Promessas exclusivas por data mais cedo",
       promisesSummary: "Ordenadas pela menor data de envio para mostrar quais promessas mudam na política {policy}.",
@@ -103,6 +123,14 @@
       brandSub: "Triaje de Despacho SCO · Demo Solo Lectura",
       langLabel: "Idioma",
       loadingTitle: "Cargando caso SCO verificado…",
+      expiryJump: "Comparar supuestos de caducidad del lote",
+      pairedHeading: "Mantener {orders} cestas y recuperar dos compromisos más tempranos",
+      pairedCondition: "Simulación. La caducidad del envío del {expiry} es un supuesto pendiente de confirmación en SCO.",
+      pairedOutcome: "Se conservan {kept} de {fefo} compromisos FEFO, frente a {before} en el plan original. Quedan {risk} unidades menos sin usar con caducidad hasta el 31/01 que con FEFO.",
+      pairedRestored: "Vuelven al plan",
+      pairedReplaced: "Salen del plan original",
+      pairedTarget: "La cesta del 22/12 sigue cubierta. {lost} compromisos FEFO aún quedan fuera.",
+      pairedDownload: "Descargar el recibo del plan comparado (JSON)",
       loadingDetail: "Leyendo la comparación congelada desde case.json.",
       errorTitle: "No se pudo cargar case.json",
       errorDetail: "No se sustituyó ningún dato. Verifique que case.json esté servido junto a esta página e intente de nuevo.",
@@ -116,6 +144,7 @@
       tabInclusive: "Inclusiva (≥ {days} días)",
       tabInclusiveSub: "Acepta caducidad en el día {days}",
       labelRushProof: "RushProof",
+      labelRushProofStrict: "RushProof · plan original",
       labelFefo: "Referencia FEFO",
       labelRisk: "Unidades en riesgo",
       unitOrders: "pedidos completos",
@@ -123,7 +152,8 @@
       takeawayGain: "RushProof completa {rp} pedidos frente a {fefo} con FEFO ({delta} unidades en riesgo), preservando los {prot} pedidos del plan inicial.",
       takeawayTie: "Un empate en volumen ({rp} vs {fefo}, {delta} unidades en riesgo) sigue cambiando {rpOnly} promesas exclusivas de RushProof por {fefoOnly} de FEFO, conservando los {prot} pedidos del plan inicial.",
       takeawayOther: "RushProof: {rp} vs FEFO: {fefo} ({delta} unidades en riesgo) con los {prot} pedidos del plan inicial protegidos.",
-      downloadBtn: "Descargar recibo activo ({policy} JSON)",
+      downloadStrict: "Descargar recibo del plan estricto original (JSON)",
+      downloadInclusive: "Descargar recibo del plan inclusivo (JSON)",
       protectedNote: "{prot} pedidos del plan inicial protegidos · retención vigente hasta confirmar lote y caducidad en recepción.",
       promisesHeading: "Promesas exclusivas por fecha más temprana",
       promisesSummary: "Ordenadas por fecha de envío más próxima para ver qué promesas cambian bajo {policy}.",
@@ -148,6 +178,14 @@
       brandSub: "SCO 发货分诊 · 评委只读演示",
       langLabel: "语言",
       loadingTitle: "正在加载已验证的 SCO 案例…",
+      expiryJump: "比较批次有效期假设",
+      pairedHeading: "保持 {orders} 份礼篮齐套，并恢复两笔较早的承诺",
+      pairedCondition: "模拟。假设到货批次有效期为 {expiry}，SCO 尚未确认。",
+      pairedOutcome: "保留 FEFO 方案 {fefo} 笔中的 {kept} 笔承诺，原方案保留 {before} 笔。与 FEFO 相比，截至 1 月 31 日到期的未用库存少 {risk} 件。",
+      pairedRestored: "恢复到计划",
+      pairedReplaced: "移出原计划",
+      pairedTarget: "12 月 22 日的礼篮仍可齐套。另有 {lost} 笔 FEFO 承诺未纳入此方案。",
+      pairedDownload: "下载方案对比凭证（JSON）",
       loadingDetail: "正在从 case.json 读取冻结快照对比数据。",
       errorTitle: "无法加载 case.json",
       errorDetail: "未以固定数字替代。请确认 case.json 与本页位于同一目录后重试。",
@@ -161,6 +199,7 @@
       tabInclusive: "包含（≥ {days} 天）",
       tabInclusiveSub: "允许第 {days} 天边界",
       labelRushProof: "RushProof",
+      labelRushProofStrict: "RushProof · 原方案",
       labelFefo: "FEFO 基准",
       labelRisk: "风险件数",
       unitOrders: "完整订单",
@@ -168,7 +207,8 @@
       takeawayGain: "RushProof 完成 {rp} 笔订单，FEFO 完成 {fefo} 笔（风险件数 {delta}），同时保留初始方案覆盖的全部 {prot} 笔订单。",
       takeawayTie: "总量持平（{rp} 对 {fefo}，风险件数 {delta}）仍会互换 {rpOnly} 笔 RushProof 独有承诺与 {fefoOnly} 笔 FEFO 独有承诺，同时保留初始方案覆盖的 {prot} 笔订单。",
       takeawayOther: "RushProof：{rp} 对 FEFO：{fefo}（风险件数 {delta}），保留初始方案覆盖的 {prot} 笔订单。",
-      downloadBtn: "下载当前回执（{policy} JSON）",
+      downloadStrict: "下载原严格规则方案回执（JSON）",
+      downloadInclusive: "下载包含边界日方案回执（JSON）",
       protectedNote: "保留初始方案覆盖的 {prot} 笔订单 · 在收货处核实批次与效期前保持暂扣。",
       promisesHeading: "按最早发货日排序的独有承诺",
       promisesSummary: "按最早发货日升序排列，直观查看 {policy} 策略下哪些客户承诺发生变化。",
@@ -206,6 +246,7 @@
   let locale = detectLocale();
   let caseData = null;
   let activePolicyId = "strict";
+  let pairedPlan = null;
 
   const $ = (id) => document.getElementById(id);
 
@@ -258,6 +299,7 @@
     document.title = t("docTitle");
     $("skip-link").textContent = t("skipLink");
     $("brand-sub").textContent = t("brandSub");
+    $("expiry-jump").textContent = t("expiryJump");
     $("lang-label").textContent = t("langLabel");
     $("lang-select").setAttribute("aria-label", t("langLabel"));
     $("policy-tablist").setAttribute("aria-label", t("policyLabel"));
@@ -375,6 +417,62 @@
     });
   }
 
+  function renderPairedPlan() {
+    const panel = $("paired-plan");
+    panel.hidden = activePolicyId !== "strict" || !pairedPlan;
+    if (panel.hidden) return;
+
+    const { alternative: plan, published_plan: before, fefo_orders: fefo } = pairedPlan;
+    const formatDate = (iso, withYear = false) => new Intl.DateTimeFormat(locale, {
+      day: "numeric", month: "short", ...(withYear ? { year: "numeric" } : {}), timeZone: "UTC",
+    }).format(new Date(iso));
+    const dates = (rows) => rows.map(({ ship_by }) => formatDate(ship_by)).join(" · ");
+    $("paired-heading").textContent = t("pairedHeading", { orders: plan.orders });
+    $("paired-condition").textContent = t("pairedCondition", { expiry: formatDate(pairedPlan.receipt.expires_on, true) });
+    $("paired-outcome").textContent = t("pairedOutcome", {
+      kept: plan.kept_fefo, fefo, before: before.kept_fefo, risk: -plan.risk_delta_vs_fefo,
+    });
+    $("paired-restored-label").textContent = t("pairedRestored");
+    $("paired-restored").textContent = dates(plan.restored_fefo);
+    $("paired-replaced-label").textContent = t("pairedReplaced");
+    $("paired-replaced").textContent = dates(plan.replaced_from_published);
+    $("paired-target").textContent = t("pairedTarget", { lost: fefo - plan.kept_fefo });
+    $("paired-download").textContent = t("pairedDownload");
+  }
+
+  async function loadPairedPlan(data) {
+    try {
+      const response = await fetch("./receipts/paired-promises.json", {
+        cache: "no-store", credentials: "omit", redirect: "error",
+      });
+      if (!response.ok) return;
+      const candidate = await response.json();
+      const reference = data.policies.find(({ id }) => id === "strict");
+      const plan = candidate.alternative;
+      const before = candidate.published_plan;
+      const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+      const hasDates = (value) => Array.isArray(value) && value.length === 2 &&
+        value.every(({ ship_by }) => datePattern.test(ship_by) && Number.isFinite(Date.parse(ship_by)));
+      if (caseData !== data || !reference || !plan || !before ||
+          candidate.kind !== "rushproof_paired_promise_receipt_v1" ||
+          candidate.case_id !== data.case_id || candidate.snapshot_sha256 !== data.snapshot_sha256 ||
+          candidate.policy?.id !== "strict" || candidate.policy.accept_day_21 !== false ||
+          candidate.policy.minimum_days !== reference.minimum_days ||
+          candidate.physical_expiry_confirmed !== false || candidate.protected_count !== data.protected_count ||
+          !["sku", "quantity", "available_on", "expires_on"].every((key) => candidate.receipt?.[key] === data.receipt[key]) ||
+          candidate.fefo_orders !== reference.fefo || before.orders !== reference.rushproof ||
+          before.kept_fefo !== reference.fefo - reference.fefo_only.length ||
+          before.risk_delta_vs_fefo !== reference.risk_delta || plan.orders !== before.orders ||
+          plan.kept_fefo !== before.kept_fefo + 2 || plan.kept_fefo > candidate.fefo_orders ||
+          !Number.isInteger(plan.risk_delta_vs_fefo) || plan.risk_delta_vs_fefo >= before.risk_delta_vs_fefo ||
+          plan.target_complete !== true || !hasDates(plan.restored_fefo) || !hasDates(plan.replaced_from_published)) return;
+      pairedPlan = candidate;
+      renderPairedPlan();
+    } catch {
+      // The reference case remains available if its optional comparison cannot load.
+    }
+  }
+
   function renderCase() {
     if (!caseData) return;
     $("status-card").hidden = true;
@@ -403,7 +501,7 @@
     renderTabs(policies);
 
     $("policy-panel").setAttribute("aria-labelledby", `tab-${active.id}`);
-    $("label-rushproof").textContent = t("labelRushProof");
+    $("label-rushproof").textContent = t(active.id === "strict" ? "labelRushProofStrict" : "labelRushProof");
     $("label-fefo").textContent = t("labelFefo");
     $("label-risk").textContent = t("labelRisk");
     $("unit-rushproof").textContent = t("unitOrders");
@@ -432,7 +530,7 @@
     const dlLink = $("receipt-download");
     dlLink.href = `./${active.receipt_url.replace(/^\.\//, "")}`;
     dlLink.download = `rushproof-${active.id}-receipt.json`;
-    dlLink.textContent = t("downloadBtn", { policy: active.id });
+    dlLink.textContent = t(active.id === "strict" ? "downloadStrict" : "downloadInclusive");
 
     $("protected-note").textContent = t("protectedNote", { prot: caseData.protected_count });
 
@@ -455,11 +553,13 @@
     $("details-summary").textContent = t("detailsSummary");
     $("verify-link").textContent = t("verifyLink");
     renderProvenance(caseData, active);
+    renderPairedPlan();
   }
 
   async function loadCase() {
     renderStaticChrome();
     showState("loading");
+    pairedPlan = null;
     try {
       const resp = await fetch("./case.json", { cache: "no-store" });
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
@@ -469,6 +569,7 @@
         ? "strict"
         : caseData.policies[0].id;
       renderCase();
+      void loadPairedPlan(caseData);
     } catch (err) {
       caseData = null;
       showState("error", err && err.message ? err.message : "fetch_failed");

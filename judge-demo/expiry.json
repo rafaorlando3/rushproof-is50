@@ -1,0 +1,34 @@
+{
+  "status": "unverified",
+  "announced_units": 117,
+  "sku": "PART001",
+  "eta": "2026-12-11",
+  "risk_through": "2027-01-31",
+  "scenarios": [
+    {
+      "expiry": "2027-01-11",
+      "orders": 123,
+      "improved": 5,
+      "peak": 5,
+      "risk_delta_at_horizon": 0,
+      "difference_vs_jan13": 3
+    },
+    {
+      "expiry": "2027-01-12",
+      "orders": 125,
+      "improved": 6,
+      "peak": 5,
+      "risk_delta_at_horizon": 0,
+      "difference_vs_jan13": 1
+    },
+    {
+      "expiry": "2027-01-13",
+      "orders": 126,
+      "improved": 8,
+      "peak": 5,
+      "risk_delta_at_horizon": 0,
+      "difference_vs_jan13": 0
+    }
+  ],
+  "receipt": "./receipts/expiry-evidence.json"
+}

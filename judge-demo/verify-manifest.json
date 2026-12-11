@@ -1,0 +1,11 @@
+{
+  "schema": "rushproof.judge-integrity.v1",
+  "files": {
+    "case.json": "a205a2a3cec72ce0516b5877c6cb61a1948d5469a63eb9ee1f57e00b3150ce19",
+    "expiry.json": "48476a917f24d6a12f8e812258d7032ce92d60f690ea1000b42d155eeb2fc7fb",
+    "receipts/strict.json": "096f5a22e416740a5c865a6578e468a814ff56b5d1b770e8c25506f166c24fd8",
+    "receipts/inclusive.json": "7b7477b8af48d497bef8017a22274bc56e357d1ba631e8f0c149a2f54f9e35f1",
+    "receipts/expiry-evidence.json": "40fb4e09ebd72d56ca616943b5ad9cc0390e1874c68fbb9a115754b1b8a4455c",
+    "receipts/paired-promises.json": "36e5f21192a9b6f3f89777fba04232ea284f73bae25289e7537c8bfea3f04e18"
+  }
+}
