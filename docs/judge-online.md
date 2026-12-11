@@ -29,6 +29,26 @@ python3 -m tools.build_judge_promise_receipt --snapshot /path/to/snapshot.json
 
 The command checks lot eligibility, stock limits, whole orders and the exact protected lot lines. It scores the saved witness and rebuilds the same-input FEFO plan. The report measures a simulated decision.
 
+## Alternative with 74 fewer units at risk
+
+Under the same strict rule, SCO snapshot, hypothetical 117-unit PART001 receipt, and 96 exact protected reservations, a separate allocation completes 131 orders, including the December 22 target. It keeps 123 of the 126 same-input FEFO promises.
+
+| Strict-case plan | Complete orders | FEFO promises kept | Units at risk by January 31 | Change vs FEFO |
+| --- | ---: | ---: | ---: | ---: |
+| Same-input FEFO | 126 | 126 | 116,121 | 0 |
+| Earlier-promise plan shown in the demo | 131 | 123 | 116,073 | −48 |
+| Separate risk alternative | 131 | 123 | 116,047 | −74 |
+
+Each 131-order plan leaves one FEFO promise uncovered on each of December 17, 18, and 19. Compared with the demo plan, the risk alternative changes which FEFO baskets are served on December 17 and 19 and swaps one other basket on December 20. It drops two FEFO promises that the original RushProof plan kept. The alternative allocates 26 more units than the demo plan, all from lots in the January 31 risk window. This measure counts units drawn from stock due to expire in the window. The scenario assumes the January 13 expiry and records no physical receipt or measured waste.
+
+[Download the separate receipt](evidence/strict-risk-alternative.json). After exporting the same SCO snapshot, replay the result from the repository root:
+
+```bash
+python3 -m tools.verify_judge_risk_alternative --snapshot /path/to/snapshot.json
+```
+
+The command checks whole orders, strict lot eligibility and arrival timing, inventory capacity, the 96 fixed reservations, the December 22 target, and FEFO losses by date. The receipt digest preserves the saved allocation order. The demo's six-file check covers the paired plan shown there. Use the separate command above to replay this alternative.
+
 ## Check the unconfirmed arrival lot
 
 The native SCO shipment line reports PART001 as shipped, with 117 units announced. Physical expiry remains unconfirmed. The [expiry comparison](https://holiday-rush.78-17-93-244.sslip.io/judge/#expiry-compare) tests three assumed dates and reruns FEFO for each one.

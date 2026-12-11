@@ -1,0 +1,5218 @@
+{
+  "snapshot_sha256": "c8b3f84a8cdf0557f59820021637b744f62cf765127c6f146865b2700dacc734",
+  "case_id": "50e1fd5c-cc22-4c90-be89-cb95d2ae6820",
+  "source_commit": "9634c7482c5ac00b9d0f0780a84ae0042c3c28a4",
+  "receipt": {
+    "id": "hypothetical:50e1fd5c-cc22-4c90-be89-cb95d2ae6820:full_quantity",
+    "sku": "PART001",
+    "quantity": 117,
+    "available_on": "2026-12-11",
+    "expires_on": "2027-01-13"
+  },
+  "policy": {
+    "accept_day_21": false,
+    "allocator_rule": "expires_on > ship_by + 21 days",
+    "id": "strict",
+    "minimum_days": 21
+  },
+  "kind": "rushproof_strict_risk_alternative_v1",
+  "physical_expiry_confirmed": false,
+  "allocation_sha256": "d878002dff29d6c79abb080b475dd9b75d075b22e09881af9dddb67ff56ae0de",
+  "allocations": [
+    {
+      "order_id": "b4eba124-e7c6-4cd0-b050-f6fbaa376725",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "b4eba124-e7c6-4cd0-b050-f6fbaa376725",
+      "lot_id": "6d9a80a5-f2c8-484d-b9bd-c040b7e480ee",
+      "quantity": 1
+    },
+    {
+      "order_id": "b4eba124-e7c6-4cd0-b050-f6fbaa376725",
+      "lot_id": "05889868-3f55-44bb-983c-ad194380f269",
+      "quantity": 2
+    },
+    {
+      "order_id": "b4eba124-e7c6-4cd0-b050-f6fbaa376725",
+      "lot_id": "263260df-84be-437a-b740-1f8270d31c72",
+      "quantity": 1
+    },
+    {
+      "order_id": "b4eba124-e7c6-4cd0-b050-f6fbaa376725",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 1
+    },
+    {
+      "order_id": "1a32230c-30bf-4824-8e42-facd18c4dac2",
+      "lot_id": "179458b8-4e8d-4c9a-9d5d-e45fe68c8012",
+      "quantity": 2
+    },
+    {
+      "order_id": "1a32230c-30bf-4824-8e42-facd18c4dac2",
+      "lot_id": "111f92ef-a269-4ef6-8e60-475015b0d418",
+      "quantity": 1
+    },
+    {
+      "order_id": "1a32230c-30bf-4824-8e42-facd18c4dac2",
+      "lot_id": "efc9a110-86dc-4a39-a477-10e2a92ae18d",
+      "quantity": 1
+    },
+    {
+      "order_id": "1a32230c-30bf-4824-8e42-facd18c4dac2",
+      "lot_id": "0ffff886-2f11-440c-838c-7936e1f4c0b0",
+      "quantity": 1
+    },
+    {
+      "order_id": "1a32230c-30bf-4824-8e42-facd18c4dac2",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "1a32230c-30bf-4824-8e42-facd18c4dac2",
+      "lot_id": "6742eed0-28ce-41d8-9e13-4f691b079fe2",
+      "quantity": 1
+    },
+    {
+      "order_id": "1a32230c-30bf-4824-8e42-facd18c4dac2",
+      "lot_id": "d7fe2bac-d18e-4feb-a9cf-f26c2849e6ab",
+      "quantity": 1
+    },
+    {
+      "order_id": "1a32230c-30bf-4824-8e42-facd18c4dac2",
+      "lot_id": "8cd72e81-7c4b-453c-bb15-e2a4f21740c0",
+      "quantity": 2
+    },
+    {
+      "order_id": "1a32230c-30bf-4824-8e42-facd18c4dac2",
+      "lot_id": "6d9a80a5-f2c8-484d-b9bd-c040b7e480ee",
+      "quantity": 2
+    },
+    {
+      "order_id": "1a32230c-30bf-4824-8e42-facd18c4dac2",
+      "lot_id": "05889868-3f55-44bb-983c-ad194380f269",
+      "quantity": 2
+    },
+    {
+      "order_id": "1a32230c-30bf-4824-8e42-facd18c4dac2",
+      "lot_id": "263260df-84be-437a-b740-1f8270d31c72",
+      "quantity": 1
+    },
+    {
+      "order_id": "1a32230c-30bf-4824-8e42-facd18c4dac2",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 3
+    },
+    {
+      "order_id": "dc6720f5-a8a4-453c-afff-7e7c2c97af4b",
+      "lot_id": "179458b8-4e8d-4c9a-9d5d-e45fe68c8012",
+      "quantity": 2
+    },
+    {
+      "order_id": "dc6720f5-a8a4-453c-afff-7e7c2c97af4b",
+      "lot_id": "1c9129bd-4003-4e36-a232-46e49e7400e1",
+      "quantity": 1
+    },
+    {
+      "order_id": "dc6720f5-a8a4-453c-afff-7e7c2c97af4b",
+      "lot_id": "111f92ef-a269-4ef6-8e60-475015b0d418",
+      "quantity": 3
+    },
+    {
+      "order_id": "dc6720f5-a8a4-453c-afff-7e7c2c97af4b",
+      "lot_id": "7c6c1fec-05e8-4c04-864c-c1be8d6d942e",
+      "quantity": 1
+    },
+    {
+      "order_id": "dc6720f5-a8a4-453c-afff-7e7c2c97af4b",
+      "lot_id": "efc9a110-86dc-4a39-a477-10e2a92ae18d",
+      "quantity": 1
+    },
+    {
+      "order_id": "dc6720f5-a8a4-453c-afff-7e7c2c97af4b",
+      "lot_id": "4a296906-5ded-4741-a11e-22ee9936ac39",
+      "quantity": 1
+    },
+    {
+      "order_id": "dc6720f5-a8a4-453c-afff-7e7c2c97af4b",
+      "lot_id": "0ffff886-2f11-440c-838c-7936e1f4c0b0",
+      "quantity": 3
+    },
+    {
+      "order_id": "dc6720f5-a8a4-453c-afff-7e7c2c97af4b",
+      "lot_id": "992db0b1-e51d-49d3-8538-01541d1e12ad",
+      "quantity": 3
+    },
+    {
+      "order_id": "dc6720f5-a8a4-453c-afff-7e7c2c97af4b",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "dc6720f5-a8a4-453c-afff-7e7c2c97af4b",
+      "lot_id": "8cd72e81-7c4b-453c-bb15-e2a4f21740c0",
+      "quantity": 1
+    },
+    {
+      "order_id": "dc6720f5-a8a4-453c-afff-7e7c2c97af4b",
+      "lot_id": "6d9a80a5-f2c8-484d-b9bd-c040b7e480ee",
+      "quantity": 1
+    },
+    {
+      "order_id": "dc6720f5-a8a4-453c-afff-7e7c2c97af4b",
+      "lot_id": "263260df-84be-437a-b740-1f8270d31c72",
+      "quantity": 1
+    },
+    {
+      "order_id": "dc6720f5-a8a4-453c-afff-7e7c2c97af4b",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 3
+    },
+    {
+      "order_id": "6f495144-30dd-4860-88c1-4c4b3111a37d",
+      "lot_id": "179458b8-4e8d-4c9a-9d5d-e45fe68c8012",
+      "quantity": 3
+    },
+    {
+      "order_id": "6f495144-30dd-4860-88c1-4c4b3111a37d",
+      "lot_id": "111f92ef-a269-4ef6-8e60-475015b0d418",
+      "quantity": 1
+    },
+    {
+      "order_id": "6f495144-30dd-4860-88c1-4c4b3111a37d",
+      "lot_id": "7c6c1fec-05e8-4c04-864c-c1be8d6d942e",
+      "quantity": 1
+    },
+    {
+      "order_id": "6f495144-30dd-4860-88c1-4c4b3111a37d",
+      "lot_id": "efc9a110-86dc-4a39-a477-10e2a92ae18d",
+      "quantity": 2
+    },
+    {
+      "order_id": "6f495144-30dd-4860-88c1-4c4b3111a37d",
+      "lot_id": "0ffff886-2f11-440c-838c-7936e1f4c0b0",
+      "quantity": 1
+    },
+    {
+      "order_id": "6f495144-30dd-4860-88c1-4c4b3111a37d",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "6f495144-30dd-4860-88c1-4c4b3111a37d",
+      "lot_id": "8cd72e81-7c4b-453c-bb15-e2a4f21740c0",
+      "quantity": 1
+    },
+    {
+      "order_id": "6f495144-30dd-4860-88c1-4c4b3111a37d",
+      "lot_id": "6d9a80a5-f2c8-484d-b9bd-c040b7e480ee",
+      "quantity": 2
+    },
+    {
+      "order_id": "6f495144-30dd-4860-88c1-4c4b3111a37d",
+      "lot_id": "05889868-3f55-44bb-983c-ad194380f269",
+      "quantity": 2
+    },
+    {
+      "order_id": "6f495144-30dd-4860-88c1-4c4b3111a37d",
+      "lot_id": "263260df-84be-437a-b740-1f8270d31c72",
+      "quantity": 1
+    },
+    {
+      "order_id": "6f495144-30dd-4860-88c1-4c4b3111a37d",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 3
+    },
+    {
+      "order_id": "4a431035-2a40-4896-b4db-51237915f9fc",
+      "lot_id": "179458b8-4e8d-4c9a-9d5d-e45fe68c8012",
+      "quantity": 3
+    },
+    {
+      "order_id": "4a431035-2a40-4896-b4db-51237915f9fc",
+      "lot_id": "fcfaf48c-bf46-4329-b07e-d81b3103e5c4",
+      "quantity": 1
+    },
+    {
+      "order_id": "4a431035-2a40-4896-b4db-51237915f9fc",
+      "lot_id": "1c9129bd-4003-4e36-a232-46e49e7400e1",
+      "quantity": 1
+    },
+    {
+      "order_id": "4a431035-2a40-4896-b4db-51237915f9fc",
+      "lot_id": "111f92ef-a269-4ef6-8e60-475015b0d418",
+      "quantity": 1
+    },
+    {
+      "order_id": "4a431035-2a40-4896-b4db-51237915f9fc",
+      "lot_id": "efc9a110-86dc-4a39-a477-10e2a92ae18d",
+      "quantity": 1
+    },
+    {
+      "order_id": "4a431035-2a40-4896-b4db-51237915f9fc",
+      "lot_id": "0ffff886-2f11-440c-838c-7936e1f4c0b0",
+      "quantity": 1
+    },
+    {
+      "order_id": "4a431035-2a40-4896-b4db-51237915f9fc",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "4a431035-2a40-4896-b4db-51237915f9fc",
+      "lot_id": "6742eed0-28ce-41d8-9e13-4f691b079fe2",
+      "quantity": 1
+    },
+    {
+      "order_id": "4a431035-2a40-4896-b4db-51237915f9fc",
+      "lot_id": "d7fe2bac-d18e-4feb-a9cf-f26c2849e6ab",
+      "quantity": 1
+    },
+    {
+      "order_id": "4a431035-2a40-4896-b4db-51237915f9fc",
+      "lot_id": "8cd72e81-7c4b-453c-bb15-e2a4f21740c0",
+      "quantity": 2
+    },
+    {
+      "order_id": "4a431035-2a40-4896-b4db-51237915f9fc",
+      "lot_id": "6d9a80a5-f2c8-484d-b9bd-c040b7e480ee",
+      "quantity": 1
+    },
+    {
+      "order_id": "4a431035-2a40-4896-b4db-51237915f9fc",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 3
+    },
+    {
+      "order_id": "ee05a91c-f442-4a86-847b-0d0cd7c277d9",
+      "lot_id": "fcfaf48c-bf46-4329-b07e-d81b3103e5c4",
+      "quantity": 4
+    },
+    {
+      "order_id": "ee05a91c-f442-4a86-847b-0d0cd7c277d9",
+      "lot_id": "1c9129bd-4003-4e36-a232-46e49e7400e1",
+      "quantity": 1
+    },
+    {
+      "order_id": "ee05a91c-f442-4a86-847b-0d0cd7c277d9",
+      "lot_id": "111f92ef-a269-4ef6-8e60-475015b0d418",
+      "quantity": 1
+    },
+    {
+      "order_id": "ee05a91c-f442-4a86-847b-0d0cd7c277d9",
+      "lot_id": "efc9a110-86dc-4a39-a477-10e2a92ae18d",
+      "quantity": 1
+    },
+    {
+      "order_id": "ee05a91c-f442-4a86-847b-0d0cd7c277d9",
+      "lot_id": "0ffff886-2f11-440c-838c-7936e1f4c0b0",
+      "quantity": 1
+    },
+    {
+      "order_id": "ee05a91c-f442-4a86-847b-0d0cd7c277d9",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "ee05a91c-f442-4a86-847b-0d0cd7c277d9",
+      "lot_id": "8cd72e81-7c4b-453c-bb15-e2a4f21740c0",
+      "quantity": 1
+    },
+    {
+      "order_id": "ee05a91c-f442-4a86-847b-0d0cd7c277d9",
+      "lot_id": "6d9a80a5-f2c8-484d-b9bd-c040b7e480ee",
+      "quantity": 1
+    },
+    {
+      "order_id": "ee05a91c-f442-4a86-847b-0d0cd7c277d9",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 2
+    },
+    {
+      "order_id": "0832d2ad-0f72-459f-932e-6c301bafbc00",
+      "lot_id": "fcfaf48c-bf46-4329-b07e-d81b3103e5c4",
+      "quantity": 1
+    },
+    {
+      "order_id": "0832d2ad-0f72-459f-932e-6c301bafbc00",
+      "lot_id": "7c6c1fec-05e8-4c04-864c-c1be8d6d942e",
+      "quantity": 1
+    },
+    {
+      "order_id": "0832d2ad-0f72-459f-932e-6c301bafbc00",
+      "lot_id": "efc9a110-86dc-4a39-a477-10e2a92ae18d",
+      "quantity": 1
+    },
+    {
+      "order_id": "0832d2ad-0f72-459f-932e-6c301bafbc00",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 1
+    },
+    {
+      "order_id": "d94f87ad-d93b-4a8e-a714-a592ad8e0e13",
+      "lot_id": "fcfaf48c-bf46-4329-b07e-d81b3103e5c4",
+      "quantity": 1
+    },
+    {
+      "order_id": "d94f87ad-d93b-4a8e-a714-a592ad8e0e13",
+      "lot_id": "7c6c1fec-05e8-4c04-864c-c1be8d6d942e",
+      "quantity": 1
+    },
+    {
+      "order_id": "d94f87ad-d93b-4a8e-a714-a592ad8e0e13",
+      "lot_id": "efc9a110-86dc-4a39-a477-10e2a92ae18d",
+      "quantity": 1
+    },
+    {
+      "order_id": "d94f87ad-d93b-4a8e-a714-a592ad8e0e13",
+      "lot_id": "6742eed0-28ce-41d8-9e13-4f691b079fe2",
+      "quantity": 1
+    },
+    {
+      "order_id": "d94f87ad-d93b-4a8e-a714-a592ad8e0e13",
+      "lot_id": "d7fe2bac-d18e-4feb-a9cf-f26c2849e6ab",
+      "quantity": 1
+    },
+    {
+      "order_id": "d94f87ad-d93b-4a8e-a714-a592ad8e0e13",
+      "lot_id": "8cd72e81-7c4b-453c-bb15-e2a4f21740c0",
+      "quantity": 1
+    },
+    {
+      "order_id": "d94f87ad-d93b-4a8e-a714-a592ad8e0e13",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 2
+    },
+    {
+      "order_id": "7e794f03-e6cc-460f-9b90-50519840aaa2",
+      "lot_id": "fcfaf48c-bf46-4329-b07e-d81b3103e5c4",
+      "quantity": 3
+    },
+    {
+      "order_id": "7e794f03-e6cc-460f-9b90-50519840aaa2",
+      "lot_id": "a19888ce-e9a9-4f0a-8783-a5829e81bd03",
+      "quantity": 1
+    },
+    {
+      "order_id": "7e794f03-e6cc-460f-9b90-50519840aaa2",
+      "lot_id": "7c6c1fec-05e8-4c04-864c-c1be8d6d942e",
+      "quantity": 1
+    },
+    {
+      "order_id": "7e794f03-e6cc-460f-9b90-50519840aaa2",
+      "lot_id": "efc9a110-86dc-4a39-a477-10e2a92ae18d",
+      "quantity": 1
+    },
+    {
+      "order_id": "7e794f03-e6cc-460f-9b90-50519840aaa2",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "7e794f03-e6cc-460f-9b90-50519840aaa2",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 2
+    },
+    {
+      "order_id": "5cb194c5-0b51-4c37-8dd9-bce7860d1b63",
+      "lot_id": "111f92ef-a269-4ef6-8e60-475015b0d418",
+      "quantity": 5
+    },
+    {
+      "order_id": "5cb194c5-0b51-4c37-8dd9-bce7860d1b63",
+      "lot_id": "7c6c1fec-05e8-4c04-864c-c1be8d6d942e",
+      "quantity": 4
+    },
+    {
+      "order_id": "5cb194c5-0b51-4c37-8dd9-bce7860d1b63",
+      "lot_id": "4a296906-5ded-4741-a11e-22ee9936ac39",
+      "quantity": 1
+    },
+    {
+      "order_id": "5cb194c5-0b51-4c37-8dd9-bce7860d1b63",
+      "lot_id": "992db0b1-e51d-49d3-8538-01541d1e12ad",
+      "quantity": 4
+    },
+    {
+      "order_id": "5cb194c5-0b51-4c37-8dd9-bce7860d1b63",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 2
+    },
+    {
+      "order_id": "5cb194c5-0b51-4c37-8dd9-bce7860d1b63",
+      "lot_id": "6d9a80a5-f2c8-484d-b9bd-c040b7e480ee",
+      "quantity": 1
+    },
+    {
+      "order_id": "5cb194c5-0b51-4c37-8dd9-bce7860d1b63",
+      "lot_id": "05889868-3f55-44bb-983c-ad194380f269",
+      "quantity": 2
+    },
+    {
+      "order_id": "5cb194c5-0b51-4c37-8dd9-bce7860d1b63",
+      "lot_id": "263260df-84be-437a-b740-1f8270d31c72",
+      "quantity": 3
+    },
+    {
+      "order_id": "5cb194c5-0b51-4c37-8dd9-bce7860d1b63",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 3
+    },
+    {
+      "order_id": "904abcb7-0072-4ef6-9e10-4526b07af7c1",
+      "lot_id": "111f92ef-a269-4ef6-8e60-475015b0d418",
+      "quantity": 3
+    },
+    {
+      "order_id": "904abcb7-0072-4ef6-9e10-4526b07af7c1",
+      "lot_id": "7c6c1fec-05e8-4c04-864c-c1be8d6d942e",
+      "quantity": 3
+    },
+    {
+      "order_id": "904abcb7-0072-4ef6-9e10-4526b07af7c1",
+      "lot_id": "992db0b1-e51d-49d3-8538-01541d1e12ad",
+      "quantity": 4
+    },
+    {
+      "order_id": "904abcb7-0072-4ef6-9e10-4526b07af7c1",
+      "lot_id": "263260df-84be-437a-b740-1f8270d31c72",
+      "quantity": 2
+    },
+    {
+      "order_id": "904abcb7-0072-4ef6-9e10-4526b07af7c1",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 1
+    },
+    {
+      "order_id": "61e97b0c-d9ec-4b84-ae44-2a9c7c30595d",
+      "lot_id": "f87343b0-d275-4770-9254-e51b2d37b67b",
+      "quantity": 2
+    },
+    {
+      "order_id": "61e97b0c-d9ec-4b84-ae44-2a9c7c30595d",
+      "lot_id": "a19888ce-e9a9-4f0a-8783-a5829e81bd03",
+      "quantity": 1
+    },
+    {
+      "order_id": "61e97b0c-d9ec-4b84-ae44-2a9c7c30595d",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 2
+    },
+    {
+      "order_id": "61e97b0c-d9ec-4b84-ae44-2a9c7c30595d",
+      "lot_id": "b8f4f7f6-3bf0-4184-8025-ed74ba0b106d",
+      "quantity": 1
+    },
+    {
+      "order_id": "61e97b0c-d9ec-4b84-ae44-2a9c7c30595d",
+      "lot_id": "d7fe2bac-d18e-4feb-a9cf-f26c2849e6ab",
+      "quantity": 1
+    },
+    {
+      "order_id": "61e97b0c-d9ec-4b84-ae44-2a9c7c30595d",
+      "lot_id": "8cd72e81-7c4b-453c-bb15-e2a4f21740c0",
+      "quantity": 1
+    },
+    {
+      "order_id": "61e97b0c-d9ec-4b84-ae44-2a9c7c30595d",
+      "lot_id": "6d9a80a5-f2c8-484d-b9bd-c040b7e480ee",
+      "quantity": 1
+    },
+    {
+      "order_id": "61e97b0c-d9ec-4b84-ae44-2a9c7c30595d",
+      "lot_id": "05889868-3f55-44bb-983c-ad194380f269",
+      "quantity": 2
+    },
+    {
+      "order_id": "61e97b0c-d9ec-4b84-ae44-2a9c7c30595d",
+      "lot_id": "263260df-84be-437a-b740-1f8270d31c72",
+      "quantity": 1
+    },
+    {
+      "order_id": "61e97b0c-d9ec-4b84-ae44-2a9c7c30595d",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 3
+    },
+    {
+      "order_id": "953db1af-53fc-4d23-820d-e4f49c054027",
+      "lot_id": "f87343b0-d275-4770-9254-e51b2d37b67b",
+      "quantity": 2
+    },
+    {
+      "order_id": "953db1af-53fc-4d23-820d-e4f49c054027",
+      "lot_id": "a19888ce-e9a9-4f0a-8783-a5829e81bd03",
+      "quantity": 1
+    },
+    {
+      "order_id": "953db1af-53fc-4d23-820d-e4f49c054027",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 2
+    },
+    {
+      "order_id": "953db1af-53fc-4d23-820d-e4f49c054027",
+      "lot_id": "6d9a80a5-f2c8-484d-b9bd-c040b7e480ee",
+      "quantity": 1
+    },
+    {
+      "order_id": "953db1af-53fc-4d23-820d-e4f49c054027",
+      "lot_id": "05889868-3f55-44bb-983c-ad194380f269",
+      "quantity": 2
+    },
+    {
+      "order_id": "953db1af-53fc-4d23-820d-e4f49c054027",
+      "lot_id": "263260df-84be-437a-b740-1f8270d31c72",
+      "quantity": 1
+    },
+    {
+      "order_id": "953db1af-53fc-4d23-820d-e4f49c054027",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 2
+    },
+    {
+      "order_id": "d83a06f7-8eab-4355-ba7e-ecbe4485a123",
+      "lot_id": "f87343b0-d275-4770-9254-e51b2d37b67b",
+      "quantity": 2
+    },
+    {
+      "order_id": "d83a06f7-8eab-4355-ba7e-ecbe4485a123",
+      "lot_id": "a19888ce-e9a9-4f0a-8783-a5829e81bd03",
+      "quantity": 2
+    },
+    {
+      "order_id": "d83a06f7-8eab-4355-ba7e-ecbe4485a123",
+      "lot_id": "111f92ef-a269-4ef6-8e60-475015b0d418",
+      "quantity": 3
+    },
+    {
+      "order_id": "d83a06f7-8eab-4355-ba7e-ecbe4485a123",
+      "lot_id": "7c6c1fec-05e8-4c04-864c-c1be8d6d942e",
+      "quantity": 3
+    },
+    {
+      "order_id": "d83a06f7-8eab-4355-ba7e-ecbe4485a123",
+      "lot_id": "0ffff886-2f11-440c-838c-7936e1f4c0b0",
+      "quantity": 2
+    },
+    {
+      "order_id": "d83a06f7-8eab-4355-ba7e-ecbe4485a123",
+      "lot_id": "992db0b1-e51d-49d3-8538-01541d1e12ad",
+      "quantity": 7
+    },
+    {
+      "order_id": "d83a06f7-8eab-4355-ba7e-ecbe4485a123",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "d83a06f7-8eab-4355-ba7e-ecbe4485a123",
+      "lot_id": "263260df-84be-437a-b740-1f8270d31c72",
+      "quantity": 3
+    },
+    {
+      "order_id": "d83a06f7-8eab-4355-ba7e-ecbe4485a123",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 3
+    },
+    {
+      "order_id": "e590e6e6-4d26-48fb-95ec-5f0a8d791333",
+      "lot_id": "f87343b0-d275-4770-9254-e51b2d37b67b",
+      "quantity": 2
+    },
+    {
+      "order_id": "e590e6e6-4d26-48fb-95ec-5f0a8d791333",
+      "lot_id": "111f92ef-a269-4ef6-8e60-475015b0d418",
+      "quantity": 3
+    },
+    {
+      "order_id": "e590e6e6-4d26-48fb-95ec-5f0a8d791333",
+      "lot_id": "7c6c1fec-05e8-4c04-864c-c1be8d6d942e",
+      "quantity": 1
+    },
+    {
+      "order_id": "e590e6e6-4d26-48fb-95ec-5f0a8d791333",
+      "lot_id": "efc9a110-86dc-4a39-a477-10e2a92ae18d",
+      "quantity": 1
+    },
+    {
+      "order_id": "e590e6e6-4d26-48fb-95ec-5f0a8d791333",
+      "lot_id": "4a296906-5ded-4741-a11e-22ee9936ac39",
+      "quantity": 1
+    },
+    {
+      "order_id": "e590e6e6-4d26-48fb-95ec-5f0a8d791333",
+      "lot_id": "0ffff886-2f11-440c-838c-7936e1f4c0b0",
+      "quantity": 1
+    },
+    {
+      "order_id": "e590e6e6-4d26-48fb-95ec-5f0a8d791333",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "e590e6e6-4d26-48fb-95ec-5f0a8d791333",
+      "lot_id": "b8f4f7f6-3bf0-4184-8025-ed74ba0b106d",
+      "quantity": 1
+    },
+    {
+      "order_id": "e590e6e6-4d26-48fb-95ec-5f0a8d791333",
+      "lot_id": "d7fe2bac-d18e-4feb-a9cf-f26c2849e6ab",
+      "quantity": 1
+    },
+    {
+      "order_id": "e590e6e6-4d26-48fb-95ec-5f0a8d791333",
+      "lot_id": "8cd72e81-7c4b-453c-bb15-e2a4f21740c0",
+      "quantity": 2
+    },
+    {
+      "order_id": "e590e6e6-4d26-48fb-95ec-5f0a8d791333",
+      "lot_id": "6d9a80a5-f2c8-484d-b9bd-c040b7e480ee",
+      "quantity": 1
+    },
+    {
+      "order_id": "e590e6e6-4d26-48fb-95ec-5f0a8d791333",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 3
+    },
+    {
+      "order_id": "3cd80ba3-e890-4a72-bbd3-1a74f3f69736",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "3cd80ba3-e890-4a72-bbd3-1a74f3f69736",
+      "lot_id": "b8f4f7f6-3bf0-4184-8025-ed74ba0b106d",
+      "quantity": 1
+    },
+    {
+      "order_id": "3cd80ba3-e890-4a72-bbd3-1a74f3f69736",
+      "lot_id": "d7fe2bac-d18e-4feb-a9cf-f26c2849e6ab",
+      "quantity": 1
+    },
+    {
+      "order_id": "3cd80ba3-e890-4a72-bbd3-1a74f3f69736",
+      "lot_id": "8cd72e81-7c4b-453c-bb15-e2a4f21740c0",
+      "quantity": 1
+    },
+    {
+      "order_id": "3cd80ba3-e890-4a72-bbd3-1a74f3f69736",
+      "lot_id": "6d9a80a5-f2c8-484d-b9bd-c040b7e480ee",
+      "quantity": 1
+    },
+    {
+      "order_id": "3cd80ba3-e890-4a72-bbd3-1a74f3f69736",
+      "lot_id": "05889868-3f55-44bb-983c-ad194380f269",
+      "quantity": 2
+    },
+    {
+      "order_id": "3cd80ba3-e890-4a72-bbd3-1a74f3f69736",
+      "lot_id": "263260df-84be-437a-b740-1f8270d31c72",
+      "quantity": 1
+    },
+    {
+      "order_id": "3cd80ba3-e890-4a72-bbd3-1a74f3f69736",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 2
+    },
+    {
+      "order_id": "917afa56-cfd3-4259-81b5-6e661ead71fc",
+      "lot_id": "111f92ef-a269-4ef6-8e60-475015b0d418",
+      "quantity": 3
+    },
+    {
+      "order_id": "917afa56-cfd3-4259-81b5-6e661ead71fc",
+      "lot_id": "258f96f8-0007-4008-9ec4-00623a2778ea",
+      "quantity": 3
+    },
+    {
+      "order_id": "917afa56-cfd3-4259-81b5-6e661ead71fc",
+      "lot_id": "992db0b1-e51d-49d3-8538-01541d1e12ad",
+      "quantity": 4
+    },
+    {
+      "order_id": "917afa56-cfd3-4259-81b5-6e661ead71fc",
+      "lot_id": "263260df-84be-437a-b740-1f8270d31c72",
+      "quantity": 2
+    },
+    {
+      "order_id": "917afa56-cfd3-4259-81b5-6e661ead71fc",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 1
+    },
+    {
+      "order_id": "988b6933-41ff-427c-babf-ca56344ab094",
+      "lot_id": "a19888ce-e9a9-4f0a-8783-a5829e81bd03",
+      "quantity": 1
+    },
+    {
+      "order_id": "988b6933-41ff-427c-babf-ca56344ab094",
+      "lot_id": "111f92ef-a269-4ef6-8e60-475015b0d418",
+      "quantity": 2
+    },
+    {
+      "order_id": "988b6933-41ff-427c-babf-ca56344ab094",
+      "lot_id": "258f96f8-0007-4008-9ec4-00623a2778ea",
+      "quantity": 1
+    },
+    {
+      "order_id": "988b6933-41ff-427c-babf-ca56344ab094",
+      "lot_id": "4a296906-5ded-4741-a11e-22ee9936ac39",
+      "quantity": 1
+    },
+    {
+      "order_id": "988b6933-41ff-427c-babf-ca56344ab094",
+      "lot_id": "0ffff886-2f11-440c-838c-7936e1f4c0b0",
+      "quantity": 2
+    },
+    {
+      "order_id": "988b6933-41ff-427c-babf-ca56344ab094",
+      "lot_id": "992db0b1-e51d-49d3-8538-01541d1e12ad",
+      "quantity": 3
+    },
+    {
+      "order_id": "988b6933-41ff-427c-babf-ca56344ab094",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "988b6933-41ff-427c-babf-ca56344ab094",
+      "lot_id": "263260df-84be-437a-b740-1f8270d31c72",
+      "quantity": 1
+    },
+    {
+      "order_id": "988b6933-41ff-427c-babf-ca56344ab094",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 2
+    },
+    {
+      "order_id": "d154216e-d4d9-4ce7-a569-ce6c869a6304",
+      "lot_id": "111f92ef-a269-4ef6-8e60-475015b0d418",
+      "quantity": 2
+    },
+    {
+      "order_id": "d154216e-d4d9-4ce7-a569-ce6c869a6304",
+      "lot_id": "258f96f8-0007-4008-9ec4-00623a2778ea",
+      "quantity": 1
+    },
+    {
+      "order_id": "d154216e-d4d9-4ce7-a569-ce6c869a6304",
+      "lot_id": "4a296906-5ded-4741-a11e-22ee9936ac39",
+      "quantity": 1
+    },
+    {
+      "order_id": "d154216e-d4d9-4ce7-a569-ce6c869a6304",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 2
+    },
+    {
+      "order_id": "d154216e-d4d9-4ce7-a569-ce6c869a6304",
+      "lot_id": "6d9a80a5-f2c8-484d-b9bd-c040b7e480ee",
+      "quantity": 1
+    },
+    {
+      "order_id": "d154216e-d4d9-4ce7-a569-ce6c869a6304",
+      "lot_id": "05889868-3f55-44bb-983c-ad194380f269",
+      "quantity": 2
+    },
+    {
+      "order_id": "d154216e-d4d9-4ce7-a569-ce6c869a6304",
+      "lot_id": "263260df-84be-437a-b740-1f8270d31c72",
+      "quantity": 1
+    },
+    {
+      "order_id": "d154216e-d4d9-4ce7-a569-ce6c869a6304",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 2
+    },
+    {
+      "order_id": "03abd930-924e-4144-b624-42e1c76756e2",
+      "lot_id": "f87343b0-d275-4770-9254-e51b2d37b67b",
+      "quantity": 2
+    },
+    {
+      "order_id": "03abd930-924e-4144-b624-42e1c76756e2",
+      "lot_id": "111f92ef-a269-4ef6-8e60-475015b0d418",
+      "quantity": 1
+    },
+    {
+      "order_id": "03abd930-924e-4144-b624-42e1c76756e2",
+      "lot_id": "efc9a110-86dc-4a39-a477-10e2a92ae18d",
+      "quantity": 1
+    },
+    {
+      "order_id": "03abd930-924e-4144-b624-42e1c76756e2",
+      "lot_id": "0ffff886-2f11-440c-838c-7936e1f4c0b0",
+      "quantity": 1
+    },
+    {
+      "order_id": "03abd930-924e-4144-b624-42e1c76756e2",
+      "lot_id": "b8f4f7f6-3bf0-4184-8025-ed74ba0b106d",
+      "quantity": 1
+    },
+    {
+      "order_id": "03abd930-924e-4144-b624-42e1c76756e2",
+      "lot_id": "d7fe2bac-d18e-4feb-a9cf-f26c2849e6ab",
+      "quantity": 1
+    },
+    {
+      "order_id": "03abd930-924e-4144-b624-42e1c76756e2",
+      "lot_id": "8cd72e81-7c4b-453c-bb15-e2a4f21740c0",
+      "quantity": 2
+    },
+    {
+      "order_id": "03abd930-924e-4144-b624-42e1c76756e2",
+      "lot_id": "6d9a80a5-f2c8-484d-b9bd-c040b7e480ee",
+      "quantity": 1
+    },
+    {
+      "order_id": "03abd930-924e-4144-b624-42e1c76756e2",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 2
+    },
+    {
+      "order_id": "abb9d586-9c99-4946-9fff-ab50e4bc1856",
+      "lot_id": "6a92ae54-33e3-4b81-ba6e-a369ce53ad45",
+      "quantity": 2
+    },
+    {
+      "order_id": "abb9d586-9c99-4946-9fff-ab50e4bc1856",
+      "lot_id": "a19888ce-e9a9-4f0a-8783-a5829e81bd03",
+      "quantity": 1
+    },
+    {
+      "order_id": "abb9d586-9c99-4946-9fff-ab50e4bc1856",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "abb9d586-9c99-4946-9fff-ab50e4bc1856",
+      "lot_id": "b8f4f7f6-3bf0-4184-8025-ed74ba0b106d",
+      "quantity": 1
+    },
+    {
+      "order_id": "abb9d586-9c99-4946-9fff-ab50e4bc1856",
+      "lot_id": "d7fe2bac-d18e-4feb-a9cf-f26c2849e6ab",
+      "quantity": 1
+    },
+    {
+      "order_id": "abb9d586-9c99-4946-9fff-ab50e4bc1856",
+      "lot_id": "8cd72e81-7c4b-453c-bb15-e2a4f21740c0",
+      "quantity": 1
+    },
+    {
+      "order_id": "abb9d586-9c99-4946-9fff-ab50e4bc1856",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 2
+    },
+    {
+      "order_id": "071ff5a0-6ecb-4285-beaa-13667d974de6",
+      "lot_id": "6a92ae54-33e3-4b81-ba6e-a369ce53ad45",
+      "quantity": 3
+    },
+    {
+      "order_id": "071ff5a0-6ecb-4285-beaa-13667d974de6",
+      "lot_id": "a19888ce-e9a9-4f0a-8783-a5829e81bd03",
+      "quantity": 1
+    },
+    {
+      "order_id": "071ff5a0-6ecb-4285-beaa-13667d974de6",
+      "lot_id": "258f96f8-0007-4008-9ec4-00623a2778ea",
+      "quantity": 1
+    },
+    {
+      "order_id": "071ff5a0-6ecb-4285-beaa-13667d974de6",
+      "lot_id": "efc9a110-86dc-4a39-a477-10e2a92ae18d",
+      "quantity": 1
+    },
+    {
+      "order_id": "071ff5a0-6ecb-4285-beaa-13667d974de6",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "071ff5a0-6ecb-4285-beaa-13667d974de6",
+      "lot_id": "b8f4f7f6-3bf0-4184-8025-ed74ba0b106d",
+      "quantity": 1
+    },
+    {
+      "order_id": "071ff5a0-6ecb-4285-beaa-13667d974de6",
+      "lot_id": "d7fe2bac-d18e-4feb-a9cf-f26c2849e6ab",
+      "quantity": 1
+    },
+    {
+      "order_id": "071ff5a0-6ecb-4285-beaa-13667d974de6",
+      "lot_id": "8cd72e81-7c4b-453c-bb15-e2a4f21740c0",
+      "quantity": 1
+    },
+    {
+      "order_id": "071ff5a0-6ecb-4285-beaa-13667d974de6",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 3
+    },
+    {
+      "order_id": "3016a899-ae32-4590-ad3b-023e9b373ed0",
+      "lot_id": "6a92ae54-33e3-4b81-ba6e-a369ce53ad45",
+      "quantity": 3
+    },
+    {
+      "order_id": "3016a899-ae32-4590-ad3b-023e9b373ed0",
+      "lot_id": "111f92ef-a269-4ef6-8e60-475015b0d418",
+      "quantity": 4
+    },
+    {
+      "order_id": "3016a899-ae32-4590-ad3b-023e9b373ed0",
+      "lot_id": "258f96f8-0007-4008-9ec4-00623a2778ea",
+      "quantity": 4
+    },
+    {
+      "order_id": "3016a899-ae32-4590-ad3b-023e9b373ed0",
+      "lot_id": "efc9a110-86dc-4a39-a477-10e2a92ae18d",
+      "quantity": 2
+    },
+    {
+      "order_id": "3016a899-ae32-4590-ad3b-023e9b373ed0",
+      "lot_id": "0ffff886-2f11-440c-838c-7936e1f4c0b0",
+      "quantity": 1
+    },
+    {
+      "order_id": "3016a899-ae32-4590-ad3b-023e9b373ed0",
+      "lot_id": "992db0b1-e51d-49d3-8538-01541d1e12ad",
+      "quantity": 4
+    },
+    {
+      "order_id": "3016a899-ae32-4590-ad3b-023e9b373ed0",
+      "lot_id": "8cd72e81-7c4b-453c-bb15-e2a4f21740c0",
+      "quantity": 1
+    },
+    {
+      "order_id": "3016a899-ae32-4590-ad3b-023e9b373ed0",
+      "lot_id": "6d9a80a5-f2c8-484d-b9bd-c040b7e480ee",
+      "quantity": 1
+    },
+    {
+      "order_id": "3016a899-ae32-4590-ad3b-023e9b373ed0",
+      "lot_id": "263260df-84be-437a-b740-1f8270d31c72",
+      "quantity": 2
+    },
+    {
+      "order_id": "3016a899-ae32-4590-ad3b-023e9b373ed0",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 3
+    },
+    {
+      "order_id": "6e230885-15f6-4d7b-8383-2ae1b3ba2eb3",
+      "lot_id": "6a92ae54-33e3-4b81-ba6e-a369ce53ad45",
+      "quantity": 2
+    },
+    {
+      "order_id": "6e230885-15f6-4d7b-8383-2ae1b3ba2eb3",
+      "lot_id": "2eaa29e3-3bac-496d-8618-6c12fa142a63",
+      "quantity": 1
+    },
+    {
+      "order_id": "6e230885-15f6-4d7b-8383-2ae1b3ba2eb3",
+      "lot_id": "a19888ce-e9a9-4f0a-8783-a5829e81bd03",
+      "quantity": 1
+    },
+    {
+      "order_id": "6e230885-15f6-4d7b-8383-2ae1b3ba2eb3",
+      "lot_id": "111f92ef-a269-4ef6-8e60-475015b0d418",
+      "quantity": 3
+    },
+    {
+      "order_id": "6e230885-15f6-4d7b-8383-2ae1b3ba2eb3",
+      "lot_id": "258f96f8-0007-4008-9ec4-00623a2778ea",
+      "quantity": 4
+    },
+    {
+      "order_id": "6e230885-15f6-4d7b-8383-2ae1b3ba2eb3",
+      "lot_id": "efc9a110-86dc-4a39-a477-10e2a92ae18d",
+      "quantity": 1
+    },
+    {
+      "order_id": "6e230885-15f6-4d7b-8383-2ae1b3ba2eb3",
+      "lot_id": "992db0b1-e51d-49d3-8538-01541d1e12ad",
+      "quantity": 4
+    },
+    {
+      "order_id": "6e230885-15f6-4d7b-8383-2ae1b3ba2eb3",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "6e230885-15f6-4d7b-8383-2ae1b3ba2eb3",
+      "lot_id": "263260df-84be-437a-b740-1f8270d31c72",
+      "quantity": 2
+    },
+    {
+      "order_id": "6e230885-15f6-4d7b-8383-2ae1b3ba2eb3",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 3
+    },
+    {
+      "order_id": "f0e7e27c-8973-4fff-b57b-600ba25c4d80",
+      "lot_id": "2eaa29e3-3bac-496d-8618-6c12fa142a63",
+      "quantity": 4
+    },
+    {
+      "order_id": "f0e7e27c-8973-4fff-b57b-600ba25c4d80",
+      "lot_id": "a19888ce-e9a9-4f0a-8783-a5829e81bd03",
+      "quantity": 1
+    },
+    {
+      "order_id": "f0e7e27c-8973-4fff-b57b-600ba25c4d80",
+      "lot_id": "111f92ef-a269-4ef6-8e60-475015b0d418",
+      "quantity": 1
+    },
+    {
+      "order_id": "f0e7e27c-8973-4fff-b57b-600ba25c4d80",
+      "lot_id": "efc9a110-86dc-4a39-a477-10e2a92ae18d",
+      "quantity": 1
+    },
+    {
+      "order_id": "f0e7e27c-8973-4fff-b57b-600ba25c4d80",
+      "lot_id": "0ffff886-2f11-440c-838c-7936e1f4c0b0",
+      "quantity": 1
+    },
+    {
+      "order_id": "f0e7e27c-8973-4fff-b57b-600ba25c4d80",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "f0e7e27c-8973-4fff-b57b-600ba25c4d80",
+      "lot_id": "8cd72e81-7c4b-453c-bb15-e2a4f21740c0",
+      "quantity": 1
+    },
+    {
+      "order_id": "f0e7e27c-8973-4fff-b57b-600ba25c4d80",
+      "lot_id": "6d9a80a5-f2c8-484d-b9bd-c040b7e480ee",
+      "quantity": 1
+    },
+    {
+      "order_id": "f0e7e27c-8973-4fff-b57b-600ba25c4d80",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 2
+    },
+    {
+      "order_id": "06aec6f3-39f6-4a81-927d-e19166a2e984",
+      "lot_id": "a19888ce-e9a9-4f0a-8783-a5829e81bd03",
+      "quantity": 1
+    },
+    {
+      "order_id": "06aec6f3-39f6-4a81-927d-e19166a2e984",
+      "lot_id": "111f92ef-a269-4ef6-8e60-475015b0d418",
+      "quantity": 3
+    },
+    {
+      "order_id": "06aec6f3-39f6-4a81-927d-e19166a2e984",
+      "lot_id": "258f96f8-0007-4008-9ec4-00623a2778ea",
+      "quantity": 3
+    },
+    {
+      "order_id": "06aec6f3-39f6-4a81-927d-e19166a2e984",
+      "lot_id": "0ffff886-2f11-440c-838c-7936e1f4c0b0",
+      "quantity": 2
+    },
+    {
+      "order_id": "06aec6f3-39f6-4a81-927d-e19166a2e984",
+      "lot_id": "992db0b1-e51d-49d3-8538-01541d1e12ad",
+      "quantity": 7
+    },
+    {
+      "order_id": "06aec6f3-39f6-4a81-927d-e19166a2e984",
+      "lot_id": "263260df-84be-437a-b740-1f8270d31c72",
+      "quantity": 3
+    },
+    {
+      "order_id": "06aec6f3-39f6-4a81-927d-e19166a2e984",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 2
+    },
+    {
+      "order_id": "10ec4377-d109-4485-8e0b-18d08fb0ced7",
+      "lot_id": "111f92ef-a269-4ef6-8e60-475015b0d418",
+      "quantity": 2
+    },
+    {
+      "order_id": "10ec4377-d109-4485-8e0b-18d08fb0ced7",
+      "lot_id": "258f96f8-0007-4008-9ec4-00623a2778ea",
+      "quantity": 1
+    },
+    {
+      "order_id": "10ec4377-d109-4485-8e0b-18d08fb0ced7",
+      "lot_id": "4a296906-5ded-4741-a11e-22ee9936ac39",
+      "quantity": 1
+    },
+    {
+      "order_id": "10ec4377-d109-4485-8e0b-18d08fb0ced7",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "10ec4377-d109-4485-8e0b-18d08fb0ced7",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 1
+    },
+    {
+      "order_id": "6bcc96ca-df98-467d-a02d-dd6ed7d6ed2f",
+      "lot_id": "a19888ce-e9a9-4f0a-8783-a5829e81bd03",
+      "quantity": 1
+    },
+    {
+      "order_id": "6bcc96ca-df98-467d-a02d-dd6ed7d6ed2f",
+      "lot_id": "111f92ef-a269-4ef6-8e60-475015b0d418",
+      "quantity": 3
+    },
+    {
+      "order_id": "6bcc96ca-df98-467d-a02d-dd6ed7d6ed2f",
+      "lot_id": "258f96f8-0007-4008-9ec4-00623a2778ea",
+      "quantity": 3
+    },
+    {
+      "order_id": "6bcc96ca-df98-467d-a02d-dd6ed7d6ed2f",
+      "lot_id": "0ffff886-2f11-440c-838c-7936e1f4c0b0",
+      "quantity": 2
+    },
+    {
+      "order_id": "6bcc96ca-df98-467d-a02d-dd6ed7d6ed2f",
+      "lot_id": "992db0b1-e51d-49d3-8538-01541d1e12ad",
+      "quantity": 7
+    },
+    {
+      "order_id": "6bcc96ca-df98-467d-a02d-dd6ed7d6ed2f",
+      "lot_id": "b8f4f7f6-3bf0-4184-8025-ed74ba0b106d",
+      "quantity": 1
+    },
+    {
+      "order_id": "6bcc96ca-df98-467d-a02d-dd6ed7d6ed2f",
+      "lot_id": "d7fe2bac-d18e-4feb-a9cf-f26c2849e6ab",
+      "quantity": 1
+    },
+    {
+      "order_id": "6bcc96ca-df98-467d-a02d-dd6ed7d6ed2f",
+      "lot_id": "f9c2647e-7dd2-4bc8-ae9c-7763279c9b44",
+      "quantity": 1
+    },
+    {
+      "order_id": "6bcc96ca-df98-467d-a02d-dd6ed7d6ed2f",
+      "lot_id": "263260df-84be-437a-b740-1f8270d31c72",
+      "quantity": 3
+    },
+    {
+      "order_id": "6bcc96ca-df98-467d-a02d-dd6ed7d6ed2f",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 3
+    },
+    {
+      "order_id": "7b1d0499-b05a-4507-b806-b84782277e01",
+      "lot_id": "a19888ce-e9a9-4f0a-8783-a5829e81bd03",
+      "quantity": 1
+    },
+    {
+      "order_id": "7b1d0499-b05a-4507-b806-b84782277e01",
+      "lot_id": "0ffff886-2f11-440c-838c-7936e1f4c0b0",
+      "quantity": 2
+    },
+    {
+      "order_id": "7b1d0499-b05a-4507-b806-b84782277e01",
+      "lot_id": "992db0b1-e51d-49d3-8538-01541d1e12ad",
+      "quantity": 3
+    },
+    {
+      "order_id": "7b1d0499-b05a-4507-b806-b84782277e01",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "7b1d0499-b05a-4507-b806-b84782277e01",
+      "lot_id": "6d9a80a5-f2c8-484d-b9bd-c040b7e480ee",
+      "quantity": 1
+    },
+    {
+      "order_id": "7b1d0499-b05a-4507-b806-b84782277e01",
+      "lot_id": "05889868-3f55-44bb-983c-ad194380f269",
+      "quantity": 2
+    },
+    {
+      "order_id": "7b1d0499-b05a-4507-b806-b84782277e01",
+      "lot_id": "263260df-84be-437a-b740-1f8270d31c72",
+      "quantity": 2
+    },
+    {
+      "order_id": "7b1d0499-b05a-4507-b806-b84782277e01",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 2
+    },
+    {
+      "order_id": "913e03d3-72ba-40fa-9f32-61643f88cb85",
+      "lot_id": "111f92ef-a269-4ef6-8e60-475015b0d418",
+      "quantity": 2
+    },
+    {
+      "order_id": "913e03d3-72ba-40fa-9f32-61643f88cb85",
+      "lot_id": "258f96f8-0007-4008-9ec4-00623a2778ea",
+      "quantity": 1
+    },
+    {
+      "order_id": "913e03d3-72ba-40fa-9f32-61643f88cb85",
+      "lot_id": "4a296906-5ded-4741-a11e-22ee9936ac39",
+      "quantity": 1
+    },
+    {
+      "order_id": "913e03d3-72ba-40fa-9f32-61643f88cb85",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "913e03d3-72ba-40fa-9f32-61643f88cb85",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 1
+    },
+    {
+      "order_id": "d5b704fc-e8e1-4369-bc60-73bf28cd0c90",
+      "lot_id": "111f92ef-a269-4ef6-8e60-475015b0d418",
+      "quantity": 3
+    },
+    {
+      "order_id": "d5b704fc-e8e1-4369-bc60-73bf28cd0c90",
+      "lot_id": "258f96f8-0007-4008-9ec4-00623a2778ea",
+      "quantity": 3
+    },
+    {
+      "order_id": "d5b704fc-e8e1-4369-bc60-73bf28cd0c90",
+      "lot_id": "992db0b1-e51d-49d3-8538-01541d1e12ad",
+      "quantity": 4
+    },
+    {
+      "order_id": "d5b704fc-e8e1-4369-bc60-73bf28cd0c90",
+      "lot_id": "263260df-84be-437a-b740-1f8270d31c72",
+      "quantity": 2
+    },
+    {
+      "order_id": "d5b704fc-e8e1-4369-bc60-73bf28cd0c90",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 1
+    },
+    {
+      "order_id": "7061253e-32ac-4e73-9f09-2ab8c7f8028d",
+      "lot_id": "2eaa29e3-3bac-496d-8618-6c12fa142a63",
+      "quantity": 2
+    },
+    {
+      "order_id": "7061253e-32ac-4e73-9f09-2ab8c7f8028d",
+      "lot_id": "a19888ce-e9a9-4f0a-8783-a5829e81bd03",
+      "quantity": 1
+    },
+    {
+      "order_id": "7061253e-32ac-4e73-9f09-2ab8c7f8028d",
+      "lot_id": "111f92ef-a269-4ef6-8e60-475015b0d418",
+      "quantity": 3
+    },
+    {
+      "order_id": "7061253e-32ac-4e73-9f09-2ab8c7f8028d",
+      "lot_id": "258f96f8-0007-4008-9ec4-00623a2778ea",
+      "quantity": 3
+    },
+    {
+      "order_id": "7061253e-32ac-4e73-9f09-2ab8c7f8028d",
+      "lot_id": "992db0b1-e51d-49d3-8538-01541d1e12ad",
+      "quantity": 4
+    },
+    {
+      "order_id": "7061253e-32ac-4e73-9f09-2ab8c7f8028d",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "7061253e-32ac-4e73-9f09-2ab8c7f8028d",
+      "lot_id": "263260df-84be-437a-b740-1f8270d31c72",
+      "quantity": 2
+    },
+    {
+      "order_id": "7061253e-32ac-4e73-9f09-2ab8c7f8028d",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 2
+    },
+    {
+      "order_id": "88baa875-2ade-4711-9efd-bee5a1b76973",
+      "lot_id": "2eaa29e3-3bac-496d-8618-6c12fa142a63",
+      "quantity": 2
+    },
+    {
+      "order_id": "88baa875-2ade-4711-9efd-bee5a1b76973",
+      "lot_id": "a19888ce-e9a9-4f0a-8783-a5829e81bd03",
+      "quantity": 1
+    },
+    {
+      "order_id": "88baa875-2ade-4711-9efd-bee5a1b76973",
+      "lot_id": "111f92ef-a269-4ef6-8e60-475015b0d418",
+      "quantity": 2
+    },
+    {
+      "order_id": "88baa875-2ade-4711-9efd-bee5a1b76973",
+      "lot_id": "258f96f8-0007-4008-9ec4-00623a2778ea",
+      "quantity": 1
+    },
+    {
+      "order_id": "88baa875-2ade-4711-9efd-bee5a1b76973",
+      "lot_id": "4a296906-5ded-4741-a11e-22ee9936ac39",
+      "quantity": 1
+    },
+    {
+      "order_id": "88baa875-2ade-4711-9efd-bee5a1b76973",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 3
+    },
+    {
+      "order_id": "88baa875-2ade-4711-9efd-bee5a1b76973",
+      "lot_id": "6d9a80a5-f2c8-484d-b9bd-c040b7e480ee",
+      "quantity": 1
+    },
+    {
+      "order_id": "88baa875-2ade-4711-9efd-bee5a1b76973",
+      "lot_id": "05889868-3f55-44bb-983c-ad194380f269",
+      "quantity": 2
+    },
+    {
+      "order_id": "88baa875-2ade-4711-9efd-bee5a1b76973",
+      "lot_id": "263260df-84be-437a-b740-1f8270d31c72",
+      "quantity": 1
+    },
+    {
+      "order_id": "88baa875-2ade-4711-9efd-bee5a1b76973",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 3
+    },
+    {
+      "order_id": "ba8bcb1f-d208-413c-b2c9-c3aab7b448b2",
+      "lot_id": "2eaa29e3-3bac-496d-8618-6c12fa142a63",
+      "quantity": 1
+    },
+    {
+      "order_id": "ba8bcb1f-d208-413c-b2c9-c3aab7b448b2",
+      "lot_id": "3a3ffe64-bb8d-4073-a27e-b5260a7df5ce",
+      "quantity": 1
+    },
+    {
+      "order_id": "ba8bcb1f-d208-413c-b2c9-c3aab7b448b2",
+      "lot_id": "a19888ce-e9a9-4f0a-8783-a5829e81bd03",
+      "quantity": 1
+    },
+    {
+      "order_id": "ba8bcb1f-d208-413c-b2c9-c3aab7b448b2",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "ba8bcb1f-d208-413c-b2c9-c3aab7b448b2",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 1
+    },
+    {
+      "order_id": "d45bc476-1775-475d-8f0a-b30c64f61e57",
+      "lot_id": "3a3ffe64-bb8d-4073-a27e-b5260a7df5ce",
+      "quantity": 2
+    },
+    {
+      "order_id": "d45bc476-1775-475d-8f0a-b30c64f61e57",
+      "lot_id": "111f92ef-a269-4ef6-8e60-475015b0d418",
+      "quantity": 6
+    },
+    {
+      "order_id": "d45bc476-1775-475d-8f0a-b30c64f61e57",
+      "lot_id": "258f96f8-0007-4008-9ec4-00623a2778ea",
+      "quantity": 4
+    },
+    {
+      "order_id": "d45bc476-1775-475d-8f0a-b30c64f61e57",
+      "lot_id": "efc9a110-86dc-4a39-a477-10e2a92ae18d",
+      "quantity": 1
+    },
+    {
+      "order_id": "d45bc476-1775-475d-8f0a-b30c64f61e57",
+      "lot_id": "4a296906-5ded-4741-a11e-22ee9936ac39",
+      "quantity": 1
+    },
+    {
+      "order_id": "d45bc476-1775-475d-8f0a-b30c64f61e57",
+      "lot_id": "0ffff886-2f11-440c-838c-7936e1f4c0b0",
+      "quantity": 1
+    },
+    {
+      "order_id": "d45bc476-1775-475d-8f0a-b30c64f61e57",
+      "lot_id": "992db0b1-e51d-49d3-8538-01541d1e12ad",
+      "quantity": 2
+    },
+    {
+      "order_id": "d45bc476-1775-475d-8f0a-b30c64f61e57",
+      "lot_id": "c89ee14d-4507-47fd-809b-7253c7714273",
+      "quantity": 2
+    },
+    {
+      "order_id": "d45bc476-1775-475d-8f0a-b30c64f61e57",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "d45bc476-1775-475d-8f0a-b30c64f61e57",
+      "lot_id": "f9c2647e-7dd2-4bc8-ae9c-7763279c9b44",
+      "quantity": 1
+    },
+    {
+      "order_id": "d45bc476-1775-475d-8f0a-b30c64f61e57",
+      "lot_id": "6d9a80a5-f2c8-484d-b9bd-c040b7e480ee",
+      "quantity": 1
+    },
+    {
+      "order_id": "d45bc476-1775-475d-8f0a-b30c64f61e57",
+      "lot_id": "263260df-84be-437a-b740-1f8270d31c72",
+      "quantity": 2
+    },
+    {
+      "order_id": "d45bc476-1775-475d-8f0a-b30c64f61e57",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 3
+    },
+    {
+      "order_id": "76eb37dc-7b85-4a4d-bb91-d7236fa7b1fa",
+      "lot_id": "3a3ffe64-bb8d-4073-a27e-b5260a7df5ce",
+      "quantity": 4
+    },
+    {
+      "order_id": "76eb37dc-7b85-4a4d-bb91-d7236fa7b1fa",
+      "lot_id": "a19888ce-e9a9-4f0a-8783-a5829e81bd03",
+      "quantity": 2
+    },
+    {
+      "order_id": "76eb37dc-7b85-4a4d-bb91-d7236fa7b1fa",
+      "lot_id": "111f92ef-a269-4ef6-8e60-475015b0d418",
+      "quantity": 1
+    },
+    {
+      "order_id": "76eb37dc-7b85-4a4d-bb91-d7236fa7b1fa",
+      "lot_id": "efc9a110-86dc-4a39-a477-10e2a92ae18d",
+      "quantity": 1
+    },
+    {
+      "order_id": "76eb37dc-7b85-4a4d-bb91-d7236fa7b1fa",
+      "lot_id": "0ffff886-2f11-440c-838c-7936e1f4c0b0",
+      "quantity": 3
+    },
+    {
+      "order_id": "76eb37dc-7b85-4a4d-bb91-d7236fa7b1fa",
+      "lot_id": "c89ee14d-4507-47fd-809b-7253c7714273",
+      "quantity": 3
+    },
+    {
+      "order_id": "76eb37dc-7b85-4a4d-bb91-d7236fa7b1fa",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "76eb37dc-7b85-4a4d-bb91-d7236fa7b1fa",
+      "lot_id": "f9c2647e-7dd2-4bc8-ae9c-7763279c9b44",
+      "quantity": 1
+    },
+    {
+      "order_id": "76eb37dc-7b85-4a4d-bb91-d7236fa7b1fa",
+      "lot_id": "6d9a80a5-f2c8-484d-b9bd-c040b7e480ee",
+      "quantity": 1
+    },
+    {
+      "order_id": "76eb37dc-7b85-4a4d-bb91-d7236fa7b1fa",
+      "lot_id": "263260df-84be-437a-b740-1f8270d31c72",
+      "quantity": 1
+    },
+    {
+      "order_id": "76eb37dc-7b85-4a4d-bb91-d7236fa7b1fa",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 3
+    },
+    {
+      "order_id": "1a3eef3e-d4f2-4b3f-95d4-38f3c629691a",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "1a3eef3e-d4f2-4b3f-95d4-38f3c629691a",
+      "lot_id": "6d9a80a5-f2c8-484d-b9bd-c040b7e480ee",
+      "quantity": 1
+    },
+    {
+      "order_id": "1a3eef3e-d4f2-4b3f-95d4-38f3c629691a",
+      "lot_id": "05889868-3f55-44bb-983c-ad194380f269",
+      "quantity": 2
+    },
+    {
+      "order_id": "1a3eef3e-d4f2-4b3f-95d4-38f3c629691a",
+      "lot_id": "263260df-84be-437a-b740-1f8270d31c72",
+      "quantity": 1
+    },
+    {
+      "order_id": "1a3eef3e-d4f2-4b3f-95d4-38f3c629691a",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 1
+    },
+    {
+      "order_id": "60a528bd-f166-474f-b25e-9a837c2ae8fc",
+      "lot_id": "a19888ce-e9a9-4f0a-8783-a5829e81bd03",
+      "quantity": 1
+    },
+    {
+      "order_id": "60a528bd-f166-474f-b25e-9a837c2ae8fc",
+      "lot_id": "0ffff886-2f11-440c-838c-7936e1f4c0b0",
+      "quantity": 2
+    },
+    {
+      "order_id": "60a528bd-f166-474f-b25e-9a837c2ae8fc",
+      "lot_id": "c89ee14d-4507-47fd-809b-7253c7714273",
+      "quantity": 3
+    },
+    {
+      "order_id": "60a528bd-f166-474f-b25e-9a837c2ae8fc",
+      "lot_id": "263260df-84be-437a-b740-1f8270d31c72",
+      "quantity": 1
+    },
+    {
+      "order_id": "60a528bd-f166-474f-b25e-9a837c2ae8fc",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 1
+    },
+    {
+      "order_id": "731641b1-c1dd-40e1-a794-ea987fca5e82",
+      "lot_id": "111f92ef-a269-4ef6-8e60-475015b0d418",
+      "quantity": 5
+    },
+    {
+      "order_id": "731641b1-c1dd-40e1-a794-ea987fca5e82",
+      "lot_id": "258f96f8-0007-4008-9ec4-00623a2778ea",
+      "quantity": 4
+    },
+    {
+      "order_id": "731641b1-c1dd-40e1-a794-ea987fca5e82",
+      "lot_id": "4a296906-5ded-4741-a11e-22ee9936ac39",
+      "quantity": 1
+    },
+    {
+      "order_id": "731641b1-c1dd-40e1-a794-ea987fca5e82",
+      "lot_id": "c89ee14d-4507-47fd-809b-7253c7714273",
+      "quantity": 4
+    },
+    {
+      "order_id": "731641b1-c1dd-40e1-a794-ea987fca5e82",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "731641b1-c1dd-40e1-a794-ea987fca5e82",
+      "lot_id": "b8f4f7f6-3bf0-4184-8025-ed74ba0b106d",
+      "quantity": 1
+    },
+    {
+      "order_id": "731641b1-c1dd-40e1-a794-ea987fca5e82",
+      "lot_id": "0a483934-961c-4dfd-8c10-97dde6741349",
+      "quantity": 1
+    },
+    {
+      "order_id": "731641b1-c1dd-40e1-a794-ea987fca5e82",
+      "lot_id": "f9c2647e-7dd2-4bc8-ae9c-7763279c9b44",
+      "quantity": 1
+    },
+    {
+      "order_id": "731641b1-c1dd-40e1-a794-ea987fca5e82",
+      "lot_id": "263260df-84be-437a-b740-1f8270d31c72",
+      "quantity": 2
+    },
+    {
+      "order_id": "731641b1-c1dd-40e1-a794-ea987fca5e82",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 3
+    },
+    {
+      "order_id": "79179d4f-8bbf-4e27-9098-294a35f963c3",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "79179d4f-8bbf-4e27-9098-294a35f963c3",
+      "lot_id": "b8f4f7f6-3bf0-4184-8025-ed74ba0b106d",
+      "quantity": 1
+    },
+    {
+      "order_id": "79179d4f-8bbf-4e27-9098-294a35f963c3",
+      "lot_id": "0a483934-961c-4dfd-8c10-97dde6741349",
+      "quantity": 1
+    },
+    {
+      "order_id": "79179d4f-8bbf-4e27-9098-294a35f963c3",
+      "lot_id": "f9c2647e-7dd2-4bc8-ae9c-7763279c9b44",
+      "quantity": 1
+    },
+    {
+      "order_id": "79179d4f-8bbf-4e27-9098-294a35f963c3",
+      "lot_id": "6d9a80a5-f2c8-484d-b9bd-c040b7e480ee",
+      "quantity": 1
+    },
+    {
+      "order_id": "79179d4f-8bbf-4e27-9098-294a35f963c3",
+      "lot_id": "05889868-3f55-44bb-983c-ad194380f269",
+      "quantity": 2
+    },
+    {
+      "order_id": "79179d4f-8bbf-4e27-9098-294a35f963c3",
+      "lot_id": "263260df-84be-437a-b740-1f8270d31c72",
+      "quantity": 1
+    },
+    {
+      "order_id": "79179d4f-8bbf-4e27-9098-294a35f963c3",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 2
+    },
+    {
+      "order_id": "82505d49-b50e-4047-83b2-e233e906ba84",
+      "lot_id": "111f92ef-a269-4ef6-8e60-475015b0d418",
+      "quantity": 2
+    },
+    {
+      "order_id": "82505d49-b50e-4047-83b2-e233e906ba84",
+      "lot_id": "258f96f8-0007-4008-9ec4-00623a2778ea",
+      "quantity": 1
+    },
+    {
+      "order_id": "82505d49-b50e-4047-83b2-e233e906ba84",
+      "lot_id": "4a296906-5ded-4741-a11e-22ee9936ac39",
+      "quantity": 1
+    },
+    {
+      "order_id": "82505d49-b50e-4047-83b2-e233e906ba84",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "82505d49-b50e-4047-83b2-e233e906ba84",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 1
+    },
+    {
+      "order_id": "7520547d-a1b4-4980-b77a-93d724d07a6c",
+      "lot_id": "3a3ffe64-bb8d-4073-a27e-b5260a7df5ce",
+      "quantity": 1
+    },
+    {
+      "order_id": "7520547d-a1b4-4980-b77a-93d724d07a6c",
+      "lot_id": "258f96f8-0007-4008-9ec4-00623a2778ea",
+      "quantity": 1
+    },
+    {
+      "order_id": "7520547d-a1b4-4980-b77a-93d724d07a6c",
+      "lot_id": "efc9a110-86dc-4a39-a477-10e2a92ae18d",
+      "quantity": 1
+    },
+    {
+      "order_id": "7520547d-a1b4-4980-b77a-93d724d07a6c",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 1
+    },
+    {
+      "order_id": "91ed0913-fbf2-45cb-b0d9-dbda8a1371a3",
+      "lot_id": "3a3ffe64-bb8d-4073-a27e-b5260a7df5ce",
+      "quantity": 1
+    },
+    {
+      "order_id": "91ed0913-fbf2-45cb-b0d9-dbda8a1371a3",
+      "lot_id": "a19888ce-e9a9-4f0a-8783-a5829e81bd03",
+      "quantity": 1
+    },
+    {
+      "order_id": "91ed0913-fbf2-45cb-b0d9-dbda8a1371a3",
+      "lot_id": "258f96f8-0007-4008-9ec4-00623a2778ea",
+      "quantity": 1
+    },
+    {
+      "order_id": "91ed0913-fbf2-45cb-b0d9-dbda8a1371a3",
+      "lot_id": "efc9a110-86dc-4a39-a477-10e2a92ae18d",
+      "quantity": 1
+    },
+    {
+      "order_id": "91ed0913-fbf2-45cb-b0d9-dbda8a1371a3",
+      "lot_id": "0ffff886-2f11-440c-838c-7936e1f4c0b0",
+      "quantity": 2
+    },
+    {
+      "order_id": "91ed0913-fbf2-45cb-b0d9-dbda8a1371a3",
+      "lot_id": "c89ee14d-4507-47fd-809b-7253c7714273",
+      "quantity": 3
+    },
+    {
+      "order_id": "91ed0913-fbf2-45cb-b0d9-dbda8a1371a3",
+      "lot_id": "b8f4f7f6-3bf0-4184-8025-ed74ba0b106d",
+      "quantity": 1
+    },
+    {
+      "order_id": "91ed0913-fbf2-45cb-b0d9-dbda8a1371a3",
+      "lot_id": "0a483934-961c-4dfd-8c10-97dde6741349",
+      "quantity": 1
+    },
+    {
+      "order_id": "91ed0913-fbf2-45cb-b0d9-dbda8a1371a3",
+      "lot_id": "f9c2647e-7dd2-4bc8-ae9c-7763279c9b44",
+      "quantity": 1
+    },
+    {
+      "order_id": "91ed0913-fbf2-45cb-b0d9-dbda8a1371a3",
+      "lot_id": "263260df-84be-437a-b740-1f8270d31c72",
+      "quantity": 1
+    },
+    {
+      "order_id": "91ed0913-fbf2-45cb-b0d9-dbda8a1371a3",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 3
+    },
+    {
+      "order_id": "f0e4c4df-ecd5-4942-8986-d16fb777353b",
+      "lot_id": "3a3ffe64-bb8d-4073-a27e-b5260a7df5ce",
+      "quantity": 1
+    },
+    {
+      "order_id": "f0e4c4df-ecd5-4942-8986-d16fb777353b",
+      "lot_id": "258f96f8-0007-4008-9ec4-00623a2778ea",
+      "quantity": 1
+    },
+    {
+      "order_id": "f0e4c4df-ecd5-4942-8986-d16fb777353b",
+      "lot_id": "efc9a110-86dc-4a39-a477-10e2a92ae18d",
+      "quantity": 1
+    },
+    {
+      "order_id": "f0e4c4df-ecd5-4942-8986-d16fb777353b",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 1
+    },
+    {
+      "order_id": "0c6bed45-8d5f-4f9c-96b7-d6db35225ca3",
+      "lot_id": "94ea57b8-c0b9-432c-bfbf-e45e708efe9a",
+      "quantity": 2
+    },
+    {
+      "order_id": "0c6bed45-8d5f-4f9c-96b7-d6db35225ca3",
+      "lot_id": "a19888ce-e9a9-4f0a-8783-a5829e81bd03",
+      "quantity": 2
+    },
+    {
+      "order_id": "0c6bed45-8d5f-4f9c-96b7-d6db35225ca3",
+      "lot_id": "111f92ef-a269-4ef6-8e60-475015b0d418",
+      "quantity": 2
+    },
+    {
+      "order_id": "0c6bed45-8d5f-4f9c-96b7-d6db35225ca3",
+      "lot_id": "258f96f8-0007-4008-9ec4-00623a2778ea",
+      "quantity": 1
+    },
+    {
+      "order_id": "0c6bed45-8d5f-4f9c-96b7-d6db35225ca3",
+      "lot_id": "4a296906-5ded-4741-a11e-22ee9936ac39",
+      "quantity": 1
+    },
+    {
+      "order_id": "0c6bed45-8d5f-4f9c-96b7-d6db35225ca3",
+      "lot_id": "0ffff886-2f11-440c-838c-7936e1f4c0b0",
+      "quantity": 2
+    },
+    {
+      "order_id": "0c6bed45-8d5f-4f9c-96b7-d6db35225ca3",
+      "lot_id": "c89ee14d-4507-47fd-809b-7253c7714273",
+      "quantity": 3
+    },
+    {
+      "order_id": "0c6bed45-8d5f-4f9c-96b7-d6db35225ca3",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 2
+    },
+    {
+      "order_id": "0c6bed45-8d5f-4f9c-96b7-d6db35225ca3",
+      "lot_id": "263260df-84be-437a-b740-1f8270d31c72",
+      "quantity": 1
+    },
+    {
+      "order_id": "0c6bed45-8d5f-4f9c-96b7-d6db35225ca3",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 3
+    },
+    {
+      "order_id": "3f8e7f17-ebef-4fe1-aeea-9b0b48194d03",
+      "lot_id": "94ea57b8-c0b9-432c-bfbf-e45e708efe9a",
+      "quantity": 1
+    },
+    {
+      "order_id": "3f8e7f17-ebef-4fe1-aeea-9b0b48194d03",
+      "lot_id": "111f92ef-a269-4ef6-8e60-475015b0d418",
+      "quantity": 3
+    },
+    {
+      "order_id": "3f8e7f17-ebef-4fe1-aeea-9b0b48194d03",
+      "lot_id": "258f96f8-0007-4008-9ec4-00623a2778ea",
+      "quantity": 4
+    },
+    {
+      "order_id": "3f8e7f17-ebef-4fe1-aeea-9b0b48194d03",
+      "lot_id": "efc9a110-86dc-4a39-a477-10e2a92ae18d",
+      "quantity": 1
+    },
+    {
+      "order_id": "3f8e7f17-ebef-4fe1-aeea-9b0b48194d03",
+      "lot_id": "c89ee14d-4507-47fd-809b-7253c7714273",
+      "quantity": 4
+    },
+    {
+      "order_id": "3f8e7f17-ebef-4fe1-aeea-9b0b48194d03",
+      "lot_id": "263260df-84be-437a-b740-1f8270d31c72",
+      "quantity": 2
+    },
+    {
+      "order_id": "3f8e7f17-ebef-4fe1-aeea-9b0b48194d03",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 2
+    },
+    {
+      "order_id": "49c8cced-5143-4932-97ed-e6cb76a43b96",
+      "lot_id": "94ea57b8-c0b9-432c-bfbf-e45e708efe9a",
+      "quantity": 1
+    },
+    {
+      "order_id": "49c8cced-5143-4932-97ed-e6cb76a43b96",
+      "lot_id": "111f92ef-a269-4ef6-8e60-475015b0d418",
+      "quantity": 2
+    },
+    {
+      "order_id": "49c8cced-5143-4932-97ed-e6cb76a43b96",
+      "lot_id": "258f96f8-0007-4008-9ec4-00623a2778ea",
+      "quantity": 2
+    },
+    {
+      "order_id": "49c8cced-5143-4932-97ed-e6cb76a43b96",
+      "lot_id": "efc9a110-86dc-4a39-a477-10e2a92ae18d",
+      "quantity": 1
+    },
+    {
+      "order_id": "49c8cced-5143-4932-97ed-e6cb76a43b96",
+      "lot_id": "4a296906-5ded-4741-a11e-22ee9936ac39",
+      "quantity": 1
+    },
+    {
+      "order_id": "49c8cced-5143-4932-97ed-e6cb76a43b96",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "49c8cced-5143-4932-97ed-e6cb76a43b96",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 2
+    },
+    {
+      "order_id": "4ffd0ee1-e22d-4116-8f83-a7521281b0ac",
+      "lot_id": "94ea57b8-c0b9-432c-bfbf-e45e708efe9a",
+      "quantity": 1
+    },
+    {
+      "order_id": "4ffd0ee1-e22d-4116-8f83-a7521281b0ac",
+      "lot_id": "111f92ef-a269-4ef6-8e60-475015b0d418",
+      "quantity": 2
+    },
+    {
+      "order_id": "4ffd0ee1-e22d-4116-8f83-a7521281b0ac",
+      "lot_id": "258f96f8-0007-4008-9ec4-00623a2778ea",
+      "quantity": 2
+    },
+    {
+      "order_id": "4ffd0ee1-e22d-4116-8f83-a7521281b0ac",
+      "lot_id": "efc9a110-86dc-4a39-a477-10e2a92ae18d",
+      "quantity": 1
+    },
+    {
+      "order_id": "4ffd0ee1-e22d-4116-8f83-a7521281b0ac",
+      "lot_id": "4a296906-5ded-4741-a11e-22ee9936ac39",
+      "quantity": 1
+    },
+    {
+      "order_id": "4ffd0ee1-e22d-4116-8f83-a7521281b0ac",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "4ffd0ee1-e22d-4116-8f83-a7521281b0ac",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 2
+    },
+    {
+      "order_id": "b27fa38f-be41-49e0-99cf-03bb66071a39",
+      "lot_id": "94ea57b8-c0b9-432c-bfbf-e45e708efe9a",
+      "quantity": 1
+    },
+    {
+      "order_id": "b27fa38f-be41-49e0-99cf-03bb66071a39",
+      "lot_id": "111f92ef-a269-4ef6-8e60-475015b0d418",
+      "quantity": 2
+    },
+    {
+      "order_id": "b27fa38f-be41-49e0-99cf-03bb66071a39",
+      "lot_id": "2ab86b85-ed69-4148-91e5-8062711331f0",
+      "quantity": 2
+    },
+    {
+      "order_id": "b27fa38f-be41-49e0-99cf-03bb66071a39",
+      "lot_id": "efc9a110-86dc-4a39-a477-10e2a92ae18d",
+      "quantity": 1
+    },
+    {
+      "order_id": "b27fa38f-be41-49e0-99cf-03bb66071a39",
+      "lot_id": "4a296906-5ded-4741-a11e-22ee9936ac39",
+      "quantity": 1
+    },
+    {
+      "order_id": "b27fa38f-be41-49e0-99cf-03bb66071a39",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 2
+    },
+    {
+      "order_id": "b27fa38f-be41-49e0-99cf-03bb66071a39",
+      "lot_id": "6d9a80a5-f2c8-484d-b9bd-c040b7e480ee",
+      "quantity": 1
+    },
+    {
+      "order_id": "b27fa38f-be41-49e0-99cf-03bb66071a39",
+      "lot_id": "05889868-3f55-44bb-983c-ad194380f269",
+      "quantity": 2
+    },
+    {
+      "order_id": "b27fa38f-be41-49e0-99cf-03bb66071a39",
+      "lot_id": "263260df-84be-437a-b740-1f8270d31c72",
+      "quantity": 1
+    },
+    {
+      "order_id": "b27fa38f-be41-49e0-99cf-03bb66071a39",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 3
+    },
+    {
+      "order_id": "15e652b1-23b2-48c8-b05b-d64a0c9def4e",
+      "lot_id": "94ea57b8-c0b9-432c-bfbf-e45e708efe9a",
+      "quantity": 2
+    },
+    {
+      "order_id": "15e652b1-23b2-48c8-b05b-d64a0c9def4e",
+      "lot_id": "a19888ce-e9a9-4f0a-8783-a5829e81bd03",
+      "quantity": 1
+    },
+    {
+      "order_id": "15e652b1-23b2-48c8-b05b-d64a0c9def4e",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "15e652b1-23b2-48c8-b05b-d64a0c9def4e",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 1
+    },
+    {
+      "order_id": "29a9fb9f-34c5-4f75-a5d8-501c71c065be",
+      "lot_id": "94ea57b8-c0b9-432c-bfbf-e45e708efe9a",
+      "quantity": 2
+    },
+    {
+      "order_id": "29a9fb9f-34c5-4f75-a5d8-501c71c065be",
+      "lot_id": "a19888ce-e9a9-4f0a-8783-a5829e81bd03",
+      "quantity": 1
+    },
+    {
+      "order_id": "29a9fb9f-34c5-4f75-a5d8-501c71c065be",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "29a9fb9f-34c5-4f75-a5d8-501c71c065be",
+      "lot_id": "b8f4f7f6-3bf0-4184-8025-ed74ba0b106d",
+      "quantity": 1
+    },
+    {
+      "order_id": "29a9fb9f-34c5-4f75-a5d8-501c71c065be",
+      "lot_id": "0a483934-961c-4dfd-8c10-97dde6741349",
+      "quantity": 1
+    },
+    {
+      "order_id": "29a9fb9f-34c5-4f75-a5d8-501c71c065be",
+      "lot_id": "f9c2647e-7dd2-4bc8-ae9c-7763279c9b44",
+      "quantity": 1
+    },
+    {
+      "order_id": "29a9fb9f-34c5-4f75-a5d8-501c71c065be",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 2
+    },
+    {
+      "order_id": "33735183-9ff2-45e1-9060-dcd002153c5d",
+      "lot_id": "a19888ce-e9a9-4f0a-8783-a5829e81bd03",
+      "quantity": 1
+    },
+    {
+      "order_id": "33735183-9ff2-45e1-9060-dcd002153c5d",
+      "lot_id": "111f92ef-a269-4ef6-8e60-475015b0d418",
+      "quantity": 3
+    },
+    {
+      "order_id": "33735183-9ff2-45e1-9060-dcd002153c5d",
+      "lot_id": "2ab86b85-ed69-4148-91e5-8062711331f0",
+      "quantity": 3
+    },
+    {
+      "order_id": "33735183-9ff2-45e1-9060-dcd002153c5d",
+      "lot_id": "0ffff886-2f11-440c-838c-7936e1f4c0b0",
+      "quantity": 2
+    },
+    {
+      "order_id": "33735183-9ff2-45e1-9060-dcd002153c5d",
+      "lot_id": "c89ee14d-4507-47fd-809b-7253c7714273",
+      "quantity": 7
+    },
+    {
+      "order_id": "33735183-9ff2-45e1-9060-dcd002153c5d",
+      "lot_id": "263260df-84be-437a-b740-1f8270d31c72",
+      "quantity": 3
+    },
+    {
+      "order_id": "33735183-9ff2-45e1-9060-dcd002153c5d",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 2
+    },
+    {
+      "order_id": "d2896dd4-d49f-4b60-9964-39326f9c56ee",
+      "lot_id": "a19888ce-e9a9-4f0a-8783-a5829e81bd03",
+      "quantity": 1
+    },
+    {
+      "order_id": "d2896dd4-d49f-4b60-9964-39326f9c56ee",
+      "lot_id": "111f92ef-a269-4ef6-8e60-475015b0d418",
+      "quantity": 3
+    },
+    {
+      "order_id": "d2896dd4-d49f-4b60-9964-39326f9c56ee",
+      "lot_id": "2ab86b85-ed69-4148-91e5-8062711331f0",
+      "quantity": 3
+    },
+    {
+      "order_id": "d2896dd4-d49f-4b60-9964-39326f9c56ee",
+      "lot_id": "0ffff886-2f11-440c-838c-7936e1f4c0b0",
+      "quantity": 2
+    },
+    {
+      "order_id": "d2896dd4-d49f-4b60-9964-39326f9c56ee",
+      "lot_id": "c89ee14d-4507-47fd-809b-7253c7714273",
+      "quantity": 7
+    },
+    {
+      "order_id": "d2896dd4-d49f-4b60-9964-39326f9c56ee",
+      "lot_id": "b8f4f7f6-3bf0-4184-8025-ed74ba0b106d",
+      "quantity": 1
+    },
+    {
+      "order_id": "d2896dd4-d49f-4b60-9964-39326f9c56ee",
+      "lot_id": "0a483934-961c-4dfd-8c10-97dde6741349",
+      "quantity": 1
+    },
+    {
+      "order_id": "d2896dd4-d49f-4b60-9964-39326f9c56ee",
+      "lot_id": "f9c2647e-7dd2-4bc8-ae9c-7763279c9b44",
+      "quantity": 1
+    },
+    {
+      "order_id": "d2896dd4-d49f-4b60-9964-39326f9c56ee",
+      "lot_id": "263260df-84be-437a-b740-1f8270d31c72",
+      "quantity": 3
+    },
+    {
+      "order_id": "d2896dd4-d49f-4b60-9964-39326f9c56ee",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 3
+    },
+    {
+      "order_id": "3760cbee-dbec-426d-b4cf-cfc5b3079987",
+      "lot_id": "bc683e3b-468c-4cfb-856b-35bcf96d5adb",
+      "quantity": 1
+    },
+    {
+      "order_id": "3760cbee-dbec-426d-b4cf-cfc5b3079987",
+      "lot_id": "111f92ef-a269-4ef6-8e60-475015b0d418",
+      "quantity": 2
+    },
+    {
+      "order_id": "3760cbee-dbec-426d-b4cf-cfc5b3079987",
+      "lot_id": "2ab86b85-ed69-4148-91e5-8062711331f0",
+      "quantity": 1
+    },
+    {
+      "order_id": "3760cbee-dbec-426d-b4cf-cfc5b3079987",
+      "lot_id": "4a296906-5ded-4741-a11e-22ee9936ac39",
+      "quantity": 1
+    },
+    {
+      "order_id": "3760cbee-dbec-426d-b4cf-cfc5b3079987",
+      "lot_id": "0ffff886-2f11-440c-838c-7936e1f4c0b0",
+      "quantity": 2
+    },
+    {
+      "order_id": "3760cbee-dbec-426d-b4cf-cfc5b3079987",
+      "lot_id": "c89ee14d-4507-47fd-809b-7253c7714273",
+      "quantity": 3
+    },
+    {
+      "order_id": "3760cbee-dbec-426d-b4cf-cfc5b3079987",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 2
+    },
+    {
+      "order_id": "3760cbee-dbec-426d-b4cf-cfc5b3079987",
+      "lot_id": "6d9a80a5-f2c8-484d-b9bd-c040b7e480ee",
+      "quantity": 1
+    },
+    {
+      "order_id": "3760cbee-dbec-426d-b4cf-cfc5b3079987",
+      "lot_id": "05889868-3f55-44bb-983c-ad194380f269",
+      "quantity": 2
+    },
+    {
+      "order_id": "3760cbee-dbec-426d-b4cf-cfc5b3079987",
+      "lot_id": "263260df-84be-437a-b740-1f8270d31c72",
+      "quantity": 2
+    },
+    {
+      "order_id": "3760cbee-dbec-426d-b4cf-cfc5b3079987",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 3
+    },
+    {
+      "order_id": "5ee33ea8-8903-4e61-adf3-0bf496fd4991",
+      "lot_id": "bc683e3b-468c-4cfb-856b-35bcf96d5adb",
+      "quantity": 1
+    },
+    {
+      "order_id": "5ee33ea8-8903-4e61-adf3-0bf496fd4991",
+      "lot_id": "111f92ef-a269-4ef6-8e60-475015b0d418",
+      "quantity": 3
+    },
+    {
+      "order_id": "5ee33ea8-8903-4e61-adf3-0bf496fd4991",
+      "lot_id": "2ab86b85-ed69-4148-91e5-8062711331f0",
+      "quantity": 3
+    },
+    {
+      "order_id": "5ee33ea8-8903-4e61-adf3-0bf496fd4991",
+      "lot_id": "0ffff886-2f11-440c-838c-7936e1f4c0b0",
+      "quantity": 2
+    },
+    {
+      "order_id": "5ee33ea8-8903-4e61-adf3-0bf496fd4991",
+      "lot_id": "c89ee14d-4507-47fd-809b-7253c7714273",
+      "quantity": 7
+    },
+    {
+      "order_id": "5ee33ea8-8903-4e61-adf3-0bf496fd4991",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "5ee33ea8-8903-4e61-adf3-0bf496fd4991",
+      "lot_id": "6d9a80a5-f2c8-484d-b9bd-c040b7e480ee",
+      "quantity": 1
+    },
+    {
+      "order_id": "5ee33ea8-8903-4e61-adf3-0bf496fd4991",
+      "lot_id": "05889868-3f55-44bb-983c-ad194380f269",
+      "quantity": 2
+    },
+    {
+      "order_id": "5ee33ea8-8903-4e61-adf3-0bf496fd4991",
+      "lot_id": "263260df-84be-437a-b740-1f8270d31c72",
+      "quantity": 4
+    },
+    {
+      "order_id": "5ee33ea8-8903-4e61-adf3-0bf496fd4991",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 3
+    },
+    {
+      "order_id": "753c3570-0a33-4575-b397-6ee662914131",
+      "lot_id": "111f92ef-a269-4ef6-8e60-475015b0d418",
+      "quantity": 2
+    },
+    {
+      "order_id": "753c3570-0a33-4575-b397-6ee662914131",
+      "lot_id": "2ab86b85-ed69-4148-91e5-8062711331f0",
+      "quantity": 1
+    },
+    {
+      "order_id": "753c3570-0a33-4575-b397-6ee662914131",
+      "lot_id": "4a296906-5ded-4741-a11e-22ee9936ac39",
+      "quantity": 1
+    },
+    {
+      "order_id": "753c3570-0a33-4575-b397-6ee662914131",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "753c3570-0a33-4575-b397-6ee662914131",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 1
+    },
+    {
+      "order_id": "86531c91-d0ba-49f6-997e-64e5eeb5ec9e",
+      "lot_id": "111f92ef-a269-4ef6-8e60-475015b0d418",
+      "quantity": 2
+    },
+    {
+      "order_id": "86531c91-d0ba-49f6-997e-64e5eeb5ec9e",
+      "lot_id": "2ab86b85-ed69-4148-91e5-8062711331f0",
+      "quantity": 1
+    },
+    {
+      "order_id": "86531c91-d0ba-49f6-997e-64e5eeb5ec9e",
+      "lot_id": "4a296906-5ded-4741-a11e-22ee9936ac39",
+      "quantity": 1
+    },
+    {
+      "order_id": "86531c91-d0ba-49f6-997e-64e5eeb5ec9e",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "86531c91-d0ba-49f6-997e-64e5eeb5ec9e",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 1
+    },
+    {
+      "order_id": "efede0e7-40e1-4f59-b734-ebf4192e2563",
+      "lot_id": "111f92ef-a269-4ef6-8e60-475015b0d418",
+      "quantity": 2
+    },
+    {
+      "order_id": "efede0e7-40e1-4f59-b734-ebf4192e2563",
+      "lot_id": "2ab86b85-ed69-4148-91e5-8062711331f0",
+      "quantity": 1
+    },
+    {
+      "order_id": "efede0e7-40e1-4f59-b734-ebf4192e2563",
+      "lot_id": "4a296906-5ded-4741-a11e-22ee9936ac39",
+      "quantity": 1
+    },
+    {
+      "order_id": "efede0e7-40e1-4f59-b734-ebf4192e2563",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "efede0e7-40e1-4f59-b734-ebf4192e2563",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 1
+    },
+    {
+      "order_id": "161c32e6-da05-4eed-9829-4207102784ac",
+      "lot_id": "b8f4f7f6-3bf0-4184-8025-ed74ba0b106d",
+      "quantity": 1
+    },
+    {
+      "order_id": "161c32e6-da05-4eed-9829-4207102784ac",
+      "lot_id": "0a483934-961c-4dfd-8c10-97dde6741349",
+      "quantity": 1
+    },
+    {
+      "order_id": "161c32e6-da05-4eed-9829-4207102784ac",
+      "lot_id": "9356536a-d62d-47bd-9bf6-b6476fd9bcac",
+      "quantity": 1
+    },
+    {
+      "order_id": "161c32e6-da05-4eed-9829-4207102784ac",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 1
+    },
+    {
+      "order_id": "952ac20e-b38a-42e7-b55b-53965b04a23e",
+      "lot_id": "bc683e3b-468c-4cfb-856b-35bcf96d5adb",
+      "quantity": 1
+    },
+    {
+      "order_id": "952ac20e-b38a-42e7-b55b-53965b04a23e",
+      "lot_id": "0ffff886-2f11-440c-838c-7936e1f4c0b0",
+      "quantity": 2
+    },
+    {
+      "order_id": "952ac20e-b38a-42e7-b55b-53965b04a23e",
+      "lot_id": "c89ee14d-4507-47fd-809b-7253c7714273",
+      "quantity": 3
+    },
+    {
+      "order_id": "952ac20e-b38a-42e7-b55b-53965b04a23e",
+      "lot_id": "263260df-84be-437a-b740-1f8270d31c72",
+      "quantity": 1
+    },
+    {
+      "order_id": "952ac20e-b38a-42e7-b55b-53965b04a23e",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 1
+    },
+    {
+      "order_id": "43e61343-38eb-4295-8bc8-62b2f82bbb4a",
+      "lot_id": "600db225-9dc2-4254-9517-b240f2a11b5e",
+      "quantity": 2
+    },
+    {
+      "order_id": "43e61343-38eb-4295-8bc8-62b2f82bbb4a",
+      "lot_id": "2ab86b85-ed69-4148-91e5-8062711331f0",
+      "quantity": 1
+    },
+    {
+      "order_id": "43e61343-38eb-4295-8bc8-62b2f82bbb4a",
+      "lot_id": "b57dad7c-1689-450e-a301-20c5d1148ef6",
+      "quantity": 1
+    },
+    {
+      "order_id": "43e61343-38eb-4295-8bc8-62b2f82bbb4a",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "43e61343-38eb-4295-8bc8-62b2f82bbb4a",
+      "lot_id": "b8f4f7f6-3bf0-4184-8025-ed74ba0b106d",
+      "quantity": 1
+    },
+    {
+      "order_id": "43e61343-38eb-4295-8bc8-62b2f82bbb4a",
+      "lot_id": "72d267dd-ac27-45aa-816b-e8d34cc4c56d",
+      "quantity": 1
+    },
+    {
+      "order_id": "43e61343-38eb-4295-8bc8-62b2f82bbb4a",
+      "lot_id": "9356536a-d62d-47bd-9bf6-b6476fd9bcac",
+      "quantity": 1
+    },
+    {
+      "order_id": "43e61343-38eb-4295-8bc8-62b2f82bbb4a",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 2
+    },
+    {
+      "order_id": "95043434-89e2-4c7c-8ab4-4c76c5d72501",
+      "lot_id": "600db225-9dc2-4254-9517-b240f2a11b5e",
+      "quantity": 3
+    },
+    {
+      "order_id": "95043434-89e2-4c7c-8ab4-4c76c5d72501",
+      "lot_id": "2ab86b85-ed69-4148-91e5-8062711331f0",
+      "quantity": 3
+    },
+    {
+      "order_id": "95043434-89e2-4c7c-8ab4-4c76c5d72501",
+      "lot_id": "c89ee14d-4507-47fd-809b-7253c7714273",
+      "quantity": 4
+    },
+    {
+      "order_id": "95043434-89e2-4c7c-8ab4-4c76c5d72501",
+      "lot_id": "41e15c52-103e-46ef-88ee-1849f98dba61",
+      "quantity": 2
+    },
+    {
+      "order_id": "95043434-89e2-4c7c-8ab4-4c76c5d72501",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 1
+    },
+    {
+      "order_id": "a0e6e139-e737-407a-b319-c0617b43f771",
+      "lot_id": "b8f4f7f6-3bf0-4184-8025-ed74ba0b106d",
+      "quantity": 1
+    },
+    {
+      "order_id": "a0e6e139-e737-407a-b319-c0617b43f771",
+      "lot_id": "72d267dd-ac27-45aa-816b-e8d34cc4c56d",
+      "quantity": 1
+    },
+    {
+      "order_id": "a0e6e139-e737-407a-b319-c0617b43f771",
+      "lot_id": "9356536a-d62d-47bd-9bf6-b6476fd9bcac",
+      "quantity": 1
+    },
+    {
+      "order_id": "a0e6e139-e737-407a-b319-c0617b43f771",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 1
+    },
+    {
+      "order_id": "aff3615b-9059-4328-ae6c-5ee03c4c19fc",
+      "lot_id": "b8f4f7f6-3bf0-4184-8025-ed74ba0b106d",
+      "quantity": 1
+    },
+    {
+      "order_id": "aff3615b-9059-4328-ae6c-5ee03c4c19fc",
+      "lot_id": "72d267dd-ac27-45aa-816b-e8d34cc4c56d",
+      "quantity": 1
+    },
+    {
+      "order_id": "aff3615b-9059-4328-ae6c-5ee03c4c19fc",
+      "lot_id": "9356536a-d62d-47bd-9bf6-b6476fd9bcac",
+      "quantity": 1
+    },
+    {
+      "order_id": "aff3615b-9059-4328-ae6c-5ee03c4c19fc",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 1
+    },
+    {
+      "order_id": "c3c19dbb-4a0c-400b-969d-f3d26234c138",
+      "lot_id": "bc683e3b-468c-4cfb-856b-35bcf96d5adb",
+      "quantity": 1
+    },
+    {
+      "order_id": "c3c19dbb-4a0c-400b-969d-f3d26234c138",
+      "lot_id": "600db225-9dc2-4254-9517-b240f2a11b5e",
+      "quantity": 2
+    },
+    {
+      "order_id": "c3c19dbb-4a0c-400b-969d-f3d26234c138",
+      "lot_id": "2ab86b85-ed69-4148-91e5-8062711331f0",
+      "quantity": 1
+    },
+    {
+      "order_id": "c3c19dbb-4a0c-400b-969d-f3d26234c138",
+      "lot_id": "b57dad7c-1689-450e-a301-20c5d1148ef6",
+      "quantity": 1
+    },
+    {
+      "order_id": "c3c19dbb-4a0c-400b-969d-f3d26234c138",
+      "lot_id": "7ff8bf30-79e8-4384-80a2-1ae512ccfe5b",
+      "quantity": 2
+    },
+    {
+      "order_id": "c3c19dbb-4a0c-400b-969d-f3d26234c138",
+      "lot_id": "c89ee14d-4507-47fd-809b-7253c7714273",
+      "quantity": 3
+    },
+    {
+      "order_id": "c3c19dbb-4a0c-400b-969d-f3d26234c138",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "c3c19dbb-4a0c-400b-969d-f3d26234c138",
+      "lot_id": "41e15c52-103e-46ef-88ee-1849f98dba61",
+      "quantity": 1
+    },
+    {
+      "order_id": "c3c19dbb-4a0c-400b-969d-f3d26234c138",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 2
+    },
+    {
+      "order_id": "589f0d82-4eb9-4845-8e05-523dd9052c8c",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "589f0d82-4eb9-4845-8e05-523dd9052c8c",
+      "lot_id": "b7a94005-91ed-4009-9f73-09f2e2ec8f8c",
+      "quantity": 1
+    },
+    {
+      "order_id": "589f0d82-4eb9-4845-8e05-523dd9052c8c",
+      "lot_id": "05889868-3f55-44bb-983c-ad194380f269",
+      "quantity": 2
+    },
+    {
+      "order_id": "589f0d82-4eb9-4845-8e05-523dd9052c8c",
+      "lot_id": "41e15c52-103e-46ef-88ee-1849f98dba61",
+      "quantity": 1
+    },
+    {
+      "order_id": "589f0d82-4eb9-4845-8e05-523dd9052c8c",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 1
+    },
+    {
+      "order_id": "5e706b22-2b6f-4722-83af-99c7a9a5750a",
+      "lot_id": "600db225-9dc2-4254-9517-b240f2a11b5e",
+      "quantity": 3
+    },
+    {
+      "order_id": "5e706b22-2b6f-4722-83af-99c7a9a5750a",
+      "lot_id": "2ab86b85-ed69-4148-91e5-8062711331f0",
+      "quantity": 3
+    },
+    {
+      "order_id": "5e706b22-2b6f-4722-83af-99c7a9a5750a",
+      "lot_id": "c89ee14d-4507-47fd-809b-7253c7714273",
+      "quantity": 4
+    },
+    {
+      "order_id": "5e706b22-2b6f-4722-83af-99c7a9a5750a",
+      "lot_id": "41e15c52-103e-46ef-88ee-1849f98dba61",
+      "quantity": 2
+    },
+    {
+      "order_id": "5e706b22-2b6f-4722-83af-99c7a9a5750a",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 1
+    },
+    {
+      "order_id": "70f9eb4f-19d8-4b8b-9276-5d42c2a2f53f",
+      "lot_id": "bc683e3b-468c-4cfb-856b-35bcf96d5adb",
+      "quantity": 1
+    },
+    {
+      "order_id": "70f9eb4f-19d8-4b8b-9276-5d42c2a2f53f",
+      "lot_id": "600db225-9dc2-4254-9517-b240f2a11b5e",
+      "quantity": 3
+    },
+    {
+      "order_id": "70f9eb4f-19d8-4b8b-9276-5d42c2a2f53f",
+      "lot_id": "2ab86b85-ed69-4148-91e5-8062711331f0",
+      "quantity": 3
+    },
+    {
+      "order_id": "70f9eb4f-19d8-4b8b-9276-5d42c2a2f53f",
+      "lot_id": "7ff8bf30-79e8-4384-80a2-1ae512ccfe5b",
+      "quantity": 2
+    },
+    {
+      "order_id": "70f9eb4f-19d8-4b8b-9276-5d42c2a2f53f",
+      "lot_id": "df50ef52-95c6-4b01-bcd0-c7b986a7708b",
+      "quantity": 7
+    },
+    {
+      "order_id": "70f9eb4f-19d8-4b8b-9276-5d42c2a2f53f",
+      "lot_id": "b8f4f7f6-3bf0-4184-8025-ed74ba0b106d",
+      "quantity": 1
+    },
+    {
+      "order_id": "70f9eb4f-19d8-4b8b-9276-5d42c2a2f53f",
+      "lot_id": "72d267dd-ac27-45aa-816b-e8d34cc4c56d",
+      "quantity": 1
+    },
+    {
+      "order_id": "70f9eb4f-19d8-4b8b-9276-5d42c2a2f53f",
+      "lot_id": "9356536a-d62d-47bd-9bf6-b6476fd9bcac",
+      "quantity": 1
+    },
+    {
+      "order_id": "70f9eb4f-19d8-4b8b-9276-5d42c2a2f53f",
+      "lot_id": "41e15c52-103e-46ef-88ee-1849f98dba61",
+      "quantity": 3
+    },
+    {
+      "order_id": "70f9eb4f-19d8-4b8b-9276-5d42c2a2f53f",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 3
+    },
+    {
+      "order_id": "8f75225b-a15d-4671-99d1-00c152cb2f64",
+      "lot_id": "600db225-9dc2-4254-9517-b240f2a11b5e",
+      "quantity": 3
+    },
+    {
+      "order_id": "8f75225b-a15d-4671-99d1-00c152cb2f64",
+      "lot_id": "2ab86b85-ed69-4148-91e5-8062711331f0",
+      "quantity": 3
+    },
+    {
+      "order_id": "8f75225b-a15d-4671-99d1-00c152cb2f64",
+      "lot_id": "df50ef52-95c6-4b01-bcd0-c7b986a7708b",
+      "quantity": 4
+    },
+    {
+      "order_id": "8f75225b-a15d-4671-99d1-00c152cb2f64",
+      "lot_id": "b8f4f7f6-3bf0-4184-8025-ed74ba0b106d",
+      "quantity": 1
+    },
+    {
+      "order_id": "8f75225b-a15d-4671-99d1-00c152cb2f64",
+      "lot_id": "72d267dd-ac27-45aa-816b-e8d34cc4c56d",
+      "quantity": 1
+    },
+    {
+      "order_id": "8f75225b-a15d-4671-99d1-00c152cb2f64",
+      "lot_id": "9356536a-d62d-47bd-9bf6-b6476fd9bcac",
+      "quantity": 1
+    },
+    {
+      "order_id": "8f75225b-a15d-4671-99d1-00c152cb2f64",
+      "lot_id": "41e15c52-103e-46ef-88ee-1849f98dba61",
+      "quantity": 2
+    },
+    {
+      "order_id": "8f75225b-a15d-4671-99d1-00c152cb2f64",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 2
+    },
+    {
+      "order_id": "91d8bad7-cef0-4d07-8751-8b7b66353bed",
+      "lot_id": "600db225-9dc2-4254-9517-b240f2a11b5e",
+      "quantity": 5
+    },
+    {
+      "order_id": "91d8bad7-cef0-4d07-8751-8b7b66353bed",
+      "lot_id": "2ab86b85-ed69-4148-91e5-8062711331f0",
+      "quantity": 4
+    },
+    {
+      "order_id": "91d8bad7-cef0-4d07-8751-8b7b66353bed",
+      "lot_id": "b57dad7c-1689-450e-a301-20c5d1148ef6",
+      "quantity": 1
+    },
+    {
+      "order_id": "91d8bad7-cef0-4d07-8751-8b7b66353bed",
+      "lot_id": "df50ef52-95c6-4b01-bcd0-c7b986a7708b",
+      "quantity": 4
+    },
+    {
+      "order_id": "91d8bad7-cef0-4d07-8751-8b7b66353bed",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "91d8bad7-cef0-4d07-8751-8b7b66353bed",
+      "lot_id": "41e15c52-103e-46ef-88ee-1849f98dba61",
+      "quantity": 2
+    },
+    {
+      "order_id": "91d8bad7-cef0-4d07-8751-8b7b66353bed",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 2
+    },
+    {
+      "order_id": "93255960-b011-450c-a970-8088d4b46199",
+      "lot_id": "600db225-9dc2-4254-9517-b240f2a11b5e",
+      "quantity": 2
+    },
+    {
+      "order_id": "93255960-b011-450c-a970-8088d4b46199",
+      "lot_id": "2ab86b85-ed69-4148-91e5-8062711331f0",
+      "quantity": 1
+    },
+    {
+      "order_id": "93255960-b011-450c-a970-8088d4b46199",
+      "lot_id": "b57dad7c-1689-450e-a301-20c5d1148ef6",
+      "quantity": 1
+    },
+    {
+      "order_id": "93255960-b011-450c-a970-8088d4b46199",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "93255960-b011-450c-a970-8088d4b46199",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 1
+    },
+    {
+      "order_id": "b8e0e0c0-f30e-404b-8a63-cf5e938ca4d3",
+      "lot_id": "600db225-9dc2-4254-9517-b240f2a11b5e",
+      "quantity": 3
+    },
+    {
+      "order_id": "b8e0e0c0-f30e-404b-8a63-cf5e938ca4d3",
+      "lot_id": "2ab86b85-ed69-4148-91e5-8062711331f0",
+      "quantity": 3
+    },
+    {
+      "order_id": "b8e0e0c0-f30e-404b-8a63-cf5e938ca4d3",
+      "lot_id": "df50ef52-95c6-4b01-bcd0-c7b986a7708b",
+      "quantity": 4
+    },
+    {
+      "order_id": "b8e0e0c0-f30e-404b-8a63-cf5e938ca4d3",
+      "lot_id": "41e15c52-103e-46ef-88ee-1849f98dba61",
+      "quantity": 2
+    },
+    {
+      "order_id": "b8e0e0c0-f30e-404b-8a63-cf5e938ca4d3",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 1
+    },
+    {
+      "order_id": "bb7cbb4d-c763-4255-9a92-600acf976935",
+      "lot_id": "bc683e3b-468c-4cfb-856b-35bcf96d5adb",
+      "quantity": 1
+    },
+    {
+      "order_id": "bb7cbb4d-c763-4255-9a92-600acf976935",
+      "lot_id": "600db225-9dc2-4254-9517-b240f2a11b5e",
+      "quantity": 2
+    },
+    {
+      "order_id": "bb7cbb4d-c763-4255-9a92-600acf976935",
+      "lot_id": "2ab86b85-ed69-4148-91e5-8062711331f0",
+      "quantity": 1
+    },
+    {
+      "order_id": "bb7cbb4d-c763-4255-9a92-600acf976935",
+      "lot_id": "b57dad7c-1689-450e-a301-20c5d1148ef6",
+      "quantity": 1
+    },
+    {
+      "order_id": "bb7cbb4d-c763-4255-9a92-600acf976935",
+      "lot_id": "7ff8bf30-79e8-4384-80a2-1ae512ccfe5b",
+      "quantity": 2
+    },
+    {
+      "order_id": "bb7cbb4d-c763-4255-9a92-600acf976935",
+      "lot_id": "df50ef52-95c6-4b01-bcd0-c7b986a7708b",
+      "quantity": 3
+    },
+    {
+      "order_id": "bb7cbb4d-c763-4255-9a92-600acf976935",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 2
+    },
+    {
+      "order_id": "bb7cbb4d-c763-4255-9a92-600acf976935",
+      "lot_id": "b7a94005-91ed-4009-9f73-09f2e2ec8f8c",
+      "quantity": 1
+    },
+    {
+      "order_id": "bb7cbb4d-c763-4255-9a92-600acf976935",
+      "lot_id": "05889868-3f55-44bb-983c-ad194380f269",
+      "quantity": 2
+    },
+    {
+      "order_id": "bb7cbb4d-c763-4255-9a92-600acf976935",
+      "lot_id": "41e15c52-103e-46ef-88ee-1849f98dba61",
+      "quantity": 2
+    },
+    {
+      "order_id": "bb7cbb4d-c763-4255-9a92-600acf976935",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 3
+    },
+    {
+      "order_id": "bf1ccfd1-4f68-4198-b907-6feeb8169fcf",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "bf1ccfd1-4f68-4198-b907-6feeb8169fcf",
+      "lot_id": "b8f4f7f6-3bf0-4184-8025-ed74ba0b106d",
+      "quantity": 1
+    },
+    {
+      "order_id": "bf1ccfd1-4f68-4198-b907-6feeb8169fcf",
+      "lot_id": "72d267dd-ac27-45aa-816b-e8d34cc4c56d",
+      "quantity": 1
+    },
+    {
+      "order_id": "bf1ccfd1-4f68-4198-b907-6feeb8169fcf",
+      "lot_id": "9356536a-d62d-47bd-9bf6-b6476fd9bcac",
+      "quantity": 1
+    },
+    {
+      "order_id": "bf1ccfd1-4f68-4198-b907-6feeb8169fcf",
+      "lot_id": "b7a94005-91ed-4009-9f73-09f2e2ec8f8c",
+      "quantity": 1
+    },
+    {
+      "order_id": "bf1ccfd1-4f68-4198-b907-6feeb8169fcf",
+      "lot_id": "05889868-3f55-44bb-983c-ad194380f269",
+      "quantity": 2
+    },
+    {
+      "order_id": "bf1ccfd1-4f68-4198-b907-6feeb8169fcf",
+      "lot_id": "41e15c52-103e-46ef-88ee-1849f98dba61",
+      "quantity": 1
+    },
+    {
+      "order_id": "bf1ccfd1-4f68-4198-b907-6feeb8169fcf",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 2
+    },
+    {
+      "order_id": "e7ffbddd-8c73-447b-bf22-59daada08ebb",
+      "lot_id": "600db225-9dc2-4254-9517-b240f2a11b5e",
+      "quantity": 3
+    },
+    {
+      "order_id": "e7ffbddd-8c73-447b-bf22-59daada08ebb",
+      "lot_id": "2ab86b85-ed69-4148-91e5-8062711331f0",
+      "quantity": 3
+    },
+    {
+      "order_id": "e7ffbddd-8c73-447b-bf22-59daada08ebb",
+      "lot_id": "df50ef52-95c6-4b01-bcd0-c7b986a7708b",
+      "quantity": 4
+    },
+    {
+      "order_id": "e7ffbddd-8c73-447b-bf22-59daada08ebb",
+      "lot_id": "41e15c52-103e-46ef-88ee-1849f98dba61",
+      "quantity": 2
+    },
+    {
+      "order_id": "e7ffbddd-8c73-447b-bf22-59daada08ebb",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 1
+    },
+    {
+      "order_id": "2fc5d09c-2b92-4a24-b07f-3e44c59b53c6",
+      "lot_id": "b8f4f7f6-3bf0-4184-8025-ed74ba0b106d",
+      "quantity": 1
+    },
+    {
+      "order_id": "2fc5d09c-2b92-4a24-b07f-3e44c59b53c6",
+      "lot_id": "72d267dd-ac27-45aa-816b-e8d34cc4c56d",
+      "quantity": 1
+    },
+    {
+      "order_id": "2fc5d09c-2b92-4a24-b07f-3e44c59b53c6",
+      "lot_id": "9356536a-d62d-47bd-9bf6-b6476fd9bcac",
+      "quantity": 1
+    },
+    {
+      "order_id": "2fc5d09c-2b92-4a24-b07f-3e44c59b53c6",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 1
+    },
+    {
+      "order_id": "7901cf59-aec2-44a1-81b5-d07ac7294118",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "7901cf59-aec2-44a1-81b5-d07ac7294118",
+      "lot_id": "b7a94005-91ed-4009-9f73-09f2e2ec8f8c",
+      "quantity": 1
+    },
+    {
+      "order_id": "7901cf59-aec2-44a1-81b5-d07ac7294118",
+      "lot_id": "05889868-3f55-44bb-983c-ad194380f269",
+      "quantity": 2
+    },
+    {
+      "order_id": "7901cf59-aec2-44a1-81b5-d07ac7294118",
+      "lot_id": "a0f22ebb-3efb-4843-90c0-073404c573d8",
+      "quantity": 1
+    },
+    {
+      "order_id": "7901cf59-aec2-44a1-81b5-d07ac7294118",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 1
+    },
+    {
+      "order_id": "acae8c74-591d-42b8-9944-dbdf97470e04",
+      "lot_id": "bc683e3b-468c-4cfb-856b-35bcf96d5adb",
+      "quantity": 1
+    },
+    {
+      "order_id": "acae8c74-591d-42b8-9944-dbdf97470e04",
+      "lot_id": "600db225-9dc2-4254-9517-b240f2a11b5e",
+      "quantity": 3
+    },
+    {
+      "order_id": "acae8c74-591d-42b8-9944-dbdf97470e04",
+      "lot_id": "2ab86b85-ed69-4148-91e5-8062711331f0",
+      "quantity": 3
+    },
+    {
+      "order_id": "acae8c74-591d-42b8-9944-dbdf97470e04",
+      "lot_id": "7ff8bf30-79e8-4384-80a2-1ae512ccfe5b",
+      "quantity": 2
+    },
+    {
+      "order_id": "acae8c74-591d-42b8-9944-dbdf97470e04",
+      "lot_id": "df50ef52-95c6-4b01-bcd0-c7b986a7708b",
+      "quantity": 7
+    },
+    {
+      "order_id": "acae8c74-591d-42b8-9944-dbdf97470e04",
+      "lot_id": "b8f4f7f6-3bf0-4184-8025-ed74ba0b106d",
+      "quantity": 1
+    },
+    {
+      "order_id": "acae8c74-591d-42b8-9944-dbdf97470e04",
+      "lot_id": "72d267dd-ac27-45aa-816b-e8d34cc4c56d",
+      "quantity": 1
+    },
+    {
+      "order_id": "acae8c74-591d-42b8-9944-dbdf97470e04",
+      "lot_id": "9356536a-d62d-47bd-9bf6-b6476fd9bcac",
+      "quantity": 1
+    },
+    {
+      "order_id": "acae8c74-591d-42b8-9944-dbdf97470e04",
+      "lot_id": "a0f22ebb-3efb-4843-90c0-073404c573d8",
+      "quantity": 3
+    },
+    {
+      "order_id": "acae8c74-591d-42b8-9944-dbdf97470e04",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 3
+    },
+    {
+      "order_id": "15de9d9c-1819-41fc-b581-713bf4e67bf8",
+      "lot_id": "bc683e3b-468c-4cfb-856b-35bcf96d5adb",
+      "quantity": 1
+    },
+    {
+      "order_id": "15de9d9c-1819-41fc-b581-713bf4e67bf8",
+      "lot_id": "600db225-9dc2-4254-9517-b240f2a11b5e",
+      "quantity": 3
+    },
+    {
+      "order_id": "15de9d9c-1819-41fc-b581-713bf4e67bf8",
+      "lot_id": "2ab86b85-ed69-4148-91e5-8062711331f0",
+      "quantity": 3
+    },
+    {
+      "order_id": "15de9d9c-1819-41fc-b581-713bf4e67bf8",
+      "lot_id": "7ff8bf30-79e8-4384-80a2-1ae512ccfe5b",
+      "quantity": 2
+    },
+    {
+      "order_id": "15de9d9c-1819-41fc-b581-713bf4e67bf8",
+      "lot_id": "df50ef52-95c6-4b01-bcd0-c7b986a7708b",
+      "quantity": 7
+    },
+    {
+      "order_id": "15de9d9c-1819-41fc-b581-713bf4e67bf8",
+      "lot_id": "86bbdf21-9042-4e01-8b8e-6de00e313cdb",
+      "quantity": 3
+    },
+    {
+      "order_id": "15de9d9c-1819-41fc-b581-713bf4e67bf8",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 2
+    },
+    {
+      "order_id": "1cda14d6-378b-4bcb-b798-6db10e03a302",
+      "lot_id": "600db225-9dc2-4254-9517-b240f2a11b5e",
+      "quantity": 3
+    },
+    {
+      "order_id": "1cda14d6-378b-4bcb-b798-6db10e03a302",
+      "lot_id": "2ab86b85-ed69-4148-91e5-8062711331f0",
+      "quantity": 3
+    },
+    {
+      "order_id": "1cda14d6-378b-4bcb-b798-6db10e03a302",
+      "lot_id": "df50ef52-95c6-4b01-bcd0-c7b986a7708b",
+      "quantity": 4
+    },
+    {
+      "order_id": "1cda14d6-378b-4bcb-b798-6db10e03a302",
+      "lot_id": "86bbdf21-9042-4e01-8b8e-6de00e313cdb",
+      "quantity": 2
+    },
+    {
+      "order_id": "1cda14d6-378b-4bcb-b798-6db10e03a302",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 1
+    },
+    {
+      "order_id": "303deaa9-d47c-4c7c-8d10-b728d6e7ca4a",
+      "lot_id": "600db225-9dc2-4254-9517-b240f2a11b5e",
+      "quantity": 3
+    },
+    {
+      "order_id": "303deaa9-d47c-4c7c-8d10-b728d6e7ca4a",
+      "lot_id": "2ab86b85-ed69-4148-91e5-8062711331f0",
+      "quantity": 3
+    },
+    {
+      "order_id": "303deaa9-d47c-4c7c-8d10-b728d6e7ca4a",
+      "lot_id": "df50ef52-95c6-4b01-bcd0-c7b986a7708b",
+      "quantity": 4
+    },
+    {
+      "order_id": "303deaa9-d47c-4c7c-8d10-b728d6e7ca4a",
+      "lot_id": "86bbdf21-9042-4e01-8b8e-6de00e313cdb",
+      "quantity": 2
+    },
+    {
+      "order_id": "303deaa9-d47c-4c7c-8d10-b728d6e7ca4a",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 1
+    },
+    {
+      "order_id": "53d7fca0-931f-4dcc-a48e-1daf6bafc25d",
+      "lot_id": "600db225-9dc2-4254-9517-b240f2a11b5e",
+      "quantity": 3
+    },
+    {
+      "order_id": "53d7fca0-931f-4dcc-a48e-1daf6bafc25d",
+      "lot_id": "2ab86b85-ed69-4148-91e5-8062711331f0",
+      "quantity": 3
+    },
+    {
+      "order_id": "53d7fca0-931f-4dcc-a48e-1daf6bafc25d",
+      "lot_id": "df50ef52-95c6-4b01-bcd0-c7b986a7708b",
+      "quantity": 4
+    },
+    {
+      "order_id": "53d7fca0-931f-4dcc-a48e-1daf6bafc25d",
+      "lot_id": "86bbdf21-9042-4e01-8b8e-6de00e313cdb",
+      "quantity": 2
+    },
+    {
+      "order_id": "53d7fca0-931f-4dcc-a48e-1daf6bafc25d",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 1
+    },
+    {
+      "order_id": "65819a51-4c32-4377-9b42-ca4651d43b05",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "65819a51-4c32-4377-9b42-ca4651d43b05",
+      "lot_id": "b7a94005-91ed-4009-9f73-09f2e2ec8f8c",
+      "quantity": 1
+    },
+    {
+      "order_id": "65819a51-4c32-4377-9b42-ca4651d43b05",
+      "lot_id": "05889868-3f55-44bb-983c-ad194380f269",
+      "quantity": 2
+    },
+    {
+      "order_id": "65819a51-4c32-4377-9b42-ca4651d43b05",
+      "lot_id": "86bbdf21-9042-4e01-8b8e-6de00e313cdb",
+      "quantity": 1
+    },
+    {
+      "order_id": "65819a51-4c32-4377-9b42-ca4651d43b05",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 1
+    },
+    {
+      "order_id": "72578952-4f23-415e-bcbc-4cef7f837de8",
+      "lot_id": "bc683e3b-468c-4cfb-856b-35bcf96d5adb",
+      "quantity": 1
+    },
+    {
+      "order_id": "72578952-4f23-415e-bcbc-4cef7f837de8",
+      "lot_id": "600db225-9dc2-4254-9517-b240f2a11b5e",
+      "quantity": 2
+    },
+    {
+      "order_id": "72578952-4f23-415e-bcbc-4cef7f837de8",
+      "lot_id": "2ab86b85-ed69-4148-91e5-8062711331f0",
+      "quantity": 1
+    },
+    {
+      "order_id": "72578952-4f23-415e-bcbc-4cef7f837de8",
+      "lot_id": "57d05cfa-dbde-4d08-aaf6-8fb4a60af4c7",
+      "quantity": 1
+    },
+    {
+      "order_id": "72578952-4f23-415e-bcbc-4cef7f837de8",
+      "lot_id": "7ff8bf30-79e8-4384-80a2-1ae512ccfe5b",
+      "quantity": 2
+    },
+    {
+      "order_id": "72578952-4f23-415e-bcbc-4cef7f837de8",
+      "lot_id": "df50ef52-95c6-4b01-bcd0-c7b986a7708b",
+      "quantity": 3
+    },
+    {
+      "order_id": "72578952-4f23-415e-bcbc-4cef7f837de8",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "72578952-4f23-415e-bcbc-4cef7f837de8",
+      "lot_id": "b8f4f7f6-3bf0-4184-8025-ed74ba0b106d",
+      "quantity": 1
+    },
+    {
+      "order_id": "72578952-4f23-415e-bcbc-4cef7f837de8",
+      "lot_id": "72d267dd-ac27-45aa-816b-e8d34cc4c56d",
+      "quantity": 1
+    },
+    {
+      "order_id": "72578952-4f23-415e-bcbc-4cef7f837de8",
+      "lot_id": "9356536a-d62d-47bd-9bf6-b6476fd9bcac",
+      "quantity": 1
+    },
+    {
+      "order_id": "72578952-4f23-415e-bcbc-4cef7f837de8",
+      "lot_id": "86bbdf21-9042-4e01-8b8e-6de00e313cdb",
+      "quantity": 1
+    },
+    {
+      "order_id": "72578952-4f23-415e-bcbc-4cef7f837de8",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 3
+    },
+    {
+      "order_id": "3308426e-a448-4f1d-901d-86b61b9f93a5",
+      "lot_id": "b8f4f7f6-3bf0-4184-8025-ed74ba0b106d",
+      "quantity": 1
+    },
+    {
+      "order_id": "3308426e-a448-4f1d-901d-86b61b9f93a5",
+      "lot_id": "72d267dd-ac27-45aa-816b-e8d34cc4c56d",
+      "quantity": 1
+    },
+    {
+      "order_id": "3308426e-a448-4f1d-901d-86b61b9f93a5",
+      "lot_id": "9356536a-d62d-47bd-9bf6-b6476fd9bcac",
+      "quantity": 1
+    },
+    {
+      "order_id": "3308426e-a448-4f1d-901d-86b61b9f93a5",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 1
+    },
+    {
+      "order_id": "964ebe63-ae3b-41ac-891f-0b734be0a886",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "964ebe63-ae3b-41ac-891f-0b734be0a886",
+      "lot_id": "b8f4f7f6-3bf0-4184-8025-ed74ba0b106d",
+      "quantity": 1
+    },
+    {
+      "order_id": "964ebe63-ae3b-41ac-891f-0b734be0a886",
+      "lot_id": "72d267dd-ac27-45aa-816b-e8d34cc4c56d",
+      "quantity": 1
+    },
+    {
+      "order_id": "964ebe63-ae3b-41ac-891f-0b734be0a886",
+      "lot_id": "9356536a-d62d-47bd-9bf6-b6476fd9bcac",
+      "quantity": 1
+    },
+    {
+      "order_id": "964ebe63-ae3b-41ac-891f-0b734be0a886",
+      "lot_id": "b7a94005-91ed-4009-9f73-09f2e2ec8f8c",
+      "quantity": 1
+    },
+    {
+      "order_id": "964ebe63-ae3b-41ac-891f-0b734be0a886",
+      "lot_id": "05889868-3f55-44bb-983c-ad194380f269",
+      "quantity": 2
+    },
+    {
+      "order_id": "964ebe63-ae3b-41ac-891f-0b734be0a886",
+      "lot_id": "86bbdf21-9042-4e01-8b8e-6de00e313cdb",
+      "quantity": 1
+    },
+    {
+      "order_id": "964ebe63-ae3b-41ac-891f-0b734be0a886",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 2
+    },
+    {
+      "order_id": "e832aa68-75e7-4d08-bd57-d95d3165bfe6",
+      "lot_id": "600db225-9dc2-4254-9517-b240f2a11b5e",
+      "quantity": 2
+    },
+    {
+      "order_id": "e832aa68-75e7-4d08-bd57-d95d3165bfe6",
+      "lot_id": "2ab86b85-ed69-4148-91e5-8062711331f0",
+      "quantity": 1
+    },
+    {
+      "order_id": "e832aa68-75e7-4d08-bd57-d95d3165bfe6",
+      "lot_id": "57d05cfa-dbde-4d08-aaf6-8fb4a60af4c7",
+      "quantity": 1
+    },
+    {
+      "order_id": "e832aa68-75e7-4d08-bd57-d95d3165bfe6",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "e832aa68-75e7-4d08-bd57-d95d3165bfe6",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 1
+    },
+    {
+      "order_id": "9b68eb0d-76a4-4415-98f7-c99cc63ff0d1",
+      "lot_id": "bc683e3b-468c-4cfb-856b-35bcf96d5adb",
+      "quantity": 1
+    },
+    {
+      "order_id": "9b68eb0d-76a4-4415-98f7-c99cc63ff0d1",
+      "lot_id": "600db225-9dc2-4254-9517-b240f2a11b5e",
+      "quantity": 3
+    },
+    {
+      "order_id": "9b68eb0d-76a4-4415-98f7-c99cc63ff0d1",
+      "lot_id": "2ab86b85-ed69-4148-91e5-8062711331f0",
+      "quantity": 2
+    },
+    {
+      "order_id": "9b68eb0d-76a4-4415-98f7-c99cc63ff0d1",
+      "lot_id": "dc6f93ce-da61-45e7-badb-731c83143546",
+      "quantity": 1
+    },
+    {
+      "order_id": "9b68eb0d-76a4-4415-98f7-c99cc63ff0d1",
+      "lot_id": "7ff8bf30-79e8-4384-80a2-1ae512ccfe5b",
+      "quantity": 2
+    },
+    {
+      "order_id": "9b68eb0d-76a4-4415-98f7-c99cc63ff0d1",
+      "lot_id": "df50ef52-95c6-4b01-bcd0-c7b986a7708b",
+      "quantity": 7
+    },
+    {
+      "order_id": "9b68eb0d-76a4-4415-98f7-c99cc63ff0d1",
+      "lot_id": "86bbdf21-9042-4e01-8b8e-6de00e313cdb",
+      "quantity": 3
+    },
+    {
+      "order_id": "9b68eb0d-76a4-4415-98f7-c99cc63ff0d1",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 2
+    },
+    {
+      "order_id": "f24cc5c8-8484-40ce-9a83-07fe78b20833",
+      "lot_id": "600db225-9dc2-4254-9517-b240f2a11b5e",
+      "quantity": 3
+    },
+    {
+      "order_id": "f24cc5c8-8484-40ce-9a83-07fe78b20833",
+      "lot_id": "dc6f93ce-da61-45e7-badb-731c83143546",
+      "quantity": 3
+    },
+    {
+      "order_id": "f24cc5c8-8484-40ce-9a83-07fe78b20833",
+      "lot_id": "df50ef52-95c6-4b01-bcd0-c7b986a7708b",
+      "quantity": 4
+    },
+    {
+      "order_id": "f24cc5c8-8484-40ce-9a83-07fe78b20833",
+      "lot_id": "86bbdf21-9042-4e01-8b8e-6de00e313cdb",
+      "quantity": 2
+    },
+    {
+      "order_id": "f24cc5c8-8484-40ce-9a83-07fe78b20833",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 1
+    },
+    {
+      "order_id": "050cb01c-931d-4c56-8ff8-12731fa6a62a",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "050cb01c-931d-4c56-8ff8-12731fa6a62a",
+      "lot_id": "b7a94005-91ed-4009-9f73-09f2e2ec8f8c",
+      "quantity": 1
+    },
+    {
+      "order_id": "050cb01c-931d-4c56-8ff8-12731fa6a62a",
+      "lot_id": "05889868-3f55-44bb-983c-ad194380f269",
+      "quantity": 2
+    },
+    {
+      "order_id": "050cb01c-931d-4c56-8ff8-12731fa6a62a",
+      "lot_id": "86bbdf21-9042-4e01-8b8e-6de00e313cdb",
+      "quantity": 1
+    },
+    {
+      "order_id": "050cb01c-931d-4c56-8ff8-12731fa6a62a",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 1
+    },
+    {
+      "order_id": "c113c4ff-7980-425f-890e-8f135aae29e6",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "c113c4ff-7980-425f-890e-8f135aae29e6",
+      "lot_id": "b7a94005-91ed-4009-9f73-09f2e2ec8f8c",
+      "quantity": 1
+    },
+    {
+      "order_id": "c113c4ff-7980-425f-890e-8f135aae29e6",
+      "lot_id": "05889868-3f55-44bb-983c-ad194380f269",
+      "quantity": 2
+    },
+    {
+      "order_id": "c113c4ff-7980-425f-890e-8f135aae29e6",
+      "lot_id": "86bbdf21-9042-4e01-8b8e-6de00e313cdb",
+      "quantity": 1
+    },
+    {
+      "order_id": "c113c4ff-7980-425f-890e-8f135aae29e6",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 1
+    },
+    {
+      "order_id": "62b186fe-bb63-40af-b852-fc5dcff527ab",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "62b186fe-bb63-40af-b852-fc5dcff527ab",
+      "lot_id": "b7a94005-91ed-4009-9f73-09f2e2ec8f8c",
+      "quantity": 1
+    },
+    {
+      "order_id": "62b186fe-bb63-40af-b852-fc5dcff527ab",
+      "lot_id": "05889868-3f55-44bb-983c-ad194380f269",
+      "quantity": 2
+    },
+    {
+      "order_id": "62b186fe-bb63-40af-b852-fc5dcff527ab",
+      "lot_id": "86bbdf21-9042-4e01-8b8e-6de00e313cdb",
+      "quantity": 1
+    },
+    {
+      "order_id": "62b186fe-bb63-40af-b852-fc5dcff527ab",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 1
+    },
+    {
+      "order_id": "c4a96936-170b-430b-8e62-27f18d4c797d",
+      "lot_id": "bc683e3b-468c-4cfb-856b-35bcf96d5adb",
+      "quantity": 1
+    },
+    {
+      "order_id": "c4a96936-170b-430b-8e62-27f18d4c797d",
+      "lot_id": "7af6f84a-a0a6-4c25-8b20-e31348facf31",
+      "quantity": 2
+    },
+    {
+      "order_id": "c4a96936-170b-430b-8e62-27f18d4c797d",
+      "lot_id": "bf128dea-1cfb-48a7-8823-7ca1196bc432",
+      "quantity": 3
+    },
+    {
+      "order_id": "c4a96936-170b-430b-8e62-27f18d4c797d",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "c4a96936-170b-430b-8e62-27f18d4c797d",
+      "lot_id": "b7a94005-91ed-4009-9f73-09f2e2ec8f8c",
+      "quantity": 1
+    },
+    {
+      "order_id": "c4a96936-170b-430b-8e62-27f18d4c797d",
+      "lot_id": "05889868-3f55-44bb-983c-ad194380f269",
+      "quantity": 2
+    },
+    {
+      "order_id": "c4a96936-170b-430b-8e62-27f18d4c797d",
+      "lot_id": "86bbdf21-9042-4e01-8b8e-6de00e313cdb",
+      "quantity": 2
+    },
+    {
+      "order_id": "c4a96936-170b-430b-8e62-27f18d4c797d",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 2
+    },
+    {
+      "order_id": "b1ccd3b8-3ec5-4bd8-86df-443564b3269c",
+      "lot_id": "067e61ca-d306-465a-ba18-d45c2327c17a",
+      "quantity": 1
+    },
+    {
+      "order_id": "b1ccd3b8-3ec5-4bd8-86df-443564b3269c",
+      "lot_id": "b7a94005-91ed-4009-9f73-09f2e2ec8f8c",
+      "quantity": 1
+    },
+    {
+      "order_id": "b1ccd3b8-3ec5-4bd8-86df-443564b3269c",
+      "lot_id": "05889868-3f55-44bb-983c-ad194380f269",
+      "quantity": 2
+    },
+    {
+      "order_id": "b1ccd3b8-3ec5-4bd8-86df-443564b3269c",
+      "lot_id": "86bbdf21-9042-4e01-8b8e-6de00e313cdb",
+      "quantity": 1
+    },
+    {
+      "order_id": "b1ccd3b8-3ec5-4bd8-86df-443564b3269c",
+      "lot_id": "c6556972-5662-48dc-944a-6d19e3ad777a",
+      "quantity": 1
+    },
+    {
+      "order_id": "80c07a32-2c5d-40a2-a10c-c033907e2af2",
+      "lot_id": "bc683e3b-468c-4cfb-856b-35bcf96d5adb",
+      "quantity": 1
+    },
+    {
+      "order_id": "80c07a32-2c5d-40a2-a10c-c033907e2af2",
+      "lot_id": "0ddf999a-6f2f-4101-8ae9-e4890186a216",
+      "quantity": 2
+    },
+    {
+      "order_id": "80c07a32-2c5d-40a2-a10c-c033907e2af2",
+      "lot_id": "88623fa1-d8ac-4f94-815c-a2b7a48d5b2b",
+      "quantity": 3
+    },
+    {
+      "order_id": "80c07a32-2c5d-40a2-a10c-c033907e2af2",
+      "lot_id": "86bbdf21-9042-4e01-8b8e-6de00e313cdb",
+      "quantity": 1
+    },
+    {
+      "order_id": "80c07a32-2c5d-40a2-a10c-c033907e2af2",
+      "lot_id": "c6556972-5662-48dc-944a-6d19e3ad777a",
+      "quantity": 1
+    },
+    {
+      "order_id": "a572937a-5c0e-4c9d-b7f1-f858cfce62e1",
+      "lot_id": "bc683e3b-468c-4cfb-856b-35bcf96d5adb",
+      "quantity": 1
+    },
+    {
+      "order_id": "a572937a-5c0e-4c9d-b7f1-f858cfce62e1",
+      "lot_id": "0ddf999a-6f2f-4101-8ae9-e4890186a216",
+      "quantity": 2
+    },
+    {
+      "order_id": "a572937a-5c0e-4c9d-b7f1-f858cfce62e1",
+      "lot_id": "88623fa1-d8ac-4f94-815c-a2b7a48d5b2b",
+      "quantity": 3
+    },
+    {
+      "order_id": "a572937a-5c0e-4c9d-b7f1-f858cfce62e1",
+      "lot_id": "86bbdf21-9042-4e01-8b8e-6de00e313cdb",
+      "quantity": 1
+    },
+    {
+      "order_id": "a572937a-5c0e-4c9d-b7f1-f858cfce62e1",
+      "lot_id": "c6556972-5662-48dc-944a-6d19e3ad777a",
+      "quantity": 1
+    },
+    {
+      "order_id": "5dd8951b-60b0-4d25-847c-741a3a5fadbe",
+      "lot_id": "hypothetical:50e1fd5c-cc22-4c90-be89-cb95d2ae6820:full_quantity",
+      "quantity": 2
+    },
+    {
+      "order_id": "5dd8951b-60b0-4d25-847c-741a3a5fadbe",
+      "lot_id": "a19888ce-e9a9-4f0a-8783-a5829e81bd03",
+      "quantity": 1
+    },
+    {
+      "order_id": "5dd8951b-60b0-4d25-847c-741a3a5fadbe",
+      "lot_id": "111f92ef-a269-4ef6-8e60-475015b0d418",
+      "quantity": 3
+    },
+    {
+      "order_id": "5dd8951b-60b0-4d25-847c-741a3a5fadbe",
+      "lot_id": "dc6f93ce-da61-45e7-badb-731c83143546",
+      "quantity": 3
+    },
+    {
+      "order_id": "5dd8951b-60b0-4d25-847c-741a3a5fadbe",
+      "lot_id": "df50ef52-95c6-4b01-bcd0-c7b986a7708b",
+      "quantity": 4
+    },
+    {
+      "order_id": "5dd8951b-60b0-4d25-847c-741a3a5fadbe",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "5dd8951b-60b0-4d25-847c-741a3a5fadbe",
+      "lot_id": "b8f4f7f6-3bf0-4184-8025-ed74ba0b106d",
+      "quantity": 1
+    },
+    {
+      "order_id": "5dd8951b-60b0-4d25-847c-741a3a5fadbe",
+      "lot_id": "0a483934-961c-4dfd-8c10-97dde6741349",
+      "quantity": 1
+    },
+    {
+      "order_id": "5dd8951b-60b0-4d25-847c-741a3a5fadbe",
+      "lot_id": "f9c2647e-7dd2-4bc8-ae9c-7763279c9b44",
+      "quantity": 1
+    },
+    {
+      "order_id": "5dd8951b-60b0-4d25-847c-741a3a5fadbe",
+      "lot_id": "263260df-84be-437a-b740-1f8270d31c72",
+      "quantity": 2
+    },
+    {
+      "order_id": "5dd8951b-60b0-4d25-847c-741a3a5fadbe",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 3
+    },
+    {
+      "order_id": "60061e07-6ec0-4b56-b22d-9fd101907bf2",
+      "lot_id": "hypothetical:50e1fd5c-cc22-4c90-be89-cb95d2ae6820:full_quantity",
+      "quantity": 2
+    },
+    {
+      "order_id": "60061e07-6ec0-4b56-b22d-9fd101907bf2",
+      "lot_id": "a19888ce-e9a9-4f0a-8783-a5829e81bd03",
+      "quantity": 1
+    },
+    {
+      "order_id": "60061e07-6ec0-4b56-b22d-9fd101907bf2",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "60061e07-6ec0-4b56-b22d-9fd101907bf2",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 1
+    },
+    {
+      "order_id": "9ad1f6cd-aa7f-429e-975b-d25ec1bc4408",
+      "lot_id": "hypothetical:50e1fd5c-cc22-4c90-be89-cb95d2ae6820:full_quantity",
+      "quantity": 2
+    },
+    {
+      "order_id": "9ad1f6cd-aa7f-429e-975b-d25ec1bc4408",
+      "lot_id": "a19888ce-e9a9-4f0a-8783-a5829e81bd03",
+      "quantity": 1
+    },
+    {
+      "order_id": "9ad1f6cd-aa7f-429e-975b-d25ec1bc4408",
+      "lot_id": "111f92ef-a269-4ef6-8e60-475015b0d418",
+      "quantity": 2
+    },
+    {
+      "order_id": "9ad1f6cd-aa7f-429e-975b-d25ec1bc4408",
+      "lot_id": "dc6f93ce-da61-45e7-badb-731c83143546",
+      "quantity": 1
+    },
+    {
+      "order_id": "9ad1f6cd-aa7f-429e-975b-d25ec1bc4408",
+      "lot_id": "4a296906-5ded-4741-a11e-22ee9936ac39",
+      "quantity": 1
+    },
+    {
+      "order_id": "9ad1f6cd-aa7f-429e-975b-d25ec1bc4408",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 2
+    },
+    {
+      "order_id": "9ad1f6cd-aa7f-429e-975b-d25ec1bc4408",
+      "lot_id": "b8f4f7f6-3bf0-4184-8025-ed74ba0b106d",
+      "quantity": 1
+    },
+    {
+      "order_id": "9ad1f6cd-aa7f-429e-975b-d25ec1bc4408",
+      "lot_id": "0a483934-961c-4dfd-8c10-97dde6741349",
+      "quantity": 1
+    },
+    {
+      "order_id": "9ad1f6cd-aa7f-429e-975b-d25ec1bc4408",
+      "lot_id": "f9c2647e-7dd2-4bc8-ae9c-7763279c9b44",
+      "quantity": 1
+    },
+    {
+      "order_id": "9ad1f6cd-aa7f-429e-975b-d25ec1bc4408",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 3
+    },
+    {
+      "order_id": "d26ab285-90de-4945-8aa3-aad6260cc666",
+      "lot_id": "hypothetical:50e1fd5c-cc22-4c90-be89-cb95d2ae6820:full_quantity",
+      "quantity": 2
+    },
+    {
+      "order_id": "d26ab285-90de-4945-8aa3-aad6260cc666",
+      "lot_id": "111f92ef-a269-4ef6-8e60-475015b0d418",
+      "quantity": 3
+    },
+    {
+      "order_id": "d26ab285-90de-4945-8aa3-aad6260cc666",
+      "lot_id": "dc6f93ce-da61-45e7-badb-731c83143546",
+      "quantity": 1
+    },
+    {
+      "order_id": "d26ab285-90de-4945-8aa3-aad6260cc666",
+      "lot_id": "efc9a110-86dc-4a39-a477-10e2a92ae18d",
+      "quantity": 1
+    },
+    {
+      "order_id": "d26ab285-90de-4945-8aa3-aad6260cc666",
+      "lot_id": "4a296906-5ded-4741-a11e-22ee9936ac39",
+      "quantity": 1
+    },
+    {
+      "order_id": "d26ab285-90de-4945-8aa3-aad6260cc666",
+      "lot_id": "0ffff886-2f11-440c-838c-7936e1f4c0b0",
+      "quantity": 1
+    },
+    {
+      "order_id": "d26ab285-90de-4945-8aa3-aad6260cc666",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 2
+    },
+    {
+      "order_id": "d26ab285-90de-4945-8aa3-aad6260cc666",
+      "lot_id": "f9c2647e-7dd2-4bc8-ae9c-7763279c9b44",
+      "quantity": 1
+    },
+    {
+      "order_id": "d26ab285-90de-4945-8aa3-aad6260cc666",
+      "lot_id": "6d9a80a5-f2c8-484d-b9bd-c040b7e480ee",
+      "quantity": 2
+    },
+    {
+      "order_id": "d26ab285-90de-4945-8aa3-aad6260cc666",
+      "lot_id": "05889868-3f55-44bb-983c-ad194380f269",
+      "quantity": 2
+    },
+    {
+      "order_id": "d26ab285-90de-4945-8aa3-aad6260cc666",
+      "lot_id": "263260df-84be-437a-b740-1f8270d31c72",
+      "quantity": 1
+    },
+    {
+      "order_id": "d26ab285-90de-4945-8aa3-aad6260cc666",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 3
+    },
+    {
+      "order_id": "d30c9632-bd3d-42a6-b8e3-a57b72c8b1c1",
+      "lot_id": "hypothetical:50e1fd5c-cc22-4c90-be89-cb95d2ae6820:full_quantity",
+      "quantity": 2
+    },
+    {
+      "order_id": "d30c9632-bd3d-42a6-b8e3-a57b72c8b1c1",
+      "lot_id": "a19888ce-e9a9-4f0a-8783-a5829e81bd03",
+      "quantity": 1
+    },
+    {
+      "order_id": "d30c9632-bd3d-42a6-b8e3-a57b72c8b1c1",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "d30c9632-bd3d-42a6-b8e3-a57b72c8b1c1",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 1
+    },
+    {
+      "order_id": "d4e0ea82-aaff-41cf-b0e1-acda7487c258",
+      "lot_id": "hypothetical:50e1fd5c-cc22-4c90-be89-cb95d2ae6820:full_quantity",
+      "quantity": 2
+    },
+    {
+      "order_id": "d4e0ea82-aaff-41cf-b0e1-acda7487c258",
+      "lot_id": "a19888ce-e9a9-4f0a-8783-a5829e81bd03",
+      "quantity": 1
+    },
+    {
+      "order_id": "d4e0ea82-aaff-41cf-b0e1-acda7487c258",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 2
+    },
+    {
+      "order_id": "d4e0ea82-aaff-41cf-b0e1-acda7487c258",
+      "lot_id": "b8f4f7f6-3bf0-4184-8025-ed74ba0b106d",
+      "quantity": 1
+    },
+    {
+      "order_id": "d4e0ea82-aaff-41cf-b0e1-acda7487c258",
+      "lot_id": "0a483934-961c-4dfd-8c10-97dde6741349",
+      "quantity": 1
+    },
+    {
+      "order_id": "d4e0ea82-aaff-41cf-b0e1-acda7487c258",
+      "lot_id": "f9c2647e-7dd2-4bc8-ae9c-7763279c9b44",
+      "quantity": 1
+    },
+    {
+      "order_id": "d4e0ea82-aaff-41cf-b0e1-acda7487c258",
+      "lot_id": "6d9a80a5-f2c8-484d-b9bd-c040b7e480ee",
+      "quantity": 1
+    },
+    {
+      "order_id": "d4e0ea82-aaff-41cf-b0e1-acda7487c258",
+      "lot_id": "05889868-3f55-44bb-983c-ad194380f269",
+      "quantity": 2
+    },
+    {
+      "order_id": "d4e0ea82-aaff-41cf-b0e1-acda7487c258",
+      "lot_id": "263260df-84be-437a-b740-1f8270d31c72",
+      "quantity": 1
+    },
+    {
+      "order_id": "d4e0ea82-aaff-41cf-b0e1-acda7487c258",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 3
+    },
+    {
+      "order_id": "343face1-4ff3-4038-95c5-edbe80f63b0b",
+      "lot_id": "hypothetical:50e1fd5c-cc22-4c90-be89-cb95d2ae6820:full_quantity",
+      "quantity": 2
+    },
+    {
+      "order_id": "343face1-4ff3-4038-95c5-edbe80f63b0b",
+      "lot_id": "a19888ce-e9a9-4f0a-8783-a5829e81bd03",
+      "quantity": 2
+    },
+    {
+      "order_id": "343face1-4ff3-4038-95c5-edbe80f63b0b",
+      "lot_id": "111f92ef-a269-4ef6-8e60-475015b0d418",
+      "quantity": 2
+    },
+    {
+      "order_id": "343face1-4ff3-4038-95c5-edbe80f63b0b",
+      "lot_id": "dc6f93ce-da61-45e7-badb-731c83143546",
+      "quantity": 1
+    },
+    {
+      "order_id": "343face1-4ff3-4038-95c5-edbe80f63b0b",
+      "lot_id": "4a296906-5ded-4741-a11e-22ee9936ac39",
+      "quantity": 1
+    },
+    {
+      "order_id": "343face1-4ff3-4038-95c5-edbe80f63b0b",
+      "lot_id": "0ffff886-2f11-440c-838c-7936e1f4c0b0",
+      "quantity": 2
+    },
+    {
+      "order_id": "343face1-4ff3-4038-95c5-edbe80f63b0b",
+      "lot_id": "df50ef52-95c6-4b01-bcd0-c7b986a7708b",
+      "quantity": 3
+    },
+    {
+      "order_id": "343face1-4ff3-4038-95c5-edbe80f63b0b",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 2
+    },
+    {
+      "order_id": "343face1-4ff3-4038-95c5-edbe80f63b0b",
+      "lot_id": "263260df-84be-437a-b740-1f8270d31c72",
+      "quantity": 1
+    },
+    {
+      "order_id": "343face1-4ff3-4038-95c5-edbe80f63b0b",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 3
+    },
+    {
+      "order_id": "928541d0-979c-4dda-ab01-ca9ee30bcfac",
+      "lot_id": "hypothetical:50e1fd5c-cc22-4c90-be89-cb95d2ae6820:full_quantity",
+      "quantity": 3
+    },
+    {
+      "order_id": "928541d0-979c-4dda-ab01-ca9ee30bcfac",
+      "lot_id": "a19888ce-e9a9-4f0a-8783-a5829e81bd03",
+      "quantity": 1
+    },
+    {
+      "order_id": "928541d0-979c-4dda-ab01-ca9ee30bcfac",
+      "lot_id": "dc6f93ce-da61-45e7-badb-731c83143546",
+      "quantity": 1
+    },
+    {
+      "order_id": "928541d0-979c-4dda-ab01-ca9ee30bcfac",
+      "lot_id": "efc9a110-86dc-4a39-a477-10e2a92ae18d",
+      "quantity": 1
+    },
+    {
+      "order_id": "928541d0-979c-4dda-ab01-ca9ee30bcfac",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "928541d0-979c-4dda-ab01-ca9ee30bcfac",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 2
+    },
+    {
+      "order_id": "c27ab16b-8c5a-447e-8f4e-b114d982f448",
+      "lot_id": "hypothetical:50e1fd5c-cc22-4c90-be89-cb95d2ae6820:full_quantity",
+      "quantity": 2
+    },
+    {
+      "order_id": "c27ab16b-8c5a-447e-8f4e-b114d982f448",
+      "lot_id": "a19888ce-e9a9-4f0a-8783-a5829e81bd03",
+      "quantity": 1
+    },
+    {
+      "order_id": "c27ab16b-8c5a-447e-8f4e-b114d982f448",
+      "lot_id": "111f92ef-a269-4ef6-8e60-475015b0d418",
+      "quantity": 1
+    },
+    {
+      "order_id": "c27ab16b-8c5a-447e-8f4e-b114d982f448",
+      "lot_id": "efc9a110-86dc-4a39-a477-10e2a92ae18d",
+      "quantity": 1
+    },
+    {
+      "order_id": "c27ab16b-8c5a-447e-8f4e-b114d982f448",
+      "lot_id": "0ffff886-2f11-440c-838c-7936e1f4c0b0",
+      "quantity": 3
+    },
+    {
+      "order_id": "c27ab16b-8c5a-447e-8f4e-b114d982f448",
+      "lot_id": "df50ef52-95c6-4b01-bcd0-c7b986a7708b",
+      "quantity": 3
+    },
+    {
+      "order_id": "c27ab16b-8c5a-447e-8f4e-b114d982f448",
+      "lot_id": "b8f4f7f6-3bf0-4184-8025-ed74ba0b106d",
+      "quantity": 1
+    },
+    {
+      "order_id": "c27ab16b-8c5a-447e-8f4e-b114d982f448",
+      "lot_id": "0a483934-961c-4dfd-8c10-97dde6741349",
+      "quantity": 1
+    },
+    {
+      "order_id": "c27ab16b-8c5a-447e-8f4e-b114d982f448",
+      "lot_id": "f9c2647e-7dd2-4bc8-ae9c-7763279c9b44",
+      "quantity": 2
+    },
+    {
+      "order_id": "c27ab16b-8c5a-447e-8f4e-b114d982f448",
+      "lot_id": "6d9a80a5-f2c8-484d-b9bd-c040b7e480ee",
+      "quantity": 1
+    },
+    {
+      "order_id": "c27ab16b-8c5a-447e-8f4e-b114d982f448",
+      "lot_id": "263260df-84be-437a-b740-1f8270d31c72",
+      "quantity": 1
+    },
+    {
+      "order_id": "c27ab16b-8c5a-447e-8f4e-b114d982f448",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 3
+    },
+    {
+      "order_id": "f1a46627-0556-4be1-ba06-4779c8698409",
+      "lot_id": "hypothetical:50e1fd5c-cc22-4c90-be89-cb95d2ae6820:full_quantity",
+      "quantity": 2
+    },
+    {
+      "order_id": "f1a46627-0556-4be1-ba06-4779c8698409",
+      "lot_id": "a19888ce-e9a9-4f0a-8783-a5829e81bd03",
+      "quantity": 1
+    },
+    {
+      "order_id": "f1a46627-0556-4be1-ba06-4779c8698409",
+      "lot_id": "111f92ef-a269-4ef6-8e60-475015b0d418",
+      "quantity": 1
+    },
+    {
+      "order_id": "f1a46627-0556-4be1-ba06-4779c8698409",
+      "lot_id": "efc9a110-86dc-4a39-a477-10e2a92ae18d",
+      "quantity": 1
+    },
+    {
+      "order_id": "f1a46627-0556-4be1-ba06-4779c8698409",
+      "lot_id": "0ffff886-2f11-440c-838c-7936e1f4c0b0",
+      "quantity": 3
+    },
+    {
+      "order_id": "f1a46627-0556-4be1-ba06-4779c8698409",
+      "lot_id": "df50ef52-95c6-4b01-bcd0-c7b986a7708b",
+      "quantity": 3
+    },
+    {
+      "order_id": "f1a46627-0556-4be1-ba06-4779c8698409",
+      "lot_id": "b8f4f7f6-3bf0-4184-8025-ed74ba0b106d",
+      "quantity": 1
+    },
+    {
+      "order_id": "f1a46627-0556-4be1-ba06-4779c8698409",
+      "lot_id": "0a483934-961c-4dfd-8c10-97dde6741349",
+      "quantity": 1
+    },
+    {
+      "order_id": "f1a46627-0556-4be1-ba06-4779c8698409",
+      "lot_id": "f9c2647e-7dd2-4bc8-ae9c-7763279c9b44",
+      "quantity": 2
+    },
+    {
+      "order_id": "f1a46627-0556-4be1-ba06-4779c8698409",
+      "lot_id": "6d9a80a5-f2c8-484d-b9bd-c040b7e480ee",
+      "quantity": 1
+    },
+    {
+      "order_id": "f1a46627-0556-4be1-ba06-4779c8698409",
+      "lot_id": "263260df-84be-437a-b740-1f8270d31c72",
+      "quantity": 1
+    },
+    {
+      "order_id": "f1a46627-0556-4be1-ba06-4779c8698409",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 3
+    },
+    {
+      "order_id": "fc94b526-da28-40a7-94d3-beedbe5f10e9",
+      "lot_id": "hypothetical:50e1fd5c-cc22-4c90-be89-cb95d2ae6820:full_quantity",
+      "quantity": 3
+    },
+    {
+      "order_id": "fc94b526-da28-40a7-94d3-beedbe5f10e9",
+      "lot_id": "a19888ce-e9a9-4f0a-8783-a5829e81bd03",
+      "quantity": 2
+    },
+    {
+      "order_id": "fc94b526-da28-40a7-94d3-beedbe5f10e9",
+      "lot_id": "dc6f93ce-da61-45e7-badb-731c83143546",
+      "quantity": 1
+    },
+    {
+      "order_id": "fc94b526-da28-40a7-94d3-beedbe5f10e9",
+      "lot_id": "efc9a110-86dc-4a39-a477-10e2a92ae18d",
+      "quantity": 1
+    },
+    {
+      "order_id": "fc94b526-da28-40a7-94d3-beedbe5f10e9",
+      "lot_id": "0ffff886-2f11-440c-838c-7936e1f4c0b0",
+      "quantity": 2
+    },
+    {
+      "order_id": "fc94b526-da28-40a7-94d3-beedbe5f10e9",
+      "lot_id": "df50ef52-95c6-4b01-bcd0-c7b986a7708b",
+      "quantity": 3
+    },
+    {
+      "order_id": "fc94b526-da28-40a7-94d3-beedbe5f10e9",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "fc94b526-da28-40a7-94d3-beedbe5f10e9",
+      "lot_id": "263260df-84be-437a-b740-1f8270d31c72",
+      "quantity": 1
+    },
+    {
+      "order_id": "fc94b526-da28-40a7-94d3-beedbe5f10e9",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 3
+    },
+    {
+      "order_id": "86f35c97-4224-44f3-9ccd-baac7e462cc1",
+      "lot_id": "hypothetical:50e1fd5c-cc22-4c90-be89-cb95d2ae6820:full_quantity",
+      "quantity": 2
+    },
+    {
+      "order_id": "86f35c97-4224-44f3-9ccd-baac7e462cc1",
+      "lot_id": "bc683e3b-468c-4cfb-856b-35bcf96d5adb",
+      "quantity": 1
+    },
+    {
+      "order_id": "86f35c97-4224-44f3-9ccd-baac7e462cc1",
+      "lot_id": "111f92ef-a269-4ef6-8e60-475015b0d418",
+      "quantity": 1
+    },
+    {
+      "order_id": "86f35c97-4224-44f3-9ccd-baac7e462cc1",
+      "lot_id": "93153720-9700-462c-8bd0-d8e32ab2fa6d",
+      "quantity": 1
+    },
+    {
+      "order_id": "86f35c97-4224-44f3-9ccd-baac7e462cc1",
+      "lot_id": "0ffff886-2f11-440c-838c-7936e1f4c0b0",
+      "quantity": 3
+    },
+    {
+      "order_id": "86f35c97-4224-44f3-9ccd-baac7e462cc1",
+      "lot_id": "df50ef52-95c6-4b01-bcd0-c7b986a7708b",
+      "quantity": 3
+    },
+    {
+      "order_id": "86f35c97-4224-44f3-9ccd-baac7e462cc1",
+      "lot_id": "9356536a-d62d-47bd-9bf6-b6476fd9bcac",
+      "quantity": 1
+    },
+    {
+      "order_id": "86f35c97-4224-44f3-9ccd-baac7e462cc1",
+      "lot_id": "6d9a80a5-f2c8-484d-b9bd-c040b7e480ee",
+      "quantity": 1
+    },
+    {
+      "order_id": "86f35c97-4224-44f3-9ccd-baac7e462cc1",
+      "lot_id": "263260df-84be-437a-b740-1f8270d31c72",
+      "quantity": 1
+    },
+    {
+      "order_id": "86f35c97-4224-44f3-9ccd-baac7e462cc1",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 2
+    },
+    {
+      "order_id": "8da4a9f0-3d65-4739-8743-bfa4e2585494",
+      "lot_id": "hypothetical:50e1fd5c-cc22-4c90-be89-cb95d2ae6820:full_quantity",
+      "quantity": 2
+    },
+    {
+      "order_id": "8da4a9f0-3d65-4739-8743-bfa4e2585494",
+      "lot_id": "bc683e3b-468c-4cfb-856b-35bcf96d5adb",
+      "quantity": 1
+    },
+    {
+      "order_id": "8da4a9f0-3d65-4739-8743-bfa4e2585494",
+      "lot_id": "111f92ef-a269-4ef6-8e60-475015b0d418",
+      "quantity": 2
+    },
+    {
+      "order_id": "8da4a9f0-3d65-4739-8743-bfa4e2585494",
+      "lot_id": "dc6f93ce-da61-45e7-badb-731c83143546",
+      "quantity": 1
+    },
+    {
+      "order_id": "8da4a9f0-3d65-4739-8743-bfa4e2585494",
+      "lot_id": "4a296906-5ded-4741-a11e-22ee9936ac39",
+      "quantity": 1
+    },
+    {
+      "order_id": "8da4a9f0-3d65-4739-8743-bfa4e2585494",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 2
+    },
+    {
+      "order_id": "8da4a9f0-3d65-4739-8743-bfa4e2585494",
+      "lot_id": "b8f4f7f6-3bf0-4184-8025-ed74ba0b106d",
+      "quantity": 1
+    },
+    {
+      "order_id": "8da4a9f0-3d65-4739-8743-bfa4e2585494",
+      "lot_id": "0a483934-961c-4dfd-8c10-97dde6741349",
+      "quantity": 1
+    },
+    {
+      "order_id": "8da4a9f0-3d65-4739-8743-bfa4e2585494",
+      "lot_id": "9356536a-d62d-47bd-9bf6-b6476fd9bcac",
+      "quantity": 1
+    },
+    {
+      "order_id": "8da4a9f0-3d65-4739-8743-bfa4e2585494",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 3
+    },
+    {
+      "order_id": "92082282-7185-46bf-9dea-4be668e45b66",
+      "lot_id": "hypothetical:50e1fd5c-cc22-4c90-be89-cb95d2ae6820:full_quantity",
+      "quantity": 1
+    },
+    {
+      "order_id": "92082282-7185-46bf-9dea-4be668e45b66",
+      "lot_id": "bc683e3b-468c-4cfb-856b-35bcf96d5adb",
+      "quantity": 1
+    },
+    {
+      "order_id": "92082282-7185-46bf-9dea-4be668e45b66",
+      "lot_id": "dc6f93ce-da61-45e7-badb-731c83143546",
+      "quantity": 1
+    },
+    {
+      "order_id": "92082282-7185-46bf-9dea-4be668e45b66",
+      "lot_id": "93153720-9700-462c-8bd0-d8e32ab2fa6d",
+      "quantity": 1
+    },
+    {
+      "order_id": "92082282-7185-46bf-9dea-4be668e45b66",
+      "lot_id": "0ffff886-2f11-440c-838c-7936e1f4c0b0",
+      "quantity": 2
+    },
+    {
+      "order_id": "92082282-7185-46bf-9dea-4be668e45b66",
+      "lot_id": "df50ef52-95c6-4b01-bcd0-c7b986a7708b",
+      "quantity": 3
+    },
+    {
+      "order_id": "92082282-7185-46bf-9dea-4be668e45b66",
+      "lot_id": "263260df-84be-437a-b740-1f8270d31c72",
+      "quantity": 1
+    },
+    {
+      "order_id": "92082282-7185-46bf-9dea-4be668e45b66",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 2
+    },
+    {
+      "order_id": "9f10c0fd-1c93-4d32-a08f-7c16f7b844fa",
+      "lot_id": "hypothetical:50e1fd5c-cc22-4c90-be89-cb95d2ae6820:full_quantity",
+      "quantity": 2
+    },
+    {
+      "order_id": "9f10c0fd-1c93-4d32-a08f-7c16f7b844fa",
+      "lot_id": "111f92ef-a269-4ef6-8e60-475015b0d418",
+      "quantity": 1
+    },
+    {
+      "order_id": "9f10c0fd-1c93-4d32-a08f-7c16f7b844fa",
+      "lot_id": "93153720-9700-462c-8bd0-d8e32ab2fa6d",
+      "quantity": 1
+    },
+    {
+      "order_id": "9f10c0fd-1c93-4d32-a08f-7c16f7b844fa",
+      "lot_id": "0ffff886-2f11-440c-838c-7936e1f4c0b0",
+      "quantity": 1
+    },
+    {
+      "order_id": "9f10c0fd-1c93-4d32-a08f-7c16f7b844fa",
+      "lot_id": "b8f4f7f6-3bf0-4184-8025-ed74ba0b106d",
+      "quantity": 1
+    },
+    {
+      "order_id": "9f10c0fd-1c93-4d32-a08f-7c16f7b844fa",
+      "lot_id": "0a483934-961c-4dfd-8c10-97dde6741349",
+      "quantity": 1
+    },
+    {
+      "order_id": "9f10c0fd-1c93-4d32-a08f-7c16f7b844fa",
+      "lot_id": "9356536a-d62d-47bd-9bf6-b6476fd9bcac",
+      "quantity": 2
+    },
+    {
+      "order_id": "9f10c0fd-1c93-4d32-a08f-7c16f7b844fa",
+      "lot_id": "6d9a80a5-f2c8-484d-b9bd-c040b7e480ee",
+      "quantity": 1
+    },
+    {
+      "order_id": "9f10c0fd-1c93-4d32-a08f-7c16f7b844fa",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 2
+    },
+    {
+      "order_id": "b1a0589f-420d-4392-82d5-b8f90e1a63e5",
+      "lot_id": "hypothetical:50e1fd5c-cc22-4c90-be89-cb95d2ae6820:full_quantity",
+      "quantity": 1
+    },
+    {
+      "order_id": "b1a0589f-420d-4392-82d5-b8f90e1a63e5",
+      "lot_id": "111f92ef-a269-4ef6-8e60-475015b0d418",
+      "quantity": 2
+    },
+    {
+      "order_id": "b1a0589f-420d-4392-82d5-b8f90e1a63e5",
+      "lot_id": "dc6f93ce-da61-45e7-badb-731c83143546",
+      "quantity": 2
+    },
+    {
+      "order_id": "b1a0589f-420d-4392-82d5-b8f90e1a63e5",
+      "lot_id": "93153720-9700-462c-8bd0-d8e32ab2fa6d",
+      "quantity": 1
+    },
+    {
+      "order_id": "b1a0589f-420d-4392-82d5-b8f90e1a63e5",
+      "lot_id": "4a296906-5ded-4741-a11e-22ee9936ac39",
+      "quantity": 1
+    },
+    {
+      "order_id": "b1a0589f-420d-4392-82d5-b8f90e1a63e5",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "b1a0589f-420d-4392-82d5-b8f90e1a63e5",
+      "lot_id": "b8f4f7f6-3bf0-4184-8025-ed74ba0b106d",
+      "quantity": 1
+    },
+    {
+      "order_id": "b1a0589f-420d-4392-82d5-b8f90e1a63e5",
+      "lot_id": "0a483934-961c-4dfd-8c10-97dde6741349",
+      "quantity": 1
+    },
+    {
+      "order_id": "b1a0589f-420d-4392-82d5-b8f90e1a63e5",
+      "lot_id": "9356536a-d62d-47bd-9bf6-b6476fd9bcac",
+      "quantity": 1
+    },
+    {
+      "order_id": "b1a0589f-420d-4392-82d5-b8f90e1a63e5",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 3
+    },
+    {
+      "order_id": "c0e8da11-e4a6-4144-8682-dd3f79a9f8f9",
+      "lot_id": "hypothetical:50e1fd5c-cc22-4c90-be89-cb95d2ae6820:full_quantity",
+      "quantity": 5
+    },
+    {
+      "order_id": "c0e8da11-e4a6-4144-8682-dd3f79a9f8f9",
+      "lot_id": "bc683e3b-468c-4cfb-856b-35bcf96d5adb",
+      "quantity": 1
+    },
+    {
+      "order_id": "c0e8da11-e4a6-4144-8682-dd3f79a9f8f9",
+      "lot_id": "111f92ef-a269-4ef6-8e60-475015b0d418",
+      "quantity": 1
+    },
+    {
+      "order_id": "c0e8da11-e4a6-4144-8682-dd3f79a9f8f9",
+      "lot_id": "dc6f93ce-da61-45e7-badb-731c83143546",
+      "quantity": 1
+    },
+    {
+      "order_id": "c0e8da11-e4a6-4144-8682-dd3f79a9f8f9",
+      "lot_id": "93153720-9700-462c-8bd0-d8e32ab2fa6d",
+      "quantity": 2
+    },
+    {
+      "order_id": "c0e8da11-e4a6-4144-8682-dd3f79a9f8f9",
+      "lot_id": "0ffff886-2f11-440c-838c-7936e1f4c0b0",
+      "quantity": 1
+    },
+    {
+      "order_id": "c0e8da11-e4a6-4144-8682-dd3f79a9f8f9",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "c0e8da11-e4a6-4144-8682-dd3f79a9f8f9",
+      "lot_id": "9356536a-d62d-47bd-9bf6-b6476fd9bcac",
+      "quantity": 1
+    },
+    {
+      "order_id": "c0e8da11-e4a6-4144-8682-dd3f79a9f8f9",
+      "lot_id": "6d9a80a5-f2c8-484d-b9bd-c040b7e480ee",
+      "quantity": 1
+    },
+    {
+      "order_id": "c0e8da11-e4a6-4144-8682-dd3f79a9f8f9",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 3
+    },
+    {
+      "order_id": "cc6722d3-70c5-45fe-aac7-5bd3e5056790",
+      "lot_id": "hypothetical:50e1fd5c-cc22-4c90-be89-cb95d2ae6820:full_quantity",
+      "quantity": 4
+    },
+    {
+      "order_id": "cc6722d3-70c5-45fe-aac7-5bd3e5056790",
+      "lot_id": "bc683e3b-468c-4cfb-856b-35bcf96d5adb",
+      "quantity": 1
+    },
+    {
+      "order_id": "cc6722d3-70c5-45fe-aac7-5bd3e5056790",
+      "lot_id": "111f92ef-a269-4ef6-8e60-475015b0d418",
+      "quantity": 1
+    },
+    {
+      "order_id": "cc6722d3-70c5-45fe-aac7-5bd3e5056790",
+      "lot_id": "93153720-9700-462c-8bd0-d8e32ab2fa6d",
+      "quantity": 1
+    },
+    {
+      "order_id": "cc6722d3-70c5-45fe-aac7-5bd3e5056790",
+      "lot_id": "0ffff886-2f11-440c-838c-7936e1f4c0b0",
+      "quantity": 1
+    },
+    {
+      "order_id": "cc6722d3-70c5-45fe-aac7-5bd3e5056790",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "cc6722d3-70c5-45fe-aac7-5bd3e5056790",
+      "lot_id": "b8f4f7f6-3bf0-4184-8025-ed74ba0b106d",
+      "quantity": 1
+    },
+    {
+      "order_id": "cc6722d3-70c5-45fe-aac7-5bd3e5056790",
+      "lot_id": "0a483934-961c-4dfd-8c10-97dde6741349",
+      "quantity": 1
+    },
+    {
+      "order_id": "cc6722d3-70c5-45fe-aac7-5bd3e5056790",
+      "lot_id": "9356536a-d62d-47bd-9bf6-b6476fd9bcac",
+      "quantity": 2
+    },
+    {
+      "order_id": "cc6722d3-70c5-45fe-aac7-5bd3e5056790",
+      "lot_id": "6d9a80a5-f2c8-484d-b9bd-c040b7e480ee",
+      "quantity": 1
+    },
+    {
+      "order_id": "cc6722d3-70c5-45fe-aac7-5bd3e5056790",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 3
+    },
+    {
+      "order_id": "f43b0052-bf32-4527-8fd3-e762343e0610",
+      "lot_id": "hypothetical:50e1fd5c-cc22-4c90-be89-cb95d2ae6820:full_quantity",
+      "quantity": 3
+    },
+    {
+      "order_id": "f43b0052-bf32-4527-8fd3-e762343e0610",
+      "lot_id": "111f92ef-a269-4ef6-8e60-475015b0d418",
+      "quantity": 3
+    },
+    {
+      "order_id": "f43b0052-bf32-4527-8fd3-e762343e0610",
+      "lot_id": "dc6f93ce-da61-45e7-badb-731c83143546",
+      "quantity": 2
+    },
+    {
+      "order_id": "f43b0052-bf32-4527-8fd3-e762343e0610",
+      "lot_id": "93153720-9700-462c-8bd0-d8e32ab2fa6d",
+      "quantity": 2
+    },
+    {
+      "order_id": "f43b0052-bf32-4527-8fd3-e762343e0610",
+      "lot_id": "4a296906-5ded-4741-a11e-22ee9936ac39",
+      "quantity": 1
+    },
+    {
+      "order_id": "f43b0052-bf32-4527-8fd3-e762343e0610",
+      "lot_id": "0ffff886-2f11-440c-838c-7936e1f4c0b0",
+      "quantity": 1
+    },
+    {
+      "order_id": "f43b0052-bf32-4527-8fd3-e762343e0610",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "f43b0052-bf32-4527-8fd3-e762343e0610",
+      "lot_id": "9356536a-d62d-47bd-9bf6-b6476fd9bcac",
+      "quantity": 1
+    },
+    {
+      "order_id": "f43b0052-bf32-4527-8fd3-e762343e0610",
+      "lot_id": "6d9a80a5-f2c8-484d-b9bd-c040b7e480ee",
+      "quantity": 1
+    },
+    {
+      "order_id": "f43b0052-bf32-4527-8fd3-e762343e0610",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 3
+    },
+    {
+      "order_id": "f892a603-ed25-42f0-b2b4-d19d72673083",
+      "lot_id": "hypothetical:50e1fd5c-cc22-4c90-be89-cb95d2ae6820:full_quantity",
+      "quantity": 1
+    },
+    {
+      "order_id": "f892a603-ed25-42f0-b2b4-d19d72673083",
+      "lot_id": "bc683e3b-468c-4cfb-856b-35bcf96d5adb",
+      "quantity": 1
+    },
+    {
+      "order_id": "f892a603-ed25-42f0-b2b4-d19d72673083",
+      "lot_id": "dc6f93ce-da61-45e7-badb-731c83143546",
+      "quantity": 1
+    },
+    {
+      "order_id": "f892a603-ed25-42f0-b2b4-d19d72673083",
+      "lot_id": "93153720-9700-462c-8bd0-d8e32ab2fa6d",
+      "quantity": 1
+    },
+    {
+      "order_id": "f892a603-ed25-42f0-b2b4-d19d72673083",
+      "lot_id": "0ffff886-2f11-440c-838c-7936e1f4c0b0",
+      "quantity": 2
+    },
+    {
+      "order_id": "f892a603-ed25-42f0-b2b4-d19d72673083",
+      "lot_id": "df50ef52-95c6-4b01-bcd0-c7b986a7708b",
+      "quantity": 3
+    },
+    {
+      "order_id": "f892a603-ed25-42f0-b2b4-d19d72673083",
+      "lot_id": "b8f4f7f6-3bf0-4184-8025-ed74ba0b106d",
+      "quantity": 1
+    },
+    {
+      "order_id": "f892a603-ed25-42f0-b2b4-d19d72673083",
+      "lot_id": "0a483934-961c-4dfd-8c10-97dde6741349",
+      "quantity": 1
+    },
+    {
+      "order_id": "f892a603-ed25-42f0-b2b4-d19d72673083",
+      "lot_id": "9356536a-d62d-47bd-9bf6-b6476fd9bcac",
+      "quantity": 1
+    },
+    {
+      "order_id": "f892a603-ed25-42f0-b2b4-d19d72673083",
+      "lot_id": "263260df-84be-437a-b740-1f8270d31c72",
+      "quantity": 1
+    },
+    {
+      "order_id": "f892a603-ed25-42f0-b2b4-d19d72673083",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 3
+    },
+    {
+      "order_id": "0543916a-fb4a-47d9-94e7-6843d479ce31",
+      "lot_id": "hypothetical:50e1fd5c-cc22-4c90-be89-cb95d2ae6820:full_quantity",
+      "quantity": 4
+    },
+    {
+      "order_id": "0543916a-fb4a-47d9-94e7-6843d479ce31",
+      "lot_id": "bc683e3b-468c-4cfb-856b-35bcf96d5adb",
+      "quantity": 1
+    },
+    {
+      "order_id": "0543916a-fb4a-47d9-94e7-6843d479ce31",
+      "lot_id": "111f92ef-a269-4ef6-8e60-475015b0d418",
+      "quantity": 1
+    },
+    {
+      "order_id": "0543916a-fb4a-47d9-94e7-6843d479ce31",
+      "lot_id": "ec1b0434-48d0-49ec-a7f1-b19f85d17bc1",
+      "quantity": 1
+    },
+    {
+      "order_id": "0543916a-fb4a-47d9-94e7-6843d479ce31",
+      "lot_id": "0ffff886-2f11-440c-838c-7936e1f4c0b0",
+      "quantity": 1
+    },
+    {
+      "order_id": "0543916a-fb4a-47d9-94e7-6843d479ce31",
+      "lot_id": "067e61ca-d306-465a-ba18-d45c2327c17a",
+      "quantity": 1
+    },
+    {
+      "order_id": "0543916a-fb4a-47d9-94e7-6843d479ce31",
+      "lot_id": "9fbbcba4-2ba3-40ff-a7be-4355da2d4a50",
+      "quantity": 1
+    },
+    {
+      "order_id": "0543916a-fb4a-47d9-94e7-6843d479ce31",
+      "lot_id": "6d9a80a5-f2c8-484d-b9bd-c040b7e480ee",
+      "quantity": 1
+    },
+    {
+      "order_id": "0543916a-fb4a-47d9-94e7-6843d479ce31",
+      "lot_id": "c6556972-5662-48dc-944a-6d19e3ad777a",
+      "quantity": 2
+    },
+    {
+      "order_id": "12c0df08-1931-48e7-bf4f-469805196c27",
+      "lot_id": "hypothetical:50e1fd5c-cc22-4c90-be89-cb95d2ae6820:full_quantity",
+      "quantity": 1
+    },
+    {
+      "order_id": "12c0df08-1931-48e7-bf4f-469805196c27",
+      "lot_id": "dc6f93ce-da61-45e7-badb-731c83143546",
+      "quantity": 1
+    },
+    {
+      "order_id": "12c0df08-1931-48e7-bf4f-469805196c27",
+      "lot_id": "ec1b0434-48d0-49ec-a7f1-b19f85d17bc1",
+      "quantity": 1
+    },
+    {
+      "order_id": "12c0df08-1931-48e7-bf4f-469805196c27",
+      "lot_id": "067e61ca-d306-465a-ba18-d45c2327c17a",
+      "quantity": 1
+    },
+    {
+      "order_id": "12c0df08-1931-48e7-bf4f-469805196c27",
+      "lot_id": "6d9a80a5-f2c8-484d-b9bd-c040b7e480ee",
+      "quantity": 1
+    },
+    {
+      "order_id": "12c0df08-1931-48e7-bf4f-469805196c27",
+      "lot_id": "3b154bf6-6619-42b4-846d-6f1707ee9768",
+      "quantity": 2
+    },
+    {
+      "order_id": "12c0df08-1931-48e7-bf4f-469805196c27",
+      "lot_id": "263260df-84be-437a-b740-1f8270d31c72",
+      "quantity": 1
+    },
+    {
+      "order_id": "12c0df08-1931-48e7-bf4f-469805196c27",
+      "lot_id": "c6556972-5662-48dc-944a-6d19e3ad777a",
+      "quantity": 2
+    },
+    {
+      "order_id": "7a4bf09b-3e39-484f-bb95-18690118fb8a",
+      "lot_id": "hypothetical:50e1fd5c-cc22-4c90-be89-cb95d2ae6820:full_quantity",
+      "quantity": 4
+    },
+    {
+      "order_id": "7a4bf09b-3e39-484f-bb95-18690118fb8a",
+      "lot_id": "bc683e3b-468c-4cfb-856b-35bcf96d5adb",
+      "quantity": 1
+    },
+    {
+      "order_id": "7a4bf09b-3e39-484f-bb95-18690118fb8a",
+      "lot_id": "111f92ef-a269-4ef6-8e60-475015b0d418",
+      "quantity": 1
+    },
+    {
+      "order_id": "7a4bf09b-3e39-484f-bb95-18690118fb8a",
+      "lot_id": "ec1b0434-48d0-49ec-a7f1-b19f85d17bc1",
+      "quantity": 1
+    },
+    {
+      "order_id": "7a4bf09b-3e39-484f-bb95-18690118fb8a",
+      "lot_id": "0ffff886-2f11-440c-838c-7936e1f4c0b0",
+      "quantity": 1
+    },
+    {
+      "order_id": "7a4bf09b-3e39-484f-bb95-18690118fb8a",
+      "lot_id": "067e61ca-d306-465a-ba18-d45c2327c17a",
+      "quantity": 1
+    },
+    {
+      "order_id": "7a4bf09b-3e39-484f-bb95-18690118fb8a",
+      "lot_id": "9a8d0e06-ea11-4ead-82c8-16b63c7befb0",
+      "quantity": 1
+    },
+    {
+      "order_id": "7a4bf09b-3e39-484f-bb95-18690118fb8a",
+      "lot_id": "72d267dd-ac27-45aa-816b-e8d34cc4c56d",
+      "quantity": 1
+    },
+    {
+      "order_id": "7a4bf09b-3e39-484f-bb95-18690118fb8a",
+      "lot_id": "9fbbcba4-2ba3-40ff-a7be-4355da2d4a50",
+      "quantity": 2
+    },
+    {
+      "order_id": "7a4bf09b-3e39-484f-bb95-18690118fb8a",
+      "lot_id": "6d9a80a5-f2c8-484d-b9bd-c040b7e480ee",
+      "quantity": 1
+    },
+    {
+      "order_id": "7a4bf09b-3e39-484f-bb95-18690118fb8a",
+      "lot_id": "c6556972-5662-48dc-944a-6d19e3ad777a",
+      "quantity": 3
+    },
+    {
+      "order_id": "b17aafb7-9e3a-4445-aafe-b573a0879b5c",
+      "lot_id": "hypothetical:50e1fd5c-cc22-4c90-be89-cb95d2ae6820:full_quantity",
+      "quantity": 4
+    },
+    {
+      "order_id": "b17aafb7-9e3a-4445-aafe-b573a0879b5c",
+      "lot_id": "bc683e3b-468c-4cfb-856b-35bcf96d5adb",
+      "quantity": 1
+    },
+    {
+      "order_id": "b17aafb7-9e3a-4445-aafe-b573a0879b5c",
+      "lot_id": "111f92ef-a269-4ef6-8e60-475015b0d418",
+      "quantity": 1
+    },
+    {
+      "order_id": "b17aafb7-9e3a-4445-aafe-b573a0879b5c",
+      "lot_id": "ec1b0434-48d0-49ec-a7f1-b19f85d17bc1",
+      "quantity": 1
+    },
+    {
+      "order_id": "b17aafb7-9e3a-4445-aafe-b573a0879b5c",
+      "lot_id": "0ffff886-2f11-440c-838c-7936e1f4c0b0",
+      "quantity": 1
+    },
+    {
+      "order_id": "b17aafb7-9e3a-4445-aafe-b573a0879b5c",
+      "lot_id": "067e61ca-d306-465a-ba18-d45c2327c17a",
+      "quantity": 1
+    },
+    {
+      "order_id": "b17aafb7-9e3a-4445-aafe-b573a0879b5c",
+      "lot_id": "9a8d0e06-ea11-4ead-82c8-16b63c7befb0",
+      "quantity": 1
+    },
+    {
+      "order_id": "b17aafb7-9e3a-4445-aafe-b573a0879b5c",
+      "lot_id": "72d267dd-ac27-45aa-816b-e8d34cc4c56d",
+      "quantity": 1
+    },
+    {
+      "order_id": "b17aafb7-9e3a-4445-aafe-b573a0879b5c",
+      "lot_id": "9fbbcba4-2ba3-40ff-a7be-4355da2d4a50",
+      "quantity": 2
+    },
+    {
+      "order_id": "b17aafb7-9e3a-4445-aafe-b573a0879b5c",
+      "lot_id": "6d9a80a5-f2c8-484d-b9bd-c040b7e480ee",
+      "quantity": 1
+    },
+    {
+      "order_id": "b17aafb7-9e3a-4445-aafe-b573a0879b5c",
+      "lot_id": "c6556972-5662-48dc-944a-6d19e3ad777a",
+      "quantity": 3
+    },
+    {
+      "order_id": "c9929157-74a2-4a07-85c2-b34524b5a281",
+      "lot_id": "hypothetical:50e1fd5c-cc22-4c90-be89-cb95d2ae6820:full_quantity",
+      "quantity": 2
+    },
+    {
+      "order_id": "c9929157-74a2-4a07-85c2-b34524b5a281",
+      "lot_id": "111f92ef-a269-4ef6-8e60-475015b0d418",
+      "quantity": 3
+    },
+    {
+      "order_id": "c9929157-74a2-4a07-85c2-b34524b5a281",
+      "lot_id": "dc6f93ce-da61-45e7-badb-731c83143546",
+      "quantity": 1
+    },
+    {
+      "order_id": "c9929157-74a2-4a07-85c2-b34524b5a281",
+      "lot_id": "93153720-9700-462c-8bd0-d8e32ab2fa6d",
+      "quantity": 1
+    },
+    {
+      "order_id": "c9929157-74a2-4a07-85c2-b34524b5a281",
+      "lot_id": "37cc8de1-a77f-4486-a07b-b07cfdb335d2",
+      "quantity": 1
+    },
+    {
+      "order_id": "c9929157-74a2-4a07-85c2-b34524b5a281",
+      "lot_id": "0ffff886-2f11-440c-838c-7936e1f4c0b0",
+      "quantity": 1
+    },
+    {
+      "order_id": "c9929157-74a2-4a07-85c2-b34524b5a281",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "c9929157-74a2-4a07-85c2-b34524b5a281",
+      "lot_id": "9356536a-d62d-47bd-9bf6-b6476fd9bcac",
+      "quantity": 1
+    },
+    {
+      "order_id": "c9929157-74a2-4a07-85c2-b34524b5a281",
+      "lot_id": "6d9a80a5-f2c8-484d-b9bd-c040b7e480ee",
+      "quantity": 1
+    },
+    {
+      "order_id": "c9929157-74a2-4a07-85c2-b34524b5a281",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 2
+    },
+    {
+      "order_id": "e0bd01df-9f27-43bd-940b-2bed2b83e026",
+      "lot_id": "hypothetical:50e1fd5c-cc22-4c90-be89-cb95d2ae6820:full_quantity",
+      "quantity": 3
+    },
+    {
+      "order_id": "e0bd01df-9f27-43bd-940b-2bed2b83e026",
+      "lot_id": "111f92ef-a269-4ef6-8e60-475015b0d418",
+      "quantity": 1
+    },
+    {
+      "order_id": "e0bd01df-9f27-43bd-940b-2bed2b83e026",
+      "lot_id": "dc6f93ce-da61-45e7-badb-731c83143546",
+      "quantity": 1
+    },
+    {
+      "order_id": "e0bd01df-9f27-43bd-940b-2bed2b83e026",
+      "lot_id": "93153720-9700-462c-8bd0-d8e32ab2fa6d",
+      "quantity": 2
+    },
+    {
+      "order_id": "e0bd01df-9f27-43bd-940b-2bed2b83e026",
+      "lot_id": "0ffff886-2f11-440c-838c-7936e1f4c0b0",
+      "quantity": 1
+    },
+    {
+      "order_id": "e0bd01df-9f27-43bd-940b-2bed2b83e026",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "e0bd01df-9f27-43bd-940b-2bed2b83e026",
+      "lot_id": "9356536a-d62d-47bd-9bf6-b6476fd9bcac",
+      "quantity": 1
+    },
+    {
+      "order_id": "e0bd01df-9f27-43bd-940b-2bed2b83e026",
+      "lot_id": "6d9a80a5-f2c8-484d-b9bd-c040b7e480ee",
+      "quantity": 2
+    },
+    {
+      "order_id": "e0bd01df-9f27-43bd-940b-2bed2b83e026",
+      "lot_id": "05889868-3f55-44bb-983c-ad194380f269",
+      "quantity": 2
+    },
+    {
+      "order_id": "e0bd01df-9f27-43bd-940b-2bed2b83e026",
+      "lot_id": "263260df-84be-437a-b740-1f8270d31c72",
+      "quantity": 1
+    },
+    {
+      "order_id": "e0bd01df-9f27-43bd-940b-2bed2b83e026",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 3
+    },
+    {
+      "order_id": "6518aa73-30eb-4f5f-a211-53f1dc80c205",
+      "lot_id": "hypothetical:50e1fd5c-cc22-4c90-be89-cb95d2ae6820:full_quantity",
+      "quantity": 2
+    },
+    {
+      "order_id": "6518aa73-30eb-4f5f-a211-53f1dc80c205",
+      "lot_id": "a4e1dd1d-1ca0-4ee4-a5bd-e6121d9bb6ed",
+      "quantity": 1
+    },
+    {
+      "order_id": "6518aa73-30eb-4f5f-a211-53f1dc80c205",
+      "lot_id": "ec1b0434-48d0-49ec-a7f1-b19f85d17bc1",
+      "quantity": 1
+    },
+    {
+      "order_id": "6518aa73-30eb-4f5f-a211-53f1dc80c205",
+      "lot_id": "7ff8bf30-79e8-4384-80a2-1ae512ccfe5b",
+      "quantity": 1
+    },
+    {
+      "order_id": "6518aa73-30eb-4f5f-a211-53f1dc80c205",
+      "lot_id": "067e61ca-d306-465a-ba18-d45c2327c17a",
+      "quantity": 1
+    },
+    {
+      "order_id": "6518aa73-30eb-4f5f-a211-53f1dc80c205",
+      "lot_id": "9fbbcba4-2ba3-40ff-a7be-4355da2d4a50",
+      "quantity": 1
+    },
+    {
+      "order_id": "6518aa73-30eb-4f5f-a211-53f1dc80c205",
+      "lot_id": "b7a94005-91ed-4009-9f73-09f2e2ec8f8c",
+      "quantity": 2
+    },
+    {
+      "order_id": "6518aa73-30eb-4f5f-a211-53f1dc80c205",
+      "lot_id": "3b154bf6-6619-42b4-846d-6f1707ee9768",
+      "quantity": 2
+    },
+    {
+      "order_id": "6518aa73-30eb-4f5f-a211-53f1dc80c205",
+      "lot_id": "41e15c52-103e-46ef-88ee-1849f98dba61",
+      "quantity": 1
+    },
+    {
+      "order_id": "6518aa73-30eb-4f5f-a211-53f1dc80c205",
+      "lot_id": "c6556972-5662-48dc-944a-6d19e3ad777a",
+      "quantity": 2
+    },
+    {
+      "order_id": "8583112f-5ba8-4c90-80e5-d881a899da93",
+      "lot_id": "hypothetical:50e1fd5c-cc22-4c90-be89-cb95d2ae6820:full_quantity",
+      "quantity": 2
+    },
+    {
+      "order_id": "8583112f-5ba8-4c90-80e5-d881a899da93",
+      "lot_id": "a4e1dd1d-1ca0-4ee4-a5bd-e6121d9bb6ed",
+      "quantity": 1
+    },
+    {
+      "order_id": "8583112f-5ba8-4c90-80e5-d881a899da93",
+      "lot_id": "ec1b0434-48d0-49ec-a7f1-b19f85d17bc1",
+      "quantity": 1
+    },
+    {
+      "order_id": "8583112f-5ba8-4c90-80e5-d881a899da93",
+      "lot_id": "7ff8bf30-79e8-4384-80a2-1ae512ccfe5b",
+      "quantity": 1
+    },
+    {
+      "order_id": "8583112f-5ba8-4c90-80e5-d881a899da93",
+      "lot_id": "9a8d0e06-ea11-4ead-82c8-16b63c7befb0",
+      "quantity": 1
+    },
+    {
+      "order_id": "8583112f-5ba8-4c90-80e5-d881a899da93",
+      "lot_id": "72d267dd-ac27-45aa-816b-e8d34cc4c56d",
+      "quantity": 1
+    },
+    {
+      "order_id": "8583112f-5ba8-4c90-80e5-d881a899da93",
+      "lot_id": "9fbbcba4-2ba3-40ff-a7be-4355da2d4a50",
+      "quantity": 2
+    },
+    {
+      "order_id": "8583112f-5ba8-4c90-80e5-d881a899da93",
+      "lot_id": "b7a94005-91ed-4009-9f73-09f2e2ec8f8c",
+      "quantity": 1
+    },
+    {
+      "order_id": "8583112f-5ba8-4c90-80e5-d881a899da93",
+      "lot_id": "c6556972-5662-48dc-944a-6d19e3ad777a",
+      "quantity": 2
+    },
+    {
+      "order_id": "e2b16fbc-ce27-463c-b165-892e4b0be589",
+      "lot_id": "hypothetical:50e1fd5c-cc22-4c90-be89-cb95d2ae6820:full_quantity",
+      "quantity": 2
+    },
+    {
+      "order_id": "e2b16fbc-ce27-463c-b165-892e4b0be589",
+      "lot_id": "bc683e3b-468c-4cfb-856b-35bcf96d5adb",
+      "quantity": 1
+    },
+    {
+      "order_id": "e2b16fbc-ce27-463c-b165-892e4b0be589",
+      "lot_id": "600db225-9dc2-4254-9517-b240f2a11b5e",
+      "quantity": 2
+    },
+    {
+      "order_id": "e2b16fbc-ce27-463c-b165-892e4b0be589",
+      "lot_id": "dc6f93ce-da61-45e7-badb-731c83143546",
+      "quantity": 1
+    },
+    {
+      "order_id": "e2b16fbc-ce27-463c-b165-892e4b0be589",
+      "lot_id": "b57dad7c-1689-450e-a301-20c5d1148ef6",
+      "quantity": 1
+    },
+    {
+      "order_id": "e2b16fbc-ce27-463c-b165-892e4b0be589",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 2
+    },
+    {
+      "order_id": "e2b16fbc-ce27-463c-b165-892e4b0be589",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 2
+    },
+    {
+      "order_id": "2bd26664-35ec-440a-9db9-e65e31628121",
+      "lot_id": "hypothetical:50e1fd5c-cc22-4c90-be89-cb95d2ae6820:full_quantity",
+      "quantity": 2
+    },
+    {
+      "order_id": "2bd26664-35ec-440a-9db9-e65e31628121",
+      "lot_id": "600db225-9dc2-4254-9517-b240f2a11b5e",
+      "quantity": 3
+    },
+    {
+      "order_id": "2bd26664-35ec-440a-9db9-e65e31628121",
+      "lot_id": "dc6f93ce-da61-45e7-badb-731c83143546",
+      "quantity": 1
+    },
+    {
+      "order_id": "2bd26664-35ec-440a-9db9-e65e31628121",
+      "lot_id": "93153720-9700-462c-8bd0-d8e32ab2fa6d",
+      "quantity": 1
+    },
+    {
+      "order_id": "2bd26664-35ec-440a-9db9-e65e31628121",
+      "lot_id": "b57dad7c-1689-450e-a301-20c5d1148ef6",
+      "quantity": 1
+    },
+    {
+      "order_id": "2bd26664-35ec-440a-9db9-e65e31628121",
+      "lot_id": "7ff8bf30-79e8-4384-80a2-1ae512ccfe5b",
+      "quantity": 1
+    },
+    {
+      "order_id": "2bd26664-35ec-440a-9db9-e65e31628121",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "2bd26664-35ec-440a-9db9-e65e31628121",
+      "lot_id": "b8f4f7f6-3bf0-4184-8025-ed74ba0b106d",
+      "quantity": 1
+    },
+    {
+      "order_id": "2bd26664-35ec-440a-9db9-e65e31628121",
+      "lot_id": "72d267dd-ac27-45aa-816b-e8d34cc4c56d",
+      "quantity": 1
+    },
+    {
+      "order_id": "2bd26664-35ec-440a-9db9-e65e31628121",
+      "lot_id": "9356536a-d62d-47bd-9bf6-b6476fd9bcac",
+      "quantity": 2
+    },
+    {
+      "order_id": "2bd26664-35ec-440a-9db9-e65e31628121",
+      "lot_id": "b7a94005-91ed-4009-9f73-09f2e2ec8f8c",
+      "quantity": 1
+    },
+    {
+      "order_id": "2bd26664-35ec-440a-9db9-e65e31628121",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 3
+    },
+    {
+      "order_id": "50e1fd5c-cc22-4c90-be89-cb95d2ae6820",
+      "lot_id": "hypothetical:50e1fd5c-cc22-4c90-be89-cb95d2ae6820:full_quantity",
+      "quantity": 1
+    },
+    {
+      "order_id": "50e1fd5c-cc22-4c90-be89-cb95d2ae6820",
+      "lot_id": "a4e1dd1d-1ca0-4ee4-a5bd-e6121d9bb6ed",
+      "quantity": 2
+    },
+    {
+      "order_id": "50e1fd5c-cc22-4c90-be89-cb95d2ae6820",
+      "lot_id": "dc6f93ce-da61-45e7-badb-731c83143546",
+      "quantity": 2
+    },
+    {
+      "order_id": "50e1fd5c-cc22-4c90-be89-cb95d2ae6820",
+      "lot_id": "ec1b0434-48d0-49ec-a7f1-b19f85d17bc1",
+      "quantity": 1
+    },
+    {
+      "order_id": "50e1fd5c-cc22-4c90-be89-cb95d2ae6820",
+      "lot_id": "57d05cfa-dbde-4d08-aaf6-8fb4a60af4c7",
+      "quantity": 1
+    },
+    {
+      "order_id": "50e1fd5c-cc22-4c90-be89-cb95d2ae6820",
+      "lot_id": "067e61ca-d306-465a-ba18-d45c2327c17a",
+      "quantity": 2
+    },
+    {
+      "order_id": "50e1fd5c-cc22-4c90-be89-cb95d2ae6820",
+      "lot_id": "b7a94005-91ed-4009-9f73-09f2e2ec8f8c",
+      "quantity": 1
+    },
+    {
+      "order_id": "50e1fd5c-cc22-4c90-be89-cb95d2ae6820",
+      "lot_id": "3b154bf6-6619-42b4-846d-6f1707ee9768",
+      "quantity": 2
+    },
+    {
+      "order_id": "50e1fd5c-cc22-4c90-be89-cb95d2ae6820",
+      "lot_id": "41e15c52-103e-46ef-88ee-1849f98dba61",
+      "quantity": 1
+    },
+    {
+      "order_id": "50e1fd5c-cc22-4c90-be89-cb95d2ae6820",
+      "lot_id": "c6556972-5662-48dc-944a-6d19e3ad777a",
+      "quantity": 3
+    },
+    {
+      "order_id": "8b00bb2b-b65f-4c81-adcf-8410bd254b98",
+      "lot_id": "hypothetical:50e1fd5c-cc22-4c90-be89-cb95d2ae6820:full_quantity",
+      "quantity": 2
+    },
+    {
+      "order_id": "8b00bb2b-b65f-4c81-adcf-8410bd254b98",
+      "lot_id": "600db225-9dc2-4254-9517-b240f2a11b5e",
+      "quantity": 3
+    },
+    {
+      "order_id": "8b00bb2b-b65f-4c81-adcf-8410bd254b98",
+      "lot_id": "dc6f93ce-da61-45e7-badb-731c83143546",
+      "quantity": 1
+    },
+    {
+      "order_id": "8b00bb2b-b65f-4c81-adcf-8410bd254b98",
+      "lot_id": "93153720-9700-462c-8bd0-d8e32ab2fa6d",
+      "quantity": 1
+    },
+    {
+      "order_id": "8b00bb2b-b65f-4c81-adcf-8410bd254b98",
+      "lot_id": "b57dad7c-1689-450e-a301-20c5d1148ef6",
+      "quantity": 1
+    },
+    {
+      "order_id": "8b00bb2b-b65f-4c81-adcf-8410bd254b98",
+      "lot_id": "7ff8bf30-79e8-4384-80a2-1ae512ccfe5b",
+      "quantity": 1
+    },
+    {
+      "order_id": "8b00bb2b-b65f-4c81-adcf-8410bd254b98",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 1
+    },
+    {
+      "order_id": "8b00bb2b-b65f-4c81-adcf-8410bd254b98",
+      "lot_id": "9356536a-d62d-47bd-9bf6-b6476fd9bcac",
+      "quantity": 1
+    },
+    {
+      "order_id": "8b00bb2b-b65f-4c81-adcf-8410bd254b98",
+      "lot_id": "b7a94005-91ed-4009-9f73-09f2e2ec8f8c",
+      "quantity": 1
+    },
+    {
+      "order_id": "8b00bb2b-b65f-4c81-adcf-8410bd254b98",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 2
+    },
+    {
+      "order_id": "a80e4df7-e136-4fb6-b45e-6b9cfb238e6f",
+      "lot_id": "hypothetical:50e1fd5c-cc22-4c90-be89-cb95d2ae6820:full_quantity",
+      "quantity": 2
+    },
+    {
+      "order_id": "a80e4df7-e136-4fb6-b45e-6b9cfb238e6f",
+      "lot_id": "a4e1dd1d-1ca0-4ee4-a5bd-e6121d9bb6ed",
+      "quantity": 1
+    },
+    {
+      "order_id": "a80e4df7-e136-4fb6-b45e-6b9cfb238e6f",
+      "lot_id": "ec1b0434-48d0-49ec-a7f1-b19f85d17bc1",
+      "quantity": 1
+    },
+    {
+      "order_id": "a80e4df7-e136-4fb6-b45e-6b9cfb238e6f",
+      "lot_id": "7ff8bf30-79e8-4384-80a2-1ae512ccfe5b",
+      "quantity": 1
+    },
+    {
+      "order_id": "a80e4df7-e136-4fb6-b45e-6b9cfb238e6f",
+      "lot_id": "9a8d0e06-ea11-4ead-82c8-16b63c7befb0",
+      "quantity": 1
+    },
+    {
+      "order_id": "a80e4df7-e136-4fb6-b45e-6b9cfb238e6f",
+      "lot_id": "72d267dd-ac27-45aa-816b-e8d34cc4c56d",
+      "quantity": 1
+    },
+    {
+      "order_id": "a80e4df7-e136-4fb6-b45e-6b9cfb238e6f",
+      "lot_id": "9fbbcba4-2ba3-40ff-a7be-4355da2d4a50",
+      "quantity": 2
+    },
+    {
+      "order_id": "a80e4df7-e136-4fb6-b45e-6b9cfb238e6f",
+      "lot_id": "b7a94005-91ed-4009-9f73-09f2e2ec8f8c",
+      "quantity": 1
+    },
+    {
+      "order_id": "a80e4df7-e136-4fb6-b45e-6b9cfb238e6f",
+      "lot_id": "c6556972-5662-48dc-944a-6d19e3ad777a",
+      "quantity": 2
+    },
+    {
+      "order_id": "cb2a2da5-dd76-4f44-be17-b4e8debfbabc",
+      "lot_id": "hypothetical:50e1fd5c-cc22-4c90-be89-cb95d2ae6820:full_quantity",
+      "quantity": 2
+    },
+    {
+      "order_id": "cb2a2da5-dd76-4f44-be17-b4e8debfbabc",
+      "lot_id": "bc683e3b-468c-4cfb-856b-35bcf96d5adb",
+      "quantity": 1
+    },
+    {
+      "order_id": "cb2a2da5-dd76-4f44-be17-b4e8debfbabc",
+      "lot_id": "600db225-9dc2-4254-9517-b240f2a11b5e",
+      "quantity": 2
+    },
+    {
+      "order_id": "cb2a2da5-dd76-4f44-be17-b4e8debfbabc",
+      "lot_id": "dc6f93ce-da61-45e7-badb-731c83143546",
+      "quantity": 1
+    },
+    {
+      "order_id": "cb2a2da5-dd76-4f44-be17-b4e8debfbabc",
+      "lot_id": "b57dad7c-1689-450e-a301-20c5d1148ef6",
+      "quantity": 1
+    },
+    {
+      "order_id": "cb2a2da5-dd76-4f44-be17-b4e8debfbabc",
+      "lot_id": "51ca52a8-a489-4d56-87fe-01083852c8cb",
+      "quantity": 3
+    },
+    {
+      "order_id": "cb2a2da5-dd76-4f44-be17-b4e8debfbabc",
+      "lot_id": "b7a94005-91ed-4009-9f73-09f2e2ec8f8c",
+      "quantity": 1
+    },
+    {
+      "order_id": "cb2a2da5-dd76-4f44-be17-b4e8debfbabc",
+      "lot_id": "05889868-3f55-44bb-983c-ad194380f269",
+      "quantity": 2
+    },
+    {
+      "order_id": "cb2a2da5-dd76-4f44-be17-b4e8debfbabc",
+      "lot_id": "41e15c52-103e-46ef-88ee-1849f98dba61",
+      "quantity": 1
+    },
+    {
+      "order_id": "cb2a2da5-dd76-4f44-be17-b4e8debfbabc",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 3
+    },
+    {
+      "order_id": "cf31c678-4376-4eb4-9e9d-4eb05a2600e9",
+      "lot_id": "hypothetical:50e1fd5c-cc22-4c90-be89-cb95d2ae6820:full_quantity",
+      "quantity": 1
+    },
+    {
+      "order_id": "cf31c678-4376-4eb4-9e9d-4eb05a2600e9",
+      "lot_id": "bc683e3b-468c-4cfb-856b-35bcf96d5adb",
+      "quantity": 1
+    },
+    {
+      "order_id": "cf31c678-4376-4eb4-9e9d-4eb05a2600e9",
+      "lot_id": "dc6f93ce-da61-45e7-badb-731c83143546",
+      "quantity": 1
+    },
+    {
+      "order_id": "cf31c678-4376-4eb4-9e9d-4eb05a2600e9",
+      "lot_id": "93153720-9700-462c-8bd0-d8e32ab2fa6d",
+      "quantity": 1
+    },
+    {
+      "order_id": "cf31c678-4376-4eb4-9e9d-4eb05a2600e9",
+      "lot_id": "7ff8bf30-79e8-4384-80a2-1ae512ccfe5b",
+      "quantity": 2
+    },
+    {
+      "order_id": "cf31c678-4376-4eb4-9e9d-4eb05a2600e9",
+      "lot_id": "df50ef52-95c6-4b01-bcd0-c7b986a7708b",
+      "quantity": 3
+    },
+    {
+      "order_id": "cf31c678-4376-4eb4-9e9d-4eb05a2600e9",
+      "lot_id": "b8f4f7f6-3bf0-4184-8025-ed74ba0b106d",
+      "quantity": 1
+    },
+    {
+      "order_id": "cf31c678-4376-4eb4-9e9d-4eb05a2600e9",
+      "lot_id": "72d267dd-ac27-45aa-816b-e8d34cc4c56d",
+      "quantity": 1
+    },
+    {
+      "order_id": "cf31c678-4376-4eb4-9e9d-4eb05a2600e9",
+      "lot_id": "9356536a-d62d-47bd-9bf6-b6476fd9bcac",
+      "quantity": 1
+    },
+    {
+      "order_id": "cf31c678-4376-4eb4-9e9d-4eb05a2600e9",
+      "lot_id": "41e15c52-103e-46ef-88ee-1849f98dba61",
+      "quantity": 1
+    },
+    {
+      "order_id": "cf31c678-4376-4eb4-9e9d-4eb05a2600e9",
+      "lot_id": "19c886cf-d4f4-49d1-9bdd-8bd3ce62d085",
+      "quantity": 3
+    }
+  ],
+  "outcomes": {
+    "complete_orders": 131,
+    "fefo_complete_orders": 126,
+    "kept_fefo_promises": 123,
+    "protected_orders": 96,
+    "target_complete": true,
+    "fefo_units_at_risk": 116121,
+    "paired_units_at_risk": 116073,
+    "alternative_units_at_risk": 116047,
+    "delta_units_at_risk_vs_fefo": -74,
+    "delta_units_at_risk_vs_public_paired": -26,
+    "fefo_losses_by_date": {
+      "2026-12-17": 1,
+      "2026-12-18": 1,
+      "2026-12-19": 1
+    },
+    "paired_only_orders": [
+      {
+        "id": "2d98041d-b803-43e1-8d59-f73a29ee86b4",
+        "ship_by": "2026-12-17"
+      },
+      {
+        "id": "846732b0-95a5-4b89-ad8b-8547934c195b",
+        "ship_by": "2026-12-19"
+      },
+      {
+        "id": "ed886607-4d04-42a2-9acd-e4cfc6964f7e",
+        "ship_by": "2026-12-20"
+      }
+    ],
+    "risk_alternative_only_orders": [
+      {
+        "id": "5dd8951b-60b0-4d25-847c-741a3a5fadbe",
+        "ship_by": "2026-12-17"
+      },
+      {
+        "id": "f43b0052-bf32-4527-8fd3-e762343e0610",
+        "ship_by": "2026-12-19"
+      },
+      {
+        "id": "e0bd01df-9f27-43bd-940b-2bed2b83e026",
+        "ship_by": "2026-12-20"
+      }
+    ]
+  }
+}
