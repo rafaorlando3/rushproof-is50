@@ -43,7 +43,7 @@ The clip shows a replay of the captured SCO data.
 
 [Walkthrough screenshots and captions in English, Português, Español and 简体中文](docs/project-gallery.md)
 
-Developer Community articles: [English](https://community.intersystems.com/post/can-single-receipt-recover-more-holiday-orders-sco) · [Português](https://community.intersystems.com/post/o-lote-chega-tempo-cesta-j%C3%A1-pode-sair).
+Developer Community articles: [English](https://community.intersystems.com/post/can-single-receipt-recover-more-holiday-orders-sco) · [Português](https://pt.community.intersystems.com/post/o-lote-chega-tempo-cesta-j%C3%A1-pode-sair).
 
 [One-click acceptance protocol and status](docs/one-click-acceptance.md)
 
@@ -146,7 +146,7 @@ The uncapped window displaces three orders for a further 15-unit reduction in th
 | --- | ---: | --- |
 | Docker Container Usage | 2 | [Compose configuration](compose.yaml), [SCO image and build](Dockerfile), [installation](#start-rushproof), and [warehouse task](#reviewer-walkthrough). |
 | First Article on Developer Community | 2 | [Can a single receipt recover more holiday orders in SCO?](https://community.intersystems.com/post/can-single-receipt-recover-more-holiday-orders-sco) |
-| Second Article on Developer Community | 1 | [O lote chega a tempo. A cesta já pode sair?](https://community.intersystems.com/post/o-lote-chega-tempo-cesta-j%C3%A1-pode-sair) |
+| Second Article on Developer Community | 1 | [O lote chega a tempo. A cesta já pode sair?](https://pt.community.intersystems.com/post/o-lote-chega-tempo-cesta-j%C3%A1-pode-sair) |
 | Video | 3 | [Guided SCO walkthrough](https://youtu.be/sN6hGfBTZEA). A recorded snapshot, simulated receipt, and a shelf-life cutoff that keeps the basket on hold. |
 
 ## Reproduce
