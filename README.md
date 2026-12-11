@@ -20,6 +20,8 @@ From the Monday panel, choose **Guided case** in the navigation, then **Start gu
 
 ## Start RushProof
 
+Reviewing on a phone? [Open the guided SCO case](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=2d58769#paired-plan) and choose **Verify published evidence**. [See the three steps](#verify-the-result-in-three-steps).
+
 Extract the archive and open the extracted **RushProof** folder. In Windows Explorer, right-click the ZIP and choose **Extract All**. Start Docker with Compose v2.
 
 | System | Start |
