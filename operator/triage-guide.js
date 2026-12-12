@@ -43,6 +43,14 @@
       ? order : null;
   }
 
+  // Only the exact Monday link for this basket (?case=<order>&from=monday) carries the origin forward.
+  function openedFromMonday(order) {
+    const params = new URLSearchParams(location.search);
+    return [...params.keys()].every((key) => key === "case" || key === "from")
+      && params.getAll("case").length === 1 && params.get("case") === order
+      && params.getAll("from").length === 1 && params.get("from") === "monday";
+  }
+
   // Tells the step 2 summary card how the shipment check ended.
   function setCoverageState(value) {
     if (value) panel.setAttribute("data-coverage", value);
@@ -294,6 +302,7 @@
       supplier: lead.supplier_name, quantity: lead.quantity, eta: displayDate(lead.eta),
     });
     const destination = new URLSearchParams({order_id: currentOrder, from: "receiving"});
+    if (openedFromMonday(currentOrder)) destination.set("origin", "monday");
     next.href = "/recovery.html?" + destination + "#guided-recovery";
     next.hidden = false;
     setCoverageState("ready");

@@ -1015,6 +1015,7 @@
     const params = new URLSearchParams(window.location.search);
     const values = params.getAll("order_id");
     const sources = params.getAll("from");
+    const origins = params.getAll("origin");
     if (values.length === 0 && sources.length === 0) {
       return { mode: "legacy", orderId: null };
     }
@@ -1023,7 +1024,8 @@
     }
     if (!values[0] || values[0].trim() !== values[0]
         || sources.length > 1 || (sources.length === 1 && sources[0] !== "receiving")
-        || [...params.keys()].some((key) => key !== "order_id" && key !== "from")) {
+        || [...params.keys()].some((key) => key !== "order_id" && key !== "from" && key !== "origin")
+        || origins.length > 1 || (origins.length === 1 && (origins[0] !== "monday" || sources.length !== 1))) {
       throw new Error("Invalid order link. Open the simulation from the supplier view.");
     }
     const fromGuide = sources.length === 1 || window.location.hash === "#guided-recovery";
@@ -1036,10 +1038,10 @@
         // The return link still works when the browser refuses to rewrite the URL.
       }
     }
-    return { mode: "inbound", orderId: values[0], fromGuide };
+    return { mode: "inbound", orderId: values[0], fromGuide, origin: origins.length === 1 ? "monday" : null };
   }
 
-  function configureNavigation(orderId, fromGuide) {
+  function configureNavigation(orderId, fromGuide, origin = null) {
     els.backTriageLink.hidden = false;
     let backLabel = "Back to Triage";
     if (orderId) {
@@ -1052,7 +1054,7 @@
       backLabel = fromGuide ? "Back to step 2 · Incoming stock" : "Back to this order";
       els.moduleBackOrder.href = els.backTriageLink.getAttribute("href");
       els.moduleReload.href = "/recovery.html?order_id=" + encoded
-        + (fromGuide ? "&from=receiving#guided-recovery" : "");
+        + (fromGuide ? "&from=receiving" + (origin ? "&origin=" + origin : "") + "#guided-recovery" : "");
     } else {
       els.backSupplierLink.hidden = true;
       els.backTriageLink.href = "/";
@@ -1127,7 +1129,7 @@
       return;
     }
 
-    configureNavigation(target.orderId, target.fromGuide);
+    configureNavigation(target.orderId, target.fromGuide, target.origin);
 
     const endpoint =
       target.mode === "inbound"
@@ -1235,7 +1237,8 @@
       renderInboundContext();
       if (state.inboundContext && payload.editable_receipt_available === true) {
         if (typeof globalThis.EditableReceipt?.load === "function") {
-          globalThis.EditableReceipt.load(payload);
+          if (target.origin) globalThis.EditableReceipt.load(payload, {origin: target.origin});
+          else globalThis.EditableReceipt.load(payload);
         } else {
           els.moduleStatus.hidden = false;
         }

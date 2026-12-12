@@ -32,12 +32,18 @@
   const expiryCopy = element("expiry-next-copy");
   const expiryButton = element("expiry-next");
   const submit = form.querySelector("button[type=submit]");
+  const nextPanel = document.getElementById("next-priority-panel");
+  const nextButton = document.getElementById("next-priority-open");
   let context = null;
   let controller = null;
   let receipt = null;
   let suggested = null;
   let draftScope = null;
   let nextExpiry = null;
+  let origin = null;
+  let nextToken = 0;
+  let nextRequest = null;
+  let nextBound = null;
   const draftKey = "holiday-rush:receipt-draft:v1";
   const draftFields = ["quantity", "arrival", "expiry"];
 
@@ -102,7 +108,146 @@
     updateDraftControls(dirty, saved);
   }
 
+  // Optional shortcut to the next Monday basket of the same shipment (same logic as the
+  // tools/next_priority.cjs bindNext lab). Memory only: no storage, no inputs carried, no
+  // automatic navigation. Any change, reset, navigation, failure or late reply closes it.
+  const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+  const casePattern = /^\/\?case=([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
+  const checkKeys = ["evidence_sha256", "inputs", "order_id", "reference_plan_sha256", "simulation_sha256",
+    "snapshot_sha256", "status", "target"];
+
+  function frozenData(value, seen = new Set()) {
+    if (value === null || typeof value === "string" || typeof value === "boolean") return value;
+    if (typeof value === "number" && Number.isFinite(value)) return value;
+    if (typeof value !== "object" || seen.has(value)) throw new TypeError("not JSON data");
+    seen.add(value);
+    let copy;
+    if (Array.isArray(value)) {
+      if (Object.getPrototypeOf(value) !== Array.prototype || Reflect.ownKeys(value).length !== value.length + 1) {
+        throw new TypeError("not a dense array");
+      }
+      copy = Array.from({length: value.length}, (_, index) => {
+        const d = Object.getOwnPropertyDescriptor(value, index);
+        if (!d || !("value" in d)) throw new TypeError("array hole");
+        return frozenData(d.value, seen);
+      });
+    } else {
+      const proto = Object.getPrototypeOf(value);
+      if (proto !== Object.prototype && proto !== null) throw new TypeError("not a plain object");
+      copy = {};
+      for (const key of Reflect.ownKeys(value)) {
+        const d = Object.getOwnPropertyDescriptor(value, key);
+        if (typeof key !== "string" || !d.enumerable || !("value" in d)) throw new TypeError("not data");
+        copy[key] = frozenData(d.value, seen);
+      }
+    }
+    seen.delete(value);
+    return Object.freeze(copy);
+  }
+
+  function sameData(a, b) {
+    if (a === b) return true;
+    if (typeof a !== "object" || typeof b !== "object" || !a || !b || Array.isArray(a) !== Array.isArray(b)) return false;
+    const keys = Object.keys(a);
+    return keys.length === Object.keys(b).length
+      && keys.every((key) => Object.hasOwn(b, key) && sameData(a[key], b[key]));
+  }
+
+  function validCheck(check) {
+    const inputs = check?.inputs;
+    return Boolean(check) && Object.keys(check).sort().join() === checkKeys.join()
+      && Object.keys(inputs || {}).sort().join() === "arrival,expiry,quantity"
+      && uuidPattern.test(check.order_id) && uuidPattern.test(check.target) && check.status === "recoverable"
+      && ["evidence_sha256", "reference_plan_sha256", "simulation_sha256", "snapshot_sha256"]
+        .every((key) => digest.test(check[key]))
+      && Number.isSafeInteger(inputs.quantity) && inputs.quantity > 0
+      && canonicalDate(inputs.arrival) && canonicalDate(inputs.expiry) && !inputs.arrival.startsWith("0000")
+      && inputs.arrival < inputs.expiry;
+  }
+
+  // Second basket of the same shipment and SKU, only after the first Monday action was simulated.
+  function nextCase(monday, verified, current, sku) {
+    if (!digest.test(monday.snapshot_sha256) || !Array.isArray(monday.actions) || monday.actions.length < 2
+      || typeof sku !== "string"
+      || !validCheck(verified) || !validCheck(current) || !sameData(verified, current)
+      || verified.snapshot_sha256 !== monday.snapshot_sha256) return null;
+    const ids = [];
+    for (const action of monday.actions) {
+      const id = casePattern.exec(typeof action?.case === "string" ? action.case : "")?.[1];
+      if (action?.kind !== "confirm_lot" || !id || !uuidPattern.test(action.target ?? "")) return null;
+      ids.push(id);
+    }
+    if (new Set(ids).size !== ids.length || ids[0] !== verified.order_id) return null;
+    const [first, second] = monday.actions;
+    const sameShipment = (action) => action.target === verified.target
+      && Array.isArray(action.shipment_ids) && action.shipment_ids.includes(verified.target)
+      && Array.isArray(action.skus) && action.skus.includes(sku);
+    if (!sameShipment(first) || !sameShipment(second) || !canonicalDate(first.required_expiry_after)
+      || verified.inputs.expiry <= first.required_expiry_after) return null;
+    return ids[1];
+  }
+
+  function mondayView(payload) {
+    if (payload?.mode !== "simulation" || payload.release_allowed !== false) return null;
+    try {
+      return frozenData({snapshot_sha256: payload.snapshot_sha256, actions: payload.actions});
+    } catch {
+      return null;
+    }
+  }
+
+  async function readMonday(signal) {
+    const response = await fetch("/api/monday", {cache: "no-store", headers: {Accept: "application/json"}, signal});
+    if (!response.ok) throw new Error("Monday priorities are unavailable.");
+    return mondayView(await response.json());
+  }
+
+  function checkRecord(data) {
+    const sim = data?.scenario?.simulation;
+    if (!context || !sim) return null;
+    return {
+      order_id: context.order_id,
+      inputs: {quantity: quantity.valueAsNumber, arrival: arrival.value, expiry: expiry.value},
+      snapshot_sha256: data.snapshot_sha256,
+      evidence_sha256: data.evidence_sha256,
+      target: context.native_lead?.shipment_id,
+      simulation_sha256: sim.simulation_sha256,
+      status: sim.status,
+      reference_plan_sha256: sim.reference_plan_sha256,
+    };
+  }
+
+  function closeNext() {
+    nextToken += 1;
+    nextRequest?.abort();
+    nextRequest = null;
+    nextBound = null;
+    if (nextPanel) nextPanel.hidden = true;
+    nextButton?.removeAttribute("aria-disabled");
+  }
+
+  async function offerNext(verified) {
+    if (origin !== "monday" || !nextPanel || !nextButton) return;
+    const token = nextToken;
+    const pending = new AbortController();
+    nextRequest = pending;
+    try {
+      const monday = await readMonday(pending.signal);
+      if (token !== nextToken || !monday) return;
+      const check = frozenData(verified);
+      const caseId = nextCase(monday, check, check, context?.sku);
+      if (!caseId) return;
+      nextBound = Object.freeze({monday, check, caseId, sku: context.sku});
+      nextPanel.hidden = false;
+    } catch {
+      // The receipt and the normal return stay as they are.
+    } finally {
+      if (nextRequest === pending) nextRequest = null;
+    }
+  }
+
   function resetResult() {
+    closeNext();
     globalThis.JointReceipt?.load?.(null);
     controller?.abort();
     controller = null;
@@ -120,8 +265,9 @@
     submit.removeAttribute("aria-disabled");
   }
 
-  function load(payload) {
+  function load(payload, options) {
     resetResult();
+    origin = options?.origin === "monday" ? "monday" : null;
     context = null;
     suggested = null;
     draftScope = null;
@@ -478,6 +624,7 @@
       result.hidden = false;
       download.hidden = false;
       showCopy(status, decision);
+      if (complete && origin === "monday") void offerNext(checkRecord(receipt));
     } catch (error) {
       if (controller === pending) {
         const message = error instanceof TypeError || error instanceof SyntaxError
@@ -491,6 +638,39 @@
       }
     }
   });
+
+  nextButton?.addEventListener("click", async () => {
+    const held = nextBound;
+    if (!held || nextRequest || nextPanel?.hidden) return;
+    const token = nextToken;
+    const pending = new AbortController();
+    nextRequest = pending;
+    nextButton.setAttribute("aria-disabled", "true");
+    let destination = null;
+    try {
+      const monday = await readMonday(pending.signal);
+      const current = controller ? null : checkRecord(receipt);
+      if (token === nextToken && nextBound === held && monday && current && sameData(held.monday, monday)
+        && nextCase(held.monday, held.check, current, held.sku) === held.caseId) {
+        destination = "/?case=" + held.caseId + "&from=monday";
+      }
+    } catch {
+      destination = null;
+    } finally {
+      if (nextRequest === pending) {
+        nextRequest = null;
+        nextButton.removeAttribute("aria-disabled");
+      }
+    }
+    if (token !== nextToken) return;
+    if (!destination) {
+      closeNext();
+      (download.hidden ? status : download).focus?.();
+      return;
+    }
+    globalThis.location?.assign?.(destination);
+  });
+  if (typeof globalThis.addEventListener === "function") globalThis.addEventListener("pagehide", closeNext);
 
   download.addEventListener("click", () => {
     if (!receipt) return;

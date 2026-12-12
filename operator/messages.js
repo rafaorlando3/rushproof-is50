@@ -1096,4 +1096,6 @@ globalThis.HolidayRushMessages = Object.freeze({
   "Simulation: {on} of {checked} baskets on time. Main watchpoint: missing part {sku}.": ["Simulação: {on} de {checked} cestas no prazo. Ponto principal: falta da peça {sku}.", "Simulación: {on} de {checked} cestas a tiempo. Punto principal: falta de la pieza {sku}.", "模拟：{checked} 个礼篮中 {on} 个按时。重点关注：缺少零件 {sku}。"],
   "{date}: {units} units": ["{date}: {units} unidades", "{date}: {units} unidades", "{date}：{units} 件"],
   "Dots at the top mark projected supply above the chart scale. See the data table for exact values.": ["Os pontos no topo indicam oferta projetada acima da escala. Confira os valores exatos na tabela de dados.", "Los puntos superiores indican oferta proyectada por encima de la escala. Consulta los valores exactos en la tabla de datos.", "顶部圆点表示预计供应超出图表刻度。准确数值见数据表。"],
+  "Simulate the next basket separately. Both baskets use this shipment, so do not add the results.": ["A próxima cesta usa a mesma remessa e precisa de outra simulação. Resultados individuais não se somam.", "La siguiente cesta usa este mismo envío y requiere otra simulación. Los resultados individuales no se suman.", "下一个礼篮使用同一批来货，需单独模拟。单次模拟结果不可相加。"],
+  "Review next basket on this shipment": ["Conferir próxima cesta desta remessa", "Revisar la siguiente cesta de este envío", "查看此来货的下一个礼篮"],
 });
