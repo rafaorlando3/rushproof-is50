@@ -1,6 +1,6 @@
 # Online reviewer case
 
-[Open the guided comparison](https://holiday-rush.78-17-93-244.sslip.io/judge/). The browser compares two simulated plans from a verified InterSystems SCO snapshot. It has two shelf-life policies and a download for the active receipt. The app keeps the 96 orders already covered by the initial plan in both comparisons. Their lot allocations can differ by policy.
+[Open the guided comparison](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=20ec51f#paired-plan). The browser compares two simulated plans from a verified InterSystems SCO snapshot. It has two shelf-life policies and a download for the active receipt. The app keeps the 96 orders already covered by the initial plan in both comparisons. Their lot allocations can differ by policy.
 
 | Eligibility measured at the promised ship date | RushProof | FEFO | RushProof minus FEFO units at risk |
 | --- | ---: | ---: | ---: |
@@ -11,7 +11,7 @@ With the published rule, five orders only FEFO covers are due before the first o
 
 ## Keep 131 and restore two earlier promises
 
-Under the strict rule, open **Keep 131 baskets and restore two earlier promises**. The original and alternative use the same snapshot, the same 96 reserved orders, and the same simulated 117-unit PART001 receipt. The assumed 13 January 2027 expiry still needs confirmation in SCO.
+On **Strict (> 21 days)**, open **Compare paired plan · 131 baskets**. Inside that panel, choose **Download the paired-plan receipt (JSON)**. The separate original plan retains 121 FEFO promises. The paired plan retains 123. The original and alternative use the same snapshot, the same 96 reserved orders, and the same simulated 117-unit PART001 receipt. The assumed 13 January 2027 expiry still needs confirmation in SCO.
 
 | Strict-case plan | Complete orders | Keeps orders covered by FEFO | Units at risk vs FEFO |
 | --- | ---: | ---: | ---: |
@@ -63,7 +63,7 @@ Each row holds the orders covered by that row's FEFO plan. The higher shelf life
 
 ## Verify the published evidence
 
-Choose **Verify published evidence** next to the download button. The browser computes SHA-256 for the six files of the comparison and checks every digest against this version's manifest. Any missing file or mismatch prevents a successful result. The verdict covers file integrity. SCO execution and physical lot confirmation have their own evidence.
+Below the scorecards, choose **Verify published evidence**. Look for **6 of 6** matching files. This check includes the paired-plan receipt. The browser computes SHA-256 for the six files of the comparison and checks every digest against this version's manifest. Any missing file or mismatch prevents a successful result. The verdict covers file integrity. SCO execution and physical lot confirmation have their own evidence.
 
 For a check independent of the demo host, compare the served manifest with the copy in this repository. The SHA-256 of [this manifest](../judge-demo/verify-manifest.json) is:
 
