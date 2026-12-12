@@ -34,6 +34,7 @@
   const submit = form.querySelector("button[type=submit]");
   const nextPanel = document.getElementById("next-priority-panel");
   const nextButton = document.getElementById("next-priority-open");
+  const nextFeedback = document.getElementById("next-priority-feedback");
   let context = null;
   let controller = null;
   let receipt = null;
@@ -166,18 +167,30 @@
   }
 
   // Second basket of the same shipment and SKU, only after the first Monday action was simulated.
-  function nextCase(monday, verified, current, sku) {
-    if (!digest.test(monday.snapshot_sha256) || !Array.isArray(monday.actions) || monday.actions.length < 2
-      || typeof sku !== "string"
-      || !validCheck(verified) || !validCheck(current) || !sameData(verified, current)
-      || verified.snapshot_sha256 !== monday.snapshot_sha256) return null;
+  // Basket ids of a well-formed Monday list, else null.
+  function caseIds(monday) {
+    if (typeof monday.snapshot_sha256 !== "string" || !digest.test(monday.snapshot_sha256)
+      || !Array.isArray(monday.actions)) return null;
     const ids = [];
     for (const action of monday.actions) {
       const id = casePattern.exec(typeof action?.case === "string" ? action.case : "")?.[1];
-      if (action?.kind !== "confirm_lot" || !id || !uuidPattern.test(action.target ?? "")) return null;
+      if (action?.kind !== "confirm_lot" || !id || typeof action.target !== "string"
+        || !uuidPattern.test(action.target) || !Array.isArray(action.shipment_ids)
+        || !action.shipment_ids.includes(action.target) || !Array.isArray(action.skus) || !action.skus.length
+        || !canonicalDate(action.eta) || !canonicalDate(action.required_expiry_after)
+        || !Number.isSafeInteger(action.simulated_baskets_using_shipment) || action.simulated_baskets_using_shipment < 1
+        || ![action.supplier_id, action.supplier_name, ...action.shipment_ids, ...action.skus]
+          .every((value) => typeof value === "string" && value.trim())) return null;
       ids.push(id);
     }
-    if (new Set(ids).size !== ids.length || ids[0] !== verified.order_id) return null;
+    return new Set(ids).size === ids.length ? ids : null;
+  }
+
+  function nextCase(monday, verified, current, sku) {
+    const ids = caseIds(monday);
+    if (!ids || ids.length < 2 || typeof sku !== "string"
+      || !validCheck(verified) || !validCheck(current) || !sameData(verified, current)
+      || verified.snapshot_sha256 !== monday.snapshot_sha256 || ids[0] !== verified.order_id) return null;
     const [first, second] = monday.actions;
     const sameShipment = (action) => action.target === verified.target
       && Array.isArray(action.shipment_ids) && action.shipment_ids.includes(verified.target)
@@ -248,6 +261,10 @@
 
   function resetResult() {
     closeNext();
+    if (nextFeedback) {
+      nextFeedback.hidden = true;
+      showCopy(nextFeedback, "");
+    }
     globalThis.JointReceipt?.load?.(null);
     controller?.abort();
     controller = null;
@@ -329,7 +346,7 @@
   const targetMessages = {
     recovered: "Only the proposed plan covers this basket.",
     "fefo-only": "Only FEFO would cover this basket.",
-    both: "Both plans cover this basket in the simulation.",
+    both: "The proposed plan and FEFO each cover this basket in simulation.",
     neither: "Neither plan covers this basket.",
   };
 
@@ -646,29 +663,38 @@
     const pending = new AbortController();
     nextRequest = pending;
     nextButton.setAttribute("aria-disabled", "true");
-    let destination = null;
+    // go | changed (valid Monday data that differs) | unverified (failure or doubt) | null (input changed).
+    let outcome = "unverified";
     try {
       const monday = await readMonday(pending.signal);
       const current = controller ? null : checkRecord(receipt);
-      if (token === nextToken && nextBound === held && monday && current && sameData(held.monday, monday)
-        && nextCase(held.monday, held.check, current, held.sku) === held.caseId) {
-        destination = "/?case=" + held.caseId + "&from=monday";
-      }
+      if (!monday || !caseIds(monday)) outcome = "unverified";
+      else if (!current || !sameData(held.check, current)) outcome = null;
+      else if (!sameData(held.monday, monday)) outcome = "changed";
+      else if (nextCase(held.monday, held.check, current, held.sku) === held.caseId) outcome = "go";
     } catch {
-      destination = null;
+      outcome = "unverified";
     } finally {
       if (nextRequest === pending) {
         nextRequest = null;
         nextButton.removeAttribute("aria-disabled");
       }
     }
-    if (token !== nextToken) return;
-    if (!destination) {
-      closeNext();
+    if (token !== nextToken || nextBound !== held) return;
+    if (outcome === "go") {
+      globalThis.location?.assign?.("/?case=" + held.caseId + "&from=monday");
+      return;
+    }
+    closeNext();
+    if (!outcome || !nextFeedback) {
       (download.hidden ? status : download).focus?.();
       return;
     }
-    globalThis.location?.assign?.(destination);
+    showCopy(nextFeedback, outcome === "changed"
+      ? "Priorities changed. Review the queue in More › Monday panel."
+      : "Could not verify the next basket. Check again in More › Monday panel.");
+    nextFeedback.hidden = false;
+    nextFeedback.focus?.();
   });
   if (typeof globalThis.addEventListener === "function") globalThis.addEventListener("pagehide", closeNext);
 

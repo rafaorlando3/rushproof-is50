@@ -1785,8 +1785,32 @@ main:focus-visible {
   }
 }
 
+#next-priority-feedback[hidden],
 #next-priority-panel[hidden] {
   display: none;
+}
+
+#next-priority-feedback {
+  margin: 0 0 0.65rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border);
+  border-inline-start: 3px solid var(--warn-border, #b5651d);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 0.86rem;
+  font-weight: 600;
+  line-height: 1.45;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+}
+
+#next-priority-feedback:focus,
+#next-priority-feedback:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
 }
 
 #next-priority-panel {

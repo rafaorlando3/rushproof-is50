@@ -204,6 +204,7 @@ function editor({origin = "monday", mondayReplies = [() => ({ok: true, status: 2
   return {
     sandbox, element, field, requests, navigations, stored, focused: () => focused,
     panel: element("next-priority-panel"), button: element("next-priority-open"),
+    feedback: element("next-priority-feedback"),
     submit: async () => { await field("form").events.get("submit")({preventDefault() {}}); await flush(); },
     click: async () => { await element("next-priority-open").events.get("click")(); await flush(); },
     edit: () => field("form").events.get("input")(),
@@ -270,23 +271,35 @@ test("Monday state, identity, shipment, SKU and cutoff must all match before the
   assert.equal(wrongTarget.panel.hidden, true);
 });
 
-test("a Monday change between offer and click closes the shortcut without navigating", async () => {
+const CHANGED = "Priorities changed. Review the queue in More › Monday panel.";
+const UNVERIFIED = "Could not verify the next basket. Check again in More › Monday panel.";
+
+test("a Monday change between offer and click explains why, keeps the receipt and focuses the notice", async () => {
   const changes = [
-    (m) => { m.actions[0].eta = "2026-12-14"; }, (m) => { m.actions[1].required_expiry_after = "2027-01-08"; },
-    (m) => { m.actions.reverse(); }, (m) => { m.actions[1].supplier_name = "Other"; },
-    (m) => { m.snapshot_sha256 = "e".repeat(64); }, (m) => { m.release_allowed = true; },
+    [(m) => { delete m.actions[1].eta; }, UNVERIFIED],
+    [(m) => { m.actions[1].required_expiry_after = "2027-02-31"; }, UNVERIFIED],
+    [(m) => { m.actions[1].shipment_ids = null; }, UNVERIFIED],
+    [(m) => { m.actions[0].eta = "2026-12-14"; }, CHANGED], [(m) => { m.actions[1].required_expiry_after = "2027-01-08"; }, CHANGED],
+    [(m) => { m.actions.reverse(); }, CHANGED], [(m) => { m.actions[1].supplier_name = "Other"; }, CHANGED],
+    [(m) => { m.snapshot_sha256 = "e".repeat(64); }, CHANGED], [(m) => { m.release_allowed = true; }, UNVERIFIED],
+    [(m) => { m.mode = "live"; }, UNVERIFIED], [(m) => { delete m.actions[1]; }, UNVERIFIED],
   ];
-  for (const change of changes) {
+  for (const [change, notice] of changes) {
     const later = monday();
     change(later);
     const flow = editor({mondayReplies: [ok(monday()), ok(later)]});
     await flow.submit();
+    const decision = flow.field("status").textContent;
     assert.equal(flow.panel.hidden, false);
     await flow.click();
     assert.deepEqual(flow.navigations, [], change.toString());
     assert.equal(flow.panel.hidden, true);
-    assert.equal(flow.focused(), "editable-receipt-download", "focus stays on the receipt");
-    assert.equal(flow.field("result").hidden, false);
+    assert.equal(flow.feedback.hidden, false);
+    assert.equal(flow.feedback.textContent, notice, change.toString());
+    assert.equal(flow.focused(), "next-priority-feedback");
+    assert.equal(flow.field("result").hidden, false, "the receipt stays");
+    assert.equal(flow.field("download").hidden, false);
+    assert.equal(flow.field("status").textContent, decision, "the hold notice is not replaced");
   }
   const same = editor({mondayReplies: [ok(monday()), ok(JSON.parse(JSON.stringify(monday())))]});
   await same.submit();
@@ -330,4 +343,71 @@ test("editing, resetting or leaving invalidates the shortcut, including late rep
   changedField.field("quantity").value = "116";
   await changedField.click();
   assert.deepEqual(changedField.navigations, [], "fields no longer match the verified receipt");
+});
+
+test("a failed or uncertain check on click explains it; editing again clears the notice", async () => {
+  const failures = [
+    () => ({ok: false, status: 503, json: async () => ({status: "busy"})}),
+    () => { throw new TypeError("offline"); },
+    () => ({ok: true, status: 200, json: async () => { throw new SyntaxError("bad json"); }}),
+  ];
+  for (const failure of failures) {
+    const flow = editor({mondayReplies: [ok(monday()), failure]});
+    await flow.submit();
+    await flow.click();
+    assert.deepEqual(flow.navigations, []);
+    assert.equal(flow.feedback.textContent, UNVERIFIED);
+    assert.equal(flow.feedback.hidden, false);
+    assert.equal(flow.focused(), "next-priority-feedback");
+    assert.equal(flow.field("result").hidden, false);
+    flow.edit();
+    assert.equal(flow.feedback.hidden, true, "editing clears the notice");
+    assert.equal(flow.feedback.textContent, "");
+  }
+  const retried = editor({mondayReplies: [ok(monday()), failures[0], ok(monday())]});
+  await retried.submit();
+  await retried.click();
+  assert.equal(retried.feedback.hidden, false);
+  await retried.submit();
+  assert.equal(retried.feedback.hidden, true, "a new simulation clears the notice");
+  assert.equal(retried.panel.hidden, false, "and offers the verified next basket again");
+});
+
+test("no notice when the input changed, the page was left or the reply is stale", async () => {
+  let release;
+  const edited = editor({mondayReplies: [ok(monday()), () => new Promise((done) => { release = done; })]});
+  await edited.submit();
+  const pending = edited.button.events.get("click")();
+  await flush(2);
+  edited.edit();
+  release({ok: false, status: 503, json: async () => ({})});
+  await pending;
+  await flush();
+  assert.equal(edited.feedback.hidden, true);
+  assert.deepEqual(edited.navigations, []);
+
+  let releaseLeave;
+  const left = editor({mondayReplies: [ok(monday()), () => new Promise((done) => { releaseLeave = done; })]});
+  await left.submit();
+  const leaving = left.button.events.get("click")();
+  await flush(2);
+  left.sandbox.EditableReceipt.load(null);
+  releaseLeave({ok: true, status: 200, json: async () => ({...monday(), snapshot_sha256: "e".repeat(64)})});
+  await leaving;
+  await flush();
+  assert.equal(left.feedback.hidden, true);
+
+  const typed = editor();
+  await typed.submit();
+  typed.field("quantity").value = "116";
+  await typed.click();
+  assert.equal(typed.feedback.hidden, true, "a changed field is not reported as a Monday change");
+  assert.deepEqual(typed.navigations, []);
+});
+
+test("the both-plans summary names each plan separately", async () => {
+  const flow = editor();
+  flow.sandbox.RecoveryQuantity = {summarizeRecovery: () => ({targetStatus: "both", coverageDelta: 0, riskDelta: 0})};
+  await flow.submit();
+  assert.equal(flow.field("target-summary").textContent, "The proposed plan and FEFO each cover this basket in simulation.");
 });
