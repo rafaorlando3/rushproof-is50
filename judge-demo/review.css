@@ -642,3 +642,95 @@ summary:focus-visible {
   align-items: center;
   min-block-size: 44px;
 }
+/* RushProof provenance receipt rows: appended to review.css, scoped strictly to .provenance-list .prov-receipt */
+
+.provenance-list .prov-receipt {
+  border: 1px solid var(--border, #ddd7cc);
+  border-inline-start: 3px solid var(--muted, #57534e);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+
+.provenance-list .prov-receipt[data-plan="paired"] {
+  border-inline-start: 4px solid var(--accent, #1d5b4c);
+  background: var(--accent-soft, #e6f2ee);
+}
+
+.provenance-list .prov-receipt[data-plan="original"] {
+  border-inline-start: 3px dashed var(--muted, #57534e);
+  background: var(--surface-2, #efece5);
+}
+
+.provenance-list .prov-receipt[data-plan="inclusive"] {
+  border-inline-start: 3px solid var(--accent, #1d5b4c);
+  background: var(--surface-2, #efece5);
+}
+
+.provenance-list .prov-receipt dt {
+  color: var(--text, #1c1917);
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.35;
+  text-transform: none;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.provenance-list .prov-receipt dd {
+  margin: 0;
+  font-family: inherit;
+  font-size: 0.86rem;
+  line-height: 1.4;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.provenance-list .prov-receipt dd a {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  min-block-size: 44px;
+  max-inline-size: 100%;
+  padding: 0.35rem 0.25rem;
+  margin-inline-start: -0.25rem;
+  color: var(--accent-strong, #134237);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-decoration-thickness: 1.5px;
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.provenance-list .prov-receipt dd a:hover {
+  background: var(--surface, #ffffff);
+  color: var(--accent-strong, #134237);
+}
+
+.provenance-list .prov-receipt dd a:focus-visible {
+  outline: 3px solid var(--accent, #1d5b4c);
+  outline-offset: 2px;
+}
+
+@media (max-width: 360px) {
+  .provenance-list .prov-receipt {
+    padding: 0.5rem 0.6rem;
+  }
+
+  .provenance-list .prov-receipt dt {
+    font-size: 0.78rem;
+  }
+
+  .provenance-list .prov-receipt dd {
+    font-size: 0.84rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .provenance-list .prov-receipt dd a {
+    transition: none !important;
+  }
+}

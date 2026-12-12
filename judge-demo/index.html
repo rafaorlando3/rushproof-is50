@@ -6,6 +6,7 @@
   <title>RushProof — Read-Only SCO Policy Comparison</title>
   <link rel="icon" href="./favicon.ico">
   <link rel="stylesheet" href="./review.css">
+  <link rel="stylesheet" href="./stress.css">
   <link rel="stylesheet" href="./expiry.css">
   <link rel="stylesheet" href="./verify-evidence.css">
 </head>
@@ -71,6 +72,7 @@
               </dl>
               <p id="paired-target"></p>
               <a id="paired-download" href="./receipts/paired-promises.json" download="rushproof-paired-promises.json"></a>
+              <details id="shipment-stress" hidden></details>
             </div>
           </details>
           <p><a id="native-proof-link" href="#native-proof">Local SCO checks for suppliers, lots and humidity</a></p>
@@ -152,6 +154,7 @@
     </div>
   </main>
 
+  <script src="./stress.js" defer></script>
   <script src="./review.js" defer></script>
   <script src="./expiry.js" defer></script>
   <script src="./verify-evidence.js" defer></script>

@@ -70,7 +70,10 @@
       provSnapshot: "SCO snapshot SHA-256",
       provAsOf: "Snapshot date (as_of)",
       provReceipt: "Hypothetical receipt",
-      provReceiptUrl: "Active receipt file",
+      provReceiptPaired: "Paired plan receipt",
+      provReceiptOriginal: "Original strict plan receipt",
+      provReceiptInclusive: "Inclusive plan receipt",
+      provReceiptKept: "{kept}/{fefo} FEFO promises kept",
       provVerifyHint: "Compare the digest in the JSON with the rebuilt receipt.",
       verifyLink: "Rebuild and verify the receipts",
       nativeProofLink: "Local SCO checks for suppliers, lots and humidity",
@@ -96,7 +99,7 @@
       pairedRestored: "Voltam ao plano",
       pairedReplaced: "Saem do plano original",
       pairedTarget: "A cesta de 22/12 continua coberta. {lost} promessas do FEFO ainda ficam de fora.",
-      pairedDownload: "Baixar o recibo do plano comparado (JSON)",
+      pairedDownload: "Baixar o recibo do plano pareado (JSON)",
       loadingDetail: "Lendo a comparação congelada em case.json.",
       errorTitle: "Não foi possível carregar case.json",
       errorDetail: "Nenhum número foi substituído. Verifique se case.json está disponível ao lado desta página e tente novamente.",
@@ -144,7 +147,10 @@
       provSnapshot: "SHA-256 do snapshot SCO",
       provAsOf: "Data base (as_of)",
       provReceipt: "Remessa hipotética",
-      provReceiptUrl: "Arquivo do recibo ativo",
+      provReceiptPaired: "Recibo do plano pareado",
+      provReceiptOriginal: "Recibo do plano estrito original",
+      provReceiptInclusive: "Recibo do plano inclusivo",
+      provReceiptKept: "{kept}/{fefo} promessas FEFO mantidas",
       provVerifyHint: "Compare o hash no JSON com a do recibo reconstruído.",
       verifyLink: "Reconstruir e verificar os recibos",
       nativeProofLink: "Verificações no SCO local: fornecedores, lotes e umidade",
@@ -170,7 +176,7 @@
       pairedRestored: "Vuelven al plan",
       pairedReplaced: "Salen del plan original",
       pairedTarget: "La cesta del 22/12 sigue cubierta. {lost} compromisos FEFO aún quedan fuera.",
-      pairedDownload: "Descargar el recibo del plan comparado (JSON)",
+      pairedDownload: "Descargar el recibo del plan pareado (JSON)",
       loadingDetail: "Leyendo la comparación congelada desde case.json.",
       errorTitle: "No se pudo cargar case.json",
       errorDetail: "No se sustituyó ningún dato. Verifique que case.json esté servido junto a esta página e intente de nuevo.",
@@ -218,7 +224,10 @@
       provSnapshot: "SHA-256 de instantánea SCO",
       provAsOf: "Fecha base (as_of)",
       provReceipt: "Recepción hipotética",
-      provReceiptUrl: "Archivo de recibo activo",
+      provReceiptPaired: "Recibo del plan pareado",
+      provReceiptOriginal: "Recibo del plan estricto original",
+      provReceiptInclusive: "Recibo del plan inclusivo",
+      provReceiptKept: "{kept}/{fefo} compromisos FEFO mantenidos",
       provVerifyHint: "Compare la huella del JSON con la del comprobante reconstruido.",
       verifyLink: "Reconstruir y verificar los comprobantes",
       nativeProofLink: "Comprobaciones en SCO local: proveedores, lotes y humedad",
@@ -244,7 +253,7 @@
       pairedRestored: "恢复到计划",
       pairedReplaced: "移出原计划",
       pairedTarget: "12 月 22 日的礼篮仍可齐套。另有 {lost} 笔 FEFO 承诺未纳入此方案。",
-      pairedDownload: "下载方案对比凭证（JSON）",
+      pairedDownload: "下载配对方案回执（JSON）",
       loadingDetail: "正在从 case.json 读取冻结快照对比数据。",
       errorTitle: "无法加载 case.json",
       errorDetail: "未以固定数字替代。请确认 case.json 与本页位于同一目录后重试。",
@@ -292,7 +301,10 @@
       provSnapshot: "SCO 快照 SHA-256",
       provAsOf: "快照基准日 (as_of)",
       provReceipt: "假设来货",
-      provReceiptUrl: "当前回执文件",
+      provReceiptPaired: "配对方案回执",
+      provReceiptOriginal: "原严格规则方案回执",
+      provReceiptInclusive: "包含边界日方案回执",
+      provReceiptKept: "保留 {kept}/{fefo} 项 FEFO 承诺",
       provVerifyHint: "将 JSON 中的哈希与重新生成的凭证比对。",
       verifyLink: "重新生成并验证凭证",
       nativeProofLink: "本地 SCO 核查：供应商、批次和湿度",
@@ -323,6 +335,32 @@
   let caseData = null;
   let activePolicyId = "strict";
   let pairedPlan = null;
+  let stressCases = null;
+
+  // SHA-256 of receipts/paired-promises.json, the digest listed for it in verify-manifest.json.
+  // The paired plan, its replay and its provenance link appear only after this check passes.
+  const PAIRED_RECEIPT_SHA256 = "36e5f21192a9b6f3f89777fba04232ea284f73bae25289e7537c8bfea3f04e18";
+  const sha256Hex = async (bytes) => Array.from(
+    new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
+    (value) => value.toString(16).padStart(2, "0")
+  ).join("");
+
+  // This separate local replay is tied to the exact paired receipt, verified before
+  // pairedPlan is set. It is deliberately outside the original six-file verification result.
+  async function loadStress(candidate) {
+    try {
+      if (typeof window.renderShipmentStress !== "function" || pairedPlan !== candidate) return;
+      const response = await fetch("./stress.json", { cache: "no-store", credentials: "omit", redirect: "error" });
+      if (!response.ok) return;
+      const bytes = await response.arrayBuffer();
+      if (await sha256Hex(bytes) !== "ee30d0677c248261c81f21052f82ca7c196ee93a03f310ab98bb5566d1056b04" ||
+          pairedPlan !== candidate) return;
+      stressCases = JSON.parse(new TextDecoder().decode(bytes));
+      renderPairedPlan();
+    } catch {
+      // A stale or unavailable optional replay must not block the original proof.
+    }
+  }
   let recordedLead = null;
   let leadRequested = false;
 
@@ -428,6 +466,8 @@
 
   function renderProvenance(data, policy) {
     const dl = $("provenance-list");
+    const focused = dl.contains(document.activeElement) ? document.activeElement.closest(".prov-receipt") : null;
+    const focusedPlan = focused ? focused.dataset.plan : null;
     dl.replaceChildren();
     const r = data.receipt;
     const sources = [
@@ -449,7 +489,6 @@
       [t("provSnapshot"), String(data.snapshot_sha256 || "—")],
       [t("provAsOf"), String(data.as_of || "—")],
       [t("provReceipt"), `${r.sku} · ${r.quantity} · ${r.available_on} → ${r.expires_on}`],
-      [t("provReceiptUrl"), `${policy.receipt_url} — ${t("provVerifyHint")}`],
     ];
     for (const [index, [label, value]] of rows.entries()) {
       const wrap = document.createElement("div");
@@ -461,6 +500,58 @@
       wrap.append(dt, dd);
       dl.append(wrap);
     }
+    // Receipt rows: the verified paired receipt first (strict only), then the policy's own receipt.
+    const receipts = [];
+    if (policy.id === "strict" && pairedPlan) {
+      const paired = $("paired-download");
+      receipts.push({
+        plan: "paired", name: t("provReceiptPaired"),
+        kept: pairedPlan.alternative.kept_fefo, fefo: pairedPlan.fefo_orders,
+        href: paired.getAttribute("href"), download: paired.getAttribute("download"), label: t("pairedDownload"),
+      });
+    }
+    const own = receiptLink(policy);
+    receipts.push({
+      plan: policy.id === "strict" ? "original" : "inclusive",
+      name: t(policy.id === "strict" ? "provReceiptOriginal" : "provReceiptInclusive"),
+      kept: Array.isArray(policy.fefo_only) ? policy.fefo - policy.fefo_only.length : null, fefo: policy.fefo,
+      ...own,
+    });
+    receipts.forEach((receipt, index) => {
+      const wrap = document.createElement("div");
+      wrap.className = "prov-row prov-receipt";
+      wrap.dataset.plan = receipt.plan;
+      const dt = document.createElement("dt");
+      dt.textContent = Number.isInteger(receipt.kept) && receipt.kept >= 0 && receipt.kept <= receipt.fefo
+        ? `${receipt.name} · ${t("provReceiptKept", { kept: receipt.kept, fefo: receipt.fefo })}`
+        : receipt.name;
+      const dd = document.createElement("dd");
+      const link = document.createElement("a");
+      link.href = receipt.href;
+      link.download = receipt.download;
+      link.textContent = receipt.label;
+      dd.append(link);
+      if (index === receipts.length - 1) {
+        const hint = document.createElement("span");
+        hint.className = "prov-hint";
+        hint.textContent = t("provVerifyHint");
+        dd.append(" ", hint);
+      }
+      wrap.append(dt, dd);
+      dl.append(wrap);
+    });
+    if (focusedPlan) {
+      const target = dl.querySelector(`.prov-receipt[data-plan="${focusedPlan}"] a`) || $("details-summary");
+      target.focus({ preventScroll: true });
+    }
+  }
+
+  function receiptLink(policy) {
+    return {
+      href: `./${policy.receipt_url.replace(/^\.\//, "")}`,
+      download: `rushproof-${policy.id}-receipt.json`,
+      label: t(policy.id === "strict" ? "downloadStrict" : "downloadInclusive"),
+    };
   }
 
   function renderTabs(policies) {
@@ -532,6 +623,8 @@
     $("paired-replaced").textContent = dates(plan.replaced_from_published);
     $("paired-target").textContent = t("pairedTarget", { lost: fefo - plan.kept_fefo });
     $("paired-download").textContent = t("pairedDownload");
+    const stress = $("shipment-stress");
+    if (stress && stressCases) window.renderShipmentStress(stress, locale, stressCases);
   }
 
   async function loadPairedPlan(data) {
@@ -540,7 +633,10 @@
         cache: "no-store", credentials: "omit", redirect: "error",
       });
       if (!response.ok) return;
-      const candidate = await response.json();
+      const pairedBytes = await response.arrayBuffer();
+      // Unverifiable or different bytes keep the original receipt alone.
+      if (await sha256Hex(pairedBytes) !== PAIRED_RECEIPT_SHA256) return;
+      const candidate = JSON.parse(new TextDecoder().decode(pairedBytes));
       const reference = data.policies.find(({ id }) => id === "strict");
       const plan = candidate.alternative;
       const before = candidate.published_plan;
@@ -562,6 +658,8 @@
           plan.target_complete !== true || !hasDates(plan.restored_fefo) || !hasDates(plan.replaced_from_published)) return;
       pairedPlan = candidate;
       renderPairedPlan();
+      renderProvenance(data, data.policies.find(({ id }) => id === activePolicyId) || data.policies[0]);
+      void loadStress(candidate);
     } catch {
       // The reference case remains available if its optional comparison cannot load.
     }
@@ -619,9 +717,10 @@
     });
 
     const dlLink = $("receipt-download");
-    dlLink.href = `./${active.receipt_url.replace(/^\.\//, "")}`;
-    dlLink.download = `rushproof-${active.id}-receipt.json`;
-    dlLink.textContent = t(active.id === "strict" ? "downloadStrict" : "downloadInclusive");
+    const activeReceipt = receiptLink(active);
+    dlLink.href = activeReceipt.href;
+    dlLink.download = activeReceipt.download;
+    dlLink.textContent = activeReceipt.label;
 
     $("protected-note").textContent = t("protectedNote", { prot: caseData.protected_count });
 
@@ -695,6 +794,8 @@
     renderStaticChrome();
     showState("loading");
     pairedPlan = null;
+    stressCases = null;
+    if ($("shipment-stress")) $("shipment-stress").hidden = true;
     recordedLead = null;
     leadRequested = false;
     try {
