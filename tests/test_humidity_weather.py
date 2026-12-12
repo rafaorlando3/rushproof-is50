@@ -99,6 +99,45 @@ class HumidityWeatherTests(unittest.TestCase):
                 self.assertFalse(result["advisory"])
                 self.assertNotEqual(result["suggested_action"], "check_indoor_humidity_sensor")
 
+    def test_conflict_at_the_newest_instant_is_insufficient_whatever_the_values(self):
+        for newest in ((90, 88), (90, 40), (20, 40), (80, 79.9)):
+            with self.subTest(newest=newest):
+                result = evaluate(feature(60, 90), feature(30, 90), *(feature(0, value) for value in newest))
+                self.assertEqual(result["status"], INSUFFICIENT_DATA)
+                self.assertFalse(result["advisory"])
+                self.assertTrue(result["current_feed"])
+                self.assertEqual(result["conflicts"], 1)
+                self.assertEqual(result["suggested_action"], "insufficient_external_observations")
+                self.assertEqual(result["operational_effect"], "none")
+                self.assertFalse(result["creates_native_record"])
+
+    def test_newest_conflict_keeps_an_earlier_window_without_a_warning(self):
+        result = evaluate(feature(70, 90), feature(40, 92), feature(10, 94), feature(0, 90), feature(0, 85))
+        self.assertEqual(result["status"], INSUFFICIENT_DATA)
+        self.assertFalse(result["advisory"])
+        self.assertEqual(
+            result["qualified_window_utc"],
+            [(AS_OF - timedelta(minutes=70)).isoformat(), (AS_OF - timedelta(minutes=10)).isoformat()],
+        )
+
+    def test_newest_conflict_freshness_stays_separate_from_validity(self):
+        at_gap = evaluate(feature(45, 90), feature(45, 70))
+        self.assertEqual(at_gap["status"], INSUFFICIENT_DATA)
+        self.assertTrue(at_gap["current_feed"])
+        past_gap = evaluate(feature(46, 90), feature(46, 70))
+        self.assertEqual(past_gap["status"], INSUFFICIENT_DATA)
+        self.assertFalse(past_gap["current_feed"])
+
+    def test_only_the_newest_instant_conflict_blocks_the_reading(self):
+        older = evaluate(feature(60, 90), feature(15, 90), feature(15, 40), feature(0, 90))
+        self.assertEqual(older["status"], NORMAL)
+        self.assertTrue(older["current_feed"])
+        repeated = evaluate(feature(60, 90), feature(30, 90), feature(0, 90), feature(0, 90.0))
+        self.assertEqual(repeated["status"], REGIONAL_WARNING)
+        self.assertEqual(repeated["conflicts"], 0)
+        newest = [feature(60, 90), feature(30, 90), feature(0, 90), feature(0, 40)]
+        self.assertEqual(evaluate(*newest), evaluate(*reversed(newest)))
+
     def test_empty_feed_is_insufficient(self):
         result = evaluate()
         self.assertEqual(result["status"], INSUFFICIENT_DATA)

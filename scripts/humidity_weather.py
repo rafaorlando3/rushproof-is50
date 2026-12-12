@@ -66,8 +66,10 @@ def analyze(feed, as_of):
     A qualified window is the latest run at or above the threshold, with no
     sample gap above 45 minutes, lasting at least one hour. It becomes a
     regional warning only when the newest accepted sample is still inside that
-    same gap. A fresh feed without that run is normal. Anything else is
-    insufficient external data, including a stale window.
+    same gap. A fresh feed with a unique latest value but no active warning
+    is normal. A stale or absent feed provides insufficient data. Different
+    accepted readings at the latest instant also provide insufficient data,
+    even if both exceed the threshold. current_feed measures freshness only.
     """
     if not isinstance(as_of, datetime) or as_of.utcoffset() is None:
         raise ValueError("Expected an aware UTC decision time")
@@ -91,11 +93,13 @@ def analyze(feed, as_of):
         previous = at
 
     fresh = latest is not None and as_of - latest <= MAX_SAMPLE_GAP
-    advisory = latest_qualified is not None and fresh and latest_qualified[1] == latest
+    latest_conflict = latest is not None and len(values[latest]) > 1
+    advisory = (not latest_conflict and latest_qualified is not None and fresh
+                and latest_qualified[1] == latest)
     if advisory:
         status = REGIONAL_WARNING
         suggested_action = "check_indoor_humidity_sensor"
-    elif fresh:
+    elif fresh and not latest_conflict:
         status = NORMAL
         suggested_action = "no_regional_advisory"
     else:

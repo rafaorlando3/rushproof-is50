@@ -43,7 +43,7 @@
       summaryUnavailable:
         "Weather check is unavailable. Rely on the indoor warehouse sensor; stock hold remains unchanged.",
       summaryNoAdvisory:
-        "Historical external observations stayed below the advisory threshold. External weather does not replace the indoor sensor; stock hold remains unchanged.",
+        "No regional alert is active at this point in the historical replay. Check the indoor sensor. Stock hold remains unchanged.",
       historicalTag: "Historical NWS station",
       observedPrefix: "Observed (UTC):",
       toggleShow: "Show evidence",
@@ -75,7 +75,7 @@
       summaryUnavailable:
         "A verificação meteorológica está indisponível. Use o sensor interno do armazém; a retenção de estoque permanece inalterada.",
       summaryNoAdvisory:
-        "As observações históricas externas ficaram abaixo do limiar de aviso. O aviso externo não substitui o sensor interno; a retenção de estoque permanece inalterada.",
+        "Não há alerta regional ativo neste ponto da reprodução histórica. Confira o sensor interno. A retenção de estoque permanece inalterada.",
       historicalTag: "Estação NWS histórica",
       observedPrefix: "Data (UTC):",
       toggleShow: "Mostrar evidência",
@@ -107,7 +107,7 @@
       summaryUnavailable:
         "La verificación meteorológica no está disponible. Use el sensor interno del almacén; la retención de stock permanece intacta.",
       summaryNoAdvisory:
-        "Las observaciones históricas externas quedaron por debajo del umbral de aviso. El aviso externo no reemplaza al sensor interno; la retención de stock permanece intacta.",
+        "No hay una alerta regional activa en este punto de la reproducción histórica. Revise el sensor interno. La retención de stock permanece intacta.",
       historicalTag: "Estación NWS histórica",
       observedPrefix: "Fecha (UTC):",
       toggleShow: "Mostrar evidencia",
@@ -139,7 +139,7 @@
       summaryUnavailable:
         "气象验证暂不可用。请以仓库室内传感器读数为准；库存保留状态保持不变。",
       summaryNoAdvisory:
-        "历史室外观测低于提示阈值。外部提示不能替代室内传感器；库存保留状态保持不变。",
+        "历史回放当前时点无生效的区域提示。请核实室内传感器。库存保留状态保持不变。",
       historicalTag: "NWS 历史观测站",
       observedPrefix: "观测时间 (UTC)：",
       toggleShow: "查看证据",
