@@ -66,6 +66,30 @@
           <summary id="monday-more-actions-summary">More actions</summary>
           <ul id="monday-secondary-actions" class="mp-action-list"></ul>
         </details>
+        <details id="monday-provenance" class="mp-provenance">
+          <summary id="monday-provenance-summary">Data sources</summary>
+          <div class="mp-provenance-body">
+            <p id="monday-provenance-note" class="mp-provenance-note">See where the data comes from and how RushProof calculates the results.</p>
+            <dl class="mp-provenance-list">
+              <div class="mp-provenance-row">
+                <dt id="monday-prov-coverage-term" class="mp-provenance-term">Coverage &amp; expiry</dt>
+                <dd id="monday-prov-coverage-desc" class="mp-provenance-desc">RushProof uses the SCO inventory snapshot and applies FEFO to whole baskets. Units at risk are projected from the lots left in stock.</dd>
+              </div>
+              <div class="mp-provenance-row">
+                <dt id="monday-prov-inbound-term" class="mp-provenance-term">Announced shipments</dt>
+                <dd id="monday-prov-inbound-desc" class="mp-provenance-desc">In-transit shipment and purchase-order records from the SCO snapshot; arriving lot expiry is simulated and unconfirmed until physical receiving.</dd>
+              </div>
+              <div class="mp-provenance-row">
+                <dt id="monday-prov-sim-term" class="mp-provenance-term">What-if &amp; group simulations</dt>
+                <dd id="monday-prov-sim-desc" class="mp-provenance-desc">Conditional model scenarios over the same snapshot; no physical stock is moved or re-allocated and orders stay on hold.</dd>
+              </div>
+              <div class="mp-provenance-row">
+                <dt id="monday-prov-native-term" class="mp-provenance-term">Local SCO checks</dt>
+                <dd id="monday-prov-native-desc" class="mp-provenance-desc">Supplier punctuality KPIs, stock lot recheck, and regional weather advisory run as separate local SCO checks (no live indoor sensor).</dd>
+              </div>
+            </dl>
+          </div>
+        </details>
       </section>
 
       <!-- KPI strip -->

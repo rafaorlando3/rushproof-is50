@@ -237,6 +237,79 @@ html[data-rp-theme="night"] .mp-brief-list {
   cursor: pointer;
 }
 
+.mp-provenance {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border, #e3ded6);
+}
+
+.mp-provenance > summary {
+  display: list-item;
+  min-height: 44px;
+  padding: 10px 4px;
+  box-sizing: border-box;
+  line-height: 1.4;
+  color: var(--muted, #57534e);
+  font-weight: 600;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.mp-provenance > summary:focus-visible {
+  outline: 3px solid var(--accent, #2c5e4f);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+html[data-rp-theme="night"] .mp-provenance > summary {
+  color: var(--muted, #b5b0a6);
+}
+
+.mp-provenance-body {
+  display: grid;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.mp-provenance-note {
+  margin: 0;
+  color: var(--muted, #57534e);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.mp-provenance-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+.mp-provenance-row {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--rp-surface-2, #f5f2ed);
+  border: 1px solid var(--border, #e3ded6);
+}
+
+html[data-rp-theme="night"] .mp-provenance-row {
+  background: var(--rp-surface-2, #1f2421);
+  border-color: var(--border, #2f3834);
+}
+
+.mp-provenance-term {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text, #1c1917);
+}
+
+.mp-provenance-desc {
+  margin: 2px 0 0;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--muted, #57534e);
+}
+
 .mp-action-list,
 .mp-customer-list {
   display: grid;

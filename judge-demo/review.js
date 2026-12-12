@@ -14,7 +14,9 @@
       langLabel: "Language",
       loadingTitle: "Loading verified SCO case…",
       expiryJump: "Compare assumed arrival-lot expiry dates",
-      pairedHeading: "Keep {orders} baskets and restore two earlier promises",
+      pairedHeading: "Compare paired plan · {orders} baskets",
+      pairedPreview: "{kept}/{fefo} FEFO promises · {risk} fewer at-risk units vs FEFO",
+      scoreCaption: "Original RushProof plan vs FEFO",
       pairedCondition: "Simulation. Inbound expiry {expiry} is assumed and awaits SCO confirmation.",
       pairedOutcome: "{kept} of {fefo} FEFO promises preserved, up from {before} in the original RushProof plan. {risk} fewer unused units due to expire by 31 Jan than with FEFO.",
       pairedRestored: "Back on plan",
@@ -27,7 +29,7 @@
       retryBtn: "Try again",
       simBadge: "Read-only simulation · Verified SCO snapshot",
       heroHeading: "Guided receipt comparison",
-      simNotice: "Same verified SCO snapshot (as of {asOf}) and hypothetical receipt ({sku}, {qty} units, available {avail}, expires {exp}). Read-only simulation: no stock or dispatch changes.",
+      simNotice: "Same SCO snapshot and {qty} incoming {sku} units. Assumed expiry {expiry} awaits confirmation.",
       tabStrict: "Strict (> {days} days)",
       policyLabel: "Shelf-life eligibility policy",
       tabStrictSub: "Published policy · rejects day {days}",
@@ -52,6 +54,17 @@
       earlierFefoNote: "Earliest exclusive promises: {count} FEFO-only order(s) ship earlier than the RushProof-only set.",
       emptyList: "No exclusive orders for this side.",
       detailsSummary: "Snapshot provenance & receipt verification",
+      provJump: "Where each number comes from",
+      provReadLabel: "SCO snapshot",
+      provRead: "Open orders and stock lots were captured on {asOf}.",
+      provCalcLabel: "RushProof and FEFO counts",
+      provCalc: "Both plans count complete baskets. The model holds the original lot assignments for {prot} baskets.",
+      provProjLabel: "Units at risk",
+      provProj: "Estimated stock left in lots expiring by 31 Jan under each plan.",
+      provHypoLabel: "Simulated receipt",
+      provHypo: "The calculation assumes {qty} units with expiry on {exp}. Confirm the lot at receiving.",
+      provNativeLabel: "Shipment recorded in SCO",
+      provNative: "Shipment {ship}, {supplier}, purchase order {po}. Expected {eta}, {qty} units. Check shelf life at receiving.",
       provCase: "Case ID",
       provCommit: "Source commit",
       provSnapshot: "SCO snapshot SHA-256",
@@ -60,7 +73,13 @@
       provReceiptUrl: "Active receipt file",
       provVerifyHint: "Compare the digest in the JSON with the rebuilt receipt.",
       verifyLink: "Rebuild and verify the receipts",
-      caseMeta: "Case {id} · {sku} ({qty})",
+      nativeProofLink: "Local SCO checks for suppliers, lots and humidity",
+      nativeProofHeading: "Run the checks in your local SCO",
+      nativeProofScope: "This demo replays a frozen snapshot. Incoming lot expiry still needs physical confirmation.",
+      nativeProofSupplier: "Suppliers. Open the warehouse dashboard to compare the SCO KPI, IRIS BI pivot and direct SQL.",
+      nativeProofLot: "Stock lot. In Guided case, use Recheck lot in SCO for a lot already in stock. Check the incoming shipment separately at receiving.",
+      nativeProofHumidity: "Warehouse humidity. Open the regional weather advisory as a prompt to check the indoor sensor.",
+      nativeProofInstall: "Open the verified one-click release",
     }),
     "pt-BR": Object.freeze({
       docTitle: "RushProof — Comparação Somente Leitura de Políticas SCO",
@@ -69,7 +88,9 @@
       langLabel: "Idioma",
       loadingTitle: "Carregando caso SCO verificado…",
       expiryJump: "Comparar hipóteses de validade do lote",
-      pairedHeading: "Manter {orders} cestas e recuperar duas promessas mais cedo",
+      pairedHeading: "Comparar plano pareado · {orders} cestas",
+      pairedPreview: "{kept}/{fefo} promessas FEFO · {risk} un. a menos em risco vs FEFO",
+      scoreCaption: "Plano RushProof original frente ao FEFO",
       pairedCondition: "Simulação. A validade da remessa em {expiry} é uma hipótese e aguarda confirmação no SCO.",
       pairedOutcome: "{kept} das {fefo} promessas do FEFO mantidas, ante {before} no plano original. Em relação ao FEFO, sobram {risk} unidades a menos com validade até 31/01.",
       pairedRestored: "Voltam ao plano",
@@ -82,7 +103,7 @@
       retryBtn: "Tentar novamente",
       simBadge: "Simulação somente leitura · Snapshot SCO verificado",
       heroHeading: "Comparação do recebimento guiado",
-      simNotice: "Mesmo snapshot SCO verificado (base {asOf}) e remessa hipotética ({sku}, {qty} unidades, disponível {avail}, validade {exp}). Simulação somente leitura: sem alteração de estoque ou envio.",
+      simNotice: "Mesma base SCO e remessa de {qty} unidades de {sku}. Validade de {expiry} a confirmar.",
       tabStrict: "Estrita (> {days} dias)",
       policyLabel: "Regra de validade por lote",
       tabStrictSub: "Política publicada · rejeita o dia {days}",
@@ -107,6 +128,17 @@
       earlierFefoNote: "O FEFO cobre {count} pedidos com prazo anterior ao primeiro pedido exclusivo do RushProof.",
       emptyList: "Nenhum pedido exclusivo neste lado.",
       detailsSummary: "Proveniência do snapshot e verificação do recibo",
+      provJump: "De onde vem cada número",
+      provReadLabel: "Base de dados do SCO",
+      provRead: "Os pedidos abertos e os lotes em estoque foram registrados em {asOf}.",
+      provCalcLabel: "Contagens do RushProof e do FEFO",
+      provCalc: "Os dois planos contam cestas completas. O modelo mantém os lotes iniciais de {prot} cestas.",
+      provProjLabel: "Unidades em risco",
+      provProj: "Estimativa do estoque que sobra em lotes com validade até 31/01 em cada plano.",
+      provHypoLabel: "Recebimento simulado",
+      provHypo: "O cálculo considera {qty} unidades com validade em {exp}. Confira o lote no recebimento.",
+      provNativeLabel: "Remessa registrada no SCO",
+      provNative: "Remessa {ship}, {supplier}, pedido de compra {po}. Previsão {eta}, {qty} unidades. Confira a validade no recebimento.",
       provCase: "ID do caso",
       provCommit: "Commit de origem",
       provSnapshot: "SHA-256 do snapshot SCO",
@@ -115,7 +147,13 @@
       provReceiptUrl: "Arquivo do recibo ativo",
       provVerifyHint: "Compare o hash no JSON com a do recibo reconstruído.",
       verifyLink: "Reconstruir e verificar os recibos",
-      caseMeta: "Caso {id} · {sku} ({qty})",
+      nativeProofLink: "Verificações no SCO local: fornecedores, lotes e umidade",
+      nativeProofHeading: "Execute as verificações no seu SCO local",
+      nativeProofScope: "Esta demo reproduz um snapshot congelado. A validade do lote da remessa ainda exige confirmação física.",
+      nativeProofSupplier: "Fornecedores. Abra o painel do armazém para comparar o indicador SCO, a tabela dinâmica do IRIS BI e o SQL direto.",
+      nativeProofLot: "Lote em estoque. No caso guiado, escolha conferir novamente no SCO para um lote já em estoque. Confira a remessa separadamente na chegada.",
+      nativeProofHumidity: "Umidade do armazém. Abra o alerta meteorológico regional para saber quando conferir o sensor interno.",
+      nativeProofInstall: "Abrir a versão verificada com instalação em um clique",
     }),
     es: Object.freeze({
       docTitle: "RushProof — Comparación de Políticas SCO (Solo Lectura)",
@@ -124,7 +162,9 @@
       langLabel: "Idioma",
       loadingTitle: "Cargando caso SCO verificado…",
       expiryJump: "Comparar supuestos de caducidad del lote",
-      pairedHeading: "Mantener {orders} cestas y recuperar dos compromisos más tempranos",
+      pairedHeading: "Comparar plan pareado · {orders} cestas",
+      pairedPreview: "{kept}/{fefo} promesas FEFO · {risk} un. menos en riesgo vs FEFO",
+      scoreCaption: "Plan RushProof original frente a FEFO",
       pairedCondition: "Simulación. La caducidad del envío del {expiry} es un supuesto pendiente de confirmación en SCO.",
       pairedOutcome: "Se conservan {kept} de {fefo} compromisos FEFO, frente a {before} en el plan original. Quedan {risk} unidades menos sin usar con caducidad hasta el 31/01 que con FEFO.",
       pairedRestored: "Vuelven al plan",
@@ -137,7 +177,7 @@
       retryBtn: "Intentar de nuevo",
       simBadge: "Simulación de solo lectura · Instantánea SCO verificada",
       heroHeading: "Comparación de recepción guiada",
-      simNotice: "Misma instantánea SCO verificada (fecha {asOf}) y envío hipotético ({sku}, {qty} unidades, disponible {avail}, caduca {exp}). Simulación de solo lectura: sin cambios de inventario ni despacho.",
+      simNotice: "Misma base SCO y envío de {qty} unidades de {sku}. Caducidad del {expiry} por confirmar.",
       tabStrict: "Estricta (> {days} días)",
       policyLabel: "Regla de caducidad por lote",
       tabStrictSub: "Política publicada · rechaza el día {days}",
@@ -162,6 +202,17 @@
       earlierFefoNote: "Promesas más tempranas: {count} pedido(s) exclusivos de FEFO salen antes que el grupo exclusivo de RushProof.",
       emptyList: "Sin pedidos exclusivos en este lado.",
       detailsSummary: "Procedencia de la instantánea y verificación del recibo",
+      provJump: "De dónde sale cada número",
+      provReadLabel: "Datos de SCO",
+      provRead: "Los pedidos abiertos y los lotes en almacén se registraron el {asOf}.",
+      provCalcLabel: "Recuentos de RushProof y FEFO",
+      provCalc: "Ambos planes cuentan cestas completas. El modelo mantiene los lotes iniciales de {prot} cestas.",
+      provProjLabel: "Unidades en riesgo",
+      provProj: "Estimación del inventario restante en lotes que vencen hasta el 31/01 en cada plan.",
+      provHypoLabel: "Recepción simulada",
+      provHypo: "El cálculo supone {qty} unidades con caducidad el {exp}. Confirme el lote en recepción.",
+      provNativeLabel: "Envío registrado en SCO",
+      provNative: "Envío {ship}, {supplier}, orden de compra {po}. Llegada prevista {eta}, {qty} unidades. Compruebe la caducidad en recepción.",
       provCase: "ID del caso",
       provCommit: "Commit de origen",
       provSnapshot: "SHA-256 de instantánea SCO",
@@ -170,7 +221,13 @@
       provReceiptUrl: "Archivo de recibo activo",
       provVerifyHint: "Compare la huella del JSON con la del comprobante reconstruido.",
       verifyLink: "Reconstruir y verificar los comprobantes",
-      caseMeta: "Caso {id} · {sku} ({qty})",
+      nativeProofLink: "Comprobaciones en SCO local: proveedores, lotes y humedad",
+      nativeProofHeading: "Ejecute las comprobaciones en su SCO local",
+      nativeProofScope: "Esta demo reproduce una instantánea congelada. La caducidad del lote entrante aún requiere confirmación física.",
+      nativeProofSupplier: "Proveedores. Abra el panel del almacén para comparar el KPI de SCO, la tabla dinámica de IRIS BI y el SQL directo.",
+      nativeProofLot: "Lote en almacén. En el caso guiado, vuelva a comprobar en SCO un lote ya en almacén. Compruebe el envío por separado al recibirlo.",
+      nativeProofHumidity: "Humedad del almacén. Abra el aviso meteorológico regional para saber cuándo comprobar el sensor interior.",
+      nativeProofInstall: "Abrir la versión verificada con instalación en un clic",
     }),
     "zh-Hans": Object.freeze({
       docTitle: "RushProof — SCO 策略只读对比演示",
@@ -179,7 +236,9 @@
       langLabel: "语言",
       loadingTitle: "正在加载已验证的 SCO 案例…",
       expiryJump: "比较批次有效期假设",
-      pairedHeading: "保持 {orders} 份礼篮齐套，并恢复两笔较早的承诺",
+      pairedHeading: "比较配对方案 · {orders} 份礼篮齐套",
+      pairedPreview: "保留 {kept}/{fefo} 笔 FEFO 承诺 · 比 FEFO 少 {risk} 件风险库存",
+      scoreCaption: "RushProof 原方案与 FEFO 对比",
       pairedCondition: "模拟。假设到货批次有效期为 {expiry}，SCO 尚未确认。",
       pairedOutcome: "保留 FEFO 方案 {fefo} 笔中的 {kept} 笔承诺，原方案保留 {before} 笔。与 FEFO 相比，截至 1 月 31 日到期的未用库存少 {risk} 件。",
       pairedRestored: "恢复到计划",
@@ -192,7 +251,7 @@
       retryBtn: "重试",
       simBadge: "只读模拟 · 已验证 SCO 快照",
       heroHeading: "引导收货方案对比",
-      simNotice: "基于同一已验证 SCO 快照（基准日 {asOf}）和假设来货（{sku}，{qty} 件，到货 {avail}，效期 {exp}）。只读模拟，不改动库存或发货。",
+      simNotice: "使用同一份 SCO 快照，来货为 {qty} 件 {sku}。{expiry} 的有效期尚未确认。",
       tabStrict: "严格（> {days} 天）",
       policyLabel: "批次效期判定规则",
       tabStrictSub: "已发布策略 · 拒绝第 {days} 天",
@@ -217,6 +276,17 @@
       earlierFefoNote: "更早承诺提示：有 {count} 笔仅 FEFO 覆盖的订单发货日早于 RushProof 独有集合。",
       emptyList: "该侧无独有订单。",
       detailsSummary: "快照溯源与回执核验",
+      provJump: "各数字的来源",
+      provReadLabel: "SCO 数据快照",
+      provRead: "未完成订单和库存批次记录于 {asOf}。",
+      provCalcLabel: "RushProof 和 FEFO 的计数",
+      provCalc: "两种方案均按完整礼篮计数。模型保留 {prot} 个礼篮的原批次。",
+      provProjLabel: "风险库存",
+      provProj: "估算各方案在 1 月 31 日前到期的批次中剩余的库存。",
+      provHypoLabel: "模拟收货",
+      provHypo: "计算假定 {qty} 件货品于 {exp} 到期。请在收货时核实批次。",
+      provNativeLabel: "SCO 中记录的来货",
+      provNative: "来货 {ship}，供应商 {supplier}，采购订单 {po}。预计 {eta} 到达，{qty} 件。请在收货时核实有效期。",
       provCase: "案例 ID",
       provCommit: "源码提交 SHA",
       provSnapshot: "SCO 快照 SHA-256",
@@ -225,7 +295,13 @@
       provReceiptUrl: "当前回执文件",
       provVerifyHint: "将 JSON 中的哈希与重新生成的凭证比对。",
       verifyLink: "重新生成并验证凭证",
-      caseMeta: "案例 {id} · {sku} ({qty})",
+      nativeProofLink: "本地 SCO 核查：供应商、批次和湿度",
+      nativeProofHeading: "在本地 SCO 中运行检查",
+      nativeProofScope: "本演示回放冻结快照。到货批次的有效期仍需现场确认。",
+      nativeProofSupplier: "供应商。打开仓库仪表板，对照 SCO 指标、IRIS BI 透视表和直接 SQL 查询。",
+      nativeProofLot: "库存批次。在引导案例中使用 SCO 重新核查已入库的批次。来货批次需在收货时另行检查。",
+      nativeProofHumidity: "仓库湿度。查看区域天气预警，决定何时检查室内传感器。",
+      nativeProofInstall: "打开经过验证的一键安装版本",
     }),
   });
 
@@ -247,6 +323,8 @@
   let caseData = null;
   let activePolicyId = "strict";
   let pairedPlan = null;
+  let recordedLead = null;
+  let leadRequested = false;
 
   const $ = (id) => document.getElementById(id);
 
@@ -352,7 +430,20 @@
     const dl = $("provenance-list");
     dl.replaceChildren();
     const r = data.receipt;
+    const sources = [
+      [t("provReadLabel"), t("provRead", { asOf: data.as_of })],
+      [t("provCalcLabel"), t("provCalc", { prot: data.protected_count })],
+      [t("provProjLabel"), t("provProj")],
+      [t("provHypoLabel"), t("provHypo", { qty: r.quantity, exp: r.expires_on })],
+    ];
+    if (recordedLead) {
+      sources.push([t("provNativeLabel"), t("provNative", {
+        ship: recordedLead.shipment_id.slice(0, 8), supplier: recordedLead.supplier_name,
+        po: recordedLead.purchase_order_id.slice(0, 8), eta: recordedLead.eta, qty: recordedLead.quantity,
+      })]);
+    }
     const rows = [
+      ...sources,
       [t("provCase"), String(data.case_id)],
       [t("provCommit"), String(data.source_commit || "—")],
       [t("provSnapshot"), String(data.snapshot_sha256 || "—")],
@@ -360,9 +451,9 @@
       [t("provReceipt"), `${r.sku} · ${r.quantity} · ${r.available_on} → ${r.expires_on}`],
       [t("provReceiptUrl"), `${policy.receipt_url} — ${t("provVerifyHint")}`],
     ];
-    for (const [label, value] of rows) {
+    for (const [index, [label, value]] of rows.entries()) {
       const wrap = document.createElement("div");
-      wrap.className = "prov-row";
+      wrap.className = index < sources.length ? "prov-row prov-method" : "prov-row";
       const dt = document.createElement("dt");
       dt.textContent = label;
       const dd = document.createElement("dd");
@@ -387,12 +478,12 @@
       btn.tabIndex = selected ? 0 : -1;
 
       const title = document.createElement("span");
-      title.textContent = `${policyShortName(p)} · ${p.rushproof}×${p.fefo}`;
+      title.textContent = policyShortName(p);
       const sub = document.createElement("span");
       sub.className = "policy-tab-sub";
-      sub.textContent = p.accept_day_21
-        ? t("tabInclusiveSub", { days: p.minimum_days })
-        : t("tabStrictSub", { days: p.minimum_days });
+      sub.textContent = `RushProof ${p.rushproof} · FEFO ${p.fefo}`;
+      const boundary = t(p.accept_day_21 ? "tabInclusiveSub" : "tabStrictSub", { days: p.minimum_days });
+      btn.setAttribute("aria-label", `${title.textContent}. ${boundary}. ${t("unitOrders")}: ${sub.textContent}`);
       btn.append(title, sub);
 
       btn.addEventListener("click", () => {
@@ -427,7 +518,10 @@
       day: "numeric", month: "short", ...(withYear ? { year: "numeric" } : {}), timeZone: "UTC",
     }).format(new Date(iso));
     const dates = (rows) => rows.map(({ ship_by }) => formatDate(ship_by)).join(" · ");
-    $("paired-heading").textContent = t("pairedHeading", { orders: plan.orders });
+    $("paired-title").textContent = t("pairedHeading", { orders: plan.orders });
+    $("paired-preview").textContent = t("pairedPreview", {
+      kept: plan.kept_fefo, fefo, risk: -plan.risk_delta_vs_fefo,
+    });
     $("paired-condition").textContent = t("pairedCondition", { expiry: formatDate(pairedPlan.receipt.expires_on, true) });
     $("paired-outcome").textContent = t("pairedOutcome", {
       kept: plan.kept_fefo, fefo, before: before.kept_fefo, risk: -plan.risk_delta_vs_fefo,
@@ -484,23 +578,20 @@
 
     const r = caseData.receipt;
     $("sim-badge").textContent = t("simBadge");
-    $("case-meta").textContent = t("caseMeta", {
-      id: String(caseData.case_id).slice(0, 8),
-      sku: r.sku,
-      qty: r.quantity,
-    });
     $("hero-heading").textContent = t("heroHeading");
     $("sim-notice").textContent = t("simNotice", {
-      asOf: caseData.as_of,
       sku: r.sku,
       qty: r.quantity,
-      avail: r.available_on,
-      exp: r.expires_on,
+      expiry: new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "UTC" })
+        .format(new Date(r.expires_on)),
     });
 
     renderTabs(policies);
 
     $("policy-panel").setAttribute("aria-labelledby", `tab-${active.id}`);
+    const scoreCaption = $("score-caption");
+    scoreCaption.hidden = active.id !== "strict";
+    scoreCaption.textContent = scoreCaption.hidden ? policyShortName(active) : t("scoreCaption");
     $("label-rushproof").textContent = t(active.id === "strict" ? "labelRushProofStrict" : "labelRushProof");
     $("label-fefo").textContent = t("labelFefo");
     $("label-risk").textContent = t("labelRisk");
@@ -551,15 +642,61 @@
     renderPromiseList($("rp-only-list"), rpSorted);
 
     $("details-summary").textContent = t("detailsSummary");
+    $("prov-jump").textContent = t("provJump");
     $("verify-link").textContent = t("verifyLink");
+    $("native-proof-link").textContent = t("nativeProofLink");
+    $("native-proof-heading").textContent = t("nativeProofHeading");
+    $("native-proof-scope").textContent = t("nativeProofScope");
+    $("native-proof-supplier").textContent = t("nativeProofSupplier");
+    $("native-proof-lot").textContent = t("nativeProofLot");
+    $("native-proof-humidity").textContent = t("nativeProofHumidity");
+    $("native-proof-install").textContent = t("nativeProofInstall");
     renderProvenance(caseData, active);
     renderPairedPlan();
   }
+
+  async function loadRecordedLead(data) {
+    if (leadRequested) return;
+    leadRequested = true;
+    try {
+      const response = await fetch("./context.json", { cache: "no-store", credentials: "omit", redirect: "error" });
+      if (!response.ok) return;
+      const context = await response.json();
+      const lead = context?.native_lead;
+      const id = /^[0-9a-f-]{8,}$/i;
+      if (caseData !== data || context?.order_id !== data.case_id ||
+          context.snapshot_sha256 !== data.snapshot_sha256 || context.as_of !== data.as_of ||
+          context.sku !== data.receipt.sku || lead?.shelf_life_verified !== false ||
+          lead.quantity !== data.receipt.quantity || lead.eta !== data.receipt.available_on ||
+          typeof lead.shipment_id !== "string" || !id.test(lead.shipment_id) ||
+          typeof lead.purchase_order_id !== "string" || !id.test(lead.purchase_order_id) ||
+          typeof lead.supplier_name !== "string" || !lead.supplier_name.trim()) return;
+      recordedLead = lead;
+      const policy = data.policies.find((entry) => entry.id === activePolicyId) || data.policies[0];
+      renderProvenance(data, policy);
+    } catch {
+      // Keep the provenance from case.json when the captured lead is unavailable.
+    }
+  }
+
+  const disclosure = $("details-disclosure");
+  disclosure.addEventListener("toggle", () => {
+    if (disclosure.open && caseData) void loadRecordedLead(caseData);
+  });
+  $("prov-jump").addEventListener("click", (event) => {
+    event.preventDefault();
+    disclosure.open = true;
+    const summary = $("details-summary");
+    summary.focus({ preventScroll: true });
+    summary.scrollIntoView({ block: "start" });
+  });
 
   async function loadCase() {
     renderStaticChrome();
     showState("loading");
     pairedPlan = null;
+    recordedLead = null;
+    leadRequested = false;
     try {
       const resp = await fetch("./case.json", { cache: "no-store" });
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
@@ -570,6 +707,8 @@
         : caseData.policies[0].id;
       renderCase();
       void loadPairedPlan(caseData);
+      if (location.hash === "#details-disclosure") disclosure.open = true;
+      if (disclosure.open) void loadRecordedLead(caseData);
     } catch (err) {
       caseData = null;
       showState("error", err && err.message ? err.message : "fetch_failed");

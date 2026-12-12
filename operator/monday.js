@@ -80,6 +80,16 @@
       causeNoStock: "Held by insufficient stock",
       causeCompetition: "Held by competition",
       causeLateInbound: "Depends on incoming shipment",
+      provSummary: "Data sources",
+      provNote: "See where the data comes from and how RushProof calculates the results.",
+      provCoverageTerm: "Coverage & expiry",
+      provCoverageDesc: "RushProof uses the SCO inventory snapshot and applies FEFO to whole baskets. Units at risk are projected from the lots left in stock.",
+      provInboundTerm: "Announced shipments",
+      provInboundDesc: "In-transit shipment and purchase-order records from the SCO snapshot; arriving lot expiry is simulated and unconfirmed until physical receiving.",
+      provSimTerm: "What-if & group simulations",
+      provSimDesc: "Conditional model scenarios over the same snapshot; no physical stock is moved or re-allocated and orders stay on hold.",
+      provNativeTerm: "Local SCO checks",
+      provNativeDesc: "Supplier punctuality KPIs, stock lot recheck, and regional weather advisory run as separate local SCO checks (no live indoor sensor).",
     }),
     "pt-BR": Object.freeze({
       docTitle: "Painel da segunda-feira — RushProof",
@@ -150,6 +160,16 @@
       causeNoStock: "Retida por falta de estoque",
       causeCompetition: "Retida por disputa",
       causeLateInbound: "Depende de remessa a caminho",
+      provSummary: "Fontes de dados",
+      provNote: "Veja quais dados vieram do SCO e como o RushProof calculou os resultados.",
+      provCoverageTerm: "Cobertura e validade",
+      provCoverageDesc: "O RushProof usa a base de estoque do SCO e aplica FEFO a cestas completas. O risco é calculado sobre os lotes que sobram.",
+      provInboundTerm: "Remessas anunciadas",
+      provInboundDesc: "Registros de remessas em trânsito e pedidos de compra do snapshot SCO; a validade do lote na chegada é simulada e não confirmada até o recebimento físico.",
+      provSimTerm: "Simulações “E se…” e grupos",
+      provSimDesc: "Cenários condicionais do modelo sobre o mesmo snapshot; nenhum estoque físico é movido ou remanejado e os pedidos seguem retidos.",
+      provNativeTerm: "Verificações locais no SCO",
+      provNativeDesc: "Indicadores de pontualidade de fornecedores, conferência de lote em estoque e alerta regional de umidade rodam como verificações locais separadas no SCO (sem sensor interno).",
     }),
     es: Object.freeze({
       docTitle: "Panel del lunes — RushProof",
@@ -220,6 +240,16 @@
       causeNoStock: "Retenida por falta de existencias",
       causeCompetition: "Retenida por disputa",
       causeLateInbound: "Depende de envío entrante",
+      provSummary: "Fuentes de datos",
+      provNote: "Consulta qué datos vienen de SCO y cómo RushProof calcula los resultados.",
+      provCoverageTerm: "Cobertura y caducidad",
+      provCoverageDesc: "RushProof usa la instantánea de existencias de SCO y aplica FEFO a cestas completas. El riesgo se calcula con los lotes sobrantes.",
+      provInboundTerm: "Envíos anunciados",
+      provInboundDesc: "Registros de envíos en tránsito y órdenes de compra de la instantánea SCO; la caducidad del lote entrante es simulada y no confirmada hasta la recepción física.",
+      provSimTerm: "Simulaciones “Qué pasa si…” y grupos",
+      provSimDesc: "Escenarios condicionales del modelo sobre la misma instantánea; no se mueve ni reasigna inventario físico y los pedidos siguen retenidos.",
+      provNativeTerm: "Comprobaciones locales en SCO",
+      provNativeDesc: "Los KPI de puntualidad de proveedores, la comprobación de lote en almacén y el aviso regional de humedad se ejecutan como verificaciones locales separadas en SCO (sin sensor interior).",
     }),
     "zh-Hans": Object.freeze({
       docTitle: "周一运营面板 — RushProof",
@@ -290,6 +320,16 @@
       causeNoStock: "因库存不足暂扣",
       causeCompetition: "因库存竞争暂扣",
       causeLateInbound: "依赖在途来货",
+      provSummary: "数据来源",
+      provNote: "了解哪些数据来自 SCO，以及 RushProof 如何计算结果。",
+      provCoverageTerm: "覆盖与保质期",
+      provCoverageDesc: "RushProof 使用 SCO 库存快照，按完整礼篮应用 FEFO。风险库存根据剩余批次估算。",
+      provInboundTerm: "在途来货",
+      provInboundDesc: "来自 SCO 快照的在途货单与采购订单记录；到货批次保质期为模拟假设，在收货现场核实前未经确认。",
+      provSimTerm: "情景与分组模拟",
+      provSimDesc: "基于同一快照的条件模型推演；不会移动或重配实体库存，所有订单保持暂扣。",
+      provNativeTerm: "本地 SCO 核查",
+      provNativeDesc: "供应商准时率指标、库存批次复核与区域天气预警作为独立的本地 SCO 检查运行（无室内实时传感器）。",
     }),
   });
 
@@ -475,6 +515,17 @@
     moreActionsWrap: page.getElementById("monday-more-actions-wrap"),
     moreActionsSummary: page.getElementById("monday-more-actions-summary"),
     secondaryActions: page.getElementById("monday-secondary-actions"),
+    provenance: page.getElementById("monday-provenance"),
+    provenanceSummary: page.getElementById("monday-provenance-summary"),
+    provenanceNote: page.getElementById("monday-provenance-note"),
+    provCoverageTerm: page.getElementById("monday-prov-coverage-term"),
+    provCoverageDesc: page.getElementById("monday-prov-coverage-desc"),
+    provInboundTerm: page.getElementById("monday-prov-inbound-term"),
+    provInboundDesc: page.getElementById("monday-prov-inbound-desc"),
+    provSimTerm: page.getElementById("monday-prov-sim-term"),
+    provSimDesc: page.getElementById("monday-prov-sim-desc"),
+    provNativeTerm: page.getElementById("monday-prov-native-term"),
+    provNativeDesc: page.getElementById("monday-prov-native-desc"),
     kpis: page.getElementById("monday-kpis"),
     foldWaterfall: page.getElementById("monday-fold-waterfall"),
     waterfallHeading: page.getElementById("monday-waterfall-heading"),
@@ -544,6 +595,16 @@
     if (els.fallbackQueue) els.fallbackQueue.textContent = msg("fallbackQueue");
     if (els.actionsHeading) els.actionsHeading.textContent = msg("actionsHeading");
     if (els.readonlyBadge) els.readonlyBadge.textContent = msg("readonlyBadge");
+    if (els.provenanceSummary) els.provenanceSummary.textContent = msg("provSummary");
+    if (els.provenanceNote) els.provenanceNote.textContent = msg("provNote");
+    if (els.provCoverageTerm) els.provCoverageTerm.textContent = msg("provCoverageTerm");
+    if (els.provCoverageDesc) els.provCoverageDesc.textContent = msg("provCoverageDesc");
+    if (els.provInboundTerm) els.provInboundTerm.textContent = msg("provInboundTerm");
+    if (els.provInboundDesc) els.provInboundDesc.textContent = msg("provInboundDesc");
+    if (els.provSimTerm) els.provSimTerm.textContent = msg("provSimTerm");
+    if (els.provSimDesc) els.provSimDesc.textContent = msg("provSimDesc");
+    if (els.provNativeTerm) els.provNativeTerm.textContent = msg("provNativeTerm");
+    if (els.provNativeDesc) els.provNativeDesc.textContent = msg("provNativeDesc");
     if (els.waterfallHeading) els.waterfallHeading.textContent = msg("wfHeading");
     if (els.inboundHeading) els.inboundHeading.textContent = msg("inboundHeading");
     if (els.partsHeading) els.partsHeading.textContent = msg("partsHeading");

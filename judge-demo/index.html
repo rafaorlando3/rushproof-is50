@@ -47,7 +47,6 @@
       <section class="hero-card" aria-labelledby="hero-heading">
         <div class="hero-top">
           <span id="sim-badge" class="sim-badge">Read-only simulation · Verified SCO snapshot</span>
-          <span id="case-meta" class="case-meta"></span>
         </div>
 
         <h1 id="hero-heading" class="hero-heading">Guided receipt comparison</h1>
@@ -58,7 +57,25 @@
         </div>
 
         <div id="policy-panel" class="policy-panel" role="tabpanel" aria-live="polite">
-          <div class="score-grid">
+          <details id="paired-plan" class="paired-plan" hidden>
+            <summary id="paired-heading" aria-describedby="sim-notice">
+              <span id="paired-title"></span>
+              <span id="paired-preview" class="paired-preview"></span>
+            </summary>
+            <div class="paired-plan-body">
+              <p id="paired-condition"></p>
+              <p id="paired-outcome"></p>
+              <dl class="paired-changes">
+                <div><dt id="paired-restored-label"></dt><dd id="paired-restored"></dd></div>
+                <div><dt id="paired-replaced-label"></dt><dd id="paired-replaced"></dd></div>
+              </dl>
+              <p id="paired-target"></p>
+              <a id="paired-download" href="./receipts/paired-promises.json" download="rushproof-paired-promises.json"></a>
+            </div>
+          </details>
+          <p><a id="native-proof-link" href="#native-proof">Local SCO checks for suppliers, lots and humidity</a></p>
+          <p id="score-caption" class="score-caption" hidden></p>
+          <div class="score-grid" role="group" aria-labelledby="score-caption">
             <div class="score-tile score-primary">
               <span class="score-label" id="label-rushproof">RushProof</span>
               <strong class="score-value" id="val-rushproof">—</strong>
@@ -77,19 +94,6 @@
           </div>
 
           <p id="policy-takeaway" class="policy-takeaway"></p>
-          <details id="paired-plan" class="paired-plan" hidden>
-            <summary id="paired-heading"></summary>
-            <div class="paired-plan-body">
-              <p id="paired-condition"></p>
-              <p id="paired-outcome"></p>
-              <dl class="paired-changes">
-                <div><dt id="paired-restored-label"></dt><dd id="paired-restored"></dd></div>
-                <div><dt id="paired-replaced-label"></dt><dd id="paired-replaced"></dd></div>
-              </dl>
-              <p id="paired-target"></p>
-              <a id="paired-download" href="./receipts/paired-promises.json" download="rushproof-paired-promises.json"></a>
-            </div>
-          </details>
           <p><a id="expiry-jump" href="#expiry-compare">Compare assumed arrival-lot expiry dates</a></p>
 
           <div class="cta-row">
@@ -100,12 +104,24 @@
             <span id="protected-note" class="protected-note"></span>
           </div>
           <div id="verify-evidence-panel" class="ve-panel" aria-live="polite" hidden></div>
+          <p><a id="prov-jump" href="#details-disclosure">Where each number comes from</a></p>
         </div>
       </section>
 
       <section id="expiry-compare" class="card" aria-labelledby="expiry-heading">
         <h2 id="expiry-heading" class="section-title">Arrival-lot expiry scenarios</h2>
         <p role="status">Expiry is unconfirmed. Loading the three simulations…</p>
+      </section>
+
+      <section id="native-proof" class="card" aria-labelledby="native-proof-heading" tabindex="-1">
+        <h2 id="native-proof-heading" class="section-title">Run the checks in your local SCO</h2>
+        <p id="native-proof-scope">This demo replays a frozen snapshot. Incoming lot expiry still needs physical confirmation.</p>
+        <ol>
+          <li id="native-proof-supplier">Suppliers. Open the warehouse dashboard to compare the SCO KPI, IRIS BI pivot and direct SQL.</li>
+          <li id="native-proof-lot">Stock lot. In Guided case, use Recheck lot in SCO for a lot already in stock. Check the incoming shipment separately at receiving.</li>
+          <li id="native-proof-humidity">Warehouse humidity. Open the regional weather advisory as a prompt to check the indoor sensor.</li>
+        </ol>
+        <p><a id="native-proof-install" href="https://github.com/rafaorlando3/rushproof-is50/releases/tag/v1.1.0">Open the verified one-click release</a></p>
       </section>
 
       <!-- Exclusive promises ordered by earliest date -->
@@ -130,7 +146,7 @@
         <details id="details-disclosure" class="disclosure">
           <summary id="details-summary" class="disclosure-summary">Snapshot provenance &amp; receipt verification</summary>
           <dl id="provenance-list" class="provenance-list"></dl>
-          <p><a id="verify-link" href="https://github.com/rafaorlando3/rushproof-is50/blob/main/docs/judge-online.md">Rebuild and verify the receipts</a></p>
+          <p><a id="verify-link" href="https://github.com/rafaorlando3/rushproof-is50/blob/03a892ed995b1ef8a0a91b8f4bd43993f0584dbc/docs/judge-online.md#rebuild-the-receipts">Rebuild and verify the receipts</a></p>
         </details>
       </section>
     </div>

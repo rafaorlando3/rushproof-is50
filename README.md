@@ -6,7 +6,7 @@ RushProof helps a warehouse decide which baskets to hold and which could be reco
 
 ### Verify the result in three steps
 
-1. [Open the online SCO case](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=2d58769#paired-plan). No sign-in needed.
+1. [Open the online SCO case](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=20ec51f#paired-plan). No sign-in needed.
 2. Choose **Strict** and open **Keep 131 baskets and restore two earlier promises**. On the same stock and simulated receipt, RushProof completes **131 vs 126 with FEFO** and keeps **123 of 126 FEFO promises**.
 3. Choose **Verify published evidence**, then **Download paired-plan receipt**. The assumed January 13 expiry still needs confirmation in SCO.
 
@@ -20,7 +20,7 @@ From the Monday panel, choose **Guided case** in the navigation, then **Start gu
 
 ## Start RushProof
 
-Reviewing on a phone? [Open the guided SCO case](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=2d58769#paired-plan) and choose **Verify published evidence**. [See the three steps](#verify-the-result-in-three-steps).
+Reviewing on a phone? [Open the guided SCO case](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=20ec51f#paired-plan) and choose **Verify published evidence**. [See the three steps](#verify-the-result-in-three-steps).
 
 Extract the archive and open the extracted **RushProof** folder. In Windows Explorer, right-click the ZIP and choose **Extract All**. Start Docker with Compose v2.
 
