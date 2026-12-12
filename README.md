@@ -160,12 +160,20 @@ The uncapped window displaces three orders for a further 15-unit reduction in th
 
 ## Technology Bonus Table
 
-| Bonus | Points requested | Evidence |
-| --- | ---: | --- |
-| Docker Container Usage | 2 | [Compose configuration](compose.yaml), [SCO image and build](Dockerfile), [installation](#start-rushproof), and [warehouse task](#reviewer-walkthrough). |
-| First Article on Developer Community | 2 | [Can a single receipt recover more holiday orders in SCO?](https://community.intersystems.com/post/can-single-receipt-recover-more-holiday-orders-sco) |
-| Second Article on Developer Community | 1 | [O lote chega a tempo. A cesta já pode sair?](https://pt.community.intersystems.com/post/o-lote-chega-tempo-cesta-j%C3%A1-pode-sair) |
-| Video | 3 | [Guided SCO walkthrough](https://youtu.be/sN6hGfBTZEA). A recorded snapshot, simulated receipt, and a shelf-life cutoff that keeps the basket on hold. |
+| Bonus Title | Proof | Added |
+| --- | --- | :---: |
+| Build Your Own Dataset |  |  |
+| Business Intelligence Visualization |  |  |
+| Embedded Python |  |  |
+| Docker Container Usage | [Compose](compose.yaml) · [Dockerfile](Dockerfile). Run `docker compose up --build` in the project folder. Open the URL printed after **Reviewer demo at** and select **Start guided case** to see why the basket is on hold. | + |
+| IPM Package Deployment |  |  |
+| Online Demo | [Open the dispatch case](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=20ec51f#paired-plan) without signing in. Under **Strict**, open **Compare paired plan · 131 baskets**. Select **Verify published evidence** to check six files. This interactive replay uses a recorded SCO snapshot. Run Docker for the full SCO workflow. | + |
+| Implement an InterSystems Community Idea |  |  |
+| Find a Bug in Supply Chain Orchestrator |  |  |
+| Complete the Survey |  |  |
+| First Article on Developer Community | [Can a single receipt recover more holiday orders in SCO?](https://community.intersystems.com/post/can-single-receipt-recover-more-holiday-orders-sco) | + |
+| Second Article on Developer Community | [O lote chega a tempo. A cesta já pode sair?](https://pt.community.intersystems.com/post/o-lote-chega-tempo-cesta-j%C3%A1-pode-sair) | + |
+| Video | [Sam’s Monday shift, 76 seconds](https://youtu.be/sN6hGfBTZEA) · [Captions in four languages](docs/project-gallery.md#walkthrough-languages). Can an incoming lot cover a held basket? Sam checks its ETA and expiry in the guided simulation and keeps the basket on hold at the cutoff. | + |
 
 ## Reproduce
 
