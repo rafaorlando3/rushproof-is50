@@ -356,7 +356,23 @@
     showCopy(element, message, {total, count: Math.abs(delta)});
   }
 
-  function showComparison(sim, comparison) {
+  // The intersection comes from the verified exclusive sets, never from protected reservations.
+  function tieSwap(sim, comparison, impact) {
+    const total = sim.after.complete_orders;
+    if (total !== sim.same_input_fefo.complete_orders) return null;
+    const alt = impact.alternative_only;
+    const fefo = impact.fefo_only;
+    const count = alt.length;
+    const inAlt = alt.some((row) => row.order_id === sim.order_id);
+    if (!Number.isSafeInteger(total) || count !== fefo.length || count > total
+      || fefo.some((row) => row.order_id === sim.order_id) || inAlt !== (comparison.targetStatus === "recovered")
+      || ![...alt, ...fefo].every((row) => uuidPattern.test(row.order_id))) {
+      throw new Error("The dispatch comparison could not be verified for this simulation.");
+    }
+    return count ? {total, shared: total - count, count} : null;
+  }
+
+  function showComparison(sim, comparison, impact) {
     showCopy(element("target-summary"), targetMessages[comparison.targetStatus]);
     if (sim.status === "blocked") {
       showCopy(element("orders-summary"), "Saved plan: {saved}. FEFO with this receipt: {fefo}.",
@@ -365,7 +381,9 @@
         {saved: sim.after.remaining_at_risk, fefo: sim.same_input_fefo.remaining_at_risk});
       return;
     }
-    showDelta(element("orders-summary"), comparison.coverageDelta, sim.after.complete_orders);
+    const swap = tieSwap(sim, comparison, impact);
+    if (swap) showCopy(element("orders-summary"), "{total} each. {shared} in common, {count} only in the proposal and {count} only in FEFO.", swap);
+    else showDelta(element("orders-summary"), comparison.coverageDelta, sim.after.complete_orders);
     showDelta(element("risk-summary"), comparison.riskDelta, sim.after.remaining_at_risk);
   }
 
@@ -409,6 +427,14 @@
       || impact.protected_count !== simulation.protected_order_ids.length
       || !matchingRows(impact.alternative_only, simulation.covered_by_candidate_only)
       || !matchingRows(impact.fefo_only, simulation.covered_by_same_input_fefo_only)) {
+      throw new Error("The dispatch comparison could not be verified for this simulation.");
+    }
+    // An order cannot be exclusive to both plans, even if both supporting lists repeat the error.
+    const proposalOnly = new Set(simulation.covered_by_candidate_only);
+    const other = simulation.covered_by_same_input_fefo_only;
+    if (other.some((id) => proposalOnly.has(id))
+      || ((proposalOnly.size || other.length)
+        && proposalOnly.size - other.length !== simulation.after.complete_orders - simulation.same_input_fefo.complete_orders)) {
       throw new Error("The dispatch comparison could not be verified for this simulation.");
     }
     return impact;
@@ -557,6 +583,17 @@
       {date});
     expiry.focus();
   });
+  // A user who stayed on Submit should see the result without losing the control behind a sticky header.
+  function revealSummary(startY) {
+    if (startY == null || document.activeElement !== submit || window.scrollY !== startY) return;
+    const header = document.querySelector("header.topbar")?.getBoundingClientRect().bottom || 0;
+    const footer = document.querySelector(".rp-tabbar")?.getBoundingClientRect().height || 0;
+    const room = submit.getBoundingClientRect().top - header - 8;
+    const hidden = element("risk-summary").getBoundingClientRect().bottom - window.innerHeight + footer + 12;
+    // Leave room below for a next-basket offer that may arrive later, without a second scroll.
+    if (room > 0 && hidden > 0) window.scrollBy({top: room, behavior: "instant"});
+  }
+
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (!context || controller || !form.reportValidity()) return;
@@ -575,6 +612,7 @@
       arrival: arrival.value,
       expiry: expiry.value,
     };
+    const startY = document.activeElement === submit && typeof window !== "undefined" ? window.scrollY : null;
     const pending = new AbortController();
     controller = pending;
     submit.setAttribute("aria-disabled", "true");
@@ -617,7 +655,7 @@
       } else {
         decision = "Keep this basket on hold. " + decision;
       }
-      showComparison(sim, comparison);
+      showComparison(sim, comparison, impact);
       showCopy(element("decision"), decision);
       showCopy(element("plan"), complete ? "{count} complete orders" : "{count} complete orders in the saved plan",
         {count: sim.after.complete_orders});
@@ -641,6 +679,7 @@
       result.hidden = false;
       download.hidden = false;
       showCopy(status, decision);
+      revealSummary(startY);
       if (complete && origin === "monday") void offerNext(checkRecord(receipt));
     } catch (error) {
       if (controller === pending) {

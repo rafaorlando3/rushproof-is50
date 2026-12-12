@@ -142,7 +142,7 @@ function rehearsal(request, status = "recoverable") {
 }
 
 function editor({origin = "monday", mondayReplies = [() => ({ok: true, status: 200, json: async () => monday()})],
-  status = "recoverable", payload = {}} = {}) {
+  status = "recoverable", payload = {}, shape = (data) => data} = {}) {
   const nodes = new Map();
   const requests = [];
   const navigations = [];
@@ -176,7 +176,7 @@ function editor({origin = "monday", mondayReplies = [() => ({ok: true, status: 2
       requests.push({route, cache: options.cache, method: options.method || "GET"});
       if (route === "/api/rehearse-receipt") {
         const body = JSON.parse(options.body);
-        return {ok: true, status: 200, json: async () => rehearsal(body, status)};
+        return {ok: true, status: 200, json: async () => shape(rehearsal(body, status))};
       }
       if (route === "/api/monday") {
         const reply = replies.length > 1 ? replies.shift() : replies[0];
@@ -410,4 +410,109 @@ test("the both-plans summary names each plan separately", async () => {
   flow.sandbox.RecoveryQuantity = {summarizeRecovery: () => ({targetStatus: "both", coverageDelta: 0, riskDelta: 0})};
   await flow.submit();
   assert.equal(flow.field("target-summary").textContent, "The proposed plan and FEFO each cover this basket in simulation.");
+});
+
+// ---------- editable-receipt.js: explaining a tie in complete orders ----------
+
+const {summarizeRecovery} = require("../operator/recovery-quantity.js");
+const SWAP = "98 each. 96 in common, 2 only in the proposal and 2 only in FEFO.";
+const ALT_LATER = "3865e46e-7cdd-48ec-a91c-442ef2a08940";
+const FEFO_A = "2d98041d-b803-43e1-8d59-f73a29ee86b4";
+const FEFO_B = "846732b0-95a5-4b89-ad8b-8547934c195b";
+
+// Shape of qa/swap.json for 5dd8951b (3 units, strict). Risk units are synthetic: the proposal has 2 more.
+function tie(change = () => {}) {
+  return (data) => {
+    const sim = data.scenario.simulation;
+    sim.after = {target_complete: true, complete_orders: 98, remaining_at_risk: 3};
+    sim.same_input_fefo = {target_complete: false, complete_orders: 98, remaining_at_risk: 1};
+    const impact = {scenario_id: "operator_receipt", protected_count: 0,
+      alternative_only: [{order_id: FIRST, ship_by: "2026-12-17"}, {order_id: ALT_LATER, ship_by: "2026-12-20"}],
+      fefo_only: [{order_id: FEFO_A, ship_by: "2026-12-17"}, {order_id: FEFO_B, ship_by: "2026-12-19"}]};
+    data.scenario.dispatch_impact = impact;
+    if (change(data, sim, impact) === "raw") return data;
+    sim.covered_by_candidate_only = impact.alternative_only.map((row) => row.order_id);
+    sim.covered_by_same_input_fefo_only = impact.fefo_only.map((row) => row.order_id);
+    return data;
+  };
+}
+
+async function summaries(change, options = {}) {
+  const flow = editor({origin: null, shape: tie(change), ...options});
+  flow.sandbox.RecoveryQuantity = {summarizeRecovery};
+  await flow.submit();
+  return {flow, orders: flow.field("orders-summary").textContent, risk: flow.field("risk-summary").textContent};
+}
+
+test("a tie with different orders says how many are shared and swapped, without summing", async () => {
+  const {flow, orders, risk} = await summaries();
+  assert.equal(orders, SWAP);
+  assert.equal(risk, "3, which is 2 more than FEFO.", "the risk summary is unchanged");
+  assert.equal(flow.field("result").hidden, false);
+});
+
+test("the original summary stays for same orders, no tie and blocked results", async () => {
+  const same = await summaries((data, sim, impact) => { sim.same_input_fefo.target_complete = true; impact.alternative_only = []; impact.fefo_only = []; });
+  assert.equal(same.orders, "98, the same as FEFO.");
+  const ahead = await summaries((data, sim, impact) => {
+    sim.after.complete_orders = 99;
+    impact.fefo_only.pop();
+  });
+  assert.equal(ahead.orders, "99, which is 1 more than FEFO.");
+  const blocked = await summaries((data, sim) => {
+    sim.after.target_complete = false;
+    delete data.scenario.dispatch_impact;
+    delete data.scenario.dispatch_impact_sha256;
+  }, {status: "blocked"});
+  assert.equal(blocked.orders, "Saved plan: 98. FEFO with this receipt: 98.");
+});
+
+test("no swap is claimed from overlapping, invalid, incoherent or impossible evidence", async () => {
+  const cases = {
+    overlap: (data, sim, impact) => { impact.fefo_only[1].order_id = ALT_LATER; },
+    "invalid id": (data, sim, impact) => { impact.fefo_only[1].order_id = "846732b0"; },
+    "unequal sides": (data, sim, impact) => { impact.fefo_only.pop(); },
+    "basket on FEFO side": (data, sim, impact) => {
+      impact.alternative_only[0].order_id = FEFO_B;
+      impact.fefo_only[1].order_id = FIRST;
+    },
+    "basket missing from proposal side": (data, sim, impact) => {
+      impact.alternative_only[0].order_id = "11111111-1111-4111-8111-111111111111";
+    },
+    "both plans cover it but FEFO lists it alone": (data, sim, impact) => {
+      sim.same_input_fefo.target_complete = true;
+      impact.alternative_only[0].order_id = "11111111-1111-4111-8111-111111111111";
+      impact.fefo_only[1].order_id = FIRST;
+    },
+    "totals disagree with the lists": (data, sim) => { sim.after.complete_orders = 99; },
+    "identical lists but target missing under FEFO": (data, sim, impact) => {
+      impact.alternative_only = [];
+      impact.fefo_only = [];
+    },
+    "more swapped than complete": (data, sim) => {
+      sim.after.complete_orders = 1;
+      sim.same_input_fefo.complete_orders = 1;
+    },
+  };
+  for (const [name, change] of Object.entries(cases)) {
+    const {flow, orders} = await summaries(change);
+    assert.notEqual(orders, SWAP, name);
+    assert.equal(flow.field("result").hidden, true, name);
+    assert.equal(flow.field("download").hidden, true, name);
+    assert.equal(flow.panel.hidden, true, name);
+    assert.equal(flow.mondayCalls().length, 0, name);
+    assert.match(flow.field("status").textContent, /could not be verified/, name);
+  }
+  for (const [name, change] of Object.entries({
+    "repeated id": (data, sim, impact) => { impact.fefo_only[1] = {...impact.fefo_only[0]}; },
+    "lists disagree": (data, sim, impact) => {
+      sim.covered_by_candidate_only = impact.alternative_only.map((row) => row.order_id);
+      sim.covered_by_same_input_fefo_only = [FEFO_A, ALT_LATER];
+      return "raw";
+    },
+  })) {
+    const {flow, orders} = await summaries(change);
+    assert.equal(flow.field("result").hidden, true, name + " keeps the existing rejection");
+    assert.equal(orders, "", name);
+  }
 });
