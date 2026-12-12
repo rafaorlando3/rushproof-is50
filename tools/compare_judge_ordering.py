@@ -87,6 +87,34 @@ def ablate(snapshot, receipt, paired):
     return {"policy": policy, "fixed_reservations": len(protected), "rows": rows}
 
 
+def check_pair(snapshot, strict, inclusive):
+    """A matched pair shares orders and supply, not the lots chosen under each rule."""
+    for key in ("case_id", "source_commit", "receipt", "protected_order_ids"):
+        if strict[key] != inclusive[key]:
+            raise ValueError(f"Strict and inclusive receipts disagree on {key}.")
+
+    for record, name, accept in ((strict, "strict", False), (inclusive, "inclusive", True)):
+        policy = record["policy"]
+        days = 20 if accept else 21
+        if record["kind"] != "rushproof_public_judge_receipt":
+            raise ValueError(f"{name}: expected a public judge receipt.")
+        if (policy["id"] != name or policy["accept_day_21"] is not accept
+                or policy["minimum_days"] != 21
+                or policy["allocator_rule"] != f"expires_on > ship_by + {days} days"):
+            raise ValueError(f"Expected the {name} 21-day policy in {name}.json.")
+        ids = record["protected_order_ids"]
+        simulation = record["simulation"]
+        planning = {k: v for k, v in snapshot.items() if k != "source"}
+        planning["min_shelf_life_days"] = days
+        if not (record["planning_snapshot_sha256"] == simulation["snapshot_sha256"] == json_sha256(planning)):
+            raise ValueError(f"{name}: planning snapshot does not match its shelf-life policy.")
+        if record["totals"]["rushproof"] != simulation["after"]["complete_orders"]:
+            raise ValueError(f"{name}: order count disagrees with the recorded simulation.")
+        if (len(ids) != len(set(ids)) or ids != simulation["protected_order_ids"]
+                or record["case_id"] != simulation["order_id"]):
+            raise ValueError(f"{name}: target or reserved orders disagree with the simulation.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--snapshot", required=True, type=Path)
@@ -100,8 +128,14 @@ def main():
     digest = json_sha256({key: value for key, value in snapshot.items() if key != "source"})
     if digest != strict["snapshot_sha256"] or digest != inclusive["snapshot_sha256"]:
         parser.error("The snapshot must match both frozen receipts.")
-    if strict["receipt"] != inclusive["receipt"] or paired["physical_expiry_confirmed"] is not False:
-        parser.error("Compare the same received stock hypothesis in both policies.")
+    try:
+        check_pair(snapshot, strict, inclusive)
+    except KeyError as exc:
+        parser.error(f"Invalid receipt pair: missing field {exc.args[0]}.")
+    except (TypeError, ValueError) as exc:
+        parser.error(f"Invalid receipt pair: {exc}")
+    if paired["physical_expiry_confirmed"] is not False:
+        parser.error("The paired receipt must explicitly mark physical expiry as unconfirmed.")
     print(json.dumps({
         "snapshot_sha256": digest,
         "receipt": strict["receipt"],

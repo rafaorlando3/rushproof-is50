@@ -2,12 +2,14 @@
 
 [Open the guided comparison](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=20ec51f#paired-plan). The browser compares two simulated plans from a verified InterSystems SCO snapshot. It has two shelf-life policies and a download for the active receipt. The app keeps the 96 orders already covered by the initial plan in both comparisons. Their lot allocations can differ by policy.
 
-| Eligibility measured at the promised ship date | RushProof | FEFO | RushProof minus FEFO units at risk |
+| Eligibility measured at the promised ship date | Original RushProof plan | FEFO | Original plan minus FEFO units at risk |
 | --- | ---: | ---: | ---: |
 | The lot expires after ship date + 21 days (published default) | 131 | 126 | −22 |
 | The lot expires on or after ship date + 21 days | 144 | 144 | +5 |
 
 With the published rule, five orders only FEFO covers are due before the first order covered only by RushProof. With equality allowed, eight orders fall into that category despite the tie in volume. The demo lists both sets by promised ship date. Stock and the shipment stay in simulation.
+
+The scorecards show the original plan. In **Strict**, open **Compare paired plan** to see which promises change. The paired plan also completes 131 baskets, keeps 123 of the 126 FEFO promises and leaves 48 fewer units at risk than FEFO.
 
 ## Keep 131 and restore two earlier promises
 
@@ -29,7 +31,35 @@ python3 -m tools.build_judge_promise_receipt --snapshot /path/to/snapshot.json
 
 The command checks lot eligibility, stock limits, whole orders and the exact protected lot lines. It scores the saved witness and rebuilds the same-input FEFO plan. The report measures a simulated decision.
 
+## Compare simple ordering rules
+
+Each comparison uses the same SCO snapshot, the same hypothetical 117 units of PART001 and the same 96 reserved orders. Within each policy, their lot allocations stay fixed. Changing the day-21 rule can change those allocations.
+
+The command tries five ways to order the remaining baskets, each with and without priority for the December 22 target. It counts only complete baskets. From the repository root, run the following command.
+
+```bash
+python3 -m tools.compare_judge_ordering --snapshot /path/to/snapshot.json
+```
+
+| Strict rule (> 21 days) | Complete orders | FEFO promises kept | Units at risk vs FEFO | December 22 target |
+| --- | ---: | ---: | ---: | :---: |
+| Same-input FEFO | 126 | 126 | 0 | No |
+| Earliest date, then basket units | 126 | 125 | +6 | No |
+| Basket units, then earliest date | 131 | 121 | −8 | Yes |
+| Aggregate scarcity, then earliest date | 131 | 121 | −22 | Yes |
+| Paired plan shown in the demo | 131 | 123 | −48 | Yes |
+
+**If you need 131 complete baskets**, sorting by size or scarcity also reaches that count. Of the ten simple variants tested, the best at 131 keeps 121 FEFO promises and leaves 22 fewer units at risk. Compared with that sort, the paired plan keeps two more promises and leaves 26 fewer units at risk.
+
+**If protecting an extra promise matters more**, put the December 22 target first, then sort by deadline and basket size. That keeps 124 FEFO promises, missing one on December 19 and one on December 20. It completes only 126 baskets and leaves eight more units at risk than FEFO.
+
+**If day 21 is eligible**, all ten variants complete 144 baskets. FEFO covers the target and keeps all 144 promises. No tested variant reduces units at risk below FEFO under that rule.
+
+The command checks the snapshot, receipt identities, reservations and plan feasibility. For each plan it lists missed FEFO promises by deadline and the allocation hash. These comparisons cover the tested orderings. They do not establish a global optimum. The January 13 expiry remains hypothetical.
+
 ## Alternative with 74 fewer units at risk
+
+[Compare simpler ordering rules](#compare-simple-ordering-rules) to see how two plans can complete 131 baskets yet keep different promises.
 
 Under the same strict rule, SCO snapshot, hypothetical 117-unit PART001 receipt, and 96 exact protected reservations, a separate allocation completes 131 orders, including the December 22 target. It keeps 123 of the 126 same-input FEFO promises.
 
