@@ -12,7 +12,7 @@ from rushproof.inbound_recovery import CONTEXT_FIELDS, COVERAGE_REPAIR_ID, PRIOR
 from rushproof.operator_queue import blocked_components
 from rushproof.operator_receipt import (
     operator_diagnostics, operator_dispatch_constraint_sha256, operator_dispatch_impact_sha256,
-    operator_ingredient_fit_sha256, operator_inputs_sha256, require_native_snapshot,
+    operator_ingredient_fit_sha256, operator_inputs_sha256, require_native_snapshot, simulate_operator_receipt,
 )
 from rushproof.receipt_input import OPERATOR_RECEIPT_ID, operator_receipt_proposal
 from rushproof.recovery import GUARDED_CAPACITY, PreparedRecovery, simulate
@@ -52,6 +52,7 @@ def verify_receipt(record, snapshot=None):
     order_id = simulation["order_id"]
     evidence_fingerprint = None
     context = None
+    legacy_operator_plan = False
     operator_input = scenario.get("id") == OPERATOR_RECEIPT_ID
     guarded_capacity = "allocation_strategy" in simulation
     if guarded_capacity and (simulation["allocation_strategy"] != GUARDED_CAPACITY
@@ -128,7 +129,15 @@ def verify_receipt(record, snapshot=None):
         if operator_input:
             require_native_snapshot(snapshot)
             prepared = PreparedRecovery(snapshot, priority_sku=PRIORITY_SKU, protected_order_ids=None)
-            rebuilt = prepared.simulate(order_id=order_id, proposal=proposal, alternate_coverage=True)
+            ship_by = {order["id"]: order["ship_by"] for order in snapshot["orders"]}
+            rebuilt = simulate_operator_receipt(prepared, order_id, proposal, ship_by)
+            # Older exports used only the scarcity planner. Accept an exact replay
+            # of that output, never a plan selected by a field in the download.
+            if rebuilt != simulation:
+                legacy = prepared.simulate(order_id=order_id, proposal=proposal, alternate_coverage=True)
+                if legacy == simulation:
+                    rebuilt = legacy
+                    legacy_operator_plan = True
         elif guarded_capacity:
             prepared = PreparedRecovery(snapshot, priority_sku=PRIORITY_SKU, protected_order_ids=None)
             if simulation["protected_order_ids"] != list(prepared.protected_order_ids):
@@ -168,6 +177,8 @@ def verify_receipt(record, snapshot=None):
             "protected_count": len(rebuilt["protected_order_ids"]),
         }
     if operator_input:
+        if legacy_operator_plan:
+            result["legacy_operator_plan"] = True
         result["dispatch_impact_replayed"] = has_impact and snapshot is not None
         result["dispatch_constraint_replayed"] = has_constraint and snapshot is not None
         result["ingredient_fit_replayed"] = has_fit and snapshot is not None

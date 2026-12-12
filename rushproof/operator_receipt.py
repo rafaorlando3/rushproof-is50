@@ -47,6 +47,63 @@ def operator_dispatch_constraint_sha256(simulation, constraint):
     return json_sha256({"simulation_sha256": simulation["simulation_sha256"], "dispatch_constraint": constraint})
 
 
+# Fields that must match for two simulations to describe the same case, stock and receipt.
+_SAME_CONTEXT = (
+    "schema_version", "mode", "order_id", "proposal_kind", "proposal", "before", "same_input_fefo",
+    "snapshot_sha256", "reference_plan_sha256", "protected_order_ids",
+)
+
+
+def _intact(simulation, order_id):
+    """A recoverable simulation of this order whose hash still matches its own fields."""
+    if not isinstance(simulation, dict) or simulation.get("order_id") != order_id:
+        return False
+    body = {key: value for key, value in simulation.items() if key != "simulation_sha256"}
+    return (
+        simulation.get("status") == "recoverable" and simulation.get("violations") == []
+        and simulation.get("after", {}).get("target_complete") is True
+        and simulation.get("displaced_order_ids") == [] and simulation.get("would_displace_order_ids") == []
+        and "allocation_strategy" not in simulation
+        and order_id in simulation.get("recovered_order_ids", ())
+        and simulation.get("simulation_sha256") == json_sha256(body)
+    )
+
+
+def _never_fewer_by_date(candidate_ids, current_ids, ship_by):
+    ids = candidate_ids | current_ids
+    if not all(isinstance(ship_by.get(order_id), str) for order_id in ids):
+        return False
+    dates = {order_id: date.fromisoformat(ship_by[order_id]) for order_id in ids}
+    return all(
+        sum(dates[i] <= cutoff for i in candidate_ids) >= sum(dates[i] <= cutoff for i in current_ids)
+        for cutoff in set(dates.values())
+    )
+
+
+def simulate_operator_receipt(prepared, order_id, proposal, ship_by):
+    """Current simulation, replaced only by the deadline-first one when it is conservatively no worse.
+
+    The deadline-first simulation wins only if both are intact and describe the same context, it keeps
+    the same total, loses a strict subset of the FEFO-only orders the current one loses, carries no more
+    units at risk and never completes fewer recovered orders by any ship date. Otherwise the current
+    simulation is returned unchanged, with its own fields and hash.
+    """
+    current = prepared.simulate(order_id=order_id, proposal=proposal, alternate_coverage=True)
+    if not _intact(current, order_id) or not isinstance(ship_by, dict):
+        return current
+    deadline = prepared.simulate(order_id=order_id, proposal=proposal, alternate_coverage=False)
+    if (
+        not _intact(deadline, order_id)
+        or any(deadline.get(key) != current.get(key) for key in _SAME_CONTEXT)
+        or deadline["after"]["complete_orders"] != current["after"]["complete_orders"]
+        or not set(deadline["covered_by_same_input_fefo_only"]) < set(current["covered_by_same_input_fefo_only"])
+        or deadline["after"]["remaining_at_risk"] > current["after"]["remaining_at_risk"]
+        or not _never_fewer_by_date(set(deadline["recovered_order_ids"]), set(current["recovered_order_ids"]), ship_by)
+    ):
+        return current
+    return deadline
+
+
 class OperatorReceiptRehearsal:
     def __init__(self, snapshot, decks, supplier_cases, *, dual_receipts=None):
         require_native_snapshot(snapshot)
@@ -54,6 +111,7 @@ class OperatorReceiptRehearsal:
         self._dispatch_snapshot = {
             "orders": [{"id": row["id"], "ship_by": row["ship_by"]} for row in snapshot["orders"]],
         }
+        self._ship_by = {row["id"]: row["ship_by"] for row in snapshot["orders"]}
         self._contexts = {}
         self._secondary_leads = {
             key: secondary_lead_from_dual(record) for key, record in (dual_receipts or {}).items()
@@ -91,9 +149,7 @@ class OperatorReceiptRehearsal:
     def rehearse(self, order_id, inputs, *, offer_joint=True):
         context = self._contexts[order_id]
         proposal = operator_receipt_proposal(context, inputs)
-        simulation = self._prepared.simulate(
-            order_id=order_id, proposal=proposal, alternate_coverage=True,
-        )
+        simulation = simulate_operator_receipt(self._prepared, order_id, proposal, self._ship_by)
         if simulation["violations"]:
             raise RuntimeError("The calculated allocation did not pass verification")
         scenario = {
