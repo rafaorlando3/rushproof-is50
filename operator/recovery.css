@@ -1891,3 +1891,10 @@ main:focus-visible {
     scroll-margin-bottom: calc(var(--rp-tabbar-h, 64px) + env(safe-area-inset-bottom, 0px) + 1rem);
   }
 }
+
+/* Enlarged text can switch to bottom navigation even on wide screens. */
+@media (min-width: 1101px) {
+  html.rp-fit-compact #recovery-main :is(a[href], button, input, select, textarea, summary, [tabindex]) {
+    scroll-margin-bottom: calc(var(--rp-tabbar-space, var(--rp-tabbar-h, 64px)) + env(safe-area-inset-bottom, 0px) + 1rem);
+  }
+}

@@ -6,7 +6,7 @@
   "use strict";
 
   const ENDPOINT = "/api/arrival-example";
-  const SHA256 = "c53f2bd07bb49d28555580acdfd6ea33fceeeac192fc46cbdb016bdaf9d6ccdf";
+  const SHA256 = "175d7d9b1286ebde49c6bd339dc727514980bc5bd589835239757de42905aa43";
   const PLANS = ["chronological", "pinned", "protected"];
   const METRICS = ["changed_orders", "rebound_units", "split_orders"];
 
@@ -39,6 +39,14 @@
       order: "Order",
       ship: "Ships",
       days: "Days left on the arrival lot",
+      partialSummary: "What if only {units} of the {qty} units arrive, or none?",
+      partialAnswer: "{orders} complete orders, keeping all {original} originals. Assumes {units} units on {available}, expiring {expiry}.",
+      partialExposed: "{count} original orders would use the arrival:",
+      partialMissing: "No arrival? Simulated FEFO recalculation before picking covers {replay} orders, all original. Fixed assignments cover {frozen}, only {frozen_original} original.",
+      deferSummary: "Compare one deferral",
+      deferAnswer: "{orders} complete orders, keeping {kept} of {original}. Order {order} would miss its {due} commitment even if stock arrives.",
+      deferMissing: "If none arrive, recalculating before picking keeps {replay} orders, including {kept} originals. Fixed assignments keep {frozen}, including {frozen_original} originals.",
+      partialNote: "Simulation only. {overdue} orders were already late. Counts show complete orders, regardless of timing.",
     },
     "pt-BR": {
       summary: "Exemplo: quem depende da chegada?",
@@ -68,6 +76,14 @@
       order: "Pedido",
       ship: "Envio",
       days: "Dias restantes no lote da chegada",
+      partialSummary: "Se vierem s\u00f3 {units} de {qty} ou nenhuma?",
+      partialAnswer: "{orders} pedidos completos, sem adiar os {original} originais. Hip\u00f3tese de {units} unidades em {available}, v\u00e1lidas at\u00e9 {expiry}.",
+      partialExposed: "A remessa atende {count} originais",
+      partialMissing: "Sem remessa, o rec\u00e1lculo FEFO simulado antes da separa\u00e7\u00e3o mant\u00e9m {replay} pedidos, todos originais. Sem recalcular, ficam {frozen}, s\u00f3 {frozen_original} originais.",
+      deferSummary: "Comparar com um adiamento",
+      deferAnswer: "{orders} pedidos completos, mantendo {kept} dos {original} originais. O pedido {order} perderia o prazo de {due} mesmo com a remessa.",
+      deferMissing: "Sem a remessa, recalcular antes de separar mant\u00e9m {replay} pedidos, com {kept} originais. Aloca\u00e7\u00f5es fixas mant\u00eam {frozen}, com {frozen_original} originais.",
+      partialNote: "Simula\u00e7\u00e3o. H\u00e1 {overdue} pedidos j\u00e1 atrasados. A contagem inclui pedidos completos mesmo fora do prazo.",
     },
     es: {
       summary: "Ejemplo: ¿quién depende de la llegada?",
@@ -97,6 +113,14 @@
       order: "Pedido",
       ship: "Env\u00edo",
       days: "D\u00edas restantes del lote de la llegada",
+      partialSummary: "\u00bfY si llegan {units} de {qty} o ninguna?",
+      partialAnswer: "{orders} pedidos completos, sin aplazar los {original} originales. Supuesto de {units} unidades el {available}, v\u00e1lidas hasta {expiry}.",
+      partialExposed: "La remesa cubre {count} originales",
+      partialMissing: "Sin remesa, la simulaci\u00f3n FEFO antes de preparar conserva {replay} pedidos, todos originales. Sin recalcular quedan {frozen}, solo {frozen_original} originales.",
+      deferSummary: "Comparar con un aplazamiento",
+      deferAnswer: "{orders} pedidos completos, manteniendo {kept} de los {original} originales. El pedido {order} incumplir\u00eda la fecha de {due} incluso con la remesa.",
+      deferMissing: "Sin la remesa, recalcular antes de preparar conserva {replay} pedidos, con {kept} originales. Las asignaciones fijas conservan {frozen}, con {frozen_original} originales.",
+      partialNote: "Simulaci\u00f3n. Ya hab\u00eda {overdue} pedidos atrasados. Se cuentan los pedidos completos aunque est\u00e9n fuera de plazo.",
     },
     "zh-Hans": {
       summary: "示例：哪些订单依赖新到货？",
@@ -126,6 +150,14 @@
       order: "\u8ba2\u5355",
       ship: "\u53d1\u8d27",
       days: "\u5230\u8d27\u6279\u6b21\u5269\u4f59\u5929\u6570",
+      partialSummary: "\u5982\u679c {qty} \u4e2a\u5355\u4f4d\u53ea\u5230 {units} \u4e2a\uff0c\u6216\u4e00\u4e2a\u90fd\u6ca1\u5230\uff0c\u4f1a\u600e\u6837\uff1f",
+      partialAnswer: "\u53ef\u914d\u9f50 {orders} \u5355\uff0c\u4fdd\u7559\u5168\u90e8 {original} \u4e2a\u539f\u8ba2\u5355\u3002\u5047\u8bbe {units} \u4ef6\u8d27\u7269\u4e8e {available} \u5230\u8d27\uff0c{expiry} \u5230\u671f\u3002",
+      partialExposed: "{count} \u4e2a\u539f\u6709\u8ba2\u5355\u4f1a\u4f7f\u7528\u8fd9\u6279\u5230\u8d27\uff1a",
+      partialMissing: "\u672a\u5230\u8d27\u65f6\uff0c\u62e3\u8d27\u524d\u6309\u5148\u5230\u671f\u5148\u51fa\uff08FEFO\uff09\u6a21\u62df\u91cd\u65b0\u5206\u914d\uff0c\u53ef\u914d\u9f50 {replay} \u5355\uff0c\u5168\u90e8\u4e3a\u539f\u8ba2\u5355\u3002\u56fa\u5b9a\u5206\u914d\u53ef\u914d\u9f50 {frozen} \u5355\uff0c\u5176\u4e2d\u4ec5 {frozen_original} \u4e2a\u539f\u8ba2\u5355\u3002",
+      deferSummary: "\u5bf9\u6bd4\u63a8\u8fdf\u4e00\u5355\u7684\u65b9\u6848",
+      deferAnswer: "\u53ef\u914d\u9f50 {orders} \u5355\uff0c\u539f\u6709 {original} \u5355\u4fdd\u7559 {kept} \u5355\u3002\u5373\u4f7f\u5230\u8d27\uff0c\u8ba2\u5355 {order} \u4ecd\u5c06\u9519\u8fc7 {due} \u7684\u627f\u8bfa\u65e5\u671f\u3002",
+      deferMissing: "\u82e5\u672a\u5230\u8d27\uff0c\u62e3\u8d27\u524d\u91cd\u65b0\u5206\u914d\u53ef\u4fdd\u7559 {replay} \u5355\uff0c\u5176\u4e2d {kept} \u4e2a\u539f\u8ba2\u5355\u3002\u56fa\u5b9a\u5206\u914d\u53ef\u4fdd\u7559 {frozen} \u5355\uff0c\u5176\u4e2d {frozen_original} \u4e2a\u539f\u8ba2\u5355\u3002",
+      partialNote: "\u4ec5\u4f9b\u6a21\u62df\u3002\u5df2\u6709 {overdue} \u5355\u903e\u671f\u3002\u914d\u9f50\u7684\u8ba2\u5355\u6570\u5305\u542b\u903e\u671f\u8ba2\u5355\u3002",
     },
   };
 
@@ -163,9 +195,41 @@
   const exactKeys = (object, keys) => object !== null && typeof object === "object" && !Array.isArray(object)
     && Object.keys(object).length === keys.length && keys.every((key) => Object.hasOwn(object, key));
 
+  const PLAN_KEYS = ["added", "baskets", "cents", "deferred", "exposed", "frozen_without", "orders", "original_kept",
+    "replay_without", "simulation"];
+  const ids = (list) => Array.isArray(list) && list.length <= 200 && list.every(isText) && new Set(list).size === list.length;
+
+  /* Partial arrival: the protected plan (keep) and the one-deferral comparison (defer). The counts the page shows
+     are checked against each other, so a well-hashed but inconsistent document is still refused. */
+  function validPartial(partial, original) {
+    if (!exactKeys(partial, ["defer", "deferred_due", "keep", "units", "replay_original"])) return false;
+    if (!exactKeys(partial.replay_original, ["keep", "defer"])) return false;
+    if (!isCount(partial.units) || partial.units > 7 || !isDay(partial.deferred_due)) return false;
+    for (const name of ["keep", "defer"]) {
+      const p = partial[name];
+      if (!exactKeys(p, PLAN_KEYS) || p.simulation !== true) return false;
+      if (!["baskets", "cents", "frozen_without", "orders", "original_kept", "replay_without"].every((k) => isCount(p[k]))) return false;
+      if (![p.added, p.deferred, p.exposed].every(ids)) return false;
+      if (p.exposed.some((id) => p.added.includes(id) || p.deferred.includes(id))) return false;   // exposed are originals
+      if (p.orders !== p.original_kept + p.added.length || p.original_kept + p.deferred.length !== original) return false;
+      if (partial.replay_original[name] !== p.original_kept) return false;
+      if (p.frozen_without !== p.orders - p.exposed.length || p.replay_without > p.orders) return false;
+    }
+    const { keep, defer, units } = partial;
+    // Both branches must use the same exposed originals for the comparison to be meaningful.
+    return keep.deferred.length === 0 && defer.deferred.length === 1
+      && keep.added.length === units && units > 0 && keep.replay_without === original
+      && defer.orders > keep.orders && defer.replay_without >= defer.original_kept
+      && keep.exposed.length > 0 && keep.exposed.length <= units
+      && defer.exposed.length === keep.exposed.length && defer.exposed.every(id => keep.exposed.includes(id))
+      && ![...keep.added, ...defer.added].includes(defer.deferred[0])
+      && new Set([...keep.exposed, ...defer.deferred].map(id => id.slice(0, 8))).size === keep.exposed.length + 1;
+  }
+
   /* Shape check after the digest: a well-hashed but unexpected document is still refused. */
   function validate(data) {
-    if (!exactKeys(data, ["original", "overdue", "receipt", "sku", "total"])) return null;
+    if (!exactKeys(data, ["original", "overdue", "partial", "receipt", "sku", "total"])) return null;
+    if (!validPartial(data.partial, data.original)) return null;
     const { receipt } = data;
     if (![data.original, data.overdue, data.total].every(isCount) || !isText(data.sku)) return null;
     if (!exactKeys(receipt, ["arrival_id", "available", "chronological", "expiry", "exposure", "pinned", "policy",
@@ -183,6 +247,9 @@
       if (!PLANS.every((plan) => isCount(row[plan]))) return null;
       seen.add(row.id);
     }
+    if (data.partial.deferred_due <= receipt.available ||
+        data.partial.units >= receipt.exposure.reduce((sum, row) => sum + row.chronological, 0) ||
+        !data.partial.keep.exposed.every(id => seen.has(id))) return null;
     return data;
   }
 
@@ -197,6 +264,7 @@
       plans: Object.fromEntries(PLANS.map((plan) => [plan, receipt[plan]])),
       exposure: receipt.exposure, moved,
       recommended: moved.length ? "pinned" : "protected",
+      partial: data.partial,
     };
   }
 
@@ -304,6 +372,7 @@
       });
     }
     say(box.appendChild(el(doc, "p", "arrival-example-caveat")), "caveat", { sku: m.sku });
+    renderPartial(doc, box, m);
 
     more(doc, box, "exposure").appendChild(table(doc, "exposure", ["order", "ship", ...PLANS, "days"],
       m.exposure.map((row) => [{ text: short(row.id) }, { key: "shipDay", values: { day: { date: row.ship } } },
@@ -320,6 +389,52 @@
       PLANS.map((plan) => [{ key: plan }, ...METRICS.map((metric) => ({ text: String(m.plans[plan][metric]) }))])));
   }
   for (const lang of Object.keys(COPY)) COPY[lang].shipDay = "{day}";
+
+  /* Fewer units than planned, or none: the conservative plan first, the action if the arrival fails, and the
+     one-deferral alternative closed. Every number, ID and date comes from the verified document. */
+  function renderPartial(doc, box, m) {
+    const short = (id) => id.slice(0, 8);
+    const { units, keep, defer, deferred_due: due } = m.partial;
+    const section = box.appendChild(el(doc, "details", "arrival-partial"));
+    say(section.appendChild(el(doc, "summary")), "partialSummary", { units, qty: m.qty });
+    const body = section.appendChild(el(doc, "div", "arrival-partial-body"));
+    say(body.appendChild(el(doc, "p")), "partialAnswer", {
+      units, available: { date: m.available }, expiry: { date: m.expiry }, original: m.original, orders: keep.orders, added: keep.added.length,
+    });
+    say(body.appendChild(el(doc, "p")), "partialExposed", { count: keep.exposed.length });
+    const list = body.appendChild(el(doc, "ul", "arrival-partial-ids"));
+    for (const id of keep.exposed) {
+      const item = list.appendChild(el(doc, "li"));
+      item.textContent = short(id);
+    }
+    say(body.appendChild(el(doc, "p", "arrival-partial-action")), "partialMissing", {
+      replay: keep.replay_without, frozen: keep.frozen_without, count: keep.exposed.length,
+      frozen_original: keep.original_kept - keep.exposed.length,
+    });
+    const alt = body.appendChild(el(doc, "details", "arrival-defer"));
+    // Keep the focused disclosure and its answer together above the bottom navigation.
+    for (const details of [section, alt]) {
+      details.addEventListener("toggle", () => {
+        const trigger = details.querySelector("summary");
+        if (!details.open || (doc.activeElement !== trigger && doc.activeElement !== doc.body)) return;
+        const rect = trigger.getBoundingClientRect();
+        const bar = doc.querySelector(".rp-tabbar")?.getBoundingClientRect();
+        const limit = bar?.height ? bar.top : globalThis.innerHeight;
+        if (rect.bottom <= 0 || rect.top >= limit || details.getBoundingClientRect().bottom <= limit) return;
+        const header = doc.querySelector(".topbar")?.getBoundingClientRect().bottom || 0;
+        const offset = rect.top - Math.max(header, 0) - 8;
+        if (offset > 0) globalThis.scrollBy({ top: offset, behavior: "instant" });
+      });
+    }
+    const order = short(defer.deferred[0]);
+    say(alt.appendChild(el(doc, "summary")), "deferSummary");
+    say(alt.appendChild(el(doc, "p")), "deferAnswer", { order, due: { date: due }, orders: defer.orders, kept: defer.original_kept, original: m.original });
+    say(alt.appendChild(el(doc, "p")), "deferMissing", {
+      kept: m.partial.replay_original.defer, replay: defer.replay_without, frozen: defer.frozen_without, count: defer.exposed.length,
+      frozen_original: defer.original_kept - defer.exposed.length,
+    });
+    say(body.appendChild(el(doc, "p", "arrival-example-caveat")), "partialNote", { overdue: m.overdue });
+  }
 
   function mount(doc = globalThis.document, fetcher) {
     const host = doc?.getElementById?.("arrival-example");

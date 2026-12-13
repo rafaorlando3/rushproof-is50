@@ -6,6 +6,7 @@ from pathlib import Path
 import unittest
 
 from rushproof.daily_fefo import arrival_receipt
+from rushproof.partial_frontier import _Case, plan
 from scripts.serve_triage import ARRIVAL_EXAMPLE_SHA256, ARRIVAL_SNAPSHOT
 from tests.test_daily_fefo_snapshot import build_case, SKU
 
@@ -36,5 +37,26 @@ class ArrivalExampleTests(unittest.TestCase):
         receipt = arrival_receipt(case["rows"], case["lots"], "strict", arrival_id="hypothetical-7")
         evidence = dict(sku=SKU, original=len(case["base"]), total=len(chosen),
                         overdue=sum(day < "2026-12-11" for day in due), receipt=receipt)
+        # When only six arrive, replay the same stock and derive the date from the displaced order.
+        def option(defer):
+            return plan(Path(os.environ["IS50_DATASET"]), units=6, policy=receipt["policy"],
+                        available=receipt["available"], expiry=receipt["expiry"], allow_deferral=defer)
+
+        alternative = option(True)
+        displaced, = alternative["deferred"]
+        evidence["partial"] = dict(units=6, keep=option(False), defer=alternative,
+                                   deferred_due=case["orders"][displaced]["CommittedShipDate"][:10])
+        # Counts alone cannot prove whether the same promises survive without the shipment.
+        replay = _Case(Path(os.environ["IS50_DATASET"]), receipt["policy"])
+        self.assertEqual(replay.original, case["base"])
+        kept = {}
+        for name in ("keep", "defer"):
+            branch = evidence["partial"][name]
+            originals = replay.original - set(branch["deferred"])
+            completed, _ = replay.run(originals | set(branch["added"]), None)
+            self.assertEqual(len(completed), branch["replay_without"])
+            self.assertEqual(completed & replay.original, originals)
+            kept[name] = len(completed & replay.original)
+        evidence["partial"]["replay_original"] = kept
         expected = json.dumps(evidence, sort_keys=True, separators=(",", ":")) + "\n"
         self.assertEqual(expected.encode(), (ASSETS / "arrival-example.json").read_bytes())

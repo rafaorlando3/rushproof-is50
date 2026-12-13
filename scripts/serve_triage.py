@@ -41,7 +41,7 @@ LOGGER = logging.getLogger(__name__)
 
 
 # A separate, read-only simulation built from the pinned CSVs. Never selected-shipment data.
-ARRIVAL_EXAMPLE_SHA256 = "c53f2bd07bb49d28555580acdfd6ea33fceeeac192fc46cbdb016bdaf9d6ccdf"
+ARRIVAL_EXAMPLE_SHA256 = "175d7d9b1286ebde49c6bd339dc727514980bc5bd589835239757de42905aa43"
 ARRIVAL_SNAPSHOT = "c8b3f84a8cdf0557f59820021637b744f62cf765127c6f146865b2700dacc734"
 
 ASSETS = {
