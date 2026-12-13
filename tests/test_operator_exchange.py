@@ -48,8 +48,8 @@ def run(results, selected=SELECTED, ship_by=SHIP, proposal=PROPOSAL, **fake):
 
 class ExchangeRuleTests(unittest.TestCase):
     def test_prefers_fewer_fefo_losses_then_lower_risk(self):
-        one = swap([A2, F1], [F2], 99)          # A1 out, F1 in
-        two = swap([F1, F2], [], 99.5)          # A1, A2 out, F1, F2 in
+        one = swap([A2, F1], [F2], 98)          # A1 out, F1 in
+        two = swap([F1, F2], [], 99)          # A1, A2 out, F1, F2 in
         chosen, _ = run({frozenset({A2, F1}): one, frozenset({F1, F2}): two})
         self.assertIs(chosen, two, "both FEFO promises back outrank a slightly larger risk cut")
         cheaper = swap([A2, F1], [F2], 90)
@@ -62,7 +62,7 @@ class ExchangeRuleTests(unittest.TestCase):
             "equal risk": swap([A2, F1], [F2], 100),
             "more risk": swap([A2, F1], [F2], 101),
             "allocator missed an order": swap([A2], [F1, F2], 90, total=97),
-            "plan is not the intended set": swap([A2, A3], [F1, F2], 90),
+            "plan is not the intended set": swap([A2, A3], [F2], 90),
             "losses not a proper subset": swap([A2, F1], [F1, F2], 90),
             "other reference": swap([A2, F1], [F2], 90, reference_plan_sha256="e" * 64),
             "violations": swap([A2, F1], [F2], 90, violations=["x"]),
@@ -184,7 +184,7 @@ class CapturedExchangeTests(unittest.TestCase):
         out = sorted(i[:8] for i in set(selected["recovered_order_ids"]) - set(chosen["recovered_order_ids"]))
         back = sorted(i[:8] for i in set(chosen["recovered_order_ids"]) - set(selected["recovered_order_ids"]))
         self.assertEqual((out, back), (["57d6d227", "c9929157"], ["c0e8da11", "fc94b526"]))
-        verified = DATA.parents[1] / "promessas-2146" / "qa" / "verified.json"
+        verified = DATA / "exchange-witnesses.json"
         if verified.is_file():
             safe = {r["sha"] for r in json.loads(verified.read_text()) if r["d"] == 21 and r["safe"] and not r["current"]}
             self.assertIn(chosen["result_plan_sha256"], safe, "same allocation hash as the certified swap")
