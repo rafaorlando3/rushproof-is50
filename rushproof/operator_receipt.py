@@ -1,6 +1,8 @@
 """Run one operator-supplied receipt hypothesis against a native case."""
 
+from collections import Counter
 from datetime import date
+from itertools import combinations
 
 from rushproof.dispatch_impact import build_dispatch_impact
 from rushproof.operator_joint_receipt import build_joint_receipt, joint_option, secondary_lead_from_dual
@@ -104,8 +106,8 @@ def tie_break_operator_receipt(prepared, order_id, proposal, ship_by):
     return deadline
 
 
-def simulate_operator_receipt(prepared, order_id, proposal, ship_by):
-    """Tie-break selection, replaced by the receipt-efficiency plan only when it strictly lowers risk.
+def efficiency_operator_receipt(prepared, order_id, proposal, ship_by):
+    """Selection used by exports from 996a28c: tie-break, then receipt efficiency when strictly better.
 
     The efficiency plan orders the remaining baskets by fewest units of the received SKU, ship date,
     largest bill of materials and id. It wins only if both simulations are intact and describe the same
@@ -129,6 +131,95 @@ def simulate_operator_receipt(prepared, order_id, proposal, ship_by):
     ):
         return current
     return efficient
+
+
+# Deterministic bounds per request, independent of the clock: combinations examined and exact-set
+# simulations run. Larger swaps come first because restoring more FEFO promises ranks first.
+EXCHANGE_SCAN_LIMIT = 4096
+EXCHANGE_LIMIT = 64
+EXCHANGE_SIZES = (2, 1)
+
+
+def _dates_never_fewer(added, removed, ship_by):
+    """Necessary condition: swapping `removed` for `added` never lowers the count due by any date."""
+    dates = {ship_by[i] for i in (*added, *removed)}
+    return all(sum(ship_by[i] <= d for i in added) >= sum(ship_by[i] <= d for i in removed) for d in dates)
+
+
+def exchange_candidates(selected, order_id, ship_by, supply, demand):
+    """Lazily yield (removed, added) swaps that pass the date and per-SKU capacity pre-filters.
+
+    Plan-only orders (never the target) are given back for as many FEFO-only orders. At most
+    EXCHANGE_SCAN_LIMIT combinations are examined, in a fixed order.
+    """
+    plan_only = sorted(set(selected["covered_by_candidate_only"]) - {order_id})
+    fefo_only = sorted(selected["covered_by_same_input_fefo_only"])
+    if not all(isinstance(ship_by.get(i), str) and i in demand for i in (*plan_only, *fefo_only)):
+        return
+    need = Counter()
+    for oid in selected["recovered_order_ids"]:
+        need.update(demand[oid])
+    scanned = 0
+    for size in EXCHANGE_SIZES:
+        for added in combinations(fefo_only, size):
+            for removed in combinations(plan_only, size):
+                scanned += 1
+                if scanned > EXCHANGE_SCAN_LIMIT:
+                    return
+                if not _dates_never_fewer(added, removed, ship_by):
+                    continue
+                skus = {sku for oid in (*added, *removed) for sku in demand[oid]}
+                if any(need[sku] - sum(demand[r].get(sku, 0) for r in removed)
+                       + sum(demand[a].get(sku, 0) for a in added) > supply.get(sku, 0) for sku in skus):
+                    continue
+                yield removed, added
+
+
+def exchange_operator_receipt(prepared, order_id, proposal, ship_by, selected):
+    """Replace `selected` by an exact one- or two-order swap only when it is strictly better on risk.
+
+    Only for an individual confirmed receipt lot. A swap gives back plan-only orders for the same number
+    of FEFO-only orders; the target and all extra orders are allocated together by the native deadline
+    allocator on the stock left after the exact protected lines. It wins only if both simulations are
+    intact and describe the same context, the total and target are unchanged, the plan holds exactly the
+    intended orders, the FEFO-only losses shrink to a proper subset, no ship date ends with fewer
+    recovered orders and the units at risk are strictly lower. Among winners: fewest FEFO-only losses,
+    then lowest risk, then restored ids, then removed ids. At most EXCHANGE_LIMIT swaps are simulated.
+    """
+    if (not _intact(selected, order_id) or not isinstance(ship_by, dict)
+            or proposal.get("kind") != "confirmed_receipt" or not isinstance(proposal.get("lot"), dict)
+            or getattr(prepared, "supports_receipt_exchange", False) is not True):
+        return selected
+    supply, demand = prepared.exchange_capacity(proposal)
+    kept = set(selected["recovered_order_ids"]) - {order_id}
+    lost = set(selected["covered_by_same_input_fefo_only"])
+    best, simulated = None, 0
+    for removed, added in exchange_candidates(selected, order_id, ship_by, supply, demand):
+        if simulated >= EXCHANGE_LIMIT:
+            break
+        simulated += 1
+        extras = frozenset((kept - set(removed)) | set(added))
+        trial = prepared.simulate(order_id=order_id, proposal=proposal, exchange_order_ids=extras)
+        if (
+            not _intact(trial, order_id)
+            or any(trial.get(key) != selected.get(key) for key in _SAME_CONTEXT)
+            or trial["after"]["complete_orders"] != selected["after"]["complete_orders"]
+            or set(trial["recovered_order_ids"]) != extras | {order_id}
+            or not set(trial["covered_by_same_input_fefo_only"]) < lost
+            or not _never_fewer_by_date(set(trial["recovered_order_ids"]), set(selected["recovered_order_ids"]), ship_by)
+            or trial["after"]["remaining_at_risk"] >= selected["after"]["remaining_at_risk"]
+        ):
+            continue
+        key = (len(trial["covered_by_same_input_fefo_only"]), trial["after"]["remaining_at_risk"], added, removed)
+        if best is None or key < best[0]:
+            best = (key, trial)
+    return selected if best is None else best[1]
+
+
+def simulate_operator_receipt(prepared, order_id, proposal, ship_by):
+    """Current selection: the 996a28c choice, then an exact swap when it strictly lowers risk."""
+    selected = efficiency_operator_receipt(prepared, order_id, proposal, ship_by)
+    return exchange_operator_receipt(prepared, order_id, proposal, ship_by, selected)
 
 
 class OperatorReceiptRehearsal:

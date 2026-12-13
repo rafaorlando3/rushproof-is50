@@ -79,6 +79,7 @@ class PreparedRecovery:
     """
 
     supports_receipt_efficiency = True
+    supports_receipt_exchange = True
 
     def __init__(self, snapshot, *, priority_sku=None, protected_order_ids=()):
         self._snapshot = deepcopy(snapshot)
@@ -251,11 +252,22 @@ class PreparedRecovery:
             return None
         return alternative
 
+    def exchange_capacity(self, proposal):
+        """Units per SKU left after the exact protected lines, with the proposal, and every order's demand."""
+        updated = _proposal_snapshot(self._snapshot, proposal, self._lots, self._skus)
+        supply = Counter()
+        for lot in residual_snapshot(updated, self._protected_lines, set())["lots"]:
+            supply[lot["sku"]] += lot["quantity"]
+        return supply, {order["id"]: dict(order["demand"]) for order in self._snapshot["orders"]}
+
     def simulate(self, *, order_id, proposal, alternate_coverage=False, guarded_capacity=False,
-                 receipt_efficiency=False):
+                 receipt_efficiency=False, exchange_order_ids=None):
         if receipt_efficiency and (alternate_coverage or guarded_capacity
                                    or not isinstance((proposal.get("lot") or {}).get("sku"), str)):
             raise ValueError("Receipt efficiency ordering needs a single receipt lot and no other strategy")
+        if exchange_order_ids is not None and (alternate_coverage or guarded_capacity or receipt_efficiency
+                                               or not isinstance(exchange_order_ids, frozenset)):
+            raise ValueError("An exact order set needs a frozenset and no other strategy")
         if order_id not in self._orders:
             raise ValueError("The target order is missing from the snapshot")
         if guarded_capacity and not self.supports_guarded_capacity:
@@ -276,7 +288,14 @@ class PreparedRecovery:
         fixed_lines = candidate_plan
         candidate_ids = {line["order_id"] for line in fixed_lines}
         remaining = residual_snapshot(updated, fixed_lines, unlocked - required)
-        if receipt_efficiency:
+        if exchange_order_ids is not None:
+            # Exact set: the target and every extra order allocated together, in the native canonical
+            # deadline order, on the stock left after the exact protected lines.
+            if not exchange_order_ids <= unlocked - required:
+                raise ValueError("The exact order set must use unreserved orders other than the target")
+            exact = residual_snapshot(updated, protected_lines, required | exchange_order_ids)
+            candidate_plan = protected_lines + baseline.allocate(exact, priority_sku=priority_sku)
+        elif receipt_efficiency:
             # After the target: fewest units of the received SKU, then earliest ship date, then the
             # largest BOM as a proxy, then the id. The selector compares actual at-risk balances.
             sku = proposal["lot"]["sku"]
