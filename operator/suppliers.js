@@ -185,7 +185,7 @@
     if (priority) {
       const number = new Intl.NumberFormat(language?.getLanguage?.() || "en");
       message(els.overdue,
-        "{due} of {count} shipments past ETA were requested for delivery by {date}. Check {carrier} first ({units} units in transit). Stock unconfirmed.",
+        "{due} of {count} other shipments with a past ETA were requested for delivery by {date}. Check {carrier} first ({units} units in transit). Stock unconfirmed.",
         {due: number.format(priority.due), count: number.format(priority.count), date: displayDay(priority.date, true).replace(/\.$/, ""),
           carrier: priority.carrier, units: number.format(priority.units)});
     } else {
@@ -242,15 +242,29 @@
     return {box, sub: null};
   }
 
-  function renderShipments(shipments, lead, basket, performance) {
+  function renderShipments(shipments, lead, basket, performance, asOf) {
     clearEl(els.shipmentsBody);
     const list = Array.isArray(shipments) ? shipments : [];
-    setBadge(
-      els.shipmentsCountBadge,
-      list.length === 1 ? "{count} shipment" : "{count} shipments",
-      "neutral",
-      {count: list.length}
-    );
+    // Use the same inclusive bounds as rank_shipments. Never infer an arrival from its ETA.
+    const end = basket?.ship_by;
+    const inWindow = list.length > 0 && isValidIsoDate(asOf) && isValidIsoDate(end) &&
+      list.every((row) => isValidIsoDate(row?.eta) && asOf <= row.eta && row.eta <= end);
+    if (inWindow) {
+      const shortDate = (day) => displayDay(day, true).replace(/\.$/, "");
+      setBadge(
+        els.shipmentsCountBadge,
+        list.length === 1 ? "{count} shipment · ETA {date} to {end}" : "{count} shipments · ETA {date} to {end}",
+        "neutral",
+        {count: list.length, date: shortDate(asOf), end: shortDate(end)}
+      );
+    } else {
+      setBadge(
+        els.shipmentsCountBadge,
+        list.length === 1 ? "{count} shipment" : "{count} shipments",
+        "neutral",
+        {count: list.length}
+      );
+    }
 
     if (!list.length) {
       els.shipmentsEmpty.classList.remove("hidden");
@@ -672,7 +686,7 @@
         row.purchase_order_id === simulationLead.purchase_order_id &&
         row.supplier_id === simulationLead.supplier_id
       );
-      renderShipments(payload.shipments, lead, payload.case, payload.performance);
+      renderShipments(payload.shipments, lead, payload.case, payload.performance, payload.as_of);
       renderDispatchCheck(payload);
       lastCoverage = {payload, lead};
       renderPerformance(payload.performance, payload.as_of, orderId);
@@ -969,7 +983,7 @@
     if (lastCoverage) {
       renderCaseSummary(lastCoverage.payload);
       renderShipments(lastCoverage.payload.shipments, lastCoverage.lead, lastCoverage.payload.case,
-        lastCoverage.payload.performance);
+        lastCoverage.payload.performance, lastCoverage.payload.as_of);
       renderDispatchCheck(lastCoverage.payload);
     }
     for (const button of els.suppliersPerfBody.querySelectorAll("button[data-supplier-id]")) {
