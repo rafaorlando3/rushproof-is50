@@ -142,6 +142,8 @@ python3 scripts/verify_arrival_example.py rushproof-part001-simulation-175d7d9b1
 
 Exit 0 verifies the exact file pinned in this version. To independently recalculate the example, set `IS50_DATASET` to the contest CSV folder and run `python3 -m unittest tests.test_arrival_example`.
 
+For **Example: how many lot swaps if PART004 arrives?**, [rebuild the two-shipment comparison](docs/proof-contract.md#check-the-two-shipment-example) using the existing local setup. The result shows which deadlines are missed and how many planned orders change lots.
+
 From **Explore tools**, select **Public cases** to repeat the comparison on recorded purchases with simulated stock and receipt conditions. Choose a tested day or the full sample, then compare the timely, expiry-cutoff and late-arrival replays under the same assumptions. **Sources and method** states the source, license and stock policy. The comparison download contains daily counts, provenance and the evidence digest. Reconcile the downloaded counts and verify the digest with `python3 -m rushproof.public_case_audit <comparison.json>`. Engel, Gaol, Kurniawan & Budiharto, [Anonymous Transactional Dataset v2](https://data.mendeley.com/datasets/kcgf45y24m/2). Dingdong-Inc, [FreshRetailNet-50K](https://huggingface.co/datasets/Dingdong-Inc/FreshRetailNet-50K). Both use [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 Copy the browser address after selecting a store-day and receipt condition to reopen the same comparison. On the demo host, `/public-cases.html?day=SHOP001-2025-07-01&condition=expiry_boundary` opens one shelf-life cutoff replay.

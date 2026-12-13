@@ -6,3 +6,4 @@ compose.yaml text eol=lf
 # The server and offline verifier both pin these exact bytes.
 operator/arrival-example.json text eol=lf
 operator/lot-rule.json text eol=lf
+operator/dock-example.json text eol=lf

@@ -10,6 +10,7 @@ from rushproof.reviewer_build import ROUTE_DATA, asset_identities, build_manifes
 
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLE = "operator/arrival-example.json"
+DOCK = "operator/dock-example.json"
 ROUTES = {
     "/triage.js": ("triage.js", "text/javascript"),
     "/arrival-example.js": ("arrival-example.js", "text/javascript"),
@@ -28,6 +29,7 @@ def lean_source(root, *, example=True, route=True):
     (root / "rushproof" / "plan.py").write_bytes(b"PLAN = 1\n")
     (root / "scripts" / "verify_arrival_example.py").write_bytes(b"print('ok')\n")
     if route:
+        (root / DOCK).write_bytes(b'{"simulation_only":true}\n')
         (root / "operator" / "arrival-example.js").write_bytes(b"example")
         (root / "operator" / "arrival-example.css").write_bytes(b"style")
     if example:
@@ -93,6 +95,23 @@ class ArrivalExampleIdentityTests(unittest.TestCase):
         self.assertNotIn("absent", manifest)
         # The public asset map stays keyed by served routes only.
         self.assertEqual(set(asset_identities(manifest, ASSETS)), set(ASSETS))
+
+    def test_dock_data_belongs_to_arrival_script_and_changes_identity(self):
+        from scripts.serve_triage import ASSETS, DOCK_EXAMPLE_SHA256
+
+        source = reviewer_manifest(ROOT, ASSETS)
+        by_path = {entry["path"]: entry["sha256"] for entry in source["files"]}
+        self.assertEqual(by_path[DOCK], DOCK_EXAMPLE_SHA256)
+        with TemporaryDirectory() as directory:
+            root = lean_source(Path(directory))
+            complete = self.manifest(root)
+            (root / DOCK).write_bytes(b"{}")
+            changed = self.manifest(root)
+            (root / DOCK).unlink()
+            missing = self.manifest(root)
+            self.assertEqual(missing["absent"], [DOCK])
+            self.assertEqual(len({x["sha256"] for x in (complete, changed, missing)}), 3)
+            self.assertNotIn("absent", self.manifest(root, OLD_ROUTES))
 
     def test_tampered_or_removed_example_changes_identity_without_failing(self):
         with TemporaryDirectory() as directory:
