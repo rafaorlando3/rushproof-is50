@@ -43,6 +43,9 @@ LOGGER = logging.getLogger(__name__)
 # A separate, read-only simulation built from the pinned CSVs. Never selected-shipment data.
 ARRIVAL_EXAMPLE_SHA256 = "175d7d9b1286ebde49c6bd339dc727514980bc5bd589835239757de42905aa43"
 ARRIVAL_SNAPSHOT = "c8b3f84a8cdf0557f59820021637b744f62cf765127c6f146865b2700dacc734"
+# Verified carrier rows (rushproof.dispatch_carriers) for that snapshot: overdue ETA on purchases due by the cut-off.
+CARRIER_ROWS_SHA256 = "19925f8b2f973ecc28352f85989a2fca2f1f4bd4c1d294c10a86ff149cf51acc"
+CARRIER_SCOPE = "overdue_eta_and_purchase_due"
 
 # The queue explanation refers to this receiving plan. A valid alternative could
 # protect a different order set even if the underlying stock snapshot is identical.
@@ -178,6 +181,22 @@ def read_public_cases(assets):
     except (OSError, ValueError):
         return 409, {"status": "public_cases_incompatible"}
     return 200, case_view
+
+
+def with_carrier_priority(view, workqueue):
+    """Shallow copy of a supplier view, with carrier_priority only when every pin matches. Never mutates."""
+    out = {key: value for key, value in view.items() if key != "carrier_priority"}
+    try:
+        snapshot, rows, case = workqueue["queue"]["snapshot"], workqueue["carrier_rows"], view["case"]
+        if (snapshot["as_of"] == view["as_of"] == "2026-12-11" and snapshot["sha256"] == ARRIVAL_SNAPSHOT
+                and json_sha256(rows) == CARRIER_ROWS_SHA256 and case["release_allowed"] is False):
+            matching = [row for row in rows if row["sku"] == case["sku"]]
+            if matching:
+                out["carrier_priority"] = {"scope": CARRIER_SCOPE, "as_of": view["as_of"], "sku": case["sku"],
+                                           "rows": matching}
+    except (KeyError, TypeError, ValueError):
+        pass
+    return out
 
 
 def monday_forecast_for(workqueue, stock_snapshot):
@@ -384,6 +403,7 @@ def handler_for(catalog, assets, model_command=None, lot_command=None, live_budg
                 if ids[0] in inbound_recovery:
                     lead = inbound_recovery[ids[0]]["native_lead"]
                     view = {**view, "simulation_available": True, "simulation_lead": lead}
+                view = with_carrier_priority(view, workqueue)
             if dual_download:
                 filename = f'holiday-rush-two-receipt-{view["receipt_sha256"][:12]}.json'
                 self.send_data(200, "application/json", json.dumps(view).encode(), filename=filename)
@@ -513,7 +533,7 @@ def handler_for(catalog, assets, model_command=None, lot_command=None, live_budg
                 elif supplier_coverage is None:
                     self.send_json(404, {"status": "supplier_coverage_not_configured"})
                 else:
-                    self.send_json(200, supplier_coverage)
+                    self.send_json(200, with_carrier_priority(supplier_coverage, workqueue))
             elif url.path == "/api/supplier-delivery-evidence":
                 self.send_supplier_delivery_evidence(url.query)
             elif url.path == "/api/lot":

@@ -3,7 +3,9 @@
 import argparse
 import json
 from pathlib import Path
+import subprocess
 
+from rushproof import dispatch_carriers
 from rushproof.frozen_lot import frozen_lot_check
 from rushproof.inbound_recovery import PRIORITY_SKU, build_for_order
 from rushproof.operator_queue import CAUSES, blocked_components, project
@@ -105,6 +107,16 @@ def build(report, client, supplier_names=None, *, snapshot=None, guarded_capacit
     }
 
 
+def carrier_rows(client, as_of, names, supplier_names_path):
+    """Verified carrier rows for overdue purchase shipments, or None when they cannot be verified."""
+    if supplier_names_path is None:
+        return None
+    try:
+        return dispatch_carriers.checked_carriers(client, WAREHOUSE, as_of, names, Path(supplier_names_path).parent)
+    except (ValueError, OSError, RuntimeError, subprocess.SubprocessError):
+        return None
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("report", type=Path)
@@ -120,8 +132,12 @@ def main():
         parser.error("--guarded-capacity requires --snapshot")
     client = TerminalSQLClient(TerminalConfig.for_target(args.docker_context, args.container))
     snapshot = json.loads(args.snapshot.read_text(encoding="utf-8")) if args.snapshot else None
-    workqueue = build(json.loads(args.report.read_text(encoding="utf-8")),
-                      client, read_supplier_names(args.supplier_names), snapshot=snapshot, guarded_capacity=args.guarded_capacity)
+    report = json.loads(args.report.read_text(encoding="utf-8"))
+    names = read_supplier_names(args.supplier_names)
+    workqueue = build(report, client, names, snapshot=snapshot, guarded_capacity=args.guarded_capacity)
+    rows = carrier_rows(client, report["snapshot"]["as_of"], names, args.supplier_names)
+    if rows is not None:
+        workqueue["carrier_rows"] = rows
     args.output.write_text(json.dumps(workqueue, separators=(",", ":")) + "\n", encoding="utf-8")
 
 
