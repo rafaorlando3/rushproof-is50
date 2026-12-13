@@ -7,6 +7,13 @@ from rushproof.triage import json_sha256
 
 BUILD_ROUTE = "/api/reviewer-build"
 MANIFEST_SCHEMA = 1
+# Data a served page reads through the API, outside the static route map. Selected whenever the route is served,
+# so a changed or missing file changes the startup identity. A package without the route is unaffected.
+ROUTE_DATA = {"/arrival-example.js": ("operator/arrival-example.json",)}
+OPTIONAL_FIXTURES = (
+    "operator/receiving-horizon.json", "operator/public-cases.json",
+    "sco/weather/kmdt-historical-local-replay.json", "sco/weather/provenance.json",
+)
 
 
 def _logical_path(value):
@@ -18,8 +25,11 @@ def _logical_path(value):
     return path
 
 
-def build_manifest(root, selections):
-    """Hash exact file bytes with canonical, root-independent paths."""
+def build_manifest(root, selections, absent=()):
+    """Hash exact file bytes with canonical, root-independent paths.
+
+    `absent` names expected files that are missing. It enters the identity only when not empty, so manifests of
+    complete or older sources keep their previous shape and digest."""
     root = Path(root).resolve(strict=True)
     if not root.is_dir() or isinstance(selections, (str, bytes)):
         raise ValueError("Expected a source directory and a collection of paths")
@@ -44,30 +54,46 @@ def build_manifest(root, selections):
                 digest.update(block)
         files.append({"path": logical.as_posix(), "sha256": digest.hexdigest()})
     body = {"schema_version": MANIFEST_SCHEMA, "files": files}
+    if isinstance(absent, (str, bytes)):
+        raise ValueError("Expected a collection of absent paths")
+    missing = sorted({_logical_path(value).as_posix() for value in absent})
+    if any(unicodedata.normalize("NFC", value).casefold() in chosen for value in missing):
+        raise ValueError("A manifest path cannot be both selected and absent")
+    if missing:
+        body["absent"] = missing
     return {**body, "sha256": json_sha256(body)}
+
+
+def _regular_file(root, value):
+    """True for a regular file that resolves inside the root. Anything else counts as missing."""
+    try:
+        real = root.joinpath(_logical_path(value)).resolve(strict=True)
+    except (OSError, RuntimeError):
+        return False
+    return real.is_relative_to(root) and real.is_file()
 
 
 def reviewer_manifest(root, asset_routes):
     """Select served assets and the Python and SCO sources used to build the demo."""
-    root = Path(root)
+    root = Path(root).resolve(strict=True)
     asset_paths = {f"operator/{name}" for name, _ in asset_routes.values()}
-    for fixture in (
-        "operator/receiving-horizon.json", "operator/public-cases.json",
-        "sco/weather/kmdt-historical-local-replay.json", "sco/weather/provenance.json",
-    ):
-        if (root / fixture).is_file():
-            asset_paths.add(fixture)
+    asset_paths.update(fixture for fixture in OPTIONAL_FIXTURES if (root / fixture).is_file())
+    required = {path for route in asset_routes for path in ROUTE_DATA.get(route, ())}
+    present = {path for path in required if _regular_file(root, path)}
+    asset_paths |= present
     python_paths = {
         path.relative_to(root).as_posix()
         for package in ("rushproof", "sco", "scripts")
         for path in root.joinpath(package).glob("*.py")
     }
+    iris = root.joinpath("sco", "iris")
     iris_paths = {
         path.relative_to(root).as_posix()
-        for path in root.joinpath("sco", "iris").iterdir()
+        for path in iris.iterdir()
         if path.suffix in {".cls", ".os", ".json"}
     }
-    return build_manifest(root, asset_paths | python_paths | iris_paths)
+    # A missing example is named, not fatal: the panel still starts and its identity differs from a complete build.
+    return build_manifest(root, asset_paths | python_paths | iris_paths, absent=required - present)
 
 
 def asset_identities(manifest, asset_routes):
