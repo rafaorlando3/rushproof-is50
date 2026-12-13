@@ -30,6 +30,15 @@ daily objective: fewest changed originals, then fewest previous units that lose 
 original loses more units than in the input order. Both share one subset DP (costs packed into one int, no
 float anywhere, so quantities far beyond 10**18 stay exact).
 
+pin_arrival(orders, lots, policy, *, arrival_id) is compare(protect=True) plus one more rule: every order, new
+or original, keeps exactly the units of the arrival lot it takes in the input order. The operator then knows
+that the reordering makes no new order depend on an uncertain delivery.
+
+arrival_receipt(orders, lots, policy, *, arrival_id) recomputes the chronological, protected (compare with
+protect=True) and pinned (pin_arrival) plans and reports, per plan, changed originals, rebound units and split
+orders, and, per order that receives the arrival lot in any plan, how many of its units each plan gives it and
+the days left between the arrival's expiry and the ship day. It takes no plan from outside as evidence.
+
 This is a per-day optimum under a fixed FEFO stream, not a global optimum: changing which lots a day draws
 (or the days themselves) can lower the count further, and is deliberately out of scope.
 
@@ -42,7 +51,7 @@ from bisect import bisect_right
 from datetime import date
 import re
 
-__all__ = ["optimize", "compare"]
+__all__ = ["optimize", "compare", "pin_arrival", "arrival_receipt"]
 
 MAX_PER_DAY = 12
 SHELF_DAYS = 21
@@ -246,20 +255,23 @@ def _lost(prev, picks):
     return sum(max(0, units - picks.get(lot, 0)) for lot, units in prev.items())
 
 
-def _compare_order(day_orders, starts, ids, protect):
+def _compare_order(day_orders, starts, ids, protect, pin=None):
     """compare: per day, minimise (changed originals, lost units, orders on more than one lot) in that order,
-    then the index sequence. With protect, no original may lose more units than in the input order."""
+    then the index sequence. With protect, no original may lose more units than in the input order. With pin
+    (a lot id), every order must also take exactly the units of that lot it takes in the input order."""
     n = len(day_orders)
-    ceiling, pos, splits = {}, 0, 0
-    for i in range(n):                        # each original's loss in the chronological (input) order
+    ceiling, pinned, pos, splits = {}, {}, 0, 0
+    for i in range(n):                        # each order's loss and pinned units in the chronological order
         picks = _picks(starts, ids, pos, day_orders[i][3])
         ceiling[i] = _lost(day_orders[i][4], picks)
+        pinned[i] = picks.get(pin, 0)
         splits += len(picks) > 1
         pos += day_orders[i][3]
     if not any(ceiling.values()) and (not splits or all(row[4] for row in day_orders)):
         # No unit lost means no original changed. With no split, (0, 0, 0) is the floor. With only originals,
         # every zero-loss order keeps each original's own split, so the split count cannot move either.
-        # In both cases the input order is optimal and lexicographically first.
+        # In both cases the input order is optimal and lexicographically first. The input order also meets
+        # every constraint (protect, pin), so restricting the search cannot beat it.
         return list(range(n))
     size = _sizes(day_orders)
     base = size[-1] + n + 1                   # weights make the int sum compare like the tuple
@@ -273,7 +285,7 @@ def _compare_order(day_orders, starts, ids, protect):
             prev = day_orders[i][4]
             picks = _picks(starts, ids, pos, day_orders[i][3])
             lost = _lost(prev, picks)
-            if protect and lost > ceiling[i]:
+            if (protect and lost > ceiling[i]) or (pin is not None and picks.get(pin, 0) != pinned[i]):
                 cache[key] = limit
             else:
                 cache[key] = (int(bool(prev) and picks != prev) * base + lost) * base + int(len(picks) > 1)
@@ -282,11 +294,13 @@ def _compare_order(day_orders, starts, ids, protect):
     return _search(n, size, cost, limit)
 
 
-def _plan(orders, lots, policy, choose):
+def _plan(orders, lots, policy, choose, check=None):
     if type(policy) is not str or policy not in POLICIES:
         _fail(f"policy must be one of {POLICIES}, got {_show(policy)}")
     table = _lots(lots)
     parsed = _orders(orders, table, policy)
+    if check is not None:
+        check(table, parsed)
     days = []
     for row in parsed:
         if days and days[-1][0][2] == row[2]:
@@ -329,3 +343,66 @@ def compare(orders, lots, policy, *, protect):
     if type(protect) is not bool:
         _fail(f"protect must be a bool, got {_show(protect)}")
     return _plan(orders, lots, policy, lambda group, starts, ids: _compare_order(group, starts, ids, protect))
+
+
+def pin_arrival(orders, lots, policy, *, arrival_id):
+    """compare(protect=True) that also keeps every order's units of one arriving lot as in the input order.
+
+    Same inputs, validation, daily FEFO stream, objective and output as compare. arrival_id names the lot whose
+    recipients must not change: every order, new ones included, takes exactly the units of that lot it takes in
+    the chronological plan, so no order starts to depend on an uncertain arrival because of the reordering.
+    arrival_id must be non-empty text, name a lot in lots, appear in no previous split and be used by the
+    chronological plan. Any violation is a ValueError.
+    """
+    _text_id(arrival_id, "arrival_id")
+
+    def check(table, parsed):
+        if arrival_id not in table:
+            _fail(f"arrival_id {_show(arrival_id)} is not one of the lots")
+        for n, oid, _, _, prev in parsed:
+            if arrival_id in prev:
+                _fail(f"orders[{n}] ({_show(oid)}) already holds the arrival lot {_show(arrival_id)} in previous")
+
+    result = _plan(orders, lots, policy,
+                   lambda group, starts, ids: _compare_order(group, starts, ids, True, arrival_id), check)
+    before = {r["id"]: r["picks"].get(arrival_id, 0) for r in result["chronological"]}
+    if not any(before.values()):
+        _fail(f"the arrival lot {_show(arrival_id)} is not used by the chronological plan")
+    if any(r["picks"].get(arrival_id, 0) != before[r["id"]] for r in result["optimized"]):
+        _fail("internal error: an order changed its units of the arrival lot")      # never expected
+    return result
+
+
+def arrival_receipt(orders, lots, policy, *, arrival_id):
+    """Single-SKU simulation receipt: who depends on the arrival lot in each plan, and what each plan costs.
+
+    Recomputes everything here (validation as pin_arrival): the chronological plan, compare(protect=True) and
+    pin_arrival. Per plan: changed_orders (originals whose split changes), rebound_units (previous units that
+    lose their lot) and split_orders (all orders picked from more than one lot). exposure lists, in input order,
+    the orders that take any unit of arrival_id in at least one plan, with those units per plan and days_left =
+    arrival expiry - ship day. Days left concern this lot only, not the rest of the order.
+    """
+    pinned = pin_arrival(orders, lots, policy, arrival_id=arrival_id)
+    protected = compare(orders, lots, policy, protect=True)
+    arrival = next(lot for lot in lots if lot["id"] == arrival_id)       # validated by pin_arrival
+    expiry = date.fromisoformat(arrival["expiry"])
+    plans = {"chronological": pinned["chronological"], "protected": protected["optimized"],
+             "pinned": pinned["optimized"]}
+    if protected["chronological"] != pinned["chronological"]:
+        _fail("internal error: the chronological plans differ")      # never expected: same stream and order
+    picks = {name: {row["id"]: row["picks"] for row in plan} for name, plan in plans.items()}
+
+    def metrics(name):
+        got = picks[name]
+        return {"changed_orders": sum(1 for o in orders if o["previous"] and got[o["id"]] != o["previous"]),
+                "rebound_units": sum(_lost(o["previous"], got[o["id"]]) for o in orders),
+                "split_orders": sum(1 for split in got.values() if len(split) > 1)}
+
+    exposure = []
+    for order in orders:
+        units = {name: picks[name][order["id"]].get(arrival_id, 0) for name in plans}
+        if any(units.values()):
+            exposure.append({"id": order["id"], "ship": order["ship"], **units,
+                             "days_left": (expiry - date.fromisoformat(order["ship"])).days})
+    return {"simulation": True, "policy": policy, "arrival_id": arrival_id, "available": arrival["available"],
+            "expiry": arrival["expiry"], **{name: metrics(name) for name in plans}, "exposure": exposure}
