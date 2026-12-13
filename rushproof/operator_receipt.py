@@ -80,8 +80,8 @@ def _never_fewer_by_date(candidate_ids, current_ids, ship_by):
     )
 
 
-def simulate_operator_receipt(prepared, order_id, proposal, ship_by):
-    """Current simulation, replaced only by the deadline-first one when it is conservatively no worse.
+def tie_break_operator_receipt(prepared, order_id, proposal, ship_by):
+    """Selection used by exports from 1bd6906: scarcity plan, or deadline-first when conservatively no worse.
 
     The deadline-first simulation wins only if both are intact and describe the same context, it keeps
     the same total, loses a strict subset of the FEFO-only orders the current one loses, carries no more
@@ -102,6 +102,33 @@ def simulate_operator_receipt(prepared, order_id, proposal, ship_by):
     ):
         return current
     return deadline
+
+
+def simulate_operator_receipt(prepared, order_id, proposal, ship_by):
+    """Tie-break selection, replaced by the receipt-efficiency plan only when it strictly lowers risk.
+
+    The efficiency plan orders the remaining baskets by fewest units of the received SKU, ship date,
+    largest bill of materials and id. It wins only if both simulations are intact and describe the same
+    context, the total is equal, it retains every FEFO order the selected plan keeps, it never completes
+    fewer recovered orders by any ship date and it leaves strictly fewer units at risk. Otherwise the
+    tie-break result is returned unchanged.
+    """
+    current = tie_break_operator_receipt(prepared, order_id, proposal, ship_by)
+    if (not _intact(current, order_id) or not isinstance(ship_by, dict)
+            or getattr(prepared, "supports_receipt_efficiency", False) is not True
+            or not isinstance((proposal.get("lot") or {}).get("sku"), str)):
+        return current
+    efficient = prepared.simulate(order_id=order_id, proposal=proposal, receipt_efficiency=True)
+    if (
+        not _intact(efficient, order_id)
+        or any(efficient.get(key) != current.get(key) for key in _SAME_CONTEXT)
+        or efficient["after"]["complete_orders"] != current["after"]["complete_orders"]
+        or not set(efficient["covered_by_same_input_fefo_only"]) <= set(current["covered_by_same_input_fefo_only"])
+        or efficient["after"]["remaining_at_risk"] >= current["after"]["remaining_at_risk"]
+        or not _never_fewer_by_date(set(efficient["recovered_order_ids"]), set(current["recovered_order_ids"]), ship_by)
+    ):
+        return current
+    return efficient
 
 
 class OperatorReceiptRehearsal:

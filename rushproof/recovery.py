@@ -78,6 +78,8 @@ class PreparedRecovery:
     Each call starts with the same original stock and returns its own receipt.
     """
 
+    supports_receipt_efficiency = True
+
     def __init__(self, snapshot, *, priority_sku=None, protected_order_ids=()):
         self._snapshot = deepcopy(snapshot)
         self._orders, self._lots, _, _, _, _ = validate_snapshot(self._snapshot)
@@ -249,7 +251,11 @@ class PreparedRecovery:
             return None
         return alternative
 
-    def simulate(self, *, order_id, proposal, alternate_coverage=False, guarded_capacity=False):
+    def simulate(self, *, order_id, proposal, alternate_coverage=False, guarded_capacity=False,
+                 receipt_efficiency=False):
+        if receipt_efficiency and (alternate_coverage or guarded_capacity
+                                   or not isinstance((proposal.get("lot") or {}).get("sku"), str)):
+            raise ValueError("Receipt efficiency ordering needs a single receipt lot and no other strategy")
         if order_id not in self._orders:
             raise ValueError("The target order is missing from the snapshot")
         if guarded_capacity and not self.supports_guarded_capacity:
@@ -270,7 +276,16 @@ class PreparedRecovery:
         fixed_lines = candidate_plan
         candidate_ids = {line["order_id"] for line in fixed_lines}
         remaining = residual_snapshot(updated, fixed_lines, unlocked - required)
-        if alternate_coverage:
+        if receipt_efficiency:
+            # After the target: fewest units of the received SKU, then earliest ship date, then the
+            # largest BOM as a proxy, then the id. The selector compares actual at-risk balances.
+            sku = proposal["lot"]["sku"]
+            priority = {
+                order["id"]: (order["demand"].get(sku, 0), order["ship_by"], -sum(order["demand"].values()), order["id"])
+                for order in remaining["orders"]
+            }
+            candidate_plan = fixed_lines + baseline.allocate(remaining, order_priority=priority)
+        elif alternate_coverage:
             # Weight scarcity on the unlocked pool before reserving the target.
             priority = scarcity_priority(residual_snapshot(updated, protected_lines, unlocked - required))
             candidate_plan = fixed_lines + baseline.allocate(remaining, order_priority=priority)
