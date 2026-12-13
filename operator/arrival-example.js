@@ -1,0 +1,387 @@
+/* Arrival exposure example: who would depend on an uncertain arrival under each plan (simulation only).
+   Loads /api/arrival-example once, on first open, and shows it only when the bytes match the pinned SHA-256.
+   No innerHTML, no new window, no animation. Texts are local and follow the page language live.
+   Non-ASCII text is written as \u escapes, so the file reads the same whatever charset the server declares. */
+(function () {
+  "use strict";
+
+  const ENDPOINT = "/api/arrival-example";
+  const SHA256 = "c53f2bd07bb49d28555580acdfd6ea33fceeeac192fc46cbdb016bdaf9d6ccdf";
+  const PLANS = ["chronological", "pinned", "protected"];
+  const METRICS = ["changed_orders", "rebound_units", "split_orders"];
+
+  const COPY = {
+    en: {
+      summary: "Example: who relies on new stock?",
+      loading: "Loading the example.",
+      unavailable: "The example is not available right now. Nothing was changed.",
+      unverified: "The example could not be verified, so it is not shown. Nothing was changed.",
+      nocrypto: "This browser cannot verify the example, so it is not shown.",
+      label: "Simulation with a different, hypothetical shipment.",
+      recommendPinned: "Keep the same {count} recipients. Compared with FEFO, lot changes fall from {chronological} to {pinned} orders and from {chronological_units} to {pinned_units} units.",
+      recommendProtected: "Suggested in this simulation: fewer changes. Against FEFO by date, {protected} original orders change lots instead of {chronological}, and {protected_units} units instead of {chronological_units}. No other order starts to depend on the arrival.",
+      tradeoff: "Changing only {protected} orders ({protected_units} units) would make {orders} depend on {moved} units from this unconfirmed shipment.",
+      caveat: "Verify arrival, quantity and expiry of {sku} first.",
+      details: "Scenario details",
+      scenario: "{qty} hypothetical {sku} units arrive before picking on {available} and expire on {expiry}. {original} of the {total} orders are original and {overdue} are already overdue. All three plans cover the same orders and keep the same daily FEFO pick, by expiry then lot.",
+      strict: "Strict rule: a lot ships only with more than 21 days left on the ship date. Exactly 21 days counts only under the inclusive rule.",
+      inclusive: "Inclusive rule: a lot ships with at least 21 days left on the ship date.",
+      scope: "This is about {sku} lot assignments, not delays or deliveries.",
+      compare: "Compare the three plans",
+      exposure: "Units per order by plan",
+      plan: "Plan",
+      chronological: "FEFO by date",
+      pinned: "Same recipients",
+      protected: "Fewer changes",
+      changed_orders: "Original orders that change lots",
+      rebound_units: "Units that change lots",
+      split_orders: "Orders split across lots",
+      order: "Order",
+      ship: "Ships",
+      days: "Days left on the arrival lot",
+    },
+    "pt-BR": {
+      summary: "Exemplo: quem depende da chegada?",
+      loading: "Carregando o exemplo.",
+      unavailable: "O exemplo n\u00e3o est\u00e1 dispon\u00edvel agora. Nada foi alterado.",
+      unverified: "N\u00e3o foi poss\u00edvel verificar o exemplo, por isso ele n\u00e3o \u00e9 exibido. Nada foi alterado.",
+      nocrypto: "Este navegador n\u00e3o consegue verificar o exemplo, por isso ele n\u00e3o \u00e9 exibido.",
+      label: "Simulação com outra remessa, hipotética.",
+      recommendPinned: "Mantenha os mesmos {count} destinatários. Frente ao FEFO, as trocas de lote caem de {chronological} para {pinned} pedidos e de {chronological_units} para {pinned_units} unidades.",
+      recommendProtected: "Sugest\u00e3o nesta simula\u00e7\u00e3o: menos trocas. Frente ao FEFO por data, {protected} pedidos originais trocam de lote em vez de {chronological}, e {protected_units} unidades em vez de {chronological_units}. Nenhum outro pedido passa a depender da chegada.",
+      tradeoff: "Com só {protected} pedidos alterados ({protected_units} unidades), {orders} passaria a depender de {moved} unidades da remessa incerta.",
+      caveat: "Antes de agir, confirme a chegada, a quantidade e a validade de {sku}.",
+      details: "Detalhes do cen\u00e1rio",
+      scenario: "{qty} unidades hipot\u00e9ticas de {sku} chegam antes da separa\u00e7\u00e3o de {available} e vencem em {expiry}. {original} dos {total} pedidos s\u00e3o originais e {overdue} j\u00e1 est\u00e3o atrasados. Os tr\u00eas planos cobrem os mesmos pedidos e mant\u00eam a mesma separa\u00e7\u00e3o FEFO do dia, por validade e depois lote.",
+      strict: "Regra estrita: um lote s\u00f3 sai com mais de 21 dias restantes na data de envio. Exatamente 21 dias s\u00f3 vale na regra inclusiva.",
+      inclusive: "Regra inclusiva: um lote sai com pelo menos 21 dias restantes na data de envio.",
+      scope: "Trata da atribui\u00e7\u00e3o de lotes de {sku}, n\u00e3o de atrasos ou entregas.",
+      compare: "Comparar os tr\u00eas planos",
+      exposure: "Unidades por pedido em cada plano",
+      plan: "Plano",
+      chronological: "FEFO por data",
+      pinned: "Mesmos destinat\u00e1rios",
+      protected: "Menos trocas",
+      changed_orders: "Pedidos originais que trocam de lote",
+      rebound_units: "Unidades que trocam de lote",
+      split_orders: "Pedidos divididos entre lotes",
+      order: "Pedido",
+      ship: "Envio",
+      days: "Dias restantes no lote da chegada",
+    },
+    es: {
+      summary: "Ejemplo: ¿quién depende de la llegada?",
+      loading: "Cargando el ejemplo.",
+      unavailable: "El ejemplo no est\u00e1 disponible ahora. No se cambi\u00f3 nada.",
+      unverified: "No se pudo verificar el ejemplo, por eso no se muestra. No se cambi\u00f3 nada.",
+      nocrypto: "Este navegador no puede verificar el ejemplo, por eso no se muestra.",
+      label: "Simulación con otro envío hipotético.",
+      recommendPinned: "Mantén los mismos {count} destinatarios. Frente a FEFO, los cambios de lote bajan de {chronological} a {pinned} pedidos y de {chronological_units} a {pinned_units} unidades.",
+      recommendProtected: "Sugerencia en esta simulaci\u00f3n: menos cambios. Frente a FEFO por fecha, {protected} pedidos originales cambian de lote en lugar de {chronological}, y {protected_units} unidades en lugar de {chronological_units}. Ning\u00fan otro pedido pasa a depender de la llegada.",
+      tradeoff: "Con solo {protected} pedidos modificados ({protected_units} unidades), {orders} pasaría a depender de {moved} unidades del envío sin confirmar.",
+      caveat: "Primero confirma la llegada, la cantidad y la caducidad de {sku}.",
+      details: "Detalles del escenario",
+      scenario: "{qty} unidades hipot\u00e9ticas de {sku} llegan antes de la preparaci\u00f3n del {available} y vencen el {expiry}. {original} de los {total} pedidos son originales y {overdue} ya est\u00e1n atrasados. Los tres planes cubren los mismos pedidos y mantienen la misma preparaci\u00f3n FEFO del d\u00eda, por vencimiento y luego lote.",
+      strict: "Regla estricta: un lote sale solo con m\u00e1s de 21 d\u00edas restantes en la fecha de env\u00edo. Exactamente 21 d\u00edas vale solo con la regla inclusiva.",
+      inclusive: "Regla inclusiva: un lote sale con al menos 21 d\u00edas restantes en la fecha de env\u00edo.",
+      scope: "Trata de la asignaci\u00f3n de lotes de {sku}, no de retrasos ni entregas.",
+      compare: "Comparar los tres planes",
+      exposure: "Unidades por pedido en cada plan",
+      plan: "Plan",
+      chronological: "FEFO por fecha",
+      pinned: "Mismos destinatarios",
+      protected: "Menos cambios",
+      changed_orders: "Pedidos originales que cambian de lote",
+      rebound_units: "Unidades que cambian de lote",
+      split_orders: "Pedidos divididos entre lotes",
+      order: "Pedido",
+      ship: "Env\u00edo",
+      days: "D\u00edas restantes del lote de la llegada",
+    },
+    "zh-Hans": {
+      summary: "示例：哪些订单依赖新到货？",
+      loading: "\u6b63\u5728\u52a0\u8f7d\u793a\u4f8b\u3002",
+      unavailable: "\u793a\u4f8b\u6682\u65f6\u4e0d\u53ef\u7528\u3002\u672a\u505a\u4efb\u4f55\u66f4\u6539\u3002",
+      unverified: "\u65e0\u6cd5\u9a8c\u8bc1\u793a\u4f8b\uff0c\u56e0\u6b64\u4e0d\u663e\u793a\u3002\u672a\u505a\u4efb\u4f55\u66f4\u6539\u3002",
+      nocrypto: "\u6b64\u6d4f\u89c8\u5668\u65e0\u6cd5\u9a8c\u8bc1\u793a\u4f8b\uff0c\u56e0\u6b64\u4e0d\u663e\u793a\u3002",
+      label: "独立模拟，使用另一批假设到货。",
+      recommendPinned: "建议保留原来的 {count} 份收货订单。与 FEFO 相比，更换批次的订单从 {chronological} 单降到 {pinned} 单，涉及数量从 {chronological_units} 件降到 {pinned_units} 件。",
+      recommendProtected: "\u672c\u6a21\u62df\u4e2d\u7684\u5efa\u8bae\uff1a\u66f4\u5c11\u66f4\u6362\u3002\u4e0e\u6309\u65e5\u671f FEFO \u76f8\u6bd4\uff0c\u66f4\u6362\u6279\u6b21\u7684\u539f\u6709\u8ba2\u5355\u4e3a {protected} \u4e2a\u800c\u975e {chronological} \u4e2a\uff0c\u5355\u4f4d\u4e3a {protected_units} \u4e2a\u800c\u975e {chronological_units} \u4e2a\u3002\u6ca1\u6709\u5176\u4ed6\u8ba2\u5355\u5f00\u59cb\u4f9d\u8d56\u8fd9\u6279\u5230\u8d27\u3002",
+      tradeoff: "若仅调整 {protected} 单（{protected_units} 件），订单 {orders} 将依赖这批尚未确认的到货中的 {moved} 件。",
+      caveat: "请先核实 {sku} 是否到货、到货数量和有效期。",
+      details: "\u573a\u666f\u8be6\u60c5",
+      scenario: "{qty} \u4e2a\u5047\u8bbe\u7684 {sku} \u5355\u4f4d\u5728 {available} \u62e3\u8d27\u524d\u5230\u8fbe\uff0c\u4e8e {expiry} \u5230\u671f\u3002{total} \u4e2a\u8ba2\u5355\u4e2d {original} \u4e2a\u4e3a\u539f\u6709\u8ba2\u5355\uff0c{overdue} \u4e2a\u5df2\u903e\u671f\u3002\u4e09\u4e2a\u65b9\u6848\u8986\u76d6\u76f8\u540c\u7684\u8ba2\u5355\uff0c\u5e76\u4fdd\u6301\u5f53\u5929\u76f8\u540c\u7684 FEFO \u62e3\u8d27\u987a\u5e8f\uff08\u5148\u6309\u6709\u6548\u671f\uff0c\u518d\u6309\u6279\u6b21\uff09\u3002",
+      strict: "\u4e25\u683c\u89c4\u5219\uff1a\u53d1\u8d27\u65e5\u5269\u4f59\u6709\u6548\u671f\u987b\u8d85\u8fc7 21 \u5929\u3002\u6070\u597d 21 \u5929\u4ec5\u5728\u5305\u5bb9\u89c4\u5219\u4e0b\u6709\u6548\u3002",
+      inclusive: "\u5305\u5bb9\u89c4\u5219\uff1a\u53d1\u8d27\u65e5\u5269\u4f59\u6709\u6548\u671f\u81f3\u5c11 21 \u5929\u5373\u53ef\u3002",
+      scope: "\u6b64\u5904\u4ec5\u6d89\u53ca {sku} \u7684\u6279\u6b21\u5206\u914d\uff0c\u4e0d\u6d89\u53ca\u5ef6\u8bef\u6216\u4ea4\u4ed8\u3002",
+      compare: "\u6bd4\u8f83\u4e09\u4e2a\u65b9\u6848",
+      exposure: "各方案中每份订单的到货分配量",
+      plan: "\u65b9\u6848",
+      chronological: "\u6309\u65e5\u671f FEFO",
+      pinned: "\u63a5\u6536\u65b9\u4e0d\u53d8",
+      protected: "\u66f4\u5c11\u66f4\u6362",
+      changed_orders: "\u66f4\u6362\u6279\u6b21\u7684\u539f\u6709\u8ba2\u5355",
+      rebound_units: "\u66f4\u6362\u6279\u6b21\u7684\u5355\u4f4d",
+      split_orders: "\u8de8\u6279\u6b21\u62c6\u5206\u7684\u8ba2\u5355",
+      order: "\u8ba2\u5355",
+      ship: "\u53d1\u8d27",
+      days: "\u5230\u8d27\u6279\u6b21\u5269\u4f59\u5929\u6570",
+    },
+  };
+
+  function language() {
+    const value = globalThis.HolidayRushLanguage?.getLanguage?.();
+    return Object.hasOwn(COPY, value) ? value : "en";
+  }
+
+  function day(iso) {
+    try {
+      return new Intl.DateTimeFormat(language(), { timeZone: "UTC", year: "numeric", month: "short", day: "numeric" })
+        .format(new Date(iso + "T00:00:00Z"));
+    } catch {
+      return iso;
+    }
+  }
+
+  /* Values may be plain or {date: iso}; dates are formatted at render time, so a language switch re-formats them. */
+  function format(key, values = {}) {
+    const source = COPY[language()][key] ?? COPY.en[key];
+    return source.replace(/\{([a-z_]+)\}/g, (token, name) => {
+      if (!Object.hasOwn(values, name)) return token;
+      const value = values[name];
+      return value && typeof value === "object" && "date" in value ? day(value.date) : String(value);
+    });
+  }
+
+  const isCount = (value) => typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+  const isText = (value) => typeof value === "string" && value.length > 0 && value.length <= 200 && value.trim() === value;
+  function isDay(value) {
+    if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const parsed = new Date(value + "T00:00:00Z");
+    return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+  }
+  const exactKeys = (object, keys) => object !== null && typeof object === "object" && !Array.isArray(object)
+    && Object.keys(object).length === keys.length && keys.every((key) => Object.hasOwn(object, key));
+
+  /* Shape check after the digest: a well-hashed but unexpected document is still refused. */
+  function validate(data) {
+    if (!exactKeys(data, ["original", "overdue", "receipt", "sku", "total"])) return null;
+    const { receipt } = data;
+    if (![data.original, data.overdue, data.total].every(isCount) || !isText(data.sku)) return null;
+    if (!exactKeys(receipt, ["arrival_id", "available", "chronological", "expiry", "exposure", "pinned", "policy",
+      "protected", "simulation"])) return null;
+    if (receipt.simulation !== true || !isText(receipt.arrival_id) || !isDay(receipt.available)
+      || !isDay(receipt.expiry) || !["strict", "inclusive"].includes(receipt.policy)) return null;
+    for (const plan of PLANS) {
+      if (!exactKeys(receipt[plan], METRICS) || !METRICS.every((m) => isCount(receipt[plan][m]))) return null;
+    }
+    if (!Array.isArray(receipt.exposure) || receipt.exposure.length === 0 || receipt.exposure.length > 50) return null;
+    const seen = new Set();
+    for (const row of receipt.exposure) {
+      if (!exactKeys(row, ["chronological", "days_left", "id", "pinned", "protected", "ship"])) return null;
+      if (!isText(row.id) || seen.has(row.id) || !isDay(row.ship) || !Number.isSafeInteger(row.days_left)) return null;
+      if (!PLANS.every((plan) => isCount(row[plan]))) return null;
+      seen.add(row.id);
+    }
+    return data;
+  }
+
+  /* Everything shown is derived from the verified document; only the digest is fixed here. */
+  function model(data) {
+    const { receipt } = data;
+    const moved = receipt.exposure.filter((row) => row.chronological === 0 && row.protected > 0);
+    return {
+      sku: data.sku, original: data.original, overdue: data.overdue, total: data.total, policy: receipt.policy,
+      available: receipt.available, expiry: receipt.expiry,
+      qty: receipt.exposure.reduce((total, row) => total + row.chronological, 0),
+      plans: Object.fromEntries(PLANS.map((plan) => [plan, receipt[plan]])),
+      exposure: receipt.exposure, moved,
+      recommended: moved.length ? "pinned" : "protected",
+    };
+  }
+
+  async function digest(bytes) {
+    const hash = await globalThis.crypto.subtle.digest("SHA-256", bytes);
+    return Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, "0")).join("");
+  }
+
+  async function load(fetcher = globalThis.fetch) {
+    if (!globalThis.crypto?.subtle?.digest) return { error: "nocrypto" };
+    let response;
+    try {
+      const signal = globalThis.AbortSignal?.timeout?.(8000);
+      response = await fetcher(ENDPOINT, { signal, headers: { Accept: "application/json" }, cache: "no-store" });
+    } catch {
+      return { error: "unavailable" };
+    }
+    if (!response || !response.ok) return { error: "unavailable" };
+    try {
+      const bytes = await response.arrayBuffer();
+      if (await digest(bytes) !== SHA256) return { error: "unverified" };
+      const data = validate(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)));
+      return data ? { data: model(data) } : { error: "unverified" };
+    } catch {
+      return { error: "unverified" };
+    }
+  }
+
+  /* Live text: each translated node (or attribute) is registered once and only its text changes with the
+     language, so open sections and keyboard focus survive a language switch. */
+  const live = [];
+  function say(element, key, values, attribute) {
+    const entry = { element, key, values, attribute };
+    live.push(entry);
+    write(entry);
+    return element;
+  }
+  function write({ element, key, values, attribute }) {
+    const value = format(key, values);
+    if (attribute) element.setAttribute(attribute, value);
+    else element.textContent = value;
+  }
+  function refresh() {
+    for (const entry of live) write(entry);
+  }
+
+  function el(doc, tag, className) {
+    const element = doc.createElement(tag);
+    if (className) element.className = className;
+    return element;
+  }
+
+  /* Real table semantics; on narrow screens CSS stacks each row and shows the column name from data-label,
+     so no horizontal scrolling is needed at 320px. */
+  function table(doc, captionKey, headKeys, rows) {
+    const role = (element, name) => { element.setAttribute("role", name); return element; };
+    const grid = role(el(doc, "table", "arrival-example-table"), "table");    // roles survive the narrow layout
+    say(grid.appendChild(el(doc, "caption", "arrival-example-visually-hidden")), captionKey);
+    const head = role(grid.appendChild(role(el(doc, "thead"), "rowgroup")).appendChild(el(doc, "tr")), "row");
+    for (const key of headKeys) {
+      const th = role(head.appendChild(el(doc, "th")), "columnheader");
+      th.setAttribute("scope", "col");
+      say(th, key);
+    }
+    const body = grid.appendChild(role(el(doc, "tbody"), "rowgroup"));
+    for (const cells of rows) {
+      const tr = role(body.appendChild(el(doc, "tr")), "row");
+      cells.forEach((cell, index) => {
+        const node = tr.appendChild(el(doc, index === 0 ? "th" : "td"));
+        if (index === 0) {
+          node.setAttribute("scope", "row");
+          role(node, "rowheader");
+        } else {
+          role(node, "cell");
+          say(node, headKeys[index], {}, "data-label");
+        }
+        if (cell.key) say(node, cell.key, cell.values);
+        else node.textContent = cell.text;
+      });
+    }
+    return grid;
+  }
+
+  function more(doc, box, key) {
+    const section = box.appendChild(el(doc, "details", "arrival-example-more"));
+    say(section.appendChild(el(doc, "summary")), key);
+    return section;
+  }
+
+  function render(doc, box, m) {
+    const short = (id) => id.slice(0, 8);
+    const { chronological, pinned, protected: fewer } = m.plans;
+    say(box.appendChild(el(doc, "p", "arrival-example-label")), "label");
+    say(box.appendChild(el(doc, "p", "arrival-example-advice")), m.recommended === "pinned" ? "recommendPinned" : "recommendProtected", {
+      count: m.exposure.filter(row => row.pinned > 0).length,
+      pinned: pinned.changed_orders, pinned_units: pinned.rebound_units,
+      protected: fewer.changed_orders, protected_units: fewer.rebound_units,
+      chronological: chronological.changed_orders, chronological_units: chronological.rebound_units,
+    });
+    if (m.moved.length) {
+      say(box.appendChild(el(doc, "p", "arrival-example-tradeoff")), "tradeoff", {
+        protected: fewer.changed_orders, protected_units: fewer.rebound_units,
+        moved: m.moved.reduce((total, row) => total + row.protected, 0),
+        orders: m.moved.map((row) => short(row.id)).join(", "),
+      });
+    }
+    say(box.appendChild(el(doc, "p", "arrival-example-caveat")), "caveat", { sku: m.sku });
+
+    more(doc, box, "exposure").appendChild(table(doc, "exposure", ["order", "ship", ...PLANS, "days"],
+      m.exposure.map((row) => [{ text: short(row.id) }, { key: "shipDay", values: { day: { date: row.ship } } },
+        ...PLANS.map((plan) => ({ text: String(row[plan]) })), { text: String(row.days_left) }])));
+    const context = more(doc, box, "details");
+    say(context.appendChild(el(doc, "p")), "scenario", {
+      qty: m.qty, sku: m.sku, available: { date: m.available }, expiry: { date: m.expiry },
+      original: m.original, total: m.total, overdue: m.overdue,
+    });
+    say(context.appendChild(el(doc, "p")), m.policy);
+    say(context.appendChild(el(doc, "p")), "scope", { sku: m.sku });
+
+    more(doc, box, "compare").appendChild(table(doc, "compare", ["plan", ...METRICS],
+      PLANS.map((plan) => [{ key: plan }, ...METRICS.map((metric) => ({ text: String(m.plans[plan][metric]) }))])));
+  }
+  for (const lang of Object.keys(COPY)) COPY[lang].shipDay = "{day}";
+
+  function mount(doc = globalThis.document, fetcher) {
+    const host = doc?.getElementById?.("arrival-example");
+    const horizon = doc?.getElementById?.("receiving-horizon");
+    if (!host || !horizon) return null;
+    const details = el(doc, "details", "arrival-example");
+    details.id = "arrival-choice";
+    say(details.appendChild(el(doc, "summary")), "summary");
+    const status = details.appendChild(el(doc, "p", "arrival-example-status"));
+    status.setAttribute("role", "status");
+    status.setAttribute("aria-live", "polite");
+    const content = details.appendChild(el(doc, "div", "arrival-example-body"));
+    host.appendChild(details);
+
+    const sync = () => { host.hidden = horizon.hidden; };
+    sync();
+    if (typeof globalThis.MutationObserver === "function") {
+      new globalThis.MutationObserver(sync).observe(horizon, { attributes: true, attributeFilter: ["hidden"] });
+    }
+
+    let started = null;
+    details.addEventListener("toggle", () => {
+      if (!details.open) return;
+      const scrollAtOpen = globalThis.scrollY;
+      const reveal = () => {
+        if (!details.open || host.hidden || globalThis.scrollY !== scrollAtOpen) return;
+        const trigger = details.querySelector("summary");
+        const rect = trigger.getBoundingClientRect();
+        if (rect.top < 0 || rect.top >= globalThis.innerHeight) return;
+        if (doc.activeElement !== trigger && doc.activeElement !== doc.body) return;
+        if (content.getBoundingClientRect().bottom > globalThis.innerHeight - 76) {
+          trigger.scrollIntoView({ block: "start", behavior: "instant" });
+        }
+      };
+      if (started) {
+        started.then(reveal);
+        return;
+      }
+      say(status, "loading");
+      started = load(fetcher).then((result) => {
+        live.splice(live.findIndex((entry) => entry.element === status), 1);
+        if (result.error) {
+          say(status, result.error);
+          reveal();
+          return result;
+        }
+        status.textContent = "";
+        render(doc, content, result.data);
+        reveal();
+        return result;
+      });
+    });
+    doc.addEventListener?.("holidayrush:languagechange", refresh);
+    return { details, status, content, ready: () => started };
+  }
+
+  globalThis.ArrivalExample = { validate, model, load, mount, format, SHA256 };
+  if (globalThis.document) {
+    if (globalThis.document.readyState === "loading") {
+      globalThis.document.addEventListener("DOMContentLoaded", () => mount(), { once: true });
+    } else {
+      mount();
+    }
+  }
+})();
