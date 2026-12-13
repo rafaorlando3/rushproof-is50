@@ -1,0 +1,31 @@
+# Which orders can we keep if a lot goes on hold?
+
+This offline example withholds 60 units of PART004 from the lot expiring January 24, 2027. It assumes 117 incoming units of PART001 on December 11, 2026 with **unconfirmed** expiry on January 13, 2027. Nothing is reserved or shipped.
+
+Use Python 3.10 or later in the checkout root with the original 389-order SCO export used for the demo. Replace `snapshot.json` with its path. Pick a new output filename to preserve earlier runs.
+
+```sh
+python3 -m scripts.verify_inspection --snapshot snapshot.json --policy strict --portfolio RushProof > inspection.json
+python3 -m scripts.verify_inspection --snapshot snapshot.json --policy strict --portfolio RushProof --verify inspection.json
+```
+
+The first command prints a simulation receipt. The second reconstructs the decision, checks the receipt and prints a summary. A mismatched export, policy, portfolio or receipt fails verification. The program uses only local files.
+
+## Read the result
+
+- **First partial shortage** shows where a running draw first runs short. That order may still be kept after replanning.
+- **By date** uses the earliest eligible expiry first and rolls back each incomplete order.
+- **Commitments first** prioritizes 96 existing commitments, then the total number of complete orders.
+- **Volume first** reverses those priorities.
+
+In the strict RushProof case, switching from date order to commitments first changes the total from 101 to 102. It adds 15 orders and displaces 14. Original commitments retained rise from 76 to 86. Volume first keeps 113 orders but only 79 of the original commitments.
+
+Try `--policy inclusive` for at least 21 days remaining at shipment. Strict requires more than 21. Use `--portfolio FEFO` for the alternative starting set. Keep both arguments identical when verifying. Under commitments first the two starting sets converge to the same retained IDs for each policy in this particular hold.
+
+## Audit scope
+
+Each row lists order ID, ship date, PART004 demand, partial shortfall and three yes/no decisions in the order above. The kept and displaced lists cover only the 96 original commitments. The quantities count complete orders, which may contain multiple baskets.
+
+The verifier checks the original snapshot against the demo digest, excluding installation-specific source metadata. It reconstructs the initial portfolio, replays the partial and atomic draws, and checks PART004 feasibility for the two precomputed selections. The strict RushProof case uses the paired allocation because the standalone strict case has a different order set with the same total.
+
+The selection file pins the exclusions and digests from the original study. This replay checks the exact identity of the receipt against a trusted checkout. It does not rerun optimization, independently verify all other components, certify the incoming expiry or authorize a dispatch.
