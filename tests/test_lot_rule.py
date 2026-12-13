@@ -155,6 +155,15 @@ class LotRuleContractTests(unittest.TestCase):
         self.raw = CONTRACT.read_bytes()
         self.doc = json.loads(self.raw)
 
+    def test_displayed_reservations_match_the_receiving_plan(self):
+        from scripts.serve_triage import LOT_RULE_HORIZON
+        horizon = json.loads((ROOT / "operator" / "receiving-horizon.json").read_bytes())
+        digest = horizon.pop("evidence_sha256")
+        self.assertEqual(sha256(canonical(horizon).encode()).hexdigest(), digest)
+        self.assertEqual(digest, LOT_RULE_HORIZON)
+        self.assertEqual((horizon["total_orders"], horizon["protected_orders"],
+                          horizon["verified_stock_orders"]), (389, 96, 96))
+
     def test_contract_is_the_pinned_canonical_document(self):
         self.assertEqual(sha256(self.raw).hexdigest(), CONTRACT_SHA256)
         self.assertEqual((canonical(self.doc) + "\n").encode(), self.raw)
@@ -245,6 +254,70 @@ class LotRuleFromContestDataTests(unittest.TestCase):
         }.items():
             with self.subTest(label):
                 self.assertTrue(changed(edit))
+
+
+# Reservations: the same FEFO, with each ship day ordered by PART001 demand before the order ID. Hashes pinned from the
+# reviewed reference (policies[].fixed_lot_lines_sha256), so the test needs no private path.
+RESERVATION_SHA256 = {
+    "strict": "a917d7b28334649ab318c7b5e1c696ded895ae4ae5c2b0776d11a627bdc11fc1",
+    "inclusive": "93e03df58231d9e6ac07bf08e53e8a1d9de2aa2219c76e1ca014c72d2f31cfa5",
+}
+
+
+def reservation_queue(case, keep=None):
+    """Same case and FEFO, another processing order. `keep` limits the queue to fixed order IDs."""
+    orders = [o for o in case["orders"] if keep is None or o[1] in keep]
+    return {**case, "orders": sorted(orders, key=lambda o: (o[0], o[2].get("PART001", 0), o[1]))}
+
+
+def lines_sha256(draws):
+    lines = [{"order_id": oid, "lot_id": lot_id, "quantity": take} for oid, taken in draws.items()
+             for _, lot_id, take in taken]
+    return sha256(canonical(lines).encode()).hexdigest()
+
+
+@unittest.skipUnless(DATASET, "Needs the pinned contest CSVs in IS50_DATASET")
+class ReservationQueueTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.doc = json.loads(CONTRACT.read_bytes())
+        cls.case = load_case(DATASET)
+        cls.order = cls.doc["order"]
+        cls.strict, _ = run(reservation_queue(cls.case), "strict", "day")
+        cls.reserved = set(cls.strict)
+        cls.inclusive, _ = run(reservation_queue(cls.case, cls.reserved), "inclusive", "day")
+
+    def test_strict_queue_trade_is_one_for_two_on_the_same_day(self):
+        shipped = {oid: ship for ship, oid, _ in self.case["orders"]}
+        self.assertEqual(len(shipped), 389)
+        self.assertEqual(len({oid[:8] for oid in shipped}), len(shipped))
+        example = set(run(self.case, "strict", "day")[0])
+        self.assertEqual(len(example), 95)
+        out, incoming = example - self.reserved, self.reserved - example
+        self.assertEqual({k[:8] for k in out}, {"2d98041d"})
+        self.assertEqual({k[:8] for k in incoming}, {"4ffd0ee1", "b27fa38f"})
+        self.assertEqual({shipped[k] for k in out | incoming}, {date(2026, 12, 17)})
+
+    def test_reservation_lines_match_the_pinned_hashes(self):
+        self.assertEqual(len(self.reserved), 96)
+        self.assertEqual(lines_sha256(self.strict), RESERVATION_SHA256["strict"])
+        # Inclusive reallocates the same 96 orders, it does not reopen the queue.
+        self.assertEqual(set(self.inclusive), self.reserved)
+        self.assertEqual(lines_sha256(self.inclusive), RESERVATION_SHA256["inclusive"])
+
+    def test_example_basket_is_reserved_with_the_same_three_lots_but_not_the_same_part001(self):
+        self.assertIn(self.order, self.reserved)
+        for cutoff, reserved in (("strict", self.strict), ("inclusive", self.inclusive)):
+            example = picks(run(self.case, cutoff, "day")[0], self.order)
+            mine = picks(reserved, self.order)
+            shown = {row["sku"]: [row[cutoff]["id"]] for row in self.doc["cutoff"]}
+            shown[self.doc["tie"]["sku"]] = [self.doc["tie"]["day"]["id"]]
+            for sku, lots in shown.items():
+                self.assertEqual(mine[sku], lots, (cutoff, sku))
+            # The example's queue splits PART001 over two lots; the reservation draws both units from the first.
+            self.assertEqual(len(example["PART001"]), 2, cutoff)
+            self.assertEqual(mine["PART001"], example["PART001"][:1], cutoff)
+            self.assertEqual(sorted(s for s in mine if mine[s] != example[s]), ["PART001"], cutoff)
 
 
 if __name__ == "__main__":

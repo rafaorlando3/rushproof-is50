@@ -14,7 +14,7 @@
       unavailable: "The lot rule example is not available right now. Nothing was changed.",
       unverified: "The lot rule example could not be verified, so it is not shown. Nothing was changed.",
       nocrypto: "This browser cannot verify the lot rule example, so it is not shown.",
-      label: "FEFO simulation \u00b7 Stock only\n{order} \u00b7 Ship {ship}",
+      label: "FEFO simulation \u00b7 Stock \u00b7 Date and ID\n{order} \u00b7 Ship {ship}",
       strictAdvice: "Strict (>21 days) \u00b7 Lot and expiry\n{sku4} \u00b7 {lot4} \u00b7 {exp4}\n{sku7} \u00b7 {lot7} \u00b7 {exp7}",
       strictReason: "Skip lots with exactly 21 days left at shipping. This basket stays complete under either rule.",
       inclusiveSummary: "What if 21 days is enough?",
@@ -25,7 +25,11 @@
       tieDay: "SCO date only \u00b7 Lower ID wins: {day_id} ({day_time}).",
       tieInstant: "CSV timestamp \u00b7 Earlier expiry wins: {inst_id} ({inst_time}).",
       tieNote: "Clock times appear only in the official CSV with no timezone stated, not from live SCO.",
-      caveat: "Simulation only. Confirm physical lots and expiry dates before any warehouse action.",
+      queueSummary: "Why 95 or 96?",
+      queueLead: "With the same strict cutoff, the Monday panel fills 95 of 389 orders by ship date and ID. The reservation plan fills 96 by putting smaller PART001 requests first on the same day.",
+      queueSwap: "Dec 17 \u00b7 Two PART001 units go to 4ffd0ee1 and b27fa38f instead of 2d98041d.",
+      queueNote: "Simulation only. Keep existing reservations locked.",
+      caveat: "Example only. Use the confirmed pick list and check physical lots and expiry dates.",
     },
     "pt-BR": {
       summary: "Exemplo \u00b7 Quais lotes usar nesta cesta?",
@@ -33,7 +37,7 @@
       unavailable: "O exemplo de regra de lote n\u00e3o est\u00e1 dispon\u00edvel agora. Nada foi alterado.",
       unverified: "N\u00e3o foi poss\u00edvel verificar o exemplo de regra de lote, por isso ele n\u00e3o \u00e9 exibido. Nada foi alterado.",
       nocrypto: "Este navegador n\u00e3o consegue verificar o exemplo de regra de lote, por isso ele n\u00e3o \u00e9 exibido.",
-      label: "Simula\u00e7\u00e3o FEFO \u00b7 S\u00f3 estoque\n{order} \u00b7 Envio {ship}",
+      label: "Simula\u00e7\u00e3o FEFO \u00b7 Estoque \u00b7 Data e ID\n{order} \u00b7 Envio {ship}",
       strictAdvice: "Estrita (>21 dias) \u00b7 Lote e validade\n{sku4} \u00b7 {lot4} \u00b7 {exp4}\n{sku7} \u00b7 {lot7} \u00b7 {exp7}",
       strictReason: "Pule os lotes com exatos 21 dias de validade no envio. A cesta fica completa nas duas regras.",
       inclusiveSummary: "E se 21 dias bastarem?",
@@ -44,7 +48,11 @@
       tieDay: "S\u00f3 a data no SCO \u00b7 Menor ID: {day_id} ({day_time}).",
       tieInstant: "Data e hora do CSV \u00b7 Vence antes: {inst_id} ({inst_time}).",
       tieNote: "Os hor\u00e1rios constam apenas nos CSV oficiais sem fuso informado, n\u00e3o v\u00eam do SCO ao vivo.",
-      caveat: "Apenas simula\u00e7\u00e3o. Confirme lotes f\u00edsicos e validades antes de separar ou expedir.",
+      queueSummary: "Por que 95 ou 96?",
+      queueLead: "Com a mesma regra estrita, o painel atende 95 de 389 pedidos por data de envio e ID. As reservas chegam a 96 ao priorizar quem usa menos PART001 no mesmo dia.",
+      queueSwap: "17/12 \u00b7 As duas unidades de PART001 passam de 2d98041d para 4ffd0ee1 e b27fa38f.",
+      queueNote: "Simula\u00e7\u00e3o. Mantenha as reservas j\u00e1 confirmadas.",
+      caveat: "Exemplo. Use a lista de separa\u00e7\u00e3o confirmada e confira lotes e validades.",
     },
     es: {
       summary: "Ejemplo \u00b7 \u00bfQu\u00e9 lotes usar para esta cesta?",
@@ -52,7 +60,7 @@
       unavailable: "El ejemplo de regla de lote no est\u00e1 disponible ahora. No se cambi\u00f3 nada.",
       unverified: "No se pudo verificar el ejemplo de regla de lote, por eso no se muestra. No se cambi\u00f3 nada.",
       nocrypto: "Este navegador no puede verificar el ejemplo de regla de lote, por eso no se muestra.",
-      label: "Simulaci\u00f3n FEFO \u00b7 Solo existencias\n{order} \u00b7 Env\u00edo {ship}",
+      label: "Simulaci\u00f3n FEFO \u00b7 Stock \u00b7 Fecha e ID\n{order} \u00b7 Env\u00edo {ship}",
       strictAdvice: "Estricta (>21 d\u00edas) \u00b7 Lote y caducidad\n{sku4} \u00b7 {lot4} \u00b7 {exp4}\n{sku7} \u00b7 {lot7} \u00b7 {exp7}",
       strictReason: "Omite los lotes con justo 21 d\u00edas al enviar. La cesta queda completa con ambas reglas.",
       inclusiveSummary: "\u00bfY si bastan 21 d\u00edas?",
@@ -63,7 +71,11 @@
       tieDay: "Solo fecha en SCO \u00b7 Menor ID: {day_id} ({day_time}).",
       tieInstant: "Fecha y hora del CSV \u00b7 Caduca antes: {inst_id} ({inst_time}).",
       tieNote: "Las horas aparecen solo en los CSV oficiales sin zona horaria, no vienen del SCO en vivo.",
-      caveat: "Solo simulaci\u00f3n. Confirma lotes f\u00edsicos y caducidades antes de preparar o enviar.",
+      queueSummary: "\u00bfPor qu\u00e9 95 o 96?",
+      queueLead: "Con la misma regla estricta, el panel cubre 95 de 389 pedidos por fecha de env\u00edo e ID. Las reservas cubren 96 al priorizar los que usan menos PART001 el mismo d\u00eda.",
+      queueSwap: "17/12 \u00b7 Las dos unidades de PART001 pasan de 2d98041d a 4ffd0ee1 y b27fa38f.",
+      queueNote: "Simulaci\u00f3n. Mant\u00e9n las reservas ya confirmadas.",
+      caveat: "Ejemplo. Usa la lista de preparaci\u00f3n confirmada y verifica lotes y caducidades.",
     },
     "zh-Hans": {
       summary: "\u793a\u4f8b \u00b7 \u8fd9\u4efd\u8ba2\u5355\u53ef\u7528\u54ea\u4e9b\u6279\u6b21\uff1f",
@@ -71,7 +83,7 @@
       unavailable: "\u6279\u6b21\u89c4\u5219\u793a\u4f8b\u6682\u65f6\u4e0d\u53ef\u7528\u3002\u672a\u505a\u4efb\u4f55\u66f4\u6539\u3002",
       unverified: "\u65e0\u6cd5\u9a8c\u8bc1\u6279\u6b21\u89c4\u5219\u793a\u4f8b\uff0c\u56e0\u6b64\u4e0d\u4e88\u663e\u793a\u3002\u672a\u505a\u4efb\u4f55\u66f4\u6539\u3002",
       nocrypto: "\u5f53\u524d\u6d4f\u89c8\u5668\u65e0\u6cd5\u9a8c\u8bc1\u6279\u6b21\u89c4\u5219\u793a\u4f8b\uff0c\u56e0\u6b64\u4e0d\u4e88\u663e\u793a\u3002",
-      label: "\u5148\u5230\u671f\u5148\u51fa\u6a21\u62df \u00b7 \u4ec5\u9650\u73b0\u6709\u5e93\u5b58\n{order} \u00b7 \u53d1\u8d27\u65e5 {ship}",
+      label: "\u5148\u5230\u671f\u5148\u51fa\u6a21\u62df \u00b7 \u73b0\u6709\u5e93\u5b58 \u00b7 \u6309\u65e5\u671f\u548c\u7f16\u53f7\n{order} \u00b7 \u53d1\u8d27\u65e5 {ship}",
       strictAdvice: "\u4e25\u683c\u89c4\u5219\uff08\u8d85\u8fc721\u5929\uff09\u00b7 \u6279\u6b21\u548c\u5230\u671f\u65e5\n{sku4} \u00b7 {lot4} \u00b7 {exp4}\n{sku7} \u00b7 {lot7} \u00b7 {exp7}",
       strictReason: "\u53d1\u8d27\u65f6\u6070\u597d\u526921\u5929\u7684\u6279\u6b21\u4e0d\u7b26\u5408\u4e25\u683c\u89c4\u5219\u3002\u4e24\u79cd\u89c4\u5219\u4e0b\u90fd\u80fd\u914d\u9f50\u6b64\u8ba2\u5355\u3002",
       inclusiveSummary: "\u5982\u679c\u526921\u5929\u4e5f\u53ef\u4ee5\u5462\uff1f",
@@ -82,7 +94,11 @@
       tieDay: "SCO \u53ea\u6709\u65e5\u671f \u00b7 \u53d6\u8f83\u5c0f\u7f16\u53f7 {day_id}\uff08{day_time}\uff09\u3002",
       tieInstant: "CSV \u65e5\u671f\u548c\u65f6\u95f4 \u00b7 \u6700\u65e9\u5230\u671f {inst_id}\uff08{inst_time}\uff09\u3002",
       tieNote: "\u65f6\u523b\u4ec5\u6765\u81ea\u5b98\u65b9 CSV \u4e14\u672a\u6807\u6ce8\u65f6\u533a\uff0c\u5e76\u975e\u6765\u81ea\u5b9e\u65f6 SCO\u3002",
-      caveat: "\u4ec5\u4f9b\u6a21\u62df\u3002\u6267\u884c\u4ed3\u5e93\u64cd\u4f5c\u524d\u8bf7\u6838\u5bf9\u5b9e\u7269\u6279\u6b21\u4e0e\u6709\u6548\u671f\u3002",
+      queueSummary: "\u4e3a\u4f55\u662f95\u621696\uff1f",
+      queueLead: "\u540c\u6837\u91c7\u7528\u4e25\u683c\u89c4\u5219\uff0c\u6309\u53d1\u8d27\u65e5\u548c\u8ba2\u5355\u7f16\u53f7\u6392\u5e8f\uff0c\u9762\u677f\u663e\u793a389\u4efd\u8ba2\u5355\u4e2d\u53ef\u914d\u9f5095\u4efd\u3002\u540c\u4e00\u5929\u4f18\u5148\u5904\u7406\u6240\u9700PART001\u8f83\u5c11\u7684\u8ba2\u5355\uff0c\u9884\u7559\u65b9\u6848\u53ef\u914d\u9f5096\u4efd\u3002",
+      queueSwap: "12\u670817\u65e5 \u00b7 \u4e24\u4ef6PART001\u4ece\u8ba2\u53552d98041d\u6539\u4e3a\u5206\u522b\u5206\u7ed94ffd0ee1\u548cb27fa38f\u3002",
+      queueNote: "\u4ec5\u4f9b\u6a21\u62df\u3002\u8bf7\u4fdd\u7559\u5df2\u786e\u8ba4\u7684\u9884\u7559\u3002",
+      caveat: "\u4ec5\u4e3a\u793a\u4f8b\u3002\u8bf7\u6309\u5df2\u786e\u8ba4\u7684\u62e3\u8d27\u5355\u6838\u5bf9\u5b9e\u7269\u6279\u6b21\u548c\u6709\u6548\u671f\u3002",
     },
   };
 
@@ -292,7 +308,15 @@
       inst_time: shortClock(data.tie.instant.expires),
     });
     say(tieBody.appendChild(el(doc, "p", "lot-rule-caveat")), "tieNote");
-    for (const sub of [incDetails, tieDetails]) sub.addEventListener("toggle", () => reveal(sub));
+
+    // Detail 3: Why 95 (date + ID) vs 96 (reservations with smaller PART001 first) (closed by default).
+    const queueDetails = body.appendChild(el(doc, "details", "lot-rule-sub lot-rule-queue"));
+    say(queueDetails.appendChild(el(doc, "summary")), "queueSummary");
+    const queueBody = queueDetails.appendChild(el(doc, "div", "lot-rule-sub-body"));
+    say(queueBody.appendChild(el(doc, "p")), "queueLead");
+    say(queueBody.appendChild(el(doc, "p")), "queueSwap");
+    say(queueBody.appendChild(el(doc, "p", "lot-rule-caveat")), "queueNote");
+    for (const sub of [incDetails, tieDetails, queueDetails]) sub.addEventListener("toggle", () => reveal(sub));
 
     say(body.appendChild(el(doc, "p", "lot-rule-caveat")), "caveat");
   }

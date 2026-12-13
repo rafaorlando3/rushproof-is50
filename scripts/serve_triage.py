@@ -44,6 +44,9 @@ LOGGER = logging.getLogger(__name__)
 ARRIVAL_EXAMPLE_SHA256 = "175d7d9b1286ebde49c6bd339dc727514980bc5bd589835239757de42905aa43"
 ARRIVAL_SNAPSHOT = "c8b3f84a8cdf0557f59820021637b744f62cf765127c6f146865b2700dacc734"
 
+# The queue explanation refers to this receiving plan. A valid alternative could
+# protect a different order set even if the underlying stock snapshot is identical.
+LOT_RULE_HORIZON = "10175f6aa418f35c5e0484e17f5c0b38b6a61655193cb90e7ea336e459541b83"
 LOT_RULE_SHA256 = "378fca9c40789492e1d38dbcc22b0612d1b80142728f64e73f639ad079454eee"
 # API path, file stem, status prefix and trusted digest for the two fixed examples.
 PINNED_EXAMPLES = {
@@ -449,7 +452,8 @@ def handler_for(catalog, assets, model_command=None, lot_command=None, live_budg
                     self.send_json(400, {"status": f"invalid_{status}_query"})
                     return
                 if (receiving_status != 200 or stock_snapshot is None
-                        or receiving_view.get("snapshot_sha256") != ARRIVAL_SNAPSHOT):
+                        or receiving_view.get("snapshot_sha256") != ARRIVAL_SNAPSHOT
+                        or (stem == "lot-rule" and receiving_view.get("evidence_sha256") != LOT_RULE_HORIZON)):
                     self.send_json(409, {"status": f"{status}_incompatible"})
                     return
                 try:
