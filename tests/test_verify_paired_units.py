@@ -51,11 +51,20 @@ class Offline(unittest.TestCase):
             with self.assertRaisesRegex(vpu.UnitsRefused, "pinned receipt"):
                 vpu.verify({}, "/nonexistent", bad)
 
-    def test_text_has_no_em_dash_and_names_both_measures(self):
+    def test_text_scopes_the_counts_and_never_calls_the_base_complete(self):
         r = {k: {"orders": o, "units": u} for k, (o, u) in EXPECTED.items()}
-        text = vpu._text(r)
-        self.assertNotIn("—", text)
-        self.assertIn("Net: +5 complete orders and +10 physical baskets.", text)
+        hypothesis = json.loads(PAIRED.read_bytes())["receipt"]
+        text = vpu._text(r, hypothesis)
+        self.assertNotIn("\u2014", text)
+        self.assertTrue(text.startswith("Scope: strict paired plan of the published receipt."))
+        self.assertIn("hypothetical PART001 receipt of 117 units expiring 2027-01-13, not confirmed", text)
+        self.assertIn("Check arrival, quantity and expiry in SCO", text)
+        self.assertIn("Strict paired plan: 131 complete orders, 261 physical baskets.", text)
+        self.assertIn("Balance against FEFO: +5 complete orders and +10 physical baskets.", text)
+        self.assertIn("Snapshot base: 389 open orders holding 787 physical baskets. This is the input population, "
+                      "not a fulfillment count.", text)
+        self.assertNotIn("any plan", text)
+        self.assertNotIn("389 complete", text)
         self.assertIn("Orders and baskets are different measures.", text)
 
     def test_cli_reports_the_reason(self):
@@ -68,6 +77,45 @@ class Offline(unittest.TestCase):
         out = cli("--snapshot", "/x", "--dataset", "/x", "--paired", "-", stdin=b'{"a":1,"a":2}')
         self.assertEqual(out.returncode, 1)
         self.assertIn(b"duplicate fields", out.stderr)
+        out = cli("--snapshot", "/x", "--dataset", "/x", "--paired", "-", stdin=b"  \n")
+        self.assertEqual(out.returncode, 1)
+        self.assertIn(b"standard input is empty", out.stderr)
+        self.assertIn(b"--paired - < judge-demo/receipts/paired-promises.json", out.stderr)
+
+
+def image_like(tmp):
+    """Copy only what the Dockerfile copies into /opt/rushproof: no judge-demo, no tests."""
+    root = Path(tmp) / "rushproof"
+    for name in ("operator", "rushproof", "sco", "scripts"):
+        shutil.copytree(ROOT / name, root / name, ignore=shutil.ignore_patterns("__pycache__"))
+    return root
+
+
+def run_in(root, *args, stdin=None):
+    env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
+    return subprocess.run([sys.executable, "-m", "scripts.verify_paired_units", *args], cwd=root, input=stdin,
+                          capture_output=True, timeout=120, env=env)
+
+
+class ImageLayout(unittest.TestCase):
+    def test_missing_default_receipt_gives_the_pipe_command_without_local_paths(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = image_like(tmp)
+            self.assertFalse((root / "judge-demo").exists())
+            out = run_in(root, "--snapshot", "/x", "--dataset", "/x")
+            self.assertEqual(out.returncode, 1)
+            err = out.stderr.decode()
+            self.assertIn("the default paired receipt is not part of this install", err)
+            self.assertIn("docker compose exec -T -w /opt/rushproof rushproof python3 -m scripts.verify_paired_units "
+                          "--paired - < judge-demo/receipts/paired-promises.json", err)
+            self.assertNotIn(tmp, err)
+
+    @unittest.skipIf(vpu.SNAPSHOT.exists(), "a runtime snapshot exists on this machine")
+    def test_missing_runtime_snapshot_is_explained(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = run_in(image_like(tmp), "--paired", "-", stdin=PAIRED.read_bytes())
+            self.assertEqual(out.returncode, 1)
+            self.assertIn(b"the runtime SCO snapshot is not there yet", out.stderr)
 
 
 @unittest.skipUnless(SNAPSHOT and DATASET, "set IS50_DOCK_SNAPSHOT and IS50_DOCK_DATASET")
@@ -91,13 +139,25 @@ class Real(unittest.TestCase):
     def test_cli_text_json_and_stdin_agree(self):
         text = cli("--snapshot", SNAPSHOT, "--dataset", DATASET, "--paired", str(PAIRED))
         self.assertEqual(text.returncode, 0, text.stderr)
-        self.assertIn(b"Paired plan: 131 complete orders, 261 physical baskets.", text.stdout)
+        self.assertIn(b"Strict paired plan: 131 complete orders, 261 physical baskets.", text.stdout)
         self.assertIn(vpu.RESULT_SHA256.encode(), text.stdout)
         as_json = cli("--snapshot", SNAPSHOT, "--dataset", DATASET, "--json")
         piped = cli("--snapshot", SNAPSHOT, "--dataset", DATASET, "--paired", "-", "--json", stdin=PAIRED.read_bytes())
         self.assertEqual((as_json.returncode, piped.returncode), (0, 0))
         self.assertEqual(as_json.stdout, piped.stdout)
         self.assertEqual(json.loads(as_json.stdout), self.result)
+
+    def test_image_layout_with_piped_receipt_matches_checkout(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = image_like(tmp)
+            shutil.copytree(DATASET, root / "dataset")
+            out = run_in(root, "--snapshot", SNAPSHOT, "--paired", "-", "--json", stdin=PAIRED.read_bytes())
+            self.assertEqual(out.returncode, 0, out.stderr)
+            self.assertEqual(json.loads(out.stdout), self.result)
+            text = run_in(root, "--snapshot", SNAPSHOT, "--paired", "-", stdin=PAIRED.read_bytes())
+            self.assertEqual(text.returncode, 0, text.stderr)
+            self.assertIn(vpu.RESULT_SHA256.encode(), text.stdout)
+            self.assertNotIn(b"389 complete", text.stdout)
 
     def test_divergent_inputs_are_refused(self):
         with tempfile.TemporaryDirectory() as tmp:

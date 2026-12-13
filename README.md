@@ -6,9 +6,9 @@ RushProof helps a warehouse decide which baskets to hold and which could be reco
 
 ### Verify the result in three steps
 
-[**Open demo (no login)**](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=20ec51f#paired-plan)
+[**Open demo (no login)**](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=2d58769#paired-plan)
 
-**1.** In English, under **Strict**, open **Compare paired plan · 131 baskets**.
+**1.** In English, under **Strict**, open **Compare paired plan · 131 baskets** (in the published `v=2d58769` demo, the older label `131 baskets` means **131 complete orders**).
 
 **2.** Inside, tap **Download the paired-plan receipt (JSON)**.
 
@@ -16,9 +16,9 @@ RushProof helps a warehouse decide which baskets to hold and which could be reco
 
 **Online paired plan · Strict**
 
-**131 baskets vs 126 with FEFO.** The plan keeps **123/126 FEFO promises** and leaves **48 fewer units at risk** than FEFO.
+**131 complete orders (261 physical baskets) vs 126 complete orders (251 physical baskets) with FEFO** (`+5` orders, `+10` physical baskets; `389` open orders / `787` physical baskets in the snapshot). The plan keeps **123/126 FEFO promises** and leaves **48 fewer component units at risk** than FEFO. Under **Inclusive** (`>= 21 days`), both plans tie at **144 complete orders**.
 
-Two promises for Dec 18 and 19 replace two for Dec 20 and 21. The simulated shipment’s Jan 13, 2027 expiry is **unconfirmed**. Check it in SCO before acting.
+Two promises for Dec 18 and 19 replace two for Dec 20 and 21. The simulated shipment’s Jan 13, 2027 expiry is **unconfirmed** and nothing is dispatched. Check it in SCO before acting.
 
 [See which two earlier promises return](docs/judge-online.md#keep-131-and-restore-two-earlier-promises) · [Replay the separate risk alternative](docs/judge-online.md#alternative-with-74-fewer-units-at-risk)
 
@@ -28,13 +28,23 @@ Two promises for Dec 18 and 19 replace two for Dec 20 and 21. The simulated ship
 
 [Start RushProof](#start-rushproof) with Docker. In the Monday panel, choose **Guided case** → **Start guided case**. Check incoming stock, test the receipt and choose **Inspect alternative** → **Download this scenario's proof**.
 
-The **v1.1.0 ZIP** shows the original plan. It also covers **131 baskets**, keeps **121/126 FEFO promises** and leaves **22 fewer units at risk** than FEFO. Both plans protect the same 96 existing reservations.
+The **v1.1.0 ZIP** shows the original plan. It also covers **131 complete orders**, keeps **121/126 FEFO promises** and leaves **22 fewer component units at risk** than FEFO. Both plans protect the same 96 existing reservations.
 
 To [replay the online plan](docs/judge-online.md#keep-131-and-restore-two-earlier-promises) with the same SCO snapshot, use a repository clone containing `judge-demo` and `tools`.
 
+**Recount the paired plan in Docker.** Use a running image built from this checkout with `scripts/verify_paired_units.py`. The v1.1.0 ZIP predates the verifier. From the project root, run this in a POSIX shell or Windows Command Prompt (`cmd.exe`). In PowerShell, open `cmd.exe` first for input redirection.
+
+```sh
+docker compose exec -T -w /opt/rushproof rushproof python3 -m scripts.verify_paired_units --paired - < judge-demo/receipts/paired-promises.json
+```
+
+The command reads the local SCO snapshot and official CSVs. Only the paired receipt enters through standard input. Expect **131 complete orders (261 baskets)** versus **126 (251)** with FEFO. The January 13 expiry is hypothetical. Confirm it in SCO before acting.
+
+See [the expected checksum and troubleshooting](docs/judge-online.md#recount-orders-and-physical-baskets-in-docker-this-source-version).
+
 ## Start RushProof
 
-[**Open demo (no login)**](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=20ec51f#paired-plan)
+[**Open demo (no login)**](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=2d58769#paired-plan)
 
 [See the three steps](#verify-the-result-in-three-steps).
 
@@ -57,11 +67,11 @@ If your system blocks the shortcut, open a terminal in the extracted folder and 
 
 ## Monday morning panel
 
-**389 of 389 baskets analyzed, each with a verified decision** on the pinned InterSystems Supply Chain Orchestrator (SCO) snapshot. Of those, **95** can be completed with eligible stock already in the warehouse.
+**389 open orders analyzed (787 physical baskets total), each with a verified decision** on the pinned InterSystems Supply Chain Orchestrator (SCO) snapshot. Of these orders, **95** can be completed with eligible stock already in the warehouse.
 
-In the guided case, with the same simulated receipt, RushProof completes **131 orders vs 126 with FEFO**, keeps **96 orders from the initial plan covered**, and leaves **22 fewer units at risk**. [Reproduce the comparison](docs/judge-walkthrough.md#verify-a-coverage-gain-under-the-same-receipt). [Watch the 76-second guided walkthrough with English captions](https://youtu.be/sN6hGfBTZEA).
+In the guided case, with the same simulated receipt, RushProof completes **131 orders vs 126 with FEFO**, keeps **96 orders from the initial plan covered**, and leaves **22 fewer component units at risk**. [Reproduce the comparison](docs/judge-walkthrough.md#verify-a-coverage-gain-under-the-same-receipt). [Watch the 76-second guided walkthrough with English captions](https://youtu.be/sN6hGfBTZEA).
 
-The simulation projects **366 of 389** on time with **60 days** of shelf life on arrival and **389 of 389** with **66 days**. The 66-day scenario assumes the announced shipments arrive on the expected date, in the announced quantities, with that shelf life. Decisions stay in simulation until receiving verifies the physical stock.
+The simulation projects **366 of 389** orders on time with **60 days** of shelf life on arrival and **389 of 389** orders with **66 days**. The 66-day scenario assumes the announced shipments arrive on the expected date, in the announced quantities, with that shelf life. Decisions stay in simulation until receiving verifies the physical stock.
 
 ![Short replay of the Monday panel, basket waterfall, and shelf-life simulation](docs/monday-panel.gif)
 
@@ -189,7 +199,7 @@ The uncapped window displaces three orders for a further 15-unit reduction in th
 | Embedded Python |  |  |
 | Docker Container Usage | [Compose](compose.yaml) · [Dockerfile](Dockerfile). Run `docker compose up --build` in the project folder. Open the URL printed after **Reviewer demo at** and select **Start guided case** to see why the basket is on hold. | + |
 | IPM Package Deployment |  |  |
-| Online Demo | [Open the dispatch case](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=20ec51f#paired-plan) without signing in. Under **Strict**, open **Compare paired plan · 131 baskets**. Select **Verify published evidence** to check six files. This interactive replay uses a recorded SCO snapshot. Run Docker for the full SCO workflow. | + |
+| Online Demo | [Open the dispatch case](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=2d58769#paired-plan) without signing in. Under **Strict**, open **Compare paired plan · 131 baskets** (older label for 131 complete orders). Select **Verify published evidence** to check six files. This interactive replay uses a recorded SCO snapshot. Run Docker for the full SCO workflow. | + |
 | Implement an InterSystems Community Idea |  |  |
 | Find a Bug in Supply Chain Orchestrator |  |  |
 | Complete the Survey |  |  |

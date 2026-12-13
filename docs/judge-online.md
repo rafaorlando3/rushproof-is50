@@ -1,19 +1,19 @@
 # Online reviewer case
 
-[Open the guided comparison](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=20ec51f#paired-plan). The browser compares two simulated plans from a verified InterSystems SCO snapshot. It has two shelf-life policies and a download for the active receipt. The app keeps the 96 orders already covered by the initial plan in both comparisons. Their lot allocations can differ by policy.
+[Open the guided comparison](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=2d58769#paired-plan). The browser compares two simulated plans from a verified InterSystems SCO snapshot. It has two shelf-life policies and a download for the active receipt. The app keeps the 96 orders already covered by the initial plan in both comparisons. Their lot allocations can differ by policy.
 
-| Eligibility measured at the promised ship date | Original RushProof plan | FEFO | Original plan minus FEFO units at risk |
+| Eligibility measured at the promised ship date | Original RushProof plan (complete orders) | FEFO (complete orders) | Original plan minus FEFO component units at risk |
 | --- | ---: | ---: | ---: |
 | The lot expires after ship date + 21 days (published default) | 131 | 126 | −22 |
 | The lot expires on or after ship date + 21 days | 144 | 144 | +5 |
 
-With the published rule, five orders only FEFO covers are due before the first order covered only by RushProof. With equality allowed, eight orders fall into that category despite the tie in volume. The demo lists both sets by promised ship date. Stock and the shipment stay in simulation.
+With the published rule, five orders only FEFO covers are due before the first order covered only by RushProof. With equality allowed, both plans tie at 144 complete orders, and eight orders fall into that category despite the tie in volume. The demo lists both sets by promised ship date. Stock and the shipment stay in simulation, with no dispatch.
 
-The scorecards show the original plan. In **Strict**, open **Compare paired plan** to see which promises change. The paired plan also completes 131 baskets, keeps 123 of the 126 FEFO promises and leaves 48 fewer units at risk than FEFO.
+The scorecards show the original plan. In **Strict**, open **Compare paired plan** to see which promises change. The published online demo (`v=2d58769`) uses the older label `131 baskets` to mean **131 complete orders**. In this source checkout, orders and physical baskets are counted separately: the Strict paired plan covers **131 complete orders (261 physical baskets)** vs **126 complete orders (251 physical baskets)** with FEFO (`+5` orders, `+10` physical baskets), keeps **123 of the 126 FEFO promises**, and leaves **48 fewer component units at risk** than FEFO. The snapshot holds **389 open orders (787 physical baskets)**. This is the input population.
 
 ## Keep 131 and restore two earlier promises
 
-On **Strict (> 21 days)**, open **Compare paired plan · 131 baskets**. Inside that panel, choose **Download the paired-plan receipt (JSON)**. The separate original plan retains 121 FEFO promises. The paired plan retains 123. The original and alternative use the same snapshot, the same 96 reserved orders, and the same simulated 117-unit PART001 receipt. The assumed 13 January 2027 expiry still needs confirmation in SCO.
+On **Strict (> 21 days)**, open **Compare paired plan · 131 baskets** (older published label for 131 complete orders). Inside that panel, choose **Download the paired-plan receipt (JSON)**. The separate original plan covers 131 complete orders, retains 121 FEFO promises, and leaves 22 fewer component units at risk. The paired plan covers 131 complete orders (261 physical baskets) vs 126 complete orders (251 physical baskets) for FEFO, retains 123 FEFO promises, and leaves 48 fewer component units at risk. The original and alternative use the same snapshot, the same 96 reserved orders, and the same simulated 117-unit PART001 receipt. The assumed 13 January 2027 expiry still needs confirmation in SCO.
 
 | Strict-case plan | Complete orders | Keeps orders covered by FEFO | Units at risk vs FEFO |
 | --- | ---: | ---: | ---: |
@@ -40,11 +40,25 @@ Expect 131 orders, 126 for FEFO, 123 FEFO promises kept, 96 protected reservatio
 
 Omit `--receipt` to check the bundled plan instead. The command checks the declared snapshot source when given a download. It cannot authenticate the export or confirm the arrival lot’s expiry.
 
+### Recount orders and physical baskets in Docker (this source version)
+
+Use a running image built from this checkout with `scripts/verify_paired_units.py`. The v1.1.0 ZIP predates the verifier. From the project root, run this in a POSIX shell or Windows Command Prompt (`cmd.exe`). In PowerShell, open `cmd.exe` first for input redirection.
+
+```sh
+docker compose exec -T -w /opt/rushproof rushproof python3 -m scripts.verify_paired_units --paired - < judge-demo/receipts/paired-promises.json
+```
+
+The command reads the local SCO snapshot and official CSVs. Only the paired receipt enters through standard input. Expect **131 complete orders (261 baskets)** versus **126 (251)** with FEFO. The January 13 expiry is hypothetical. Confirm it in SCO before acting.
+
+The first line identifies the strict paired plan and unconfirmed 117 units of PART001. The last line reports the units receipt SHA-256 `1ea61ed1adbd11ae2da7622a52ffe7b1cf9819a5757de26a2caad6d0074f5f53`. It covers the verified counts. The input file has a separate digest.
+
+If Python reports `No module named scripts.verify_paired_units`, check that the file exists in this checkout. Rebuild the matching service with `docker compose up --build` and wait for the Monday panel. If evidence is missing or rejected, check the local receipt and snapshot before trying again. Nothing ships during this check.
+
 ## Compare simple ordering rules
 
 Each comparison uses the same SCO snapshot, the same hypothetical 117 units of PART001 and the same 96 reserved orders. Within each policy, their lot allocations stay fixed. Changing the day-21 rule can change those allocations.
 
-The command tries five ways to order the remaining baskets, each with and without priority for the December 22 target. It counts only complete baskets. From the repository root, run the following command.
+The command tries five ways to order the remaining orders, each with and without priority for the December 22 target. It counts only complete orders. From the repository root, run the following command.
 
 ```bash
 python3 -m tools.compare_judge_ordering --snapshot /path/to/snapshot.json
@@ -58,17 +72,17 @@ python3 -m tools.compare_judge_ordering --snapshot /path/to/snapshot.json
 | Aggregate scarcity, then earliest date | 131 | 121 | −22 | Yes |
 | Paired plan shown in the demo | 131 | 123 | −48 | Yes |
 
-**If you need 131 complete baskets**, sorting by size or scarcity also reaches that count. Of the ten simple variants tested, the best at 131 keeps 121 FEFO promises and leaves 22 fewer units at risk. Compared with that sort, the paired plan keeps two more promises and leaves 26 fewer units at risk.
+**If you need 131 complete orders**, sorting by size or scarcity also reaches that count. Of the ten simple variants tested, the best at 131 keeps 121 FEFO promises and leaves 22 fewer component units at risk. Compared with that sort, the paired plan keeps two more promises and leaves 26 fewer component units at risk.
 
-**If protecting an extra promise matters more**, put the December 22 target first, then sort by deadline and basket size. That keeps 124 FEFO promises, missing one on December 19 and one on December 20. It completes only 126 baskets and leaves eight more units at risk than FEFO.
+**If protecting an extra promise matters more**, put the December 22 target first, then sort by deadline and basket size. That keeps 124 FEFO promises, missing one on December 19 and one on December 20. It completes only 126 orders and leaves eight more component units at risk than FEFO.
 
-**If day 21 is eligible**, all ten variants complete 144 baskets. FEFO covers the target and keeps all 144 promises. No tested variant reduces units at risk below FEFO under that rule.
+**If day 21 is eligible**, all ten variants complete 144 orders. FEFO covers the target and keeps all 144 promises. No tested variant reduces component units at risk below FEFO under that rule.
 
 The command checks the snapshot, receipt identities, reservations and plan feasibility. For each plan it lists missed FEFO promises by deadline and the allocation hash. These comparisons cover the tested orderings. They do not establish a global optimum. The January 13 expiry remains hypothetical.
 
 ## Alternative with 74 fewer units at risk
 
-[Compare simpler ordering rules](#compare-simple-ordering-rules) to see how two plans can complete 131 baskets yet keep different promises.
+[Compare simpler ordering rules](#compare-simple-ordering-rules) to see how two plans can complete 131 orders yet keep different promises.
 
 Under the same strict rule, SCO snapshot, hypothetical 117-unit PART001 receipt, and 96 exact protected reservations, a separate allocation completes 131 orders, including the December 22 target. It keeps 123 of the 126 same-input FEFO promises.
 

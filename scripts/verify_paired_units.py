@@ -110,18 +110,44 @@ def verify(snapshot, dataset, paired):
     return receipt
 
 
-def _text(r):
+def _text(r, hypothesis):
     net_o = r["paired"]["orders"] - r["fefo"]["orders"]
     net_u = r["paired"]["units"] - r["fefo"]["units"]
-    line = lambda k: f"{r[k]['orders']} complete orders, {r[k]['units']} physical baskets"
+    count = lambda k: f"{r[k]['orders']} complete orders, {r[k]['units']} physical baskets"
+    short = lambda k: f"{r[k]['orders']} orders ({r[k]['units']} baskets)"
     return "\n".join([
-        f"Paired plan: {line('paired')}.",
-        f"Historical FEFO reference: {line('fefo')}.",
-        f"In both: {line('common')}. Only in the paired plan: {line('added')}. Only in FEFO: {line('removed')}.",
-        f"Net: {net_o:+d} complete orders and {net_u:+d} physical baskets. Whole base: {line('snapshot')}.",
+        f"Scope: strict paired plan of the published receipt. It assumes a hypothetical {hypothesis['sku']} receipt of "
+        f"{hypothesis['quantity']} units expiring {hypothesis['expires_on']}, not confirmed. Check arrival, quantity and "
+        "expiry in SCO before relying on these counts.",
+        f"Strict paired plan: {count('paired')}.",
+        f"Historical FEFO reference: {count('fefo')}.",
+        f"In both: {short('common')}. Only in the paired plan: {short('added')}. Only in FEFO: {short('removed')}.",
+        f"Balance against FEFO: {net_o:+d} complete orders and {net_u:+d} physical baskets.",
+        f"Snapshot base: {r['snapshot']['orders']} open orders holding {r['snapshot']['units']} physical baskets. "
+        "This is the input population, not a fulfillment count.",
         "Orders and baskets are different measures. No new promise, nothing confirmed or shipped.",
         f"Verified units receipt SHA-256 {json_sha256(r)}",
     ])
+
+
+RECEIPT_HINT = ("From the checkout root, pipe the published receipt with --paired -, for example: docker compose exec -T "
+                "-w /opt/rushproof rushproof python3 -m scripts.verify_paired_units --paired - "
+                "< judge-demo/receipts/paired-promises.json")
+
+
+def _read_paired(value):
+    """Read the receipt from a path or from standard input, with an actionable reason when it is absent."""
+    if value == "-":
+        if sys.stdin is None or sys.stdin.isatty():
+            raise UnitsRefused("--paired - expects the receipt on standard input. " + RECEIPT_HINT)
+        raw = sys.stdin.buffer.read(512 * 1024 + 1)
+        _need(raw.strip(), "standard input is empty. " + RECEIPT_HINT)
+        return read_json(io.BytesIO(raw), 512 * 1024)
+    path = Path(value)
+    if value == str(DEFAULT_PAIRED) and not path.is_file():
+        raise UnitsRefused("the default paired receipt is not part of this install. " + RECEIPT_HINT)
+    with path.open("rb") as stream:
+        return read_json(stream, 512 * 1024)
 
 
 def main(argv=None):
@@ -133,13 +159,12 @@ def main(argv=None):
     args = parser.parse_args(argv)
     phase = "paired receipt"
     try:
-        if args.paired == "-":
-            paired = read_json(sys.stdin.buffer, 512 * 1024)
-        else:
-            with Path(args.paired).open("rb") as stream:
-                paired = read_json(stream, 512 * 1024)
+        paired = _read_paired(args.paired)
         _need(json_sha256(paired) == RECEIPT_SHA256, "paired receipt does not match the pinned receipt")
         phase = "native SCO snapshot"
+        if args.snapshot == SNAPSHOT and not SNAPSHOT.is_file():
+            raise UnitsRefused("the runtime SCO snapshot is not there yet. Start the candidate and wait until it is "
+                               "healthy, or pass --snapshot with an exported snapshot")
         with args.snapshot.open("rb") as stream:
             snapshot = read_json(stream, 2 * 1024 * 1024)
         phase = "units verification"
@@ -153,7 +178,7 @@ def main(argv=None):
     if args.json:
         print(json.dumps(result, sort_keys=True, separators=(",", ":")))
     else:
-        print(_text(result))
+        print(_text(result, paired["receipt"]))
 
 
 if __name__ == "__main__":
