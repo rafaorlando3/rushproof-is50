@@ -1,6 +1,7 @@
 """Origin check for the dispatch query (contract v1). Simulation only, read only, standard library.
 
-checked_dispatch() runs build_dispatch() unchanged through a recorder, then projects the two answers the
+checked_dispatch() and checked_dispatch_many() read through a recorder (dispatch_check.read_dispatch, the same
+two queries build_dispatch uses), then projects the two answers the
 database actually returned into three canonical sets and compares their SHA-256 with digests pinned here for the
 published replay scope (LOC-WARE-001, cut-off 2026-12-11 inclusive, official base 90f15b9):
 
@@ -174,17 +175,43 @@ def projections(calls, warehouse, cutoff):
     return {"orders": project_orders(calls[0][2], warehouse, cutoff), "legs": project_legs(calls[1][2])}
 
 
-def checked_dispatch(client, warehouse, as_of, sku, names):
+def _skus(skus):
+    if not isinstance(skus, (list, tuple)) or not skus:
+        raise ValueError("skus must be a non-empty list or tuple")
+    for value in skus:
+        if not isinstance(value, str) or not value or value != value.strip():
+            raise ValueError(f"Invalid SKU: {value!r}")
+    if len(set(skus)) != len(skus):
+        raise ValueError("Repeated SKU")
+    return tuple(skus)
+
+
+def _checked_snapshot(client, warehouse, as_of, names):
+    """Validates scope and names before any read, reads once, verifies the origin once."""
     cutoff = date.fromisoformat(str(as_of)).isoformat()
     if (warehouse, cutoff) != PINNED_SCOPE:
         raise ValueError(f"Origin: no pinned source for {warehouse} at {cutoff}; only {PINNED_SCOPE} can be verified")
-    recorder = _Recorder(client)
     supplier_rows = project_names(names)
-    result = dispatch_check.build_dispatch(recorder, warehouse, cutoff, sku, dict(supplier_rows))
+    recorder = _Recorder(client)
+    snapshot = dispatch_check.read_dispatch(recorder, warehouse, cutoff)
     sets = projections(recorder.calls, warehouse, cutoff)
     sets["names"] = supplier_rows
     for name, rows in sets.items():
         expected, count = PINS[name]
         if digest(rows) != expected or len(rows) != count:
             raise ValueError(f"Origin: {name} differ from the published base ({len(rows)} rows, expected {count})")
-    return result
+    return snapshot, dict(supplier_rows)
+
+
+def checked_dispatch(client, warehouse, as_of, sku, names):
+    sku = dispatch_check._id(sku, "sku")  # unchanged unit contract, validated before the first read
+    snapshot, labels = _checked_snapshot(client, warehouse, as_of, names)
+    return dispatch_check.render_dispatch(snapshot, sku, labels)
+
+
+def checked_dispatch_many(client, warehouse, as_of, skus, names):
+    """Same receipts as checked_dispatch for each SKU, in input order, from one read (two queries) and one
+    origin check. Invalid SKUs raise before the first read; any read or origin failure raises without receipts."""
+    skus = _skus(skus)
+    snapshot, labels = _checked_snapshot(client, warehouse, as_of, names)
+    return {sku: dispatch_check.render_dispatch(snapshot, sku, labels) for sku in skus}

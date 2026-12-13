@@ -96,11 +96,18 @@ def _keep(store, key, value, what):
 
 
 def build_dispatch(client, warehouse, as_of, sku, names):
+    sku = _id(sku, "sku")
+    return render_dispatch(read_dispatch(client, warehouse, as_of), sku, names or {})
+
+
+def read_dispatch(client, warehouse, as_of):
+    """Runs the two queries once and computes everything that does not depend on the SKU.
+
+    Returns an immutable, ephemeral snapshot (tuples only, nothing cached at module level). render_dispatch
+    turns it into one receipt per SKU without reading again and without sharing mutable objects."""
     cutoff = date.fromisoformat(str(as_of)).isoformat()
     before = (date.fromisoformat(cutoff) + timedelta(days=1)).isoformat() + " 00:00:00"
     warehouse = _id(warehouse, "warehouse")
-    sku = _id(sku, "sku")
-    names = names or {}
 
     # 1. Purchase order lines due by the cutoff at this warehouse.
     orders, lines, numbers = {}, {}, {}
@@ -215,18 +222,16 @@ def build_dispatch(client, warehouse, as_of, sku, names):
         if missing > 0:
             missing_by_order[po].append((number, line_id, line_sku, missing))
 
-    unlinked, trace = [], []
+    entries = []
     for po in sorted(missing_by_order, key=lambda key: (orders[key][1], key)):
         supplier, due = orders[po]
-        head = {"po": po, "supplier": supplier, "name": names.get(supplier, supplier), "due": due}
         rows = sorted(missing_by_order[po])
         if po not in linked_orders:
-            unlinked.append({**head, "lines": [
-                {"sku": line_sku, "missing": missing, "shipment": None, "eta": None} for _, _, line_sku, missing in rows]})
+            entries.append((po, supplier, due, True, tuple((line_sku, missing, None, None) for _, _, line_sku, missing in rows)))
             continue
-        traced = []
+        traceable = []
         for _, line_id, line_sku, missing in rows:
-            if line_sku != sku or line_sku in orphan[po]:
+            if line_sku in orphan[po]:
                 continue
             open_legs = [leg for leg in by_line[line_id] if not received(leg)]
             if len(open_legs) != 1:
@@ -234,7 +239,22 @@ def build_dispatch(client, warehouse, as_of, sku, names):
             leg = open_legs[0]
             if (leg["status"] == "shipped" and leg["warehouse"] == warehouse and leg["eta"] is not None
                     and leg["eta"] < cutoff and leg["quantity"] >= missing):
-                traced.append({"sku": line_sku, "missing": missing, "shipment": leg["shipment"], "eta": leg["eta"]})
+                traceable.append((line_sku, missing, leg["shipment"], leg["eta"]))
+        entries.append((po, supplier, due, False, tuple(traceable)))
+    return (cutoff, warehouse, tuple(entries))
+
+
+def render_dispatch(snapshot, sku, names):
+    """One receipt for one SKU from a read_dispatch snapshot. Every call builds new dicts and lists."""
+    cutoff, warehouse, entries = snapshot
+    unlinked, trace = [], []
+    for po, supplier, due, is_unlinked, lines in entries:
+        if is_unlinked:
+            unlinked.append({"po": po, "supplier": supplier, "name": names.get(supplier, supplier), "due": due, "lines": [
+                {"sku": line_sku, "missing": missing, "shipment": None, "eta": None} for line_sku, missing, _, _ in lines]})
+            continue
+        traced = [{"sku": line_sku, "missing": missing, "shipment": shipment, "eta": eta}
+                  for line_sku, missing, shipment, eta in lines if line_sku == sku]
         if traced:
-            trace.append({**head, "lines": traced})
+            trace.append({"po": po, "supplier": supplier, "name": names.get(supplier, supplier), "due": due, "lines": traced})
     return {"as_of": cutoff, "mode": "simulation", "scope": warehouse, "sku": sku, "unlinked": unlinked, "trace": trace}
