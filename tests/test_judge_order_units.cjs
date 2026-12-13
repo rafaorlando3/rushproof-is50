@@ -1,0 +1,307 @@
+/* Offline Node tests verifying order vs physical-basket units in judge-demo/review.js & stress.js across 4 locales. */
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const { webcrypto } = require("node:crypto");
+
+const root = path.join(__dirname, "../judge-demo");
+const reviewSrc = fs.readFileSync(path.join(root, "review.js"), "utf-8");
+const stressSrc = fs.readFileSync(path.join(root, "stress.js"), "utf-8");
+const caseRaw = fs.readFileSync(path.join(root, "case.json"));
+const pairedRaw = fs.readFileSync(path.join(root, "receipts/paired-promises.json"));
+const stressRaw = fs.readFileSync(path.join(root, "stress.json"));
+const stressData = JSON.parse(stressRaw.toString("utf-8"));
+
+function makeElement(tag, doc, id = "") {
+  const attrs = new Map();
+  const listeners = new Map();
+  const el = {
+    nodeType: 1,
+    tagName: tag.toUpperCase(),
+    id,
+    className: "",
+    textContent: "",
+    value: "",
+    href: "",
+    download: "",
+    title: "",
+    htmlFor: "",
+    dateTime: "",
+    type: "",
+    hidden: false,
+    open: false,
+    tabIndex: 0,
+    dataset: {},
+    children: [],
+    childNodes: [],
+    options: [],
+    parentNode: null,
+    ownerDocument: doc,
+    get firstChild() { return this.childNodes[0] || null; },
+    setAttribute(k, v) { attrs.set(k, String(v)); },
+    getAttribute(k) {
+      if (k === "href") return this.href || attrs.get(k) || "";
+      if (k === "download") return this.download || attrs.get(k) || "";
+      return attrs.get(k);
+    },
+    appendChild(child) {
+      if (typeof child === "string") child = { nodeType: 3, textContent: child };
+      child.parentNode = this;
+      this.childNodes.push(child);
+      if (child.nodeType === 1) this.children.push(child);
+      return child;
+    },
+    insertBefore(child, ref) {
+      child.parentNode = this;
+      const idx = ref ? this.childNodes.indexOf(ref) : -1;
+      if (idx >= 0) this.childNodes.splice(idx, 0, child);
+      else this.childNodes.push(child);
+      if (child.nodeType === 1) this.children.unshift(child);
+      return child;
+    },
+    removeChild(child) {
+      const i = this.childNodes.indexOf(child);
+      if (i >= 0) this.childNodes.splice(i, 1);
+      const j = this.children.indexOf(child);
+      if (j >= 0) this.children.splice(j, 1);
+      child.parentNode = null;
+      return child;
+    },
+    append(...items) {
+      for (const item of items) this.appendChild(item);
+    },
+    replaceChildren(...items) {
+      this.childNodes = [];
+      this.children = [];
+      for (const item of items) this.appendChild(item);
+    },
+    add(opt) {
+      this.options.push(opt);
+      this.appendChild(opt);
+    },
+    remove(idx) {
+      this.options.splice(idx, 1);
+    },
+    addEventListener(ev, fn) {
+      if (!listeners.has(ev)) listeners.set(ev, []);
+      listeners.get(ev).push(fn);
+    },
+    dispatch(ev, payload = {}) {
+      for (const fn of listeners.get(ev) || []) fn(payload);
+    },
+    contains(other) {
+      if (other === this) return true;
+      return this.children.some((c) => c.contains && c.contains(other));
+    },
+    closest() { return null; },
+    focus() {},
+    querySelector(sel) {
+      const match = (n) => {
+        if (sel === ":scope > summary") return this.children.includes(n) && n.tagName === "SUMMARY";
+        if (sel === ":scope > div.stress-ids") return this.children.includes(n) && n.tagName === "DIV" && n.className === "stress-ids";
+        if (sel === "label[for=stress-choice]") return n.tagName === "LABEL" && n.htmlFor === "stress-choice";
+        if (sel === "select#stress-choice") return n.tagName === "SELECT" && n.id === "stress-choice";
+        if (sel === ".stress-result strong.stress-count") return n.tagName === "STRONG" && n.className === "stress-count";
+        if (sel === "p.stress-target") return n.tagName === "P" && n.className === "stress-target";
+        if (sel === "p.stress-impact") return n.tagName === "P" && n.className === "stress-impact";
+        if (sel === "p.stress-refill") return n.tagName === "P" && n.className === "stress-refill";
+        if (sel === "p.stress-condition") return n.tagName === "P" && n.className === "stress-condition";
+        if (sel === ".stress-removed") return n.className === "stress-removed";
+        return false;
+      };
+      const stack = [...this.children];
+      while (stack.length) {
+        const cur = stack.shift();
+        if (match(cur)) return cur;
+        stack.push(...cur.children);
+      }
+      return null;
+    },
+  };
+  return el;
+}
+
+function collectText(node) {
+  if (!node || node.hidden) return "";
+  if (node.nodeType === 3) return node.textContent || "";
+  const own = node.textContent || "";
+  const kids = (node.childNodes || []).map(collectText).filter(Boolean).join(" ");
+  return [own, kids].filter(Boolean).join(" ");
+}
+
+async function bootJudgeDemo({ lang = "en", pairedMode = "valid" } = {}) {
+  const byId = new Map();
+  const doc = {
+    documentElement: { lang },
+    title: "",
+    activeElement: null,
+    readyState: "complete",
+    createElement(tag) { return makeElement(tag, doc); },
+    createTextNode(text) { return { nodeType: 3, textContent: String(text) }; },
+    getElementById(id) {
+      if (!byId.has(id)) {
+        const tag = id === "lang-select" ? "select" : id === "paired-download" || id === "receipt-download" ? "a" : "div";
+        const el = makeElement(tag, doc, id);
+        if (id === "paired-download") {
+          el.href = "./receipts/paired-promises.json";
+          el.download = "rushproof-paired-promises.json";
+        }
+        byId.set(id, el);
+      }
+      return byId.get(id);
+    },
+    addEventListener() {},
+  };
+
+  const fetchMock = async (url) => {
+    if (url === "./case.json") {
+      return { ok: true, json: async () => JSON.parse(caseRaw.toString("utf-8")) };
+    }
+    if (url === "./receipts/paired-promises.json") {
+      if (pairedMode === "missing") return { ok: false, status: 404 };
+      if (pairedMode === "tampered") {
+        const bad = Buffer.concat([pairedRaw, Buffer.from(" ")]);
+        return { ok: true, arrayBuffer: async () => new Uint8Array(bad).buffer };
+      }
+      return { ok: true, arrayBuffer: async () => new Uint8Array(pairedRaw).buffer };
+    }
+    if (url === "./stress.json") {
+      return { ok: true, arrayBuffer: async () => new Uint8Array(stressRaw).buffer };
+    }
+    return { ok: false, status: 404 };
+  };
+
+  const ctx = vm.createContext({
+    document: doc,
+    location: { hash: "" },
+    navigator: { language: lang, languages: [lang] },
+    crypto: webcrypto,
+    fetch: fetchMock,
+    TextDecoder,
+    Intl,
+    console,
+    addEventListener() {},
+  });
+  ctx.window = ctx;
+  ctx.globalThis = ctx;
+
+  vm.runInContext(stressSrc, ctx, { filename: "stress.js" });
+  vm.runInContext(reviewSrc, ctx, { filename: "review.js" });
+  for (let i = 0; i < 40; i += 1) {
+    await new Promise((r) => setTimeout(r, 15));
+    if (pairedMode !== "valid" || !doc.getElementById("paired-plan").hidden) break;
+  }
+  return { ctx, doc, byId };
+}
+
+test("strict paired plan shows +5 orders / +10 physical baskets, 131/261 vs 126/251, 123/126 and 48 components across 4 locales", async () => {
+  const { doc } = await bootJudgeDemo({ lang: "en", pairedMode: "valid" });
+  const langSelect = doc.getElementById("lang-select");
+
+  const expectations = {
+    en: {
+      title: /131 orders/,
+      noTitleBasket: /basket/i,
+      preview: /\+5 orders, \+10 physical baskets.*123\/126.*48 fewer at-risk component units/,
+      outcome: /131 orders \(261 physical baskets\) vs 126 \(251\).*123\/126.*\(121 in the original plan\).*48 fewer at-risk component units/,
+      target: /22 Dec order/,
+      prov: /complete orders.*96 orders/,
+    },
+    "pt-BR": {
+      title: /131 pedidos/,
+      noTitleBasket: /cesta/i,
+      preview: /\+5 pedidos, \+10 cestas f\u00edsicas.*123\/126.*48 unidades de componentes a menos em risco/,
+      outcome: /131 pedidos \(261 cestas f\u00edsicas\) vs 126 \(251\).*123\/126.*\(121 no plano original\).*48 unidades de componentes a menos em risco/,
+      target: /pedido de 22\/12/,
+      prov: /pedidos completos.*96 pedidos/,
+    },
+    es: {
+      title: /131 pedidos/,
+      noTitleBasket: /cesta/i,
+      preview: /\+5 pedidos, \+10 cestas f\u00edsicas.*123\/126.*48 unidades de componentes menos en riesgo/,
+      outcome: /131 pedidos \(261 cestas f\u00edsicas\) vs 126 \(251\).*123\/126.*\(121 en el plan original\).*48 unidades de componentes menos en riesgo/,
+      target: /pedido del 22\/12/,
+      prov: /pedidos completos.*96 pedidos/,
+    },
+    "zh-Hans": {
+      title: /131 \u7b14\u8ba2\u5355/,
+      noTitleBasket: /\u793c\u7bee/,
+      preview: /\+5 \u7b14\u8ba2\u5355\u3001\+10 \u4e2a\u5b9e\u4f53\u793c\u7bee.*123\/126.*48 \u4ef6\u98ce\u9669\u7ec4\u4ef6/,
+      outcome: /131 \u7b14\u8ba2\u5355\uff08261 \u4e2a\u5b9e\u4f53\u793c\u7bee\uff09\u5bf9\u6bd4 FEFO 126 \u7b14\uff08251 \u4e2a\uff09.*123\/126.*48 \u4ef6\u98ce\u9669\u7ec4\u4ef6/,
+      target: /12 \u6708 22 \u65e5\u7684\u8ba2\u5355/,
+      prov: /\u5b8c\u6574\u8ba2\u5355.*96 \u7b14\u8ba2\u5355/,
+    },
+  };
+
+  for (const [loc, exp] of Object.entries(expectations)) {
+    langSelect.value = loc;
+    langSelect.dispatch("change", { target: langSelect });
+
+    const panel = doc.getElementById("paired-plan");
+    assert.equal(panel.hidden, false, `paired panel must be visible on strict for ${loc}`);
+
+    const title = doc.getElementById("paired-title").textContent;
+    const preview = doc.getElementById("paired-preview").textContent;
+    const outcome = doc.getElementById("paired-outcome").textContent;
+    const target = doc.getElementById("paired-target").textContent;
+    const prov = collectText(doc.getElementById("provenance-list"));
+
+    assert.match(title, exp.title);
+    assert.doesNotMatch(title, exp.noTitleBasket);
+    assert.match(preview, exp.preview);
+    assert.match(outcome, exp.outcome);
+    assert.match(target, exp.target);
+    assert.doesNotMatch(target, exp.noTitleBasket);
+    assert.match(prov, exp.prov);
+    assert.doesNotMatch(title + preview + outcome + target, /\u2014/);
+  }
+});
+
+test("physical basket constants never appear on inclusive policy or without verified paired receipt", async () => {
+  // 1. Inclusive tab hides paired panel and omits 261/251/+10
+  const { doc } = await bootJudgeDemo({ lang: "pt-BR", pairedMode: "valid" });
+  const tabs = doc.getElementById("policy-tablist").children;
+  const inclusiveTab = tabs.find((b) => b.id === "tab-inclusive");
+  assert.ok(inclusiveTab);
+  inclusiveTab.dispatch("click");
+  assert.equal(doc.getElementById("paired-plan").hidden, true);
+  const inclusiveMain = [
+    doc.getElementById("policy-takeaway").textContent,
+    doc.getElementById("protected-note").textContent,
+    collectText(doc.getElementById("provenance-list")),
+  ].join(" ");
+  assert.doesNotMatch(inclusiveMain, /\b(261|251)\b|\+10/);
+
+  // 2. Missing paired receipt -> paired panel stays hidden, no 261/251/+10 anywhere
+  for (const mode of ["missing", "tampered"]) {
+    const { doc: d2 } = await bootJudgeDemo({ lang: "en", pairedMode: mode });
+    assert.equal(d2.getElementById("paired-plan").hidden, true);
+    const origText = [
+      d2.getElementById("policy-takeaway").textContent,
+      d2.getElementById("protected-note").textContent,
+      collectText(d2.getElementById("provenance-list")),
+    ].join(" ");
+    assert.doesNotMatch(origText, /\b(261|251)\b|\+10|basket/i);
+  }
+});
+
+test("stress.js uses orders (never baskets) across all 5 cases and 4 locales", async () => {
+  const { ctx, doc } = await bootJudgeDemo({ lang: "en", pairedMode: "valid" });
+  const host = doc.getElementById("shipment-stress");
+
+  for (const loc of ["en", "pt-BR", "es", "zh-Hans"]) {
+    const ok = ctx.window.renderShipmentStress(host, loc, stressData);
+    assert.equal(ok, true);
+    assert.equal(host.hidden, false);
+    const select = host.querySelector("select#stress-choice");
+    for (let i = 0; i < stressData.cases.length; i += 1) {
+      select.value = String(i);
+      select.dispatch("change");
+      const rendered = collectText(host);
+      assert.doesNotMatch(rendered, /basket|cesta|\u793c\u7bee|\u2014/i, `found basket/em-dash in stress (${loc} case ${i}): ${rendered}`);
+      if (i === 0) assert.match(rendered, /75 .*PART001|75 \u4ef6 PART001/);
+    }
+  }
+});

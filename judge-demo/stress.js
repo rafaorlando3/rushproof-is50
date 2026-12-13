@@ -13,53 +13,53 @@
       "summary": "What if the shipment changes?",
       "label": "Simulated units and expiry",
       "option": "{qty} · {exp}",
-      "count": "{kept} of {total} baskets still covered",
-      "targetKept": "Keep the 22 Dec basket ({id}).",
-      "targetHeld": "Hold {lost} baskets, including {id} (22 Dec). This shipment only covers dispatch through {last}.",
+      "count": "{kept} of {total} orders still covered",
+      "targetKept": "Keep the 22 Dec order ({id}).",
+      "targetHeld": "Hold {lost} orders, including {id} (22 Dec). This shipment only covers dispatch through {last}.",
       "fefo": "Keeps {kept} of {fefo} FEFO promises. Misses {dates}.",
-      "fefoCond": "Of {fefo} FEFO promises, the {n}-basket plan keeps {kept}. It misses {dates}.",
-      "margin": "35 baskets need 75 units, 42 below the announced quantity.",
+      "fefoCond": "Of {fefo} FEFO promises, the {n}-order plan keeps {kept}. It misses {dates}.",
+      "margin": "35 orders need 75 PART001 units, 42 below the announced quantity.",
       "simulation": "Expiry unconfirmed. Check for more than 21 days at dispatch.",
-      "conditional": "If the other items are available, rebuild to {n} baskets."
+      "conditional": "If the other items are available, rebuild to {n} orders."
     },
     "pt-BR": {
       "summary": "E se a remessa vier diferente?",
       "label": "Unidades e validade simuladas",
       "option": "{qty} · {exp}",
-      "count": "{kept} de {total} cestas mantidas",
-      "targetKept": "Mantenha a cesta de 22/12 ({id}) no plano.",
-      "targetHeld": "Retenha {lost} cestas, incluindo {id} de 22/12. A remessa só vale para envios até {last}.",
+      "count": "{kept} de {total} pedidos mantidos",
+      "targetKept": "Mantenha o pedido de 22/12 ({id}) no plano.",
+      "targetHeld": "Retenha {lost} pedidos, incluindo {id} de 22/12. A remessa só vale para envios até {last}.",
       "fefo": "Mantém {kept} de {fefo} promessas do FEFO. Ficam de fora as de {dates}.",
-      "fefoCond": "O plano de {n} mantém {kept} de {fefo} promessas FEFO. Fica de fora a de {dates}.",
-      "margin": "35 cestas usam 75 unidades, 42 a menos que o anunciado.",
+      "fefoCond": "O plano de {n} pedidos mantém {kept} de {fefo} promessas FEFO. Fica de fora a de {dates}.",
+      "margin": "35 pedidos usam 75 unidades de PART001, 42 a menos que o anunciado.",
       "simulation": "Validade não confirmada. Exija mais de 21 dias no envio.",
-      "conditional": "Se os demais itens estiverem disponíveis, o plano passa a {n} cestas."
+      "conditional": "Se os demais itens estiverem disponíveis, o plano passa a {n} pedidos."
     },
     "es": {
       "summary": "¿Y si cambia el envío?",
       "label": "Unidades y caducidad simuladas",
       "option": "{qty} · {exp}",
-      "count": "Se mantienen {kept} de {total} cestas",
-      "targetKept": "Mantenga en el plan la cesta del 22/12 ({id}).",
-      "targetHeld": "Retenga {lost} cestas, incluida {id} del 22/12. El lote solo sirve para despachos hasta el {last}.",
+      "count": "Se mantienen {kept} de {total} pedidos",
+      "targetKept": "Mantenga en el plan el pedido del 22/12 ({id}).",
+      "targetHeld": "Retenga {lost} pedidos, incluido {id} del 22/12. El lote solo sirve para despachos hasta el {last}.",
       "fefo": "Se mantienen {kept} de {fefo} compromisos FEFO. Se pierden los del {dates}.",
-      "fefoCond": "El plan de {n} conserva {kept} de {fefo} compromisos FEFO. Se pierde el del {dates}.",
-      "margin": "35 cestas usan 75 unidades, 42 menos de las anunciadas.",
+      "fefoCond": "El plan de {n} pedidos conserva {kept} de {fefo} compromisos FEFO. Se pierde el del {dates}.",
+      "margin": "35 pedidos usan 75 unidades de PART001, 42 menos de las anunciadas.",
       "simulation": "Caducidad sin confirmar. Exija más de 21 días al despachar.",
-      "conditional": "Si los demás artículos están disponibles, el plan pasa a {n} cestas."
+      "conditional": "Si los demás artículos están disponibles, el plan pasa a {n} pedidos."
     },
     "zh-Hans": {
       "summary": "如果到货有变化？",
       "label": "模拟到货数量和到期日",
       "option": "{qty} 件 · {exp}",
-      "count": "原计划 {total} 份礼篮中保留 {kept} 份",
-      "targetKept": "12月22日的礼篮 {id} 仍在计划中。",
-      "targetHeld": "暂缓 {lost} 份礼篮，包括12月22日的 {id}。此批次最迟可在{last}发货。",
+      "count": "原计划 {total} 笔订单中保留 {kept} 笔",
+      "targetKept": "12月22日的订单 {id} 仍在计划中。",
+      "targetHeld": "暂缓 {lost} 笔订单，包括12月22日的 {id}。此批次最迟可在{last}发货。",
       "fefo": "保留 FEFO 的 {fefo} 项承诺中的 {kept} 项，未保留 {dates} 的承诺。",
-      "fefoCond": "{n} 份方案保留 FEFO 的 {fefo} 项承诺中的 {kept} 项，未保留 {dates} 的承诺。",
-      "margin": "35 份礼篮需要 75 件，比预计到货量少 42 件。",
+      "fefoCond": "{n} 笔订单方案保留 FEFO 的 {fefo} 项承诺中的 {kept} 项，未保留 {dates} 的承诺。",
+      "margin": "35 笔订单需要 75 件 PART001，比预计到货量少 42 件。",
       "simulation": "有效期未确认。发货时须剩余超过21天。",
-      "conditional": "若其他物品仍可用，可重新安排为 {n} 份礼篮。"
+      "conditional": "若其他物品仍可用，可重新安排为 {n} 笔订单。"
     }
   };
 
@@ -97,35 +97,35 @@
 
   const fill = (text, values) => text.replace(/\{(\w+)\}/g, (m, key) => (key in values ? String(values[key]) : m)).replace(/\.\./g, ".");
 
-  // A basket dropped from the paired plan and a missed FEFO promise are separate decisions.
+  // An order dropped from the paired plan and a missed FEFO promise are separate decisions.
   const ORDER_CHANGE_COPY = {
     "en": {
       "summary": "Which orders change?",
-      "removed": "Orders removed from the {total}-basket paired plan",
-      "before": "FEFO promises outside the {n}-basket plan",
-      "beforeHold": "FEFO promises outside the {n}-basket plan, without reusing items",
-      "after": "Still outside the {n}-basket plan if the other items are available"
+      "removed": "Orders removed from the {total}-order paired plan",
+      "before": "FEFO promises outside the {n}-order plan",
+      "beforeHold": "FEFO promises outside the {n}-order plan, without reusing items",
+      "after": "Still outside the {n}-order plan if the other items are available"
     },
     "pt-BR": {
       "summary": "Quais pedidos mudam?",
-      "removed": "Saem do plano pareado de {total} cestas",
-      "before": "Promessas FEFO fora do plano de {n} cestas",
-      "beforeHold": "Promessas FEFO fora do plano de {n} cestas, sem reaproveitar itens",
-      "after": "Continuam fora do plano de {n} cestas se os demais itens estiverem disponíveis"
+      "removed": "Saem do plano pareado de {total} pedidos",
+      "before": "Promessas FEFO fora do plano de {n} pedidos",
+      "beforeHold": "Promessas FEFO fora do plano de {n} pedidos, sem reaproveitar itens",
+      "after": "Continuam fora do plano de {n} pedidos se os demais itens estiverem disponíveis"
     },
     "es": {
       "summary": "¿Qué pedidos cambian?",
-      "removed": "Salen del plan emparejado de {total} cestas",
-      "before": "Compromisos FEFO fuera del plan de {n} cestas",
-      "beforeHold": "Compromisos FEFO fuera del plan de {n} cestas, sin reutilizar artículos",
-      "after": "Siguen fuera del plan de {n} cestas si los demás artículos están disponibles"
+      "removed": "Salen del plan emparejado de {total} pedidos",
+      "before": "Compromisos FEFO fuera del plan de {n} pedidos",
+      "beforeHold": "Compromisos FEFO fuera del plan de {n} pedidos, sin reutilizar artículos",
+      "after": "Siguen fuera del plan de {n} pedidos si los demás artículos están disponibles"
     },
     "zh-Hans": {
       "summary": "哪些订单有变化？",
-      "removed": "移出 {total} 份礼篮的配对计划",
-      "before": "{n} 份礼篮计划外的 FEFO 承诺",
-      "beforeHold": "{n} 份礼篮计划外的 FEFO 承诺（不重新使用物品）",
-      "after": "若其他物品可用，{n} 份礼篮计划外仍有的 FEFO 承诺"
+      "removed": "移出 {total} 笔订单的配对计划",
+      "before": "{n} 笔订单计划外的 FEFO 承诺",
+      "beforeHold": "{n} 笔订单计划外的 FEFO 承诺（不重新使用物品）",
+      "after": "若其他物品可用，{n} 笔订单计划外仍有的 FEFO 承诺"
     }
   };
 

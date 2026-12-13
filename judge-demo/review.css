@@ -124,6 +124,8 @@ html, body {
 
 .lang-control {
   display: inline-flex;
+  max-width: 100%;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
@@ -153,6 +155,8 @@ html, body {
 
 .demo-stack {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
   gap: 16px;
 }
 
@@ -226,6 +230,7 @@ html, body {
 }
 
 .policy-tab {
+  overflow-wrap: anywhere;
   min-height: 44px;
   padding: 8px 12px;
   border-radius: 10px;

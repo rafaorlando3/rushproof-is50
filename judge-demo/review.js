@@ -14,14 +14,14 @@
       langLabel: "Language",
       loadingTitle: "Loading verified SCO case…",
       expiryJump: "Compare assumed arrival-lot expiry dates",
-      pairedHeading: "Compare paired plan · {orders} baskets",
-      pairedPreview: "{kept}/{fefo} FEFO promises · {risk} fewer at-risk units vs FEFO",
+      pairedHeading: "Compare paired plan · {orders} orders",
+      pairedPreview: "+{orderDelta} orders, +{basketDelta} physical baskets vs FEFO · {kept}/{fefo} FEFO promises · {risk} fewer at-risk component units",
       scoreCaption: "Original RushProof plan vs FEFO",
       pairedCondition: "Simulation. Inbound expiry {expiry} is assumed and awaits SCO confirmation.",
-      pairedOutcome: "{kept} of {fefo} FEFO promises preserved, up from {before} in the original RushProof plan. {risk} fewer unused units due to expire by 31 Jan than with FEFO.",
+      pairedOutcome: "{pairedOrders} orders ({pairedBaskets} physical baskets) vs {fefoOrders} ({fefoBaskets}) in FEFO. {kept}/{fefo} FEFO promises kept ({before} in the original plan). {risk} fewer at-risk component units due by 31 Jan.",
       pairedRestored: "Back on plan",
       pairedReplaced: "Leave the original plan",
-      pairedTarget: "The 22 Dec basket stays covered. {lost} FEFO promises still fall outside this plan.",
+      pairedTarget: "The 22 Dec order stays covered. {lost} FEFO promises still fall outside this plan.",
       pairedDownload: "Download the paired-plan receipt (JSON)",
       loadingDetail: "Reading the frozen snapshot comparison from case.json.",
       errorTitle: "Could not load case.json",
@@ -58,7 +58,7 @@
       provReadLabel: "SCO snapshot",
       provRead: "Open orders and stock lots were captured on {asOf}.",
       provCalcLabel: "RushProof and FEFO counts",
-      provCalc: "Both plans count complete baskets. The model holds the original lot assignments for {prot} baskets.",
+      provCalc: "Both plans count complete orders. The model holds the original lot assignments for {prot} orders.",
       provProjLabel: "Units at risk",
       provProj: "Estimated stock left in lots expiring by 31 Jan under each plan.",
       provHypoLabel: "Simulated receipt",
@@ -91,14 +91,14 @@
       langLabel: "Idioma",
       loadingTitle: "Carregando caso SCO verificado…",
       expiryJump: "Comparar hipóteses de validade do lote",
-      pairedHeading: "Comparar plano pareado · {orders} cestas",
-      pairedPreview: "{kept}/{fefo} promessas FEFO · {risk} un. a menos em risco vs FEFO",
+      pairedHeading: "Comparar plano pareado · {orders} pedidos",
+      pairedPreview: "+{orderDelta} pedidos, +{basketDelta} cestas físicas vs FEFO · {kept}/{fefo} promessas FEFO · {risk} unidades de componentes a menos em risco",
       scoreCaption: "Plano RushProof original frente ao FEFO",
       pairedCondition: "Simulação. A validade da remessa em {expiry} é uma hipótese e aguarda confirmação no SCO.",
-      pairedOutcome: "{kept} das {fefo} promessas do FEFO mantidas, ante {before} no plano original. Em relação ao FEFO, sobram {risk} unidades a menos com validade até 31/01.",
+      pairedOutcome: "{pairedOrders} pedidos ({pairedBaskets} cestas físicas) vs {fefoOrders} ({fefoBaskets}) no FEFO. {kept}/{fefo} promessas FEFO mantidas ({before} no plano original). {risk} unidades de componentes a menos em risco até 31/01.",
       pairedRestored: "Voltam ao plano",
       pairedReplaced: "Saem do plano original",
-      pairedTarget: "A cesta de 22/12 continua coberta. {lost} promessas do FEFO ainda ficam de fora.",
+      pairedTarget: "O pedido de 22/12 continua coberto. {lost} promessas do FEFO ainda ficam de fora.",
       pairedDownload: "Baixar o recibo do plano pareado (JSON)",
       loadingDetail: "Lendo a comparação congelada em case.json.",
       errorTitle: "Não foi possível carregar case.json",
@@ -135,7 +135,7 @@
       provReadLabel: "Base de dados do SCO",
       provRead: "Os pedidos abertos e os lotes em estoque foram registrados em {asOf}.",
       provCalcLabel: "Contagens do RushProof e do FEFO",
-      provCalc: "Os dois planos contam cestas completas. O modelo mantém os lotes iniciais de {prot} cestas.",
+      provCalc: "Os dois planos contam pedidos completos. O modelo mantém os lotes iniciais de {prot} pedidos.",
       provProjLabel: "Unidades em risco",
       provProj: "Estimativa do estoque que sobra em lotes com validade até 31/01 em cada plano.",
       provHypoLabel: "Recebimento simulado",
@@ -168,14 +168,14 @@
       langLabel: "Idioma",
       loadingTitle: "Cargando caso SCO verificado…",
       expiryJump: "Comparar supuestos de caducidad del lote",
-      pairedHeading: "Comparar plan pareado · {orders} cestas",
-      pairedPreview: "{kept}/{fefo} promesas FEFO · {risk} un. menos en riesgo vs FEFO",
+      pairedHeading: "Comparar plan pareado · {orders} pedidos",
+      pairedPreview: "+{orderDelta} pedidos, +{basketDelta} cestas físicas vs FEFO · {kept}/{fefo} promesas FEFO · {risk} unidades de componentes menos en riesgo",
       scoreCaption: "Plan RushProof original frente a FEFO",
       pairedCondition: "Simulación. La caducidad del envío del {expiry} es un supuesto pendiente de confirmación en SCO.",
-      pairedOutcome: "Se conservan {kept} de {fefo} compromisos FEFO, frente a {before} en el plan original. Quedan {risk} unidades menos sin usar con caducidad hasta el 31/01 que con FEFO.",
+      pairedOutcome: "{pairedOrders} pedidos ({pairedBaskets} cestas físicas) vs {fefoOrders} ({fefoBaskets}) en FEFO. {kept}/{fefo} compromisos FEFO mantenidos ({before} en el plan original). {risk} unidades de componentes menos en riesgo hasta el 31/01.",
       pairedRestored: "Vuelven al plan",
       pairedReplaced: "Salen del plan original",
-      pairedTarget: "La cesta del 22/12 sigue cubierta. {lost} compromisos FEFO aún quedan fuera.",
+      pairedTarget: "El pedido del 22/12 sigue cubierto. {lost} compromisos FEFO aún quedan fuera.",
       pairedDownload: "Descargar el recibo del plan pareado (JSON)",
       loadingDetail: "Leyendo la comparación congelada desde case.json.",
       errorTitle: "No se pudo cargar case.json",
@@ -212,7 +212,7 @@
       provReadLabel: "Datos de SCO",
       provRead: "Los pedidos abiertos y los lotes en almacén se registraron el {asOf}.",
       provCalcLabel: "Recuentos de RushProof y FEFO",
-      provCalc: "Ambos planes cuentan cestas completas. El modelo mantiene los lotes iniciales de {prot} cestas.",
+      provCalc: "Ambos planes cuentan pedidos completos. El modelo mantiene los lotes iniciales de {prot} pedidos.",
       provProjLabel: "Unidades en riesgo",
       provProj: "Estimación del inventario restante en lotes que vencen hasta el 31/01 en cada plan.",
       provHypoLabel: "Recepción simulada",
@@ -245,14 +245,14 @@
       langLabel: "语言",
       loadingTitle: "正在加载已验证的 SCO 案例…",
       expiryJump: "比较批次有效期假设",
-      pairedHeading: "比较配对方案 · {orders} 份礼篮齐套",
-      pairedPreview: "保留 {kept}/{fefo} 笔 FEFO 承诺 · 比 FEFO 少 {risk} 件风险库存",
+      pairedHeading: "比较配对方案 · {orders} 笔订单齐套",
+      pairedPreview: "较 FEFO +{orderDelta} 笔订单、+{basketDelta} 个实体礼篮 · 保留 {kept}/{fefo} 项 FEFO 承诺 · 少 {risk} 件风险组件",
       scoreCaption: "RushProof 原方案与 FEFO 对比",
       pairedCondition: "模拟。假设到货批次有效期为 {expiry}，SCO 尚未确认。",
-      pairedOutcome: "保留 FEFO 方案 {fefo} 笔中的 {kept} 笔承诺，原方案保留 {before} 笔。与 FEFO 相比，截至 1 月 31 日到期的未用库存少 {risk} 件。",
+      pairedOutcome: "{pairedOrders} 笔订单（{pairedBaskets} 个实体礼篮）对比 FEFO {fefoOrders} 笔（{fefoBaskets} 个）。保留 {kept}/{fefo} 项 FEFO 承诺（原方案 {before} 项），截至 1 月 31 日少 {risk} 件风险组件。",
       pairedRestored: "恢复到计划",
       pairedReplaced: "移出原计划",
-      pairedTarget: "12 月 22 日的礼篮仍可齐套。另有 {lost} 笔 FEFO 承诺未纳入此方案。",
+      pairedTarget: "12 月 22 日的订单仍可齐套。另有 {lost} 笔 FEFO 承诺未纳入此方案。",
       pairedDownload: "下载配对方案回执（JSON）",
       loadingDetail: "正在从 case.json 读取冻结快照对比数据。",
       errorTitle: "无法加载 case.json",
@@ -289,7 +289,7 @@
       provReadLabel: "SCO 数据快照",
       provRead: "未完成订单和库存批次记录于 {asOf}。",
       provCalcLabel: "RushProof 和 FEFO 的计数",
-      provCalc: "两种方案均按完整礼篮计数。模型保留 {prot} 个礼篮的原批次。",
+      provCalc: "两种方案均按完整订单计数。模型保留 {prot} 笔订单的原批次。",
       provProjLabel: "风险库存",
       provProj: "估算各方案在 1 月 31 日前到期的批次中剩余的库存。",
       provHypoLabel: "模拟收货",
@@ -340,6 +340,10 @@
   // SHA-256 of receipts/paired-promises.json, the digest listed for it in verify-manifest.json.
   // The paired plan, its replay and its provenance link appear only after this check passes.
   const PAIRED_RECEIPT_SHA256 = "36e5f21192a9b6f3f89777fba04232ea284f73bae25289e7537c8bfea3f04e18";
+  // Physical basket totals verified exclusively for the strict paired receipt above
+  // (scripts/verify_paired_units.py pin 1ea61ed1adbd11ae2da7622a52ffe7b1cf9819a5757de26a2caad6d0074f5f53;
+  // never used for original or inclusive).
+  const PAIRED_STRICT_BASKETS = Object.freeze({ paired: 261, fefo: 251, delta: 10 });
   const sha256Hex = async (bytes) => Array.from(
     new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
     (value) => value.toString(16).padStart(2, "0")
@@ -574,7 +578,7 @@
       sub.className = "policy-tab-sub";
       sub.textContent = `RushProof ${p.rushproof} · FEFO ${p.fefo}`;
       const boundary = t(p.accept_day_21 ? "tabInclusiveSub" : "tabStrictSub", { days: p.minimum_days });
-      btn.setAttribute("aria-label", `${title.textContent}. ${boundary}. ${t("unitOrders")}: ${sub.textContent}`);
+      btn.setAttribute("aria-label", `${title.textContent} ${sub.textContent}. ${t("unitOrders")}. ${boundary}.`);
       btn.append(title, sub);
 
       btn.addEventListener("click", () => {
@@ -611,11 +615,22 @@
     const dates = (rows) => rows.map(({ ship_by }) => formatDate(ship_by)).join(" · ");
     $("paired-title").textContent = t("pairedHeading", { orders: plan.orders });
     $("paired-preview").textContent = t("pairedPreview", {
-      kept: plan.kept_fefo, fefo, risk: -plan.risk_delta_vs_fefo,
+      orderDelta: plan.orders - fefo,
+      basketDelta: PAIRED_STRICT_BASKETS.delta,
+      kept: plan.kept_fefo,
+      fefo,
+      risk: -plan.risk_delta_vs_fefo,
     });
     $("paired-condition").textContent = t("pairedCondition", { expiry: formatDate(pairedPlan.receipt.expires_on, true) });
     $("paired-outcome").textContent = t("pairedOutcome", {
-      kept: plan.kept_fefo, fefo, before: before.kept_fefo, risk: -plan.risk_delta_vs_fefo,
+      pairedOrders: plan.orders,
+      pairedBaskets: PAIRED_STRICT_BASKETS.paired,
+      fefoOrders: fefo,
+      fefoBaskets: PAIRED_STRICT_BASKETS.fefo,
+      kept: plan.kept_fefo,
+      fefo,
+      before: before.kept_fefo,
+      risk: -plan.risk_delta_vs_fefo,
     });
     $("paired-restored-label").textContent = t("pairedRestored");
     $("paired-restored").textContent = dates(plan.restored_fefo);
