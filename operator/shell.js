@@ -94,6 +94,19 @@
     return link;
   }
 
+  // A popup is anchored to its trigger; when that would cross a screen edge (narrow screen, large text), shift
+  // it back inside with an 8px margin. Recomputed on every open, so it follows size and language changes.
+  function keepInView(menu, list) {
+    menu.addEventListener("toggle", () => {
+      list.style.removeProperty("right");
+      if (!menu.open) return;
+      const box = list.getBoundingClientRect();
+      const width = page.documentElement.clientWidth;
+      const shift = box.left < 8 ? box.left - 8 : box.right > width - 8 ? box.right - (width - 8) : 0;
+      if (shift) list.style.right = `${shift}px`;
+    });
+  }
+
   function moreMenu(variant) {
     const details = el("details", `rp-more rp-more-${variant}`);
     const summary = el("summary", "rp-nav-link");
@@ -108,6 +121,7 @@
       list.append(li);
     }
     details.append(summary, list);
+    keepInView(details, list);
     details.addEventListener("keydown", (event) => {
       if (event.key === "Escape" && details.open) {
         details.open = false;
@@ -376,4 +390,30 @@
 
   page.body.classList.add("rp-shell");
   page.body.dataset.rpShell = "ready";
+
+  // Fit the frame to its content, not only to the viewport width: with large text (200% root size, browser
+  // zoom) or long translations the one-row header can overflow even on a wide screen. Each check starts from
+  // the full layout and steps down synchronously, before paint: first the section links move to the bottom
+  // bar (rp-fit-compact), then the header row may wrap (rp-fit-wrap). Starting from the same state every time
+  // gives the same answer for the same size, so the layout cannot oscillate. At 16px nothing changes.
+  const root = page.documentElement;
+  const overflows = () => inner.scrollWidth > inner.clientWidth + 1
+    || tools.getBoundingClientRect().right > root.clientWidth + 1;
+  function fit() {
+    root.classList.remove("rp-fit-compact", "rp-fit-wrap", "rp-fit-bar");
+    if (overflows()) root.classList.add("rp-fit-compact");
+    if (overflows()) root.classList.add("rp-fit-wrap");
+    // Keep the original five columns whenever labels fit.
+    if (bar.scrollWidth > bar.clientWidth + 1) root.classList.add("rp-fit-bar");
+    root.style.setProperty("--rp-tabbar-space", `${Math.ceil(bar.getBoundingClientRect().height)}px`);
+  }
+  fit();
+  if (typeof globalThis.ResizeObserver === "function") {
+    const watcher = new ResizeObserver(() => fit());
+    for (const node of [root, header, top, tools, bar]) watcher.observe(node);
+  } else {
+    globalThis.addEventListener?.("resize", fit);
+  }
+  page.addEventListener("holidayrush:languagechange", fit);
+  page.fonts?.ready?.then(fit, () => {});
 })();

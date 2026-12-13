@@ -237,7 +237,11 @@
   z-index: 70;
   display: grid;
   gap: 3px;
-  min-width: 11.5rem;
+  /* Leave room for the theme switch, gap and page padding on the first frame, before toggle. */
+  min-width: min(11.5rem, 100vw - 88px);
+  width: max-content;
+  max-inline-size: calc(100vw - 88px);
+  overflow-wrap: anywhere;
   margin: 0;
   padding: 6px;
   border: 1px solid var(--rp-line);
@@ -415,6 +419,119 @@
     top: auto;
     bottom: calc(100% + 8px);
   }
+}
+
+/* Fit to content. shell.js adds rp-fit-compact on <html> only when the one-row header would overflow (large text,
+   long translations) and rp-fit-wrap if even the compact row overflows. The compact rules repeat the phone layout
+   above, so a wide window with 200% text gets the same bottom bar instead of a header wider than the screen. */
+html.rp-fit-compact .rp-nav-top {
+  display: none;
+}
+
+html.rp-fit-compact .rp-nav-top + .rp-header-tools {
+  margin-inline-start: auto;
+}
+
+html.rp-fit-compact .rp-search-label {
+  display: none;
+}
+
+html.rp-fit-compact .rp-search {
+  padding: 0;
+  justify-content: center;
+  width: 44px;
+}
+
+html.rp-fit-compact .rp-shell {
+  padding-bottom: calc(var(--rp-tabbar-space, var(--rp-tabbar-h)) + env(safe-area-inset-bottom, 0px));
+}
+
+html.rp-fit-compact .rp-tabbar {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 50;
+  min-height: var(--rp-tabbar-h);
+  padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px));
+  background: var(--rp-surface);
+  border-top: 1px solid var(--rp-line);
+  box-shadow: 0 -6px 20px rgb(20 35 31 / 0.06);
+}
+
+html.rp-fit-compact .rp-tabbar .rp-nav-link {
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-height: 56px;
+  padding: 0 2px;
+  border-radius: 12px;
+  color: var(--rp-ink-soft);
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+html.rp-fit-compact .rp-tabbar .rp-nav-link[aria-current="page"] {
+  color: var(--rp-accent);
+  background: var(--rp-accent-soft);
+}
+
+html.rp-fit-wrap .rp-shell .topbar-inner {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+
+html.rp-fit-wrap .rp-header-tools {
+  margin-inline-start: auto;
+}
+
+/* Bottom bar: the five destinations share one row at normal size and wrap onto more rows when the text is
+   larger, instead of overflowing. Its real height is reserved through --rp-tabbar-space (set by shell.js). */
+@media (max-width: 1100px) {
+  .rp-shell {
+    padding-bottom: calc(var(--rp-tabbar-space, var(--rp-tabbar-h)) + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+html.rp-fit-compact .rp-tabbar,
+html.rp-fit-bar .rp-tabbar {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+html:is(.rp-fit-compact, .rp-fit-bar) .rp-tabbar > * {
+  flex: 1 1 max-content;
+  min-width: max-content;
+}
+
+html:is(.rp-fit-compact, .rp-fit-bar) .rp-tabbar summary {
+  width: 100%;
+}
+
+/* Menus stay inside the viewport at any text size. In the bottom bar the More list anchors to the bar itself. */
+.rp-more-list {
+  min-width: min(240px, calc(100vw - 16px));
+}
+
+.rp-more-list {
+  max-width: calc(100vw - 16px);
+}
+
+.rp-language-list,
+.rp-more-list {
+  max-height: min(70vh, 32rem);
+  overflow-y: auto;
+}
+
+.rp-tabbar .rp-more {
+  position: static;
+}
+
+.rp-tabbar .rp-more-list {
+  right: 8px;
+  left: auto;
+  top: auto;
+  bottom: calc(100% + 8px);
+  max-height: calc(100vh - var(--rp-tabbar-space, var(--rp-tabbar-h)) - 16px);
 }
 
 @media (prefers-reduced-motion: reduce) {
