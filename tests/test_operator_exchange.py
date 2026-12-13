@@ -171,10 +171,20 @@ class CapturedExchangeTests(unittest.TestCase):
 
         with mock.patch.object(prepared, "simulate", side_effect=counted):
             chosen = op.exchange_operator_receipt(prepared, data["target"], proposal, ship_by, selected)
-        again = op.simulate_operator_receipt(prepared, data["target"], proposal, ship_by)
-        self.assertEqual(chosen, again, "deterministic")
+        self.assertEqual(chosen, op.exchange_operator_receipt(
+            prepared, data["target"], proposal, ship_by, selected), "deterministic exchange")
+        final = op.simulate_operator_receipt(prepared, data["target"], proposal, ship_by)
+        self.assertEqual(final, op.simulate_operator_receipt(
+            prepared, data["target"], proposal, ship_by), "deterministic final plan")
+        if final != chosen:
+            self.assertTrue(op._intact(final, data["target"]))
+            self.assertEqual(final["after"]["complete_orders"], chosen["after"]["complete_orders"])
+            self.assertLess(final["after"]["remaining_at_risk"], chosen["after"]["remaining_at_risk"])
+            self.assertLess(set(final["covered_by_same_input_fefo_only"]), set(chosen["covered_by_same_input_fefo_only"]))
+            self.assertTrue(op._never_fewer_by_date(
+                set(final["recovered_order_ids"]), set(chosen["recovered_order_ids"]), ship_by))
         self.assertLessEqual(len(calls), op.EXCHANGE_LIMIT)
-        return selected, chosen, ship_by
+        return selected, final, ship_by
 
     def test_strict_58_restores_two_fefo_promises_with_less_risk(self):
         selected, chosen, ship_by = self.run_case("21.json", 58, "2027-01-11")

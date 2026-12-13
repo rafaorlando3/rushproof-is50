@@ -13,7 +13,7 @@ from rushproof.operator_queue import blocked_components
 from rushproof.operator_receipt import (
     operator_diagnostics, operator_dispatch_constraint_sha256, operator_dispatch_impact_sha256,
     operator_ingredient_fit_sha256, operator_inputs_sha256, require_native_snapshot, simulate_operator_receipt,
-    efficiency_operator_receipt, tie_break_operator_receipt,
+    efficiency_operator_receipt, exchange_operator_receipt, tie_break_operator_receipt,
 )
 from rushproof.receipt_input import OPERATOR_RECEIPT_ID, operator_receipt_proposal
 from rushproof.recovery import GUARDED_CAPACITY, PreparedRecovery, simulate
@@ -132,16 +132,17 @@ def verify_receipt(record, snapshot=None):
             prepared = PreparedRecovery(snapshot, priority_sku=PRIORITY_SKU, protected_order_ids=None)
             ship_by = {order["id"]: order["ship_by"] for order in snapshot["orders"]}
             rebuilt = simulate_operator_receipt(prepared, order_id, proposal, ship_by)
-            # Earlier exports used efficiency, tie-break or scarcity. Accept an exact replay
-            # of that output, never a plan selected by a field in the download.
+            # Older receipts must reproduce a whole earlier selection against
+            # the same snapshot. Never let the download choose a set of orders.
             if rebuilt != simulation:
-                for older in (efficiency_operator_receipt(prepared, order_id, proposal, ship_by),
-                              tie_break_operator_receipt(prepared, order_id, proposal, ship_by),
-                              prepared.simulate(order_id=order_id, proposal=proposal, alternate_coverage=True)):
-                    if older == simulation:
-                        rebuilt = older
-                        legacy_operator_plan = True
-                        break
+                efficient = efficiency_operator_receipt(prepared, order_id, proposal, ship_by)
+                if (efficient == simulation
+                        or exchange_operator_receipt(prepared, order_id, proposal, ship_by, efficient) == simulation
+                        or tie_break_operator_receipt(prepared, order_id, proposal, ship_by) == simulation
+                        or prepared.simulate(order_id=order_id, proposal=proposal,
+                                             alternate_coverage=True) == simulation):
+                    rebuilt = simulation
+                    legacy_operator_plan = True
         elif guarded_capacity:
             prepared = PreparedRecovery(snapshot, priority_sku=PRIORITY_SKU, protected_order_ids=None)
             if simulation["protected_order_ids"] != list(prepared.protected_order_ids):

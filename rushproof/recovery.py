@@ -80,6 +80,7 @@ class PreparedRecovery:
 
     supports_receipt_efficiency = True
     supports_receipt_exchange = True
+    supports_receipt_frontier = True
 
     def __init__(self, snapshot, *, priority_sku=None, protected_order_ids=()):
         self._snapshot = deepcopy(snapshot)
@@ -259,6 +260,24 @@ class PreparedRecovery:
         for lot in residual_snapshot(updated, self._protected_lines, set())["lots"]:
             supply[lot["sku"]] += lot["quantity"]
         return supply, {order["id"]: dict(order["demand"]) for order in self._snapshot["orders"]}
+
+    def frontier_inputs(self, order_id, proposal):
+        """Per-request stock left after the exact protected lines, with the receipt, for the frontier model."""
+        if order_id not in self._orders:
+            raise ValueError("The target order is missing from the snapshot")
+        if self._protected != self._covered:
+            return None  # partial protection: the frontier model does not apply
+        updated = _proposal_snapshot(self._snapshot, proposal, self._lots, self._skus)
+        required = (self._covered | {order_id}) - self._protected
+        base = residual_snapshot(updated, self._protected_lines, ())
+        return {
+            "lots": base["lots"],
+            "orders": {order["id"]: order for order in updated["orders"]},
+            "free": self._unlocked - required,
+            "days": updated["min_shelf_life_days"],
+            "as_of": updated["as_of"],
+            "risk_through": updated["risk_through"],
+        }
 
     def exchange_screen(self, order_id, proposal):
         """Per-request evaluator of exact order sets, without verification or comparator.

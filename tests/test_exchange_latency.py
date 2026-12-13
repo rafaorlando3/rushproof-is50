@@ -129,8 +129,8 @@ class ScreenedExchangeTests(unittest.TestCase):
         cls.cases = {rule: load(rule) for rule in (21, 20)}
         cls.sample = json.loads((DATA / "before-sample.json").read_text())
 
-    def test_frozen_results_are_unchanged(self):
-        """Every frozen row: same plan hash, totals, risk and orders; full receipt hash where reproducible."""
+    def test_frozen_exchange_results_and_frontier_guards(self):
+        """Keep the frozen exchange contract and check every subsequent refinement."""
         checked = full_hash = 0
         for row in self.sample:
             data, prepared, ship_by = self.cases[row["d"]]
@@ -140,7 +140,8 @@ class ScreenedExchangeTests(unittest.TestCase):
             if row["n"] == 0:
                 proposal = {"kind": "reallocate"}
             with self.subTest(rule=row["d"], target=row["t"][:8], n=row["n"], expiry=row["expiry"]):
-                result = op.simulate_operator_receipt(prepared, row["t"], proposal, ship_by)
+                efficient = op.efficiency_operator_receipt(prepared, row["t"], proposal, ship_by)
+                result = op.exchange_operator_receipt(prepared, row["t"], proposal, ship_by, efficient)
                 self.assertEqual(result["result_plan_sha256"], row["plan"])
                 self.assertEqual(result["after"], row["after"])
                 self.assertEqual(result["recovered_order_ids"], row["ids"])
@@ -148,6 +149,16 @@ class ScreenedExchangeTests(unittest.TestCase):
                 if row["t"] == data["target"] and row["n"]:
                     self.assertEqual(result["simulation_sha256"], row["sha"])
                     full_hash += 1
+                final = op.simulate_operator_receipt(prepared, row["t"], proposal, ship_by)
+                if final != result:
+                    self.assertEqual(final, op.simulate_operator_receipt(prepared, row["t"], proposal, ship_by))
+                    self.assertTrue(op._intact(final, row["t"]))
+                    for key in op._SAME_CONTEXT:
+                        self.assertEqual(final[key], result[key])
+                    self.assertEqual(final["after"]["complete_orders"], row["after"]["complete_orders"])
+                    self.assertLess(final["after"]["remaining_at_risk"], row["after"]["remaining_at_risk"])
+                    self.assertLess(set(final["covered_by_same_input_fefo_only"]), set(row["lost"]))
+                    self.assertTrue(op._never_fewer_by_date(set(final["recovered_order_ids"]), set(row["ids"]), ship_by))
                 checked += 1
         self.assertGreaterEqual(checked, 100)
         self.assertGreaterEqual(full_hash, 20)

@@ -8,6 +8,7 @@ from rushproof.dispatch_impact import build_dispatch_impact
 from rushproof.operator_joint_receipt import build_joint_receipt, joint_option, secondary_lead_from_dual
 from rushproof.inbound_recovery import CONTEXT_FIELDS, PRIORITY_SKU, _eligible_lead
 from rushproof.receipt_input import OPERATOR_RECEIPT_ID, ReceiptInputError, operator_receipt_proposal
+from rushproof.receipt_frontier import FRONTIER_REPLAYS, frontier_proposals
 from rushproof.recovery import PreparedRecovery
 from rushproof.triage import json_sha256
 
@@ -247,10 +248,43 @@ def exchange_operator_receipt(prepared, order_id, proposal, ship_by, selected):
     return selected
 
 
+def frontier_operator_receipt(prepared, order_id, proposal, ship_by, selected):
+    """Replace `selected` by the frontier plan only when the native exact-set simulation passes every guard.
+
+    Guards: intact and same context, same total, the plan holds exactly the proposed orders and every
+    order shared with FEFO, the FEFO-only losses shrink to a proper subset, no ship date ends with fewer
+    recovered orders and the units at risk are strictly lower. Proposals come from
+    rushproof.receipt_frontier in ranking order; at most FRONTIER_REPLAYS are simulated.
+    """
+    if (not _intact(selected, order_id) or not isinstance(ship_by, dict)
+            or proposal.get("kind") != "confirmed_receipt" or not isinstance(proposal.get("lot"), dict)
+            or getattr(prepared, "supports_receipt_frontier", False) is not True):
+        return selected
+    current = set(selected["recovered_order_ids"])
+    lost = set(selected["covered_by_same_input_fefo_only"])
+    shared = current - set(selected["covered_by_candidate_only"])
+    proposals = frontier_proposals(prepared.frontier_inputs(order_id, proposal), selected, order_id, ship_by)
+    for extras in proposals[:FRONTIER_REPLAYS]:
+        trial = prepared.simulate(order_id=order_id, proposal=proposal, exchange_order_ids=frozenset(extras))
+        if (
+            _intact(trial, order_id)
+            and all(trial.get(key) == selected.get(key) for key in _SAME_CONTEXT)
+            and trial["after"]["complete_orders"] == selected["after"]["complete_orders"]
+            and set(trial["recovered_order_ids"]) == set(extras) | {order_id}
+            and shared <= set(trial["recovered_order_ids"])
+            and set(trial["covered_by_same_input_fefo_only"]) < lost
+            and _never_fewer_by_date(set(trial["recovered_order_ids"]), current, ship_by)
+            and trial["after"]["remaining_at_risk"] < selected["after"]["remaining_at_risk"]
+        ):
+            return trial
+    return selected
+
+
 def simulate_operator_receipt(prepared, order_id, proposal, ship_by):
-    """Current selection: the 996a28c choice, then an exact swap when it strictly lowers risk."""
+    """Current selection: the 996a28c choice, an exact swap, then the frontier refinement."""
     selected = efficiency_operator_receipt(prepared, order_id, proposal, ship_by)
-    return exchange_operator_receipt(prepared, order_id, proposal, ship_by, selected)
+    selected = exchange_operator_receipt(prepared, order_id, proposal, ship_by, selected)
+    return frontier_operator_receipt(prepared, order_id, proposal, ship_by, selected)
 
 
 class OperatorReceiptRehearsal:
