@@ -117,6 +117,29 @@ class Part001DailyFefoOnOfficialSnapshot(unittest.TestCase):
         self.assertLessEqual(len(result["changed_after"]), len(result["changed_before"]))
         self.assertEqual(sum(r["picks"].get(ARRIVAL_ID, 0) for r in result["optimized"]), 7)
 
+    def test_protected_compare_jan05_7_changed_15_units_1_split_no_extra_rebound_units_per_order(self):
+        from rushproof.daily_fefo import compare
+        case = build_case(self.dataset, "strict", "2027-01-05")
+        frozen = deepcopy((case["rows"], case["lots"]))
+        result = compare(case["rows"], case["lots"], "strict", protect=True)
+        self.assertEqual((case["rows"], case["lots"]), frozen)
+
+        def lost(plan):
+            picks = {r["id"]: r["picks"] for r in plan}
+            return {row["id"]: sum(max(0, units - picks[row["id"]].get(lot, 0)) for lot, units in row["previous"].items())
+                    for row in case["rows"]}
+        before, after = lost(result["chronological"]), lost(result["optimized"])
+        self.assertEqual(len(result["changed_after"]), 7)
+        self.assertEqual(sum(after.values()), 15)
+        self.assertEqual(sum(1 for r in result["optimized"] if len(r["picks"]) > 1), 1)
+        self.assertEqual([oid for oid in after if after[oid] > before[oid]], [])
+        strict = build_case(self.dataset, "strict", "2027-01-04")
+        with self.assertRaisesRegex(ValueError, "insufficient"):
+            compare(strict["rows"], strict["lots"], "strict", protect=True)
+        inclusive = build_case(self.dataset, "inclusive", "2027-01-04")
+        accepted = compare(inclusive["rows"], inclusive["lots"], "inclusive", protect=True)
+        self.assertEqual(sum(r["picks"].get(ARRIVAL_ID, 0) for r in accepted["optimized"]), 7)
+
 
 if __name__ == "__main__":
     unittest.main()

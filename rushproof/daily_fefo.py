@@ -24,6 +24,12 @@ take their contiguous block of the stream does (a block may span lots).
   states), skipped when the input order already changes nothing; the stream is kept as lot segments, never expanded unit by unit, so qty can be 10**9.
 * changed_before / changed_after: original order IDs (input order) whose split differs from previous.
 
+compare(orders, lots, policy, *, protect) uses the same inputs, validation, stream and output, with a finer
+daily objective: fewest changed originals, then fewest previous units that lose their lot, then fewest orders
+(new ones included) split across lots, then the index sequence. protect=True forbids any order in which an
+original loses more units than in the input order. Both share one subset DP (costs packed into one int, no
+float anywhere, so quantities far beyond 10**18 stay exact).
+
 This is a per-day optimum under a fixed FEFO stream, not a global optimum: changing which lots a day draws
 (or the days themselves) can lower the count further, and is deliberately out of scope.
 
@@ -36,7 +42,7 @@ from bisect import bisect_right
 from datetime import date
 import re
 
-__all__ = ["optimize"]
+__all__ = ["optimize", "compare"]
 
 MAX_PER_DAY = 12
 SHELF_DAYS = 21
@@ -185,16 +191,44 @@ def _changes(day_orders, sequence, starts, ids):
     return changed
 
 
-def _best_order(day_orders, starts, ids):
-    """Exact DP over subsets: fewest changed originals, then the lexicographically smallest index sequence."""
+def _sizes(day_orders):
     n = len(day_orders)
-    if not _changes(day_orders, range(n), starts, ids):
-        return list(range(n))                 # input order already changes nothing and is lexicographically first
-    full = (1 << n) - 1
     size = [0] * (1 << n)
     for mask in range(1, 1 << n):
         low = (mask & -mask).bit_length() - 1
         size[mask] = size[mask & (mask - 1)] + day_orders[low][3]
+    return size
+
+
+def _search(n, size, score, limit=None):
+    """Exact DP over subsets shared by optimize and compare, in exact int arithmetic (no float).
+
+    score(i, pos) is the non-negative int cost of order i taking the block that starts at pos. A caller that
+    forbids placements returns `limit` for them: an int strictly greater than any admissible day total, so
+    every sequence that contains a forbidden placement costs at least `limit` and loses to any admissible one.
+    Returns the lexicographically smallest index sequence among the minimum-cost ones.
+    """
+    full = (1 << n) - 1
+    rest = [0] * (1 << n)                     # rest[mask] = least cost to place the orders not in mask
+    for mask in range(full - 1, -1, -1):
+        rest[mask] = min(score(i, size[mask]) + rest[mask | 1 << i] for i in range(n) if not mask >> i & 1)
+    if limit is not None and rest[0] >= limit:
+        _fail("no admissible order for the day")
+    order, mask = [], 0
+    while mask != full:                       # smallest free index that stays on an optimal path
+        for i in range(n):
+            if not mask >> i & 1 and score(i, size[mask]) + rest[mask | 1 << i] == rest[mask]:
+                order.append(i)
+                mask |= 1 << i
+                break
+    return order
+
+
+def _best_order(day_orders, starts, ids):
+    """optimize: fewest changed originals, then the lexicographically smallest index sequence."""
+    n = len(day_orders)
+    if not _changes(day_orders, range(n), starts, ids):
+        return list(range(n))                 # input order already changes nothing and is lexicographically first
     cache = {}
 
     def cost(i, pos):
@@ -204,20 +238,51 @@ def _best_order(day_orders, starts, ids):
             cache[key] = int(bool(prev) and _picks(starts, ids, pos, day_orders[i][3]) != prev)
         return cache[key]
 
-    rest = [0] * (1 << n)                     # rest[mask] = fewest changes to place the orders not in mask
-    for mask in range(full - 1, -1, -1):
-        rest[mask] = min(cost(i, size[mask]) + rest[mask | 1 << i] for i in range(n) if not mask >> i & 1)
-    order, mask = [], 0
-    while mask != full:                       # smallest free index that stays on an optimal path
-        for i in range(n):
-            if not mask >> i & 1 and cost(i, size[mask]) + rest[mask | 1 << i] == rest[mask]:
-                order.append(i)
-                mask |= 1 << i
-                break
-    return order
+    return _search(n, _sizes(day_orders), cost)
 
 
-def optimize(orders, lots, policy):
+def _lost(prev, picks):
+    """Previous units that lose their lot: sum of max(0, prev[lot] - new[lot]); 0 for a new order."""
+    return sum(max(0, units - picks.get(lot, 0)) for lot, units in prev.items())
+
+
+def _compare_order(day_orders, starts, ids, protect):
+    """compare: per day, minimise (changed originals, lost units, orders on more than one lot) in that order,
+    then the index sequence. With protect, no original may lose more units than in the input order."""
+    n = len(day_orders)
+    ceiling, pos, splits = {}, 0, 0
+    for i in range(n):                        # each original's loss in the chronological (input) order
+        picks = _picks(starts, ids, pos, day_orders[i][3])
+        ceiling[i] = _lost(day_orders[i][4], picks)
+        splits += len(picks) > 1
+        pos += day_orders[i][3]
+    if not any(ceiling.values()) and (not splits or all(row[4] for row in day_orders)):
+        # No unit lost means no original changed. With no split, (0, 0, 0) is the floor. With only originals,
+        # every zero-loss order keeps each original's own split, so the split count cannot move either.
+        # In both cases the input order is optimal and lexicographically first.
+        return list(range(n))
+    size = _sizes(day_orders)
+    base = size[-1] + n + 1                   # weights make the int sum compare like the tuple
+    # An admissible day costs at most n*base**2 + total*base + n < (n + 1)*base**2: forbidden placements cost that.
+    limit = (n + 1) * base * base
+    cache = {}
+
+    def cost(i, pos):
+        key = (i, pos)
+        if key not in cache:
+            prev = day_orders[i][4]
+            picks = _picks(starts, ids, pos, day_orders[i][3])
+            lost = _lost(prev, picks)
+            if protect and lost > ceiling[i]:
+                cache[key] = limit
+            else:
+                cache[key] = (int(bool(prev) and picks != prev) * base + lost) * base + int(len(picks) > 1)
+        return cache[key]
+
+    return _search(n, size, cost, limit)
+
+
+def _plan(orders, lots, policy, choose):
     if type(policy) is not str or policy not in POLICIES:
         _fail(f"policy must be one of {POLICIES}, got {_show(policy)}")
     table = _lots(lots)
@@ -236,7 +301,7 @@ def optimize(orders, lots, policy):
     for group in days:
         starts, ids = _stream(group[0][2], sum(r[3] for r in group), table, balance, policy)
         for plan, sequence, splits in ((chronological, range(len(group)), split_before),
-                                       (optimized, _best_order(group, starts, ids), split_after)):
+                                       (optimized, choose(group, starts, ids), split_after)):
             pos = 0
             for i in sequence:
                 _, oid, _, qty, _ = group[i]
@@ -247,3 +312,20 @@ def optimize(orders, lots, policy):
     changed = lambda splits: [oid for _, oid, _, _, prev in parsed if prev and splits[oid] != prev]
     return {"chronological": chronological, "optimized": optimized,
             "changed_before": changed(split_before), "changed_after": changed(split_after)}
+
+
+def optimize(orders, lots, policy):
+    return _plan(orders, lots, policy, _best_order)
+
+
+def compare(orders, lots, policy, *, protect):
+    """Same inputs, validation, daily FEFO stream and output as optimize, with a finer daily objective.
+
+    Per day, in this order: fewest original orders whose split changes, fewest previous units that lose their
+    lot (sum of max(0, previous - new) per lot, 0 for new orders), fewest orders of any kind picked from more
+    than one lot, then the lexicographically smallest index sequence. protect must be a bool: when True, no
+    original order may lose more units than it does in the chronological (input) order.
+    """
+    if type(protect) is not bool:
+        _fail(f"protect must be a bool, got {_show(protect)}")
+    return _plan(orders, lots, policy, lambda group, starts, ids: _compare_order(group, starts, ids, protect))
