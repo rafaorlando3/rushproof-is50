@@ -512,6 +512,26 @@
           sqty: d.secondary.quantity, ssku: d.secondary.sku, sexp: { date: d.secondary.expires_on },
           days: d.strict_days,
         });
+        if (typeof globalThis.print === "function") {
+          const printButton = extra.appendChild(el(doc, "button", "dock-print-action"));
+          printButton.id = "dock-print";
+          printButton.setAttribute("type", "button");
+          say(printButton, "dockPrint");
+          let printMessage = null;
+          const notify = (key) => {
+            if (printMessage) {
+              const idx = live.findIndex((entry) => entry.element === printMessage);
+              if (idx >= 0) live.splice(idx, 1);
+              if (printMessage.parentNode) printMessage.parentNode.removeChild(printMessage);
+              printMessage = null;
+            }
+            if (!key) return;
+            printMessage = extra.appendChild(el(doc, "p", "dock-print-message"));
+            printMessage.setAttribute("role", "status");
+            say(printMessage, key);
+          };
+          printButton.addEventListener("click", () => printDock(doc, d, byDay.get(select.value), printButton, notify));
+        }
 
         const adviceEntry = { element: advice, key: "dockTie", values: {}, attribute: undefined };
         const deadlineEntry = { element: deadlines, key: "dockDeadlinesNone", values: {}, attribute: undefined };
@@ -597,6 +617,175 @@
     renderDock(doc, box, fetcher);
   }
   for (const lang of Object.keys(COPY)) COPY[lang].shipDay = "{day}";
+  /* Paper handover of the verified dock row: built only on click, printed, then removed. */
+  const DOCK_PRINT_COPY = {
+    en: {
+      dockPrint: "Print handover sheet",
+      dockPrintTitle: "Shift handover: one receiving simulation",
+      dockPrintSeal: "SIMULATION ONLY. Not a receipt, an authorization or an instruction. Check the stock physically before any decision.",
+      dockPrintDay: "If {sku} is available on {day}",
+      dockPrintGain: "Same {orders} orders and same lot totals in both plans. Lot swaps among the {original} planned orders: FEFO {before}, proposal {after}.",
+      dockPrintTie: "Same {orders} orders and same lot totals in both plans. Lot swaps among the {original} planned orders: FEFO {before}, proposal {after}. Tie.",
+      dockPrintRecovered: "Recovered in both plans by the hypothetical receipt, not by the proposal: {kept}.",
+      dockPrintRecoveredNone: "Recovered by the hypothetical receipt: none.",
+      dockPrintSwaps: "Reservations that change lot in the proposal: {changed}.",
+      dockPrintReview: "Deadlines missed in both plans, to review: {late}.",
+      dockPrintReviewNone: "No missed deadline.",
+      dockPrintNextGain: "Next step: after checking the stock physically, review these reservations and deadlines. Nothing is applied from this sheet.",
+      dockPrintNextTie: "Next step: after checking the stock physically, review these deadlines. No reservation change is proposed. Nothing is applied from this sheet.",
+      dockPrintSource: "Source: verified RushProof SCO (operator/dock-example.json), SHA-256 {sha}.",
+      dockPrintNoDay: "Choose a day before printing.",
+      dockPrintFailed: "Printing did not start. Nothing was changed. Try again.",
+    },
+    "pt-BR": {
+      dockPrint: "Imprimir folha de passagem de turno",
+      dockPrintTitle: "Passagem de turno: uma simula\u00e7\u00e3o de recebimento",
+      dockPrintSeal: "APENAS SIMULA\u00c7\u00c3O. N\u00e3o \u00e9 recebimento, autoriza\u00e7\u00e3o nem instru\u00e7\u00e3o. Confira o estoque fisicamente antes de qualquer decis\u00e3o.",
+      dockPrintDay: "Se {sku} estiver dispon\u00edvel em {day}",
+      dockPrintGain: "Mesmos {orders} pedidos e mesmo saldo por lote nos dois planos. Trocas de lote entre os {original} pedidos planejados: FEFO {before}, proposta {after}.",
+      dockPrintTie: "Mesmos {orders} pedidos e mesmo saldo por lote nos dois planos. Trocas de lote entre os {original} pedidos planejados: FEFO {before}, proposta {after}. Empate.",
+      dockPrintRecovered: "Recuperados nos dois planos pela remessa hipot\u00e9tica, n\u00e3o pela proposta: {kept}.",
+      dockPrintRecoveredNone: "Recuperados pela remessa hipot\u00e9tica: nenhum.",
+      dockPrintSwaps: "Reservas que trocam de lote na proposta: {changed}.",
+      dockPrintReview: "Prazos perdidos nos dois planos, a revisar: {late}.",
+      dockPrintReviewNone: "Nenhum prazo perdido.",
+      dockPrintNextGain: "Pr\u00f3ximo passo: depois de conferir o estoque fisicamente, revise estas reservas e prazos. Nada \u00e9 aplicado a partir desta folha.",
+      dockPrintNextTie: "Pr\u00f3ximo passo: depois de conferir o estoque fisicamente, revise estes prazos. Nenhuma troca de reserva \u00e9 proposta. Nada \u00e9 aplicado a partir desta folha.",
+      dockPrintSource: "Fonte: RushProof SCO (operator/dock-example.json) verificado, SHA-256 {sha}.",
+      dockPrintNoDay: "Escolha um dia antes de imprimir.",
+      dockPrintFailed: "A impress\u00e3o n\u00e3o come\u00e7ou. Nada foi alterado. Tente de novo.",
+    },
+    es: {
+      dockPrint: "Imprimir hoja de relevo de turno",
+      dockPrintTitle: "Relevo de turno: una simulaci\u00f3n de recepci\u00f3n",
+      dockPrintSeal: "SOLO SIMULACI\u00d3N. No es una recepci\u00f3n, una autorizaci\u00f3n ni una instrucci\u00f3n. Compruebe el stock f\u00edsicamente antes de cualquier decisi\u00f3n.",
+      dockPrintDay: "Si {sku} est\u00e1 disponible el {day}",
+      dockPrintGain: "Mismos {orders} pedidos y mismo saldo por lote en ambos planes. Cambios de lote entre los {original} pedidos previstos: FEFO {before}, propuesta {after}.",
+      dockPrintTie: "Mismos {orders} pedidos y mismo saldo por lote en ambos planes. Cambios de lote entre los {original} pedidos previstos: FEFO {before}, propuesta {after}. Empate.",
+      dockPrintRecovered: "Recuperados en ambos planes por la remesa hipot\u00e9tica, no por la propuesta: {kept}.",
+      dockPrintRecoveredNone: "Recuperados por la remesa hipot\u00e9tica: ninguno.",
+      dockPrintSwaps: "Reservas que cambian de lote en la propuesta: {changed}.",
+      dockPrintReview: "Plazos vencidos en ambos planes, para revisar: {late}.",
+      dockPrintReviewNone: "Ning\u00fan plazo vencido.",
+      dockPrintNextGain: "Siguiente paso: despu\u00e9s de comprobar el stock f\u00edsicamente, revise estas reservas y plazos. Nada se aplica desde esta hoja.",
+      dockPrintNextTie: "Siguiente paso: despu\u00e9s de comprobar el stock f\u00edsicamente, revise estos plazos. No se propone ning\u00fan cambio de reserva. Nada se aplica desde esta hoja.",
+      dockPrintSource: "Fuente: RushProof SCO (operator/dock-example.json) verificado, SHA-256 {sha}.",
+      dockPrintNoDay: "Elija un d\u00eda antes de imprimir.",
+      dockPrintFailed: "La impresi\u00f3n no se inici\u00f3. No se cambi\u00f3 nada. Int\u00e9ntelo de nuevo.",
+    },
+    "zh-Hans": {
+      dockPrint: "\u6253\u5370\u4ea4\u73ed\u5355",
+      dockPrintTitle: "\u4ea4\u73ed\uff1a\u4e00\u6b21\u6536\u8d27\u6a21\u62df",
+      dockPrintSeal: "\u4ec5\u4e3a\u6a21\u62df\u3002\u4e0d\u662f\u6536\u8d27\u3001\u6388\u6743\u6216\u6307\u4ee4\u3002\u505a\u4efb\u4f55\u51b3\u5b9a\u524d\u8bf7\u5b9e\u5730\u6838\u5bf9\u5e93\u5b58\u3002",
+      dockPrintDay: "\u82e5 {sku} \u4e8e {day} \u53ef\u7528",
+      dockPrintGain: "\u4e24\u79cd\u65b9\u6848\u8ba2\u5355\u76f8\u540c\uff08{orders} \u5355\uff09\uff0c\u6279\u6b21\u4f59\u989d\u76f8\u540c\u3002{original} \u5355\u539f\u8ba1\u5212\u4e2d\u7684\u6362\u6279\uff1aFEFO {before}\uff0c\u65b9\u6848 {after}\u3002",
+      dockPrintTie: "\u4e24\u79cd\u65b9\u6848\u8ba2\u5355\u76f8\u540c\uff08{orders} \u5355\uff09\uff0c\u6279\u6b21\u4f59\u989d\u76f8\u540c\u3002{original} \u5355\u539f\u8ba1\u5212\u4e2d\u7684\u6362\u6279\uff1aFEFO {before}\uff0c\u65b9\u6848 {after}\u3002\u6301\u5e73\u3002",
+      dockPrintRecovered: "\u4e24\u79cd\u65b9\u6848\u90fd\u56e0\u5047\u8bbe\u5230\u8d27\uff08\u800c\u975e\u65b9\u6848\uff09\u633d\u56de\uff1a{kept}\u3002",
+      dockPrintRecoveredNone: "\u56e0\u5047\u8bbe\u5230\u8d27\u633d\u56de\uff1a\u65e0\u3002",
+      dockPrintSwaps: "\u65b9\u6848\u4e2d\u66f4\u6362\u6279\u6b21\u7684\u9884\u7559\uff1a{changed}\u3002",
+      dockPrintReview: "\u4e24\u79cd\u65b9\u6848\u90fd\u903e\u671f\u3001\u9700\u6838\u67e5\uff1a{late}\u3002",
+      dockPrintReviewNone: "\u6ca1\u6709\u903e\u671f\u3002",
+      dockPrintNextGain: "\u4e0b\u4e00\u6b65\uff1a\u5b9e\u5730\u6838\u5bf9\u5e93\u5b58\u540e\uff0c\u6838\u67e5\u8fd9\u4e9b\u9884\u7559\u548c\u671f\u9650\u3002\u672c\u5355\u4e0d\u6267\u884c\u4efb\u4f55\u64cd\u4f5c\u3002",
+      dockPrintNextTie: "\u4e0b\u4e00\u6b65\uff1a\u5b9e\u5730\u6838\u5bf9\u5e93\u5b58\u540e\uff0c\u6838\u67e5\u8fd9\u4e9b\u671f\u9650\u3002\u4e0d\u5efa\u8bae\u66f4\u6362\u9884\u7559\u3002\u672c\u5355\u4e0d\u6267\u884c\u4efb\u4f55\u64cd\u4f5c\u3002",
+      dockPrintSource: "\u6765\u6e90\uff1a\u5df2\u9a8c\u8bc1\u7684 RushProof SCO (operator/dock-example.json)\uff0cSHA-256 {sha}\u3002",
+      dockPrintNoDay: "\u6253\u5370\u524d\u8bf7\u9009\u62e9\u65e5\u671f\u3002",
+      dockPrintFailed: "\u6253\u5370\u672a\u80fd\u5f00\u59cb\u3002\u672a\u505a\u4efb\u4f55\u66f4\u6539\u3002\u8bf7\u91cd\u8bd5\u3002",
+    },
+  };
+  for (const lang of Object.keys(COPY)) Object.assign(COPY[lang], DOCK_PRINT_COPY[lang]);
+
+  const DOCK_PRINT_CLASS = "rp-dock-printing";
+  const DOCK_PRINT_TIMEOUT_MS = 60000;
+  let dockPrinting = false;
+
+  function setPrintClass(body, on) {
+    if (body.classList) {
+      body.classList.toggle(DOCK_PRINT_CLASS, on);
+      return;
+    }
+    const names = String(body.className || "").split(/\s+/).filter((name) => name && name !== DOCK_PRINT_CLASS);
+    if (on) names.push(DOCK_PRINT_CLASS);
+    body.className = names.join(" ");
+  }
+
+  /* One article, direct child of body, textContent only, values from the verified row, ISO dates.
+     Each fact is its own sibling paragraph so the sheet reads at a glance. */
+  function dockSheet(doc, d, row) {
+    const sheet = el(doc, "article", "dock-print-sheet");
+    sheet.id = "dock-print-sheet";
+    sheet.setAttribute("lang", language());
+    sheet.setAttribute("aria-hidden", "true");
+    const add = (tag, className, key, values) => {
+      sheet.appendChild(el(doc, tag, className)).textContent = format(key, values);
+    };
+    const gain = row.after < row.before;
+    add("h1", "", "dockPrintTitle");
+    add("p", "dock-print-notice", "dockPrintSeal");
+    add("h2", "", "dockPrintDay", { sku: d.secondary.sku, day: row.day });
+    add("p", "dock-print-result", gain ? "dockPrintGain" : "dockPrintTie",
+      { orders: row.orders, original: d.original, before: row.before, after: row.after });
+    add("p", "dock-print-recovered", row.kept.length ? "dockPrintRecovered" : "dockPrintRecoveredNone", { kept: row.kept.join(", ") });
+    if (gain) add("p", "dock-print-swaps", "dockPrintSwaps", { changed: row.changed.join(", ") });
+    add("p", "dock-print-review", row.late.length ? "dockPrintReview" : "dockPrintReviewNone", { late: row.late.join(", ") });
+    add("p", "dock-print-next", gain ? "dockPrintNextGain" : "dockPrintNextTie");
+    sheet.appendChild(el(doc, "footer", "dock-print-source")).textContent = format("dockPrintSource", { sha: DOCK_SHA256 })
+      + " " + format("dockHypotheses", {
+        pqty: d.primary.quantity, psku: d.primary.sku, pavail: d.primary.available_on, pexp: d.primary.expires_on,
+        sqty: d.secondary.quantity, ssku: d.secondary.sku, sexp: d.secondary.expires_on, days: d.strict_days,
+      });
+    return sheet;
+  }
+
+  /* Native print of the sheet. A missing day is refused, never replaced by another day. State is removed on
+     afterprint, on the end of print media (Safari may return from print() early), on any error, and after a
+     timeout as a last resort. Nothing waits in a loop. notify(key) shows or clears a local message. */
+  function printDock(doc, d, row, button, notify) {
+    const body = doc && doc.body;
+    const restoreFocus = doc?.activeElement === button;
+    if (dockPrinting || !body) return;
+    if (!row) {
+      notify("dockPrintNoDay");
+      return;
+    }
+    let sheet = null;
+    let media = null;
+    let timer = null;
+    let sawPrint = false;
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      dockPrinting = false;
+      globalThis.removeEventListener?.("afterprint", finish);
+      media?.removeEventListener?.("change", onMedia);
+      if (timer !== null) globalThis.clearTimeout?.(timer);
+      if (sheet && sheet.parentNode) sheet.parentNode.removeChild(sheet);
+      setPrintClass(body, false);
+      button.disabled = false;
+      if (restoreFocus && doc.activeElement === body) button.focus?.({ preventScroll: true });
+    };
+    const onMedia = (event) => {
+      if (event.matches) sawPrint = true;
+      else if (sawPrint) finish();
+    };
+    dockPrinting = true;
+    button.disabled = true;
+    try {
+      const stale = doc.getElementById?.("dock-print-sheet");
+      if (stale && stale.parentNode) stale.parentNode.removeChild(stale);
+      sheet = body.appendChild(dockSheet(doc, d, row));
+      setPrintClass(body, true);
+      globalThis.addEventListener?.("afterprint", finish);
+      media = globalThis.matchMedia?.("print") || null;
+      media?.addEventListener?.("change", onMedia);
+      timer = globalThis.setTimeout?.(finish, DOCK_PRINT_TIMEOUT_MS) ?? null;
+      globalThis.print();
+      notify(null);
+    } catch {
+      finish();
+      notify("dockPrintFailed");
+    }
+  }
 
   /* Fewer units than planned, or none: the conservative plan first, the action if the arrival fails, and the
      one-deferral alternative closed. Every number, ID and date comes from the verified document. */
