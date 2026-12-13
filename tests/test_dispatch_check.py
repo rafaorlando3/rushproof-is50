@@ -37,6 +37,8 @@ class SqlClient:
                              ("SupplyShipmentLine", "purchaseOrderLineId"), ("PurchaseOrder", "uid"),
                              ("PurchaseOrderLine", "uid"), ("SupplyShipment", "uid")):
             self.db.execute(f"CREATE INDEX SC_Data.ix_{name}_{column} ON {name} ({column})")  # speed only
+        for table in ("PurchaseOrderLine", "SupplyShipmentLine"):
+            self.db.execute(f"ALTER TABLE SC_Data.{table} ADD COLUMN unitOfMeasure TEXT DEFAULT 'Each'")
         self.queries = []
 
     def execute(self, sql, *params):
@@ -178,7 +180,7 @@ class TestDispatchIntegrity(unittest.TestCase):
 
     def test_incoherent_rows_raise(self):
         cases = {
-            "conflicting duplicate line": ("INSERT INTO SC_Data.PurchaseOrderLine VALUES ('T-99', 'T', 10, 'PART001', 1)", ()),
+            "conflicting duplicate line": ("INSERT INTO SC_Data.PurchaseOrderLine VALUES ('T-99', 'T', 10, 'PART001', 1, 'Each')", ()),
             "supplier mismatch": ("UPDATE SC_Data.SupplyShipment SET supplierId = 'S2' WHERE uid = 'SH-T1'", ()),
             "product mismatch": ("UPDATE SC_Data.SupplyShipmentLine SET productId = 'PART009' WHERE uid = 'T-b'", ()),
             "line of another order": ("UPDATE SC_Data.SupplyShipmentLine SET purchaseOrderLineId = 'P-10' WHERE uid = 'T-b'", ()),

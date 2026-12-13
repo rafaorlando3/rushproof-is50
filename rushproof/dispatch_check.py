@@ -19,7 +19,7 @@ from decimal import Decimal, InvalidOperation
 PURCHASE_LINES = """
 SELECT po.uid AS po_id, po.supplierId AS supplier_id, po.shipToLocationId AS warehouse_id,
        po.requestedDeliveryDate AS due, pol.uid AS line_id, pol.purchaseOrderId AS line_po_id,
-       pol.lineNumber AS line_number, pol.productId AS sku, pol.quantity AS quantity,
+       pol.lineNumber AS line_number, pol.productId AS sku, pol.quantity AS quantity, pol.unitOfMeasure AS quantity_uom,
        totals.due_count AS due_count, pc.n AS order_line_count,
        COALESCE(oc.n, 0) AS legs_by_order, COALESCE(lc.n, 0) AS legs_by_line
 FROM (SELECT COUNT(*) AS due_count FROM SC_Data.PurchaseOrder
@@ -38,7 +38,7 @@ LEFT JOIN (SELECT purchaseOrderLineId, COUNT(*) AS n FROM SC_Data.SupplyShipment
 # keeps a broken purchaseOrderId visible instead of letting the JOIN drop it (which would fake "no shipment").
 SHIPMENT_LINES = """
 SELECT l.uid AS shipment_line_id, l.supplyShipmentId AS shipment_id, l.purchaseOrderId AS po_id,
-       l.purchaseOrderLineId AS line_id, l.productId AS sku, l.quantityShipped AS quantity,
+       l.purchaseOrderLineId AS line_id, l.productId AS sku, l.quantityShipped AS quantity, l.unitOfMeasure AS quantity_uom,
        lpo.uid AS line_po_id,
        s.uid AS shipment_uid, s.supplierId AS supplier_id, s.status AS status,
        s.destinationLocationId AS warehouse_id, s.estimatedTimeOfArrival AS eta, s.deliveredDateTime AS delivered_on
