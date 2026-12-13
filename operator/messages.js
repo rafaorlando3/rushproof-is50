@@ -271,7 +271,7 @@ globalThis.HolidayRushMessages = Object.freeze({
   "Missing eligible units": ["Unidades elegíveis em falta", "Unidades aptas faltantes", "缺少的合格数量"],
   "Order Ship Deadline": ["Prazo de envio do pedido", "Plazo de despacho del pedido", "订单发货期限"],
   "Lot Must Expire After": ["O lote deve vencer após", "El lote debe vencer después del", "批次到期日须晚于"],
-  "Release Allowed": ["Envio permitido", "Despacho permitido", "是否允许发货"],
+  "Dispatch status": ["Situação da expedição", "Estado del despacho", "发货状态"],
   "No (lot confirmation pending)": ["Não (lote ainda não confirmado)", "No (falta confirmar el lote)", "否（待确认批次）"],
   "Inbound Shipments to Confirm": ["Remessas previstas a confirmar", "Envíos entrantes por confirmar", "待确认的到货批次"],
   "0 shipments": ["0 remessas", "0 envíos", "0 个批次"],

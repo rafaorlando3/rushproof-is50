@@ -165,6 +165,8 @@
     return {due: shipments.size, count, date: priority.as_of, carrier: first.carrier_name, units: first.units};
   }
 
+  const HOLD_ACTION = "Keep the basket on hold. Ask the supplier to confirm the arriving lot and its expiry.";
+
   function renderCaseSummary(payload) {
     const c = payload.case && typeof payload.case === "object" ? payload.case : {};
     const sourceText =
@@ -175,7 +177,9 @@
     message(els.sourceAsOf, "Source: {source} · Snapshot as of {date}", {
       source: sourceText, date: formatVal(payload.as_of),
     });
-    message(els.caseAction, formatVal(c.action));
+    // Fixed instruction from scripts/build_supplier_coverage.py. The payload's free text is never shown here, so a
+    // missing, non-string or contradictory action cannot read as a release.
+    message(els.caseAction, HOLD_ACTION);
     message(els.verification, "Lot validity is unverified. Expiry must be after {date}.", {
       date: displayDay(c.expiry_cutoff_exclusive),
     });

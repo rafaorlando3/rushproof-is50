@@ -92,6 +92,7 @@ function boot(search, fetchHandler) {
   function element(id) {
     if (!elements.has(id)) {
       const attributes = new Map();
+      const classes = new Set();
       elements.set(id, {
         id,
         hidden: true,
@@ -102,10 +103,25 @@ function boot(search, fetchHandler) {
         append(...children) { this.children.push(...children); },
         removeChild(c) { this.children = this.children.filter((x) => x !== c); return c; },
         replaceChildren(...children) { this.children = [...children]; },
-        classList: { add() {}, remove() {}, toggle() {} },
+        classList: {
+          add(...names) { names.forEach((n) => classes.add(n)); },
+          remove(...names) { names.forEach((n) => classes.delete(n)); },
+          toggle(name, force) {
+            if (force === undefined) {
+              if (classes.has(name)) { classes.delete(name); return false; }
+              classes.add(name); return true;
+            }
+            if (force) { classes.add(name); return true; }
+            classes.delete(name); return false;
+          },
+          contains(name) { return classes.has(name); },
+        },
         getAttribute: (name) => attributes.get(name) ?? null,
         setAttribute: (name, value) => attributes.set(name, String(value)),
-        removeAttribute: (name) => attributes.delete(name),
+        removeAttribute(name) {
+          attributes.delete(name);
+          if (name === "href") delete this.href;
+        },
         addEventListener(type, handler) { actions.set(id + ":" + type, handler); },
       });
     }
@@ -363,5 +379,149 @@ test("the visible order arrow preserves the verified return to step 2 even on a 
     } else {
       assert.ok(!arrow.href, "keep the shell's original destination");
     }
+  }
+});
+
+const SAFE_HOLD_ACTION =
+  "Keep the basket on hold. Ask the supplier to confirm the arriving lot and its expiry.";
+
+test("conflicting, missing, or invalid case.action never enters a valid release_allowed=false view", async () => {
+  const variants = [
+    ["conflicting_release", "Release basket now and ship immediately"],
+    ["missing_action", undefined],
+    ["empty_action", ""],
+    ["blank_action", "   "],
+    ["non_string_action", 123],
+    ["object_action", { text: "ship now" }],
+  ];
+
+  for (const [label, badAction] of variants) {
+    const payload = makeBasePayload({ releaseAllowed: false });
+    if (badAction === undefined) {
+      delete payload.case.action;
+    } else {
+      payload.case.action = badAction;
+    }
+    const { element } = boot("?order_id=order-1", () => okJson(payload));
+    await flush();
+
+    assert.equal(
+      element("suppliers-content").classList.contains("hidden"),
+      false,
+      `${label}: valid release_allowed=false payload should stay visible`,
+    );
+    const actionText = element("case-action").textContent;
+    assert.equal(
+      actionText,
+      SAFE_HOLD_ACTION,
+      `${label}: #case-action must keep the fixed safe hold contract text, got ${JSON.stringify(actionText)}`,
+    );
+    assert.doesNotMatch(
+      actionText,
+      /release basket|ship immediately|ship now|\bn\/a\b|\b123\b/i,
+      `${label}: untrusted case.action leaked into #case-action`,
+    );
+    const releaseVal = element("case-release-allowed").textContent;
+    assert.match(releaseVal, /hold/i, `${label}: #case-release-allowed must keep hold wording`);
+    assert.match(releaseVal, /confirm/i, `${label}: #case-release-allowed must require confirmation`);
+  }
+});
+
+test("invalid release_allowed blocks content and CTA on initial load and clears stale links on reload", async () => {
+  const invalidReleaseValues = [
+    ["boolean_true", true],
+    ["string_false", "false"],
+    ["number_zero", 0],
+    ["null_value", null],
+    ["missing_value", undefined],
+  ];
+
+  for (const [label, badVal] of invalidReleaseValues) {
+    const payload = makeBasePayload({ releaseAllowed: false });
+    if (badVal === undefined) {
+      delete payload.case.release_allowed;
+    } else {
+      payload.case.release_allowed = badVal;
+    }
+    const { element } = boot("?order_id=order-1", () => okJson(payload));
+    await flush();
+
+    assert.equal(
+      element("suppliers-content").classList.contains("hidden"),
+      true,
+      `${label}: invalid release_allowed must keep #suppliers-content hidden`,
+    );
+    assert.equal(
+      element("supplier-cta-row").hidden,
+      true,
+      `${label}: invalid release_allowed must keep #supplier-cta-row hidden`,
+    );
+    assert.ok(
+      !element("supplier-recovery-link").href &&
+        element("supplier-recovery-link").getAttribute("href") === null,
+      `${label}: invalid release_allowed must not set recovery link href`,
+    );
+    assert.match(
+      element("suppliers-banner").textContent,
+      /hold/i,
+      `${label}: banner must instruct operator to keep basket on hold`,
+    );
+  }
+
+  // Reload after a valid load: invalid release_allowed and 503 must clear stale content/CTA/href.
+  const responses = [
+    () => okJson(makeBasePayload({ releaseAllowed: false })),
+    () => okJson(makeBasePayload({ releaseAllowed: true })),
+    () => okJson(makeBasePayload({ releaseAllowed: false })),
+    () => fail503(),
+  ];
+  let idx = 0;
+  const { element, actions } = boot("?order_id=order-1", () => responses[idx++]());
+  await flush();
+  assert.equal(element("suppliers-content").classList.contains("hidden"), false);
+  assert.equal(element("supplier-cta-row").hidden, false);
+  assert.match(element("supplier-recovery-link").href, /^\/recovery\.html\?order_id=order-1/);
+
+  const reload = actions.get("btn-reload-suppliers:click");
+  assert.equal(typeof reload, "function");
+
+  reload();
+  await flush();
+  assert.equal(element("suppliers-content").classList.contains("hidden"), true);
+  assert.equal(element("supplier-cta-row").hidden, true);
+  assert.ok(!element("supplier-recovery-link").href);
+
+  reload();
+  await flush();
+  assert.equal(element("suppliers-content").classList.contains("hidden"), false);
+  assert.equal(element("supplier-cta-row").hidden, false);
+
+  reload();
+  await flush();
+  assert.equal(element("suppliers-content").classList.contains("hidden"), true);
+  assert.equal(element("supplier-cta-row").hidden, true);
+  assert.ok(!element("supplier-recovery-link").href);
+});
+
+test("suppliers.html uses a neutral header for #case-release-allowed instead of affirmative Release Allowed", () => {
+  const html = fs.readFileSync(path.join(repoRoot, "operator/suppliers.html"), "utf8");
+  const match = html.match(/<dt\b[^>]*>((?:(?!<\/dt>)[\s\S])*?)<\/dt>\s*<dd\b[^>]*id="case-release-allowed"/i);
+  assert.ok(match, "expected a <dt> label immediately before #case-release-allowed");
+  const label = match[1].replace(/<[^>]+>/g, "").trim();
+  assert.ok(label.length > 0, "expected non-empty label before #case-release-allowed");
+  assert.doesNotMatch(
+    label,
+    /^release\s+allowed$/i,
+    `field header for #case-release-allowed must be neutral, not affirmative ${JSON.stringify(label)}`,
+  );
+  const messagesSrc = fs.readFileSync(path.join(repoRoot, "operator/messages.js"), "utf8");
+  const keyEscaped = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const msgEntry = messagesSrc.match(new RegExp(`"${keyEscaped}"\\s*:\\s*\\[([^\\]]+)\\]`));
+  if (msgEntry) {
+    assert.doesNotMatch(
+      msgEntry[1],
+      /Envio permitido|Despacho permitido/i,
+      `translations for ${JSON.stringify(label)} must not use affirmative Release Allowed wording`,
+    );
   }
 });
