@@ -29,6 +29,7 @@
       queueLead: "With the same strict cutoff, the Monday panel fills 95 of 389 orders by ship date and ID. The reservation plan fills 96 by putting smaller PART001 requests first on the same day.",
       queueSwap: "Dec 17 \u00b7 Two PART001 units go to 4ffd0ee1 and b27fa38f instead of 2d98041d.",
       queueNote: "Simulation only. Keep existing reservations locked.",
+      queueBack: "Back to receiving summary",
       caveat: "Example only. Use the confirmed pick list and check physical lots and expiry dates.",
     },
     "pt-BR": {
@@ -52,6 +53,7 @@
       queueLead: "Com a mesma regra estrita, o painel atende 95 de 389 pedidos por data de envio e ID. As reservas chegam a 96 ao priorizar quem usa menos PART001 no mesmo dia.",
       queueSwap: "17/12 \u00b7 As duas unidades de PART001 passam de 2d98041d para 4ffd0ee1 e b27fa38f.",
       queueNote: "Simula\u00e7\u00e3o. Mantenha as reservas j\u00e1 confirmadas.",
+      queueBack: "Voltar ao resumo do recebimento",
       caveat: "Exemplo. Use a lista de separa\u00e7\u00e3o confirmada e confira lotes e validades.",
     },
     es: {
@@ -75,6 +77,7 @@
       queueLead: "Con la misma regla estricta, el panel cubre 95 de 389 pedidos por fecha de env\u00edo e ID. Las reservas cubren 96 al priorizar los que usan menos PART001 el mismo d\u00eda.",
       queueSwap: "17/12 \u00b7 Las dos unidades de PART001 pasan de 2d98041d a 4ffd0ee1 y b27fa38f.",
       queueNote: "Simulaci\u00f3n. Mant\u00e9n las reservas ya confirmadas.",
+      queueBack: "Volver al resumen de recepci\u00f3n",
       caveat: "Ejemplo. Usa la lista de preparaci\u00f3n confirmada y verifica lotes y caducidades.",
     },
     "zh-Hans": {
@@ -98,6 +101,7 @@
       queueLead: "\u540c\u6837\u91c7\u7528\u4e25\u683c\u89c4\u5219\uff0c\u6309\u53d1\u8d27\u65e5\u548c\u8ba2\u5355\u7f16\u53f7\u6392\u5e8f\uff0c\u9762\u677f\u663e\u793a389\u4efd\u8ba2\u5355\u4e2d\u53ef\u914d\u9f5095\u4efd\u3002\u540c\u4e00\u5929\u4f18\u5148\u5904\u7406\u6240\u9700PART001\u8f83\u5c11\u7684\u8ba2\u5355\uff0c\u9884\u7559\u65b9\u6848\u53ef\u914d\u9f5096\u4efd\u3002",
       queueSwap: "12\u670817\u65e5 \u00b7 \u4e24\u4ef6PART001\u4ece\u8ba2\u53552d98041d\u6539\u4e3a\u5206\u522b\u5206\u7ed94ffd0ee1\u548cb27fa38f\u3002",
       queueNote: "\u4ec5\u4f9b\u6a21\u62df\u3002\u8bf7\u4fdd\u7559\u5df2\u786e\u8ba4\u7684\u9884\u7559\u3002",
+      queueBack: "\u8fd4\u56de\u6536\u8d27\u6c47\u603b",
       caveat: "\u4ec5\u4e3a\u793a\u4f8b\u3002\u8bf7\u6309\u5df2\u786e\u8ba4\u7684\u62e3\u8d27\u5355\u6838\u5bf9\u5b9e\u7269\u6279\u6b21\u548c\u6709\u6548\u671f\u3002",
     },
   };
@@ -246,7 +250,7 @@
     if (offset > 0) globalThis.scrollBy({ top: offset, behavior: "instant" });
   }
 
-  function render(doc, body, data) {
+  function render(doc, body, data, onReturn) {
     body.replaceChildren();
 
     const bySku = {};
@@ -316,6 +320,18 @@
     say(queueBody.appendChild(el(doc, "p")), "queueLead");
     say(queueBody.appendChild(el(doc, "p")), "queueSwap");
     say(queueBody.appendChild(el(doc, "p", "lot-rule-caveat")), "queueNote");
+    if (typeof onReturn === "function") {
+      const backBtn = queueBody.appendChild(el(doc, "button", "btn btn-secondary lot-rule-back"));
+      backBtn.type = "button";
+      backBtn.id = "lot-rule-queue-back";
+      backBtn.style.minHeight = "44px";
+      backBtn.style.maxWidth = "100%";
+      backBtn.style.whiteSpace = "normal";
+      backBtn.style.textAlign = "start";
+      backBtn.style.justifySelf = "start";
+      say(backBtn, "queueBack");
+      backBtn.addEventListener("click", onReturn);
+    }
     for (const sub of [incDetails, tieDetails, queueDetails]) sub.addEventListener("toggle", () => reveal(sub));
 
     say(body.appendChild(el(doc, "p", "lot-rule-caveat")), "caveat");
@@ -335,8 +351,47 @@
     const content = details.appendChild(el(doc, "div", "lot-rule-body"));
     host.appendChild(details);
 
+    const fallback = doc.getElementById?.("receiving-horizon-fallback") || null;
+    const jumpWrap = el(doc, "p", "lot-rule-jump");
+    jumpWrap.style.margin = "0.4rem 0";
+    const jumpBtn = jumpWrap.appendChild(el(doc, "button", "btn btn-secondary lot-rule-shortcut"));
+    jumpBtn.type = "button";
+    jumpBtn.id = "lot-rule-queue-jump";
+    jumpBtn.style.minHeight = "44px";
+    jumpBtn.style.maxWidth = "100%";
+    jumpBtn.style.whiteSpace = "normal";
+    jumpBtn.style.textAlign = "start";
+    say(jumpBtn, "queueSummary");
+
+    const syncShortcut = () => {
+      if (!fallback) return;
+      if (horizon.hidden || host.hidden) {
+        if (jumpWrap.parentNode) jumpWrap.remove();
+        return;
+      }
+      const first = fallback.firstElementChild;
+      if (!first || first === jumpWrap) {
+        if (jumpWrap.parentNode) jumpWrap.remove();
+        return;
+      }
+      if (first.nextElementSibling !== jumpWrap) {
+        first.after(jumpWrap);
+      }
+    };
+
+    const returnToOrigin = () => {
+      syncShortcut();
+      const target = jumpBtn.isConnected && !horizon.hidden
+        ? jumpBtn
+        : doc.getElementById?.("receiving-horizon-toggle");
+      if (!target) return;
+      target.focus?.();
+      target.scrollIntoView?.({ block: "center", behavior: "instant" });
+    };
+
     const sync = () => {
       host.hidden = horizon.hidden;
+      syncShortcut();
     };
     sync();
     if (typeof globalThis.MutationObserver === "function") {
@@ -344,19 +399,16 @@
         attributes: true,
         attributeFilter: ["hidden"],
       });
+      if (fallback) {
+        new globalThis.MutationObserver(syncShortcut).observe(fallback, {
+          childList: true,
+        });
+      }
     }
 
     let started = null;
-    details.addEventListener("toggle", () => {
-      if (!details.open) return;
-      const position = globalThis.scrollY;
-      const align = () => {
-        if (!host.hidden && position === globalThis.scrollY) reveal(details);
-      };
-      if (started) {
-        started.then(align);
-        return;
-      }
+    const ensureLoaded = () => {
+      if (started) return started;
       say(status, "loading");
       started = load(fetcher).then((result) => {
         const idx = live.findIndex((entry) => entry.element === status);
@@ -366,15 +418,77 @@
           return result;
         }
         status.textContent = "";
-        render(doc, content, result.data);
+        render(doc, content, result.data, fallback ? returnToOrigin : null);
         return result;
       });
-      started.then(align);
+      return started;
+    };
+
+    let jumpNav = false;
+    details.addEventListener("toggle", () => {
+      const fromJump = jumpNav;
+      jumpNav = false;
+      if (!details.open) return;
+      const position = globalThis.scrollY;
+      const align = () => {
+        if (!fromJump && !host.hidden && position === globalThis.scrollY) reveal(details);
+      };
+      ensureLoaded().then(align);
+    });
+
+    jumpBtn.addEventListener("click", () => {
+      if (horizon.hidden || host.hidden) return;
+      let userMoved = false;
+      const onFocus = (ev) => {
+        if (ev.target && ev.target !== jumpBtn) userMoved = true;
+      };
+      const onMove = () => {
+        userMoved = true;
+      };
+      doc.addEventListener?.("focusin", onFocus, true);
+      doc.addEventListener?.("pointerdown", onMove, true);
+      doc.addEventListener?.("keydown", onMove, true);
+      globalThis.addEventListener?.("wheel", onMove, { passive: true });
+      globalThis.addEventListener?.("touchstart", onMove, { passive: true });
+      const cleanup = () => {
+        doc.removeEventListener?.("focusin", onFocus, true);
+        doc.removeEventListener?.("pointerdown", onMove, true);
+        doc.removeEventListener?.("keydown", onMove, true);
+        globalThis.removeEventListener?.("wheel", onMove);
+        globalThis.removeEventListener?.("touchstart", onMove);
+      };
+
+      jumpNav = !details.open;
+      if (!details.open) details.open = true;
+      const req = ensureLoaded();
+
+      req.then((result) => {
+        cleanup();
+        if (horizon.hidden || host.hidden || !details.open || !horizon.open) return;
+        if (result.error) {
+          if (!userMoved) {
+            const topSummary = details.querySelector("summary");
+            topSummary?.focus?.({ preventScroll: true });
+            topSummary?.scrollIntoView?.({ block: "center", behavior: "instant" });
+            reveal(details);
+          }
+          return;
+        }
+        const queueDetails = content.querySelector(".lot-rule-queue");
+        if (!queueDetails) return;
+        queueDetails.open = true;
+        if (!userMoved) {
+          const queueSummary = queueDetails.querySelector("summary");
+          queueSummary?.focus?.({ preventScroll: true });
+          queueSummary?.scrollIntoView?.({ block: "center", behavior: "instant" });
+          reveal(queueDetails);
+        }
+      });
     });
 
     doc.addEventListener?.("holidayrush:languagechange", refresh);
     globalThis.addEventListener?.("holidayrush:languagechange", refresh);
-    return { details, status, content, ready: () => started };
+    return { details, status, content, shortcut: jumpBtn, ready: () => started };
   }
 
   globalThis.LotRuleExample = { validate, load, mount, format, SHA256 };
