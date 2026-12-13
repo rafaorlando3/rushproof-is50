@@ -377,6 +377,7 @@ main:focus-visible {
 }
 
 .rp-sup-list {
+  container-type: inline-size;
   margin: 0;
   padding: 0;
   border-top: 1px solid var(--rp-line, #e3ded6);
@@ -385,7 +386,8 @@ main:focus-visible {
 
 .rp-sup {
   display: grid;
-  grid-template-columns: 34px 1fr 1fr;
+  overflow-wrap: anywhere;
+  grid-template-columns: 34px minmax(0, 1fr) minmax(0, 1fr);
   grid-template-areas:
     "rank main main"
     ".    eta  units"
@@ -506,11 +508,14 @@ main:focus-visible {
 .rp-sup-chip {
   grid-area: chip;
   justify-self: start;
+  max-width: 100%;
   padding: 3px 10px;
-  border-radius: 999px;
+  border-radius: 16px;
   font-size: 0.8rem;
   font-weight: 650;
-  white-space: nowrap;
+  line-height: 1.3;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .rp-sup-chip + .rp-sup-chip {
@@ -533,9 +538,24 @@ main:focus-visible {
   color: var(--rp-ink-soft, #57534e);
 }
 
-@media (min-width: 1000px) {
+/* Fit the labels to their actual reading size, even when just text is enlarged. */
+@container (max-width: 13rem) {
   .rp-sup {
-    grid-template-columns: 40px minmax(200px, 1.5fr) 1.2fr 0.6fr 1.1fr auto;
+    grid-template-columns: 34px minmax(0, 1fr);
+    grid-template-areas:
+      "rank main"
+      "eta eta"
+      "units units"
+      "meter meter"
+      "chip chip";
+  }
+
+  .rp-sup-chip + .rp-sup-chip { grid-column: 1 / -1; }
+}
+
+@container (min-width: 54rem) {
+  .rp-sup {
+    grid-template-columns: 40px minmax(200px, 1.5fr) minmax(0, 1.2fr) minmax(4.2rem, 0.6fr) minmax(0, 1.1fr) auto;
     grid-template-areas: "rank main eta units meter chip";
     align-items: start;
     gap: 10px 20px;
