@@ -92,10 +92,21 @@ class SolveTests(unittest.TestCase):
         tuesday = [o for o in r["sequence"] if o.startswith("t")]
         self.assertEqual(tuesday, ["t1", "t2", "t3"])
 
-    def test_unproven_multi_lot_case_is_refused_not_claimed(self):
-        # Four baskets that each span the same boundary: the relaxed bound says 3, only one can straddle it.
-        with self.assertRaisesRegex(Refused, "optimality not proven"):
-            solve(multi_lot(4))
+    def test_four_mixed_baskets_only_one_can_straddle_the_boundary(self):
+        case = multi_lot(4)
+        result = solve(case)
+        self.check_invariants(case, result)
+        self.assertEqual(result["changed"], 3)
+        self.assertEqual(result["sequence"], ["x0", "x1", "x2", "x3"])
+        self.assertEqual(result["proof"]["per_day"][0]["method"], "exact_subset")
+
+    def test_large_day_without_a_certificate_is_refused(self):
+        case = multi_lot(4)
+        case["lots"][1]["qty"] = 18
+        case["orders"].extend(dict(id=f"b{i}", day="2026-12-14", qty=1,
+                                   previous={"b": 1}, fefo={"b": 1}) for i in range(9))
+        with self.assertRaisesRegex(Refused, "no certified sequence"):
+            solve(case)
 
     def test_no_reorder_for_an_already_optimal_queue(self):
         orders = [{"id": oid, "day": "2026-12-14", "qty": n, "previous": {"a": n}, "fefo": {"a": n}}
