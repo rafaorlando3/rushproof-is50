@@ -620,6 +620,7 @@
         row.supplier_id === simulationLead.supplier_id
       );
       renderShipments(payload.shipments, lead, payload.case, payload.performance);
+      renderDispatchCheck(payload);
       lastCoverage = {payload, lead};
       renderPerformance(payload.performance, payload.as_of, orderId);
 
@@ -649,6 +650,8 @@
       els.ctaRow.hidden = true;
       els.recoveryLink.removeAttribute("href");
       resetDeliveryEvidence();
+      lastCoverage = null;
+      renderDispatchCheck(null);
       renderNativeVerification(null);
       setBanner(
         els.banner,
@@ -675,12 +678,244 @@
   els.evidencePanel.addEventListener("keydown", closeDeliveryOnEscape);
   els.suppliersPerfBody.addEventListener("keydown", closeDeliveryOnEscape);
 
+  const DISPATCH_COPY = {
+    en: {
+      summary: "Dispatch · {unlinked} to confirm, {trace} to trace",
+      note: "Simulation · {scope} · {asOf}. Partial warehouse list, separate from this basket. No stock confirmed.",
+      unlinkedTitle: "Confirm dispatch · no linked shipment ({count})",
+      traceTitle: "Trace {sku} · expected arrival passed ({count})",
+      poDue: "Due today ({due})",
+      poShort: "PO {short}",
+      pastDue: "Past due ({due})",
+      lineUnlinked: "{sku} · {missing} units pending",
+      lineTrace: "{sku} · {missing} pending · shipment {shipShort} · expected {eta}",
+      fullIds: "Show full IDs",
+      fullPoLabel: "Full PO ID: {po}",
+      fullShipLabel: "Full shipment ID ({sku}): {ship}",
+    },
+    "pt-BR": {
+      summary: "Despachos · {unlinked} a confirmar, {trace} a rastrear",
+      note: "Simulação · {scope} · {asOf}. Lista parcial do armazém, separada desta cesta. Sem confirmação de estoque.",
+      unlinkedTitle: "Confirmar despacho · sem remessa vinculada ({count})",
+      traceTitle: "Rastrear {sku} · previsão de chegada vencida ({count})",
+      poDue: "Vence hoje ({due})",
+      poShort: "PO {short}",
+      pastDue: "Venceu em {due}",
+      lineUnlinked: "{sku} · {missing} unidades pendentes",
+      lineTrace: "{sku} · {missing} pendentes · remessa {shipShort} · prevista para {eta}",
+      fullIds: "Ver IDs completos",
+      fullPoLabel: "ID completo do PO: {po}",
+      fullShipLabel: "ID completo da remessa ({sku}): {ship}",
+    },
+    es: {
+      summary: "Despachos · {unlinked} por confirmar, {trace} por rastrear",
+      note: "Simulación · {scope} · {asOf}. Lista parcial del almacén, separada de esta cesta. No confirma existencias.",
+      unlinkedTitle: "Confirmar despacho · sin envío vinculado ({count})",
+      traceTitle: "Rastrear {sku} · llegada prevista vencida ({count})",
+      poDue: "Vence hoy ({due})",
+      poShort: "OC {short}",
+      pastDue: "Venció el {due}",
+      lineUnlinked: "{sku} · {missing} unidades pendientes",
+      lineTrace: "{sku} · {missing} pendientes · envío {shipShort} · previsto para {eta}",
+      fullIds: "Ver IDs completos",
+      fullPoLabel: "ID completo OC: {po}",
+      fullShipLabel: "ID completo envío ({sku}): {ship}",
+    },
+    "zh-Hans": {
+      summary: "发货 · {unlinked} 笔待确认，{trace} 笔待追踪",
+      note: "模拟 · {scope} · {asOf}。仓库部分清单，与当前篮子无关。库存未确认。",
+      unlinkedTitle: "确认发货 · 未关联发货单（{count} 笔）",
+      traceTitle: "追踪 {sku} · 已过预计到货日（{count} 笔）",
+      poDue: "今日到期（{due}）",
+      poShort: "采购单 {short}",
+      pastDue: "已逾期（{due}）",
+      lineUnlinked: "{sku} · 待收 {missing} 件",
+      lineTrace: "{sku} · 待收 {missing} 件 · 运单 {shipShort} · 预计到货 {eta}",
+      fullIds: "查看完整 ID",
+      fullPoLabel: "完整采购单 ID：{po}",
+      fullShipLabel: "完整发货单 ID（{sku}）：{ship}",
+    },
+  };
+
+  function dispatchDict() {
+    const raw = (globalThis.HolidayRushLanguage?.getLanguage?.() || document.documentElement.lang || "en").trim();
+    if (DISPATCH_COPY[raw]) return DISPATCH_COPY[raw];
+    if (raw.startsWith("pt")) return DISPATCH_COPY["pt-BR"];
+    if (raw.startsWith("es")) return DISPATCH_COPY.es;
+    if (raw.startsWith("zh")) return DISPATCH_COPY["zh-Hans"];
+    return DISPATCH_COPY.en;
+  }
+
+  function dcFmt(tpl, vars) {
+    return tpl.replace(/\{([a-zA-Z0-9_]+)\}/g, (_, k) => (k in vars ? String(vars[k]) : ""));
+  }
+
+  function dcIsoDay(val) {
+    if (typeof val !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(val)) return false;
+    const date = new Date(val + "T00:00:00Z");
+    return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === val;
+  }
+
+  function dcId(id) {
+    return typeof id === "string" && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id);
+  }
+
+  function validDispatchGroup(list, requireShipment, dc, seen) {
+    if (!Array.isArray(list)) return false;
+    return list.every((item) => {
+      if (!item || typeof item !== "object") return false;
+      if (!dcId(item.po) || seen.has(item.po.toLowerCase())) return false;
+      seen.add(item.po.toLowerCase());
+      if (typeof item.supplier !== "string" || !item.supplier.trim()) return false;
+      if (typeof item.name !== "string" || !item.name.trim()) return false;
+      if (!dcIsoDay(item.due) || item.due > dc.as_of) return false;
+      if (!Array.isArray(item.lines) || item.lines.length === 0) return false;
+      return item.lines.every((ln) => {
+        if (!ln || typeof ln !== "object") return false;
+        if (typeof ln.sku !== "string" || !ln.sku.trim()) return false;
+        if (typeof ln.missing !== "number" || !Number.isSafeInteger(ln.missing) || ln.missing <= 0) return false;
+        if (requireShipment) {
+          return ln.sku === dc.sku && dcId(ln.shipment) && dcIsoDay(ln.eta) && ln.eta < dc.as_of;
+        }
+        return ln.shipment === null && ln.eta === null;
+      });
+    });
+  }
+
+  function validDispatchCheck(dc, payload) {
+    if (!dc || typeof dc !== "object" || !payload || typeof payload !== "object") return false;
+    if (dc.mode !== "simulation") return false;
+    if (!dcIsoDay(dc.as_of) || dc.as_of !== payload.as_of) return false;
+    if (typeof dc.sku !== "string" || !payload.case || dc.sku !== payload.case.sku) return false;
+    // This snapshot has only one verified receiving warehouse.
+    if (dc.scope !== "LOC-WARE-001") return false;
+    const seen = new Set();
+    if (!validDispatchGroup(dc.unlinked, false, dc, seen) || !validDispatchGroup(dc.trace, true, dc, seen)) return false;
+    return dc.unlinked.length > 0 || dc.trace.length > 0;
+  }
+
+  function renderDispatchGroup(titleText, items, isTrace, dict, asOf) {
+    const section = document.createElement("section");
+    section.className = "dispatch-group";
+    const h3 = document.createElement("h3");
+    h3.className = "dispatch-group-title";
+    h3.textContent = titleText;
+    section.append(h3);
+
+    const ul = document.createElement("ul");
+    ul.className = "dispatch-list";
+    for (const item of items) {
+      const li = document.createElement("li");
+      li.className = "dispatch-item";
+
+      const head = document.createElement("div");
+      head.className = "dispatch-item-head";
+      const sup = document.createElement("strong");
+      sup.textContent = `${item.name} (${item.supplier})`;
+      const due = document.createElement("span");
+      due.className = "dispatch-meta";
+      due.textContent = `${dcFmt(dict.poShort, { short: item.po.slice(0, 8) })} · ${dcFmt(item.due === asOf ? dict.poDue : dict.pastDue, { due: item.due })}`;
+      head.append(sup, due);
+      li.append(head);
+
+      const lineList = document.createElement("ul");
+      lineList.className = "dispatch-lines";
+      for (const ln of item.lines) {
+        const lineLi = document.createElement("li");
+        lineLi.textContent = isTrace
+          ? dcFmt(dict.lineTrace, { sku: ln.sku, missing: ln.missing, shipShort: ln.shipment.slice(0, 8), eta: ln.eta })
+          : dcFmt(dict.lineUnlinked, { sku: ln.sku, missing: ln.missing });
+        lineList.append(lineLi);
+      }
+      li.append(lineList);
+
+      const fullDet = document.createElement("details");
+      fullDet.className = "dispatch-full-ids";
+      const fullSum = document.createElement("summary");
+      fullSum.textContent = dict.fullIds;
+      const fullBox = document.createElement("div");
+      fullBox.className = "dispatch-full-ids-box";
+      const poLine = document.createElement("span");
+      poLine.textContent = dcFmt(dict.fullPoLabel, { po: item.po });
+      fullBox.append(poLine);
+      if (isTrace) {
+        for (const ln of item.lines) {
+          const sLine = document.createElement("span");
+          sLine.textContent = dcFmt(dict.fullShipLabel, { sku: ln.sku, ship: ln.shipment });
+          fullBox.append(sLine);
+        }
+      }
+      fullDet.append(fullSum, fullBox);
+      li.append(fullDet);
+
+      ul.append(li);
+    }
+    section.append(ul);
+    return section;
+  }
+
+  const dispatchPanel = document.getElementById("dispatch-check-details");
+  // On phones, avoid making the operator page through all incoming shipments.
+  if (dispatchPanel && globalThis.matchMedia?.("(max-width: 680px)").matches) {
+    els.shipmentsTableWrap.before(dispatchPanel);
+    dispatchPanel.classList.remove("panel");
+  }
+  dispatchPanel?.addEventListener("focusin", (event) => {
+    if (!event.target.matches("summary:focus-visible")) return;
+    const rect = event.target.getBoundingClientRect();
+    if (rect.top < 76 || rect.bottom > window.innerHeight - 96) {
+      event.target.scrollIntoView({ block: "center", behavior: "instant" });
+    }
+  });
+
+  dispatchPanel?.addEventListener("toggle", (event) => {
+    const details = event.currentTarget;
+    if (!details.open || details.hidden) return;
+    const top = details.getBoundingClientRect().top;
+    if (top < 76 || top > window.innerHeight / 3) {
+      details.scrollIntoView({ block: "start", behavior: "instant" });
+    }
+  });
+
+  function renderDispatchCheck(payload) {
+    const detailsEl = document.getElementById("dispatch-check-details");
+    const summaryEl = document.getElementById("dispatch-check-summary");
+    const bodyEl = document.getElementById("dispatch-check-body");
+    if (!detailsEl || !summaryEl || !bodyEl) return;
+
+    const dc = payload && payload.dispatch_check;
+    if (!validDispatchCheck(dc, payload)) {
+      detailsEl.hidden = true;
+      detailsEl.open = false;
+      bodyEl.textContent = "";
+      return;
+    }
+
+    const dict = dispatchDict();
+    summaryEl.textContent = dcFmt(dict.summary, { unlinked: dc.unlinked.length, trace: dc.trace.length });
+    const note = document.createElement("p");
+    note.className = "dispatch-check-note";
+    note.setAttribute("role", "note");
+    note.textContent = dcFmt(dict.note, { scope: dc.scope, asOf: dc.as_of });
+
+    const children = [note];
+    if (dc.unlinked.length > 0) {
+      children.push(renderDispatchGroup(dcFmt(dict.unlinkedTitle, { count: dc.unlinked.length }), dc.unlinked, false, dict, dc.as_of));
+    }
+    if (dc.trace.length > 0) {
+      children.push(renderDispatchGroup(dcFmt(dict.traceTitle, { sku: dc.sku, count: dc.trace.length }), dc.trace, true, dict, dc.as_of));
+    }
+    bodyEl.replaceChildren(...children);
+    detailsEl.hidden = false;
+  }
+
   document.addEventListener("holidayrush:languagechange", () => {
     // Dates and percentages follow the chosen language.
     if (lastCoverage) {
       renderCaseSummary(lastCoverage.payload);
       renderShipments(lastCoverage.payload.shipments, lastCoverage.lead, lastCoverage.payload.case,
         lastCoverage.payload.performance);
+      renderDispatchCheck(lastCoverage.payload);
     }
     for (const button of els.suppliersPerfBody.querySelectorAll("button[data-supplier-id]")) {
       const supplier = historyLabels.get(button);
