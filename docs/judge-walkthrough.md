@@ -60,9 +60,18 @@ Choose **Test your own receipt** beside the purchase lead. Enter **58 units** of
 | `50e1fd5c` (guided case) | 2027-01-13 | 128 | 122 |
 | `02a33955` | 2027-01-18 | 133 | 122 |
 
-**Check why the date matters.** Change only the expiry on `02a33955` to 2027-01-13. The basket stays on hold and the existing 96 reservations stand. Restore 2027-01-18 to reproduce 133. These editable examples are separate from the full 117-unit alternatives.
+**Check which promises change.** Both plans keep the 96 existing reservations. Open **Dispatch trade-off** to see the order IDs and deadlines. The first order covered only by the alternative is due on December 20 in both examples.
 
-Both comparisons keep the 96 existing reservations. **Dispatch trade-off** shows the orders covered only by each plan and their earliest deadlines. In these two rehearsals, FEFO covers six and twelve orders due before the alternative's first exclusive order. The stock check shows why all those deadlines cannot fit together. For the 17 relevant orders in each case, 28 and 29 units of PART004 are needed, and at most 26 are eligible after existing reservations. **Ingredient shortages by deadline** checks all 27 orders in each comparison group. It also finds that PART001 can cover 58 of the 59 units required in the first example and 58 of 60 in the second. Set expiry to the order's cutoff and try the minimum quantity to see the basket remain on hold.
+| Order | Only in the alternative | Only in FEFO | Of those, due before Dec 20 |
+| --- | ---: | ---: | ---: |
+| `50e1fd5c` | 11 | 5 | 5 of 5 |
+| `02a33955` | 20 | 9 | 8 of 9 |
+
+For `02a33955`, the alternative covers 11 more orders overall. Of the nine orders covered only by FEFO, eight are due earlier and one is due on December 20.
+
+**Check why the date matters.** Change only the expiry on `02a33955` to 2027-01-13. The basket stays on hold and the existing 96 reservations stand. Restore 2027-01-18 to reproduce 133. Keep these 58-unit simulations separate from **Inspect alternative**, which uses 117 units. Entering 117 in the form can produce the same total with different orders and expiry risk. Use the proof from the plan you are reviewing.
+
+**Check what is missing.** The 17 orders in the stock check need 28 units of PART004 in the first example and 29 in the second. At most 26 are eligible after reservations. **Ingredient shortages by deadline** checks all 27 orders in each comparison group. PART001 covers 58 of the 59 units required in the first example and 58 of 60 in the second. Set expiry to the order's cutoff and try the minimum quantity to see the basket remain on hold.
 
 The three entered values describe a simulation. Keep the basket on hold until receiving confirms the physical lot and its expiry. The form leaves SCO stock unchanged. **Download simulation proof** saves those values and the comparison. Replay with `python3 -m scripts.verify_recovery_receipt RECEIPT --snapshot snapshot.json`. Replace `RECEIPT` with the downloaded filename and use the snapshot from the same run. The replay report shows the resulting plan and FEFO totals for the same receipt, including expiry risk and the count of reservations kept. For a download with a dispatch trade-off, capacity limit or ingredient shortage, the replay also confirms those values against the snapshot.
 

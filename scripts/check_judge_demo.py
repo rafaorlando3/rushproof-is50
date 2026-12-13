@@ -353,7 +353,7 @@ def check_editable_receipt(fetch, record, *, joint_receipt=False, build_snapshot
     record("editable receipt inputs and comparison are present",
            b'id="editable-receipt-form"' in html and b'id="editable-dispatch-impact"' in html
            and b'id="editable-ingredient-fit"' in html)
-    for prefix, expected in (("50e1fd5c", (128, 12, 6, 6)), ("02a33955", (133, 24, 13, 12))):
+    for prefix, expected in (("50e1fd5c", (128, 11, 5, 5)), ("02a33955", (133, 20, 9, 8))):
         order_ids = [row["order_id"] for row in queue["orders"] if row["order_id"].startswith(prefix)]
         if len(order_ids) != 1:
             raise ValueError(f"Walkthrough prefix {prefix} must identify exactly one order")

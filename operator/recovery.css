@@ -1884,3 +1884,10 @@ main:focus-visible {
     padding: 0.25rem 0.5rem;
   }
 }
+
+/* Keep keyboard-focused recovery controls clear of the fixed bottom tabbar. */
+@media (max-width: 1100px) {
+  #recovery-main :is(a[href], button, input, select, textarea, summary, [tabindex]) {
+    scroll-margin-bottom: calc(var(--rp-tabbar-h, 64px) + env(safe-area-inset-bottom, 0px) + 1rem);
+  }
+}
