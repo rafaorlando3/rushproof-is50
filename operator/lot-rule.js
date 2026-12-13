@@ -36,6 +36,9 @@
       capDateSummary: "Why does the date matter?",
       capDateLot: "PART002 lot 1c9129bd expires 2027-01-02: Strict (>21 days) ships through Dec 11 with 1,557 left, Inclusive (\u226521 days) ships through Dec 12 with 1,556 left.",
       capDateCross: "For order 7e794f03 on Dec 12 (exact 21 days), Strict uses a19888ce (28 days) while Inclusive accepts 1c9129bd.",
+      freeSummary: "PART004 \u00b7 Which lot has stock left?",
+      freeDelay: "Strict simulation (>21 days). No receipts or dispatches before Dec 14. Of 96 orders, 15 are late. Of those, 12 need new lots for 22 units across 3 items.",
+      freePart004: "Lot dc6f93ce has 26 free units. The plan uses 16. The first two lots (50 and 60 units) are fully reserved.",
       caveat: "Example only. Use the confirmed pick list and check physical lots and expiry dates.",
     },
     "pt-BR": {
@@ -66,6 +69,9 @@
       capDateSummary: "Por que a data importa?",
       capDateLot: "O lote PART002 1c9129bd vence em 2027-01-02: na estrita (>21 dias) s\u00f3 sai at\u00e9 11/12 e sobram 1.557 unidades, na inclusiva (\u226521 dias) sai at\u00e9 12/12 e sobram 1.556.",
       capDateCross: "No pedido 7e794f03 em 12/12 (21 dias exatos), a estrita usa a19888ce (28 dias) e a inclusiva aceita 1c9129bd.",
+      freeSummary: "PART004 \u00b7 Qual lote tem saldo?",
+      freeDelay: "Simula\u00e7\u00e3o estrita (>21 dias), sem entradas ou sa\u00eddas antes de 14/12. Dos 96 pedidos, 15 atrasam. Desses, 12 precisam trocar de lote para 22 unidades de 3 itens.",
+      freePart004: "O lote dc6f93ce tem 26 unidades livres. O plano usa 16. Os dois primeiros lotes (50 e 60 unidades) j\u00e1 est\u00e3o reservados.",
       caveat: "Exemplo. Use a lista de separa\u00e7\u00e3o confirmada e confira lotes e validades.",
     },
     es: {
@@ -96,6 +102,9 @@
       capDateSummary: "\u00bfPor qu\u00e9 importa la fecha?",
       capDateLot: "El lote PART002 1c9129bd caduca el 2027-01-02: en estricta (>21 d\u00edas) sale solo hasta 11/12 con 1.557 libres, en inclusiva (\u226521 d\u00edas) hasta 12/12 con 1.556.",
       capDateCross: "En el pedido 7e794f03 del 12/12 (21 d\u00edas exactos), la estricta usa a19888ce (28 d\u00edas) y la inclusiva acepta 1c9129bd.",
+      freeSummary: "PART004 \u00b7 \u00bfQu\u00e9 lote tiene saldo?",
+      freeDelay: "Simulaci\u00f3n estricta (>21 d\u00edas), sin entradas ni salidas antes del 14/12. De 96 pedidos, 15 se retrasan. De estos, 12 requieren cambiar de lote para 22 unidades de 3 productos.",
+      freePart004: "El lote dc6f93ce tiene 26 unidades libres. El plan usa 16. Los dos primeros lotes (50 y 60 unidades) ya est\u00e1n reservados.",
       caveat: "Ejemplo. Usa la lista de preparaci\u00f3n confirmada y verifica lotes y caducidades.",
     },
     "zh-Hans": {
@@ -126,6 +135,9 @@
       capDateSummary: "\u4e3a\u4f55\u65e5\u671f\u5f88\u5173\u952e\uff1f",
       capDateLot: "PART002\u6279\u6b211c9129bd\u4e8e2027-01-02\u5230\u671f\uff1a\u4e25\u683c\u89c4\u5219\uff08>21\u5929\uff09\u965012\u670811\u65e5\u53d1\u8d27\u52691557\u4ef6\uff0c\u542b\u8fb9\u754c\uff08\u226521\u5929\uff09\u53ef\u81f312\u670812\u65e5\u52691556\u4ef6\u3002",
       capDateCross: "\u8ba2\u53557e794f03\u572812\u670812\u65e5\u6070\u526921\u5929\uff0c\u4e25\u683c\u89c4\u5219\u6539\u7528a19888ce\uff0828\u5929\uff09\uff0c\u542b\u8fb9\u754c\u89c4\u5219\u63a5\u53d71c9129bd\u3002",
+      freeSummary: "PART004 \u00b7 \u54ea\u4e2a\u6279\u6b21\u8fd8\u6709\u53ef\u7528\u5e93\u5b58\uff1f",
+      freeDelay: "\u4e25\u683c\u89c4\u5219\u6a21\u62df\uff08>21 \u5929\uff09\u300212 \u6708 14 \u65e5\u524d\u65e0\u6536\u53d1\u8d27\u300296 \u4e2a\u8ba2\u5355\u4e2d\u6709 15 \u4e2a\u5ef6\u8fdf\uff0c\u5176\u4e2d 12 \u4e2a\u8ba2\u5355\u9700\u4e3a 3 \u79cd\u5546\u54c1\u5171 22 \u4ef6\u66f4\u6362\u6279\u6b21\u3002",
+      freePart004: "\u6279\u6b21 dc6f93ce \u6709 26 \u4ef6\u53ef\u7528\uff0c\u8ba1\u5212\u4f7f\u7528 16 \u4ef6\u3002\u524d\u4e24\u4e2a\u6279\u6b21\uff0850 \u4ef6\u548c 60 \u4ef6\uff09\u5df2\u5168\u90e8\u9884\u7559\u3002",
       caveat: "\u4ec5\u4e3a\u793a\u4f8b\u3002\u8bf7\u6309\u5df2\u786e\u8ba4\u7684\u62e3\u8d27\u5355\u6838\u5bf9\u5b9e\u7269\u6279\u6b21\u548c\u6709\u6548\u671f\u3002",
     },
   };
@@ -384,6 +396,20 @@
     const capDate = makeFold(cap.body, "lot-rule-capacity-date", "lot-rule-capacity-date", "capDateSummary");
     say(capDate.body.appendChild(el(doc, "p")), "capDateLot");
     say(capDate.body.appendChild(el(doc, "p")), "capDateCross");
+
+    // Detail 5: Physical eligible vs free after reservations on Dec 14 delay (sibling of cap, closed by default).
+    const free = makeFold(body, "lot-rule-free", "lot-rule-free", "freeSummary");
+    // Closing a long answer after scrolling can leave keyboard focus under the sticky header.
+    free.box.addEventListener("toggle", () => {
+      if (free.box.open) return;
+      const trigger = free.box.querySelector("summary");
+      if (doc.activeElement !== trigger || !trigger.matches(":focus-visible")) return;
+      const top = doc.querySelector(".topbar")?.getBoundingClientRect().bottom || 0;
+      const offset = trigger.getBoundingClientRect().top - Math.max(0, top) - 8;
+      if (offset < 0) globalThis.scrollBy({ top: offset, behavior: "instant" });
+    });
+    say(free.body.appendChild(el(doc, "p")), "freePart004");
+    say(free.body.appendChild(el(doc, "p")), "freeDelay");
 
     say(body.appendChild(el(doc, "p", "lot-rule-caveat")), "caveat");
   }
