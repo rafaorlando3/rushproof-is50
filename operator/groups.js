@@ -210,7 +210,32 @@
       data: null, life: null, focus: null, marked: new Set(), plans: new Map(),
       preview: null, previewSeq: 0, summarySeq: 0, summaryBusy: false,
       summaryController: null, summaryView: null, lastFocus: null,
+      // IS50-RECARGA-0016: each load has a sequence; only the latest answer counts. `generation` changes
+      // whenever recorded plans stop being valid, so an old Undo or a late answer cannot bring them back.
+      loadSeq: 0, loading: false, loadError: null, generation: 0, notice: null,
     };
+
+    // A recorded plan is valid only for the snapshot, shelf life and exact baskets it was simulated with.
+    function planSignature(group) {
+      return orderIdsOf(group).slice().sort().join(",");
+    }
+
+    function validPlan(group) {
+      const plan = state.plans.get(group.key);
+      return Boolean(plan && state.data && plan.snapshot === state.data.snapshot_sha256
+        && plan.life === state.life && plan.signature === planSignature(group));
+    }
+
+    function prunePlans() {
+      const before = state.plans.size;
+      const groupsByKey = new Map((state.data?.groups || []).map((g) => [g.key, g]));
+      for (const [key, plan] of state.plans) {
+        const group = groupsByKey.get(key);
+        if (!group || plan.snapshot !== state.data.snapshot_sha256 || plan.signature !== planSignature(group)
+          || !state.data.lives.includes(plan.life)) state.plans.delete(key);
+      }
+      return state.plans.size !== before;
+    }
 
     function selectionKey() {
       if (!state.data) return "";
@@ -231,12 +256,38 @@
     root.classList.add("rpg");
     root.setAttribute("aria-busy", "true");
 
-    async function load() {
+    function renderLoading() {
       root.replaceChildren(el("p", "rpg-state", t("Loading groups…")));
       root.setAttribute("aria-busy", "true");
+    }
+
+    function renderLoadError(moveFocus) {
+      const box = el("div", "rpg-state rpg-error");
+      box.setAttribute("role", "alert");
+      const retry = button("btn btn-secondary", t("Try again"), () => load({ focus: true }));
+      box.append(el("p", "", t("Could not load the groups: {reason}", { reason: state.loadError })), retry);
+      root.replaceChildren(box);
+      if (moveFocus) retry.focus();
+    }
+
+    // Predictable focus after a reload asked by the person: the section title, never BODY.
+    function focusTitle() {
+      const title = page.getElementById("rpg-title");
+      if (!title) return;
+      title.tabIndex = -1;
+      title.focus();
+    }
+
+    async function load(options = {}) {
+      const seq = ++state.loadSeq;
+      const moveFocus = options.focus === true || (state.data !== null && (page.activeElement === page.body || root.contains(page.activeElement)));
+      state.loading = true;
+      state.loadError = null;
+      renderLoading();
       try {
         const response = await request(endpoints.list, { cache: "no-store", headers: { Accept: "application/json" } });
         const body = await response.json().catch(() => null);
+        if (seq !== state.loadSeq) return; // a newer reload was started
         if (response.status === 404 && body?.status === "monday_groups_not_configured") {
           const card = root.closest("#monday-groups-card");
           if (card) card.hidden = true;
@@ -244,19 +295,26 @@
         }
         if (!response.ok) throw new Error(body?.error || `HTTP ${response.status}`);
         if (!validList(body)) throw new Error("the answer is not a read-only simulation");
+        const sameSnapshot = state.data?.snapshot_sha256 === body.snapshot_sha256;
+        const keepLife = sameSnapshot && body.lives.includes(state.life);
         state.data = body;
-        state.life = body.lives.includes("60") ? "60" : body.lives[body.lives.length - 1];
+        state.life = keepLife ? state.life : (body.lives.includes("60") ? "60" : body.lives[body.lives.length - 1]);
         state.marked.clear();
         cancelSummary();
+        if (prunePlans() || !sameSnapshot) {
+          state.generation += 1; // older Undo and older preview answers are now void
+          state.notice = null;
+        }
+        state.loading = false;
         render();
+        if (moveFocus) focusTitle();
       } catch (error) {
-        const box = el("div", "rpg-state rpg-error");
-        box.setAttribute("role", "alert");
-        box.append(el("p", "", t("Could not load the groups: {reason}", { reason: error.message })),
-          button("btn btn-secondary", t("Try again"), load));
-        root.replaceChildren(box);
+        if (seq !== state.loadSeq) return;
+        state.loading = false;
+        state.loadError = error.message;
+        renderLoadError(moveFocus);
       } finally {
-        root.setAttribute("aria-busy", "false");
+        if (seq === state.loadSeq) root.setAttribute("aria-busy", "false");
       }
     }
 
@@ -283,7 +341,10 @@
 
       const layout = el("div", "rpg-layout");
       layout.append(queue(), detail());
-      root.append(head, layout, selectionBar());
+      root.append(head, layout);
+      const note = noticeBox();
+      if (note) root.append(note);
+      root.append(selectionBar());
     }
 
     function lifePicker() {
@@ -293,7 +354,15 @@
         const id = `rpg-life-${life}`;
         const input = el("input");
         Object.assign(input, { type: "radio", name: "rpg-life", id, value: life, checked: life === state.life });
-        input.addEventListener("change", () => { state.life = life; cancelSummary(); render(); focusRow(state.focus); });
+        input.addEventListener("change", () => {
+          state.life = life;
+          cancelSummary();
+          // Plans recorded at another shelf life are not shown as valid; the notice and its Undo refer to them.
+          state.generation += 1;
+          state.notice = null;
+          render();
+          page.getElementById(id)?.focus();
+        });
         const label = el("label", "", t("{days} days", { days: life }));
         label.htmlFor = id;
         box.append(input, label);
@@ -358,7 +427,7 @@
       if (late > 0) facts.append(el("span", "rpg-late", t("{count} late", { count: late })));
       facts.append(el("span", "", t("earliest ship {date}", { date: day(group.earliest_ship_by) })));
       body.append(facts);
-      if (state.plans.has(group.key)) body.append(el("span", "rpg-recorded", t("Plan recorded (simulation)")));
+      if (validPlan(group)) body.append(el("span", "rpg-recorded", t("Plan recorded (simulation)")));
       open.append(count, body);
       const mark = el("input", "rpg-mark");
       mark.type = "checkbox";
@@ -634,30 +703,57 @@
       if (state.lastFocus?.isConnected) state.lastFocus.focus();
     }
 
+    // Escape can close the sheet without reloading. Invalidate the visible record now. Idempotent.
+    function invalidateStaleSnapshot() {
+      if (!state.plans.size && !state.notice && !state.summaryView && !state.summaryBusy) return;
+      state.plans.clear();
+      state.generation += 1;
+      state.notice = null;
+      cancelSummary();
+      root.querySelectorAll(".rpg-recorded, .rpg-toast").forEach((node) => node.remove());
+      root.querySelector("#rpg-ai")?.replaceChildren();
+    }
+
     async function runPreview() {
       const p = state.preview;
       if (!p) return;
       const seq = ++state.previewSeq;
+      const sent = state.data; // a successful reload can return the same hash in a new object
       const body = { snapshot_sha256: state.data.snapshot_sha256, life_days: Number(state.life),
         selected_order_ids: p.ids, excluded_order_ids: p.ids.filter((id) => p.excluded.has(id)) };
       p.busy = true;
       p.error = null;
       renderPreview();
       try {
+        const generation = state.generation;
         const response = await request(endpoints.preview, {
           method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(body),
         });
         const answer = await response.json().catch(() => null);
-        if (seq !== state.previewSeq || state.preview !== p) return; // a newer selection was sent
-        if (response.status === 409) throw Object.assign(new Error("snapshot"), { snapshot: true });
+        if (state.data !== sent) return;
+        // A conflict applies to all previews of this snapshot, even after Escape.
+        // Finish a replacement sheet explicitly, or its superseded reply can leave it busy forever.
+        if (response.status === 409 && body.snapshot_sha256 === state.data?.snapshot_sha256) {
+          invalidateStaleSnapshot();
+          if (state.preview) {
+            state.previewSeq += 1;
+            state.preview.result = null;
+            state.preview.busy = false;
+            state.preview.error = { snapshot: true };
+            renderPreview();
+          }
+          return;
+        }
+        if (seq !== state.previewSeq || state.preview !== p || generation !== state.generation) return;
         if (!response.ok) throw new Error(answer?.error || `HTTP ${response.status}`);
         const problem = previewProblem(answer, body, state.data.snapshot_sha256);
         if (problem === "snapshot") throw Object.assign(new Error("snapshot"), { snapshot: true });
         if (problem) throw new Error(problem);
         p.result = { ...answer, onTime: new Set(answer.on_time_order_ids) };
       } catch (error) {
-        if (seq !== state.previewSeq || state.preview !== p) return;
+        if (state.data !== sent || seq !== state.previewSeq || state.preview !== p) return;
         p.result = null;
+        if (error?.snapshot) invalidateStaleSnapshot();
         p.error = error;
       }
       p.busy = false;
@@ -688,7 +784,7 @@
       if (p.busy) status.append(el("p", "rpg-busy", t("Recalculating the joint simulation…")));
       else if (p.error?.snapshot) {
         status.append(el("p", "rpg-error", t("The data changed since this list was loaded. Reload the list.")),
-          button("btn btn-secondary", t("Reload"), () => { dialog.close(); load(); }));
+          button("btn btn-secondary", t("Reload"), () => { state.lastFocus = null; dialog.close(); load({ focus: true }); }));
       } else if (p.error) {
         status.append(el("p", "rpg-error", t("Could not run the simulation: {reason}", { reason: p.error.message })),
           button("btn btn-secondary", t("Try again"), runPreview));
@@ -753,27 +849,45 @@
 
     function recordPlan() {
       const p = state.preview;
-      if (!p?.result) return;
+      if (!p?.result || p.result.snapshot_sha256 !== state.data.snapshot_sha256 || String(p.result.life_days) !== String(state.life)) return;
       const before = new Map(state.plans);
       const summary = { on: p.result.joint_on_time, total: p.result.checked };
-      p.groups.forEach((g) => state.plans.set(g.key, { ...summary, life: state.life, excluded: [...p.excluded] }));
+      p.groups.forEach((g) => state.plans.set(g.key, { ...summary, life: state.life, excluded: [...p.excluded],
+        snapshot: state.data.snapshot_sha256, signature: planSignature(g) }));
+      const generation = state.generation;
+      state.notice = { summary, generation, undo: () => {
+        if (generation !== state.generation) return; // reload or life change made this Undo obsolete
+        state.plans = before;
+        prunePlans();
+      } };
+      state.lastFocus = null;
       root.querySelector(".rpg-sheet")?.close();
       render();
-      toast(t("Plan recorded in simulation: {on} of {total} on time. Nothing changed in the warehouse.", summary), () => {
-        state.plans = before;
-        render();
-      });
+      root.querySelector(".rpg-toast .btn")?.focus();
     }
 
-    function toast(text, undo) {
-      root.querySelector(".rpg-toast")?.remove();
+    // The notice sits in the page flow, before the selection bar, so it never covers a button.
+    function noticeBox() {
+      const n = state.notice;
+      if (!n || n.generation !== state.generation) return null;
       const box = el("div", "rpg-toast");
       box.setAttribute("role", "status");
-      box.append(el("p", "", text), button("btn btn-secondary", t("Undo"), () => { box.remove(); undo(); }));
-      root.append(box);
+      box.append(el("p", "", t("Plan recorded in simulation: {on} of {total} on time. Nothing changed in the warehouse.", n.summary)),
+        button("btn btn-secondary", t("Undo"), () => {
+          state.notice = null;
+          n.undo();
+          render();
+          focusTitle();
+        }));
+      return box;
     }
 
-    page.addEventListener("holidayrush:languagechange", () => { if (state.data) render(); });
+    // A language change only re-draws the current view; it never brings back data from an older load.
+    page.addEventListener("holidayrush:languagechange", () => {
+      if (state.loading) renderLoading();
+      else if (state.loadError) renderLoadError(false);
+      else if (state.data) render();
+    });
     load();
     return { reload: load, state };
   }
