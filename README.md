@@ -75,7 +75,7 @@ After setup, open the [native warehouse dashboard receipt](http://127.0.0.1:8762
 
 ## Reviewer walkthrough
 
-1. From the Monday panel, choose **Guided case** in the navigation, then **Start guided case**. The **Open guided case** link under **What to do today** follows the current day's priority basket. For the comparison below, start from the navigation. Read why the basket is on hold. Choose **Next: incoming stock**, then **Next: test the receipt**.
+1. From the Monday panel, choose **Guided case** in the navigation, then **Start guided case**. The **Open guided case** link under **What to do today** follows the current day's priority basket. For the comparison below, start from the navigation. Read why the basket is on hold. Choose **Next: incoming stock** (or **View incoming stock** if the lot check needs a retry), then **Next: test the receipt**.
 2. Choose **Inspect alternative** near the top. With the same simulated receipt, RushProof completes **131** orders and FEFO completes **126**, with **96** existing reservations preserved and **22** fewer units at risk. **Dispatch impact** shows **10** orders covered only by RushProof and **5** only by FEFO. The earliest exclusive promise is in the FEFO plan. Keep the basket on hold until receiving checks the lot, quantity and expiry.
 3. After **Inspect alternative**, choose **Download this scenario's proof** below the result heading. With a keyboard, press Tab once from the heading, then Enter. Save the file as `receipt.json` in the RushProof folder. You can replay it in the running Docker demo from that folder.
 
@@ -90,7 +90,7 @@ The counts describe one plan over the dated 389-order snapshot with a specific s
 
 ### Try another receipt
 
-Choose **Test your own receipt** beside the purchase lead. Enter **58 units** with the displayed dates and run the simulation. This receipt yields **128** complete orders against **122** with FEFO. Use **Download simulation proof** for that run. Under **Ingredient shortages by deadline**, choose **Test two receipts together** to test one-day expiry changes. The [walkthrough](docs/judge-walkthrough.md#rehearse-two-receipts-together) gives the inputs and both results.
+In the guided case (order `50e1fd5c`), choose **Test your own receipt** beside the purchase lead. Enter **58 units**. Set arrival to **2026-12-11** and assumed expiry to **2027-01-13**. Choose **Run receipt simulation**. This receipt yields **128** complete orders against **122** with FEFO. Use **Download simulation proof** in the editable form. **Download alternative proof** belongs to a separate plan. Under **Ingredient shortages by deadline**, choose **Test two receipts together** to test one-day expiry changes. The [walkthrough](docs/judge-walkthrough.md#rehearse-two-receipts-together) gives the inputs and both results.
 
 Use **Show why** on the decision screen to open **Evidence**, **Lot check**, or **Compare with AI**. Open **AI help** for a short explanation, the suggested next step, and actions you can choose. The modal prepares one audio player. Press Play when you want to hear it. On reopen, the tab can reuse the last online recording for two minutes if the case, step, language, voice, and guidance still match. If the server cannot prepare an audio file, the modal offers a compatible device voice when available and keeps the guidance visible.
 
@@ -140,7 +140,7 @@ If a scenario remains blocked, the final plan shown preserves the original cover
 
 The blocked order queue shows 24 results at a time. Search and cause filters cover the full queue. **Show more orders** adds the next set, and returning from an order restores the visible results and focus.
 
-For a single-item shortage, open **Go to step 2 · Check incoming stock** and expand **More shipment details**, or choose **Suppliers** in its queue row to inspect shipped purchase-order lines. The list uses ETA from the dated SCO snapshot and shows the shipment, purchase order and supplier together. Ask the supplier to confirm the arriving lot and expiry. ETA alone provides no allocatable stock.
+For a single-item shortage, open **Next: incoming stock** and expand **More shipment details**, or choose **Suppliers** in its queue row to inspect shipped purchase-order lines. The list uses ETA from the dated SCO snapshot and shows the shipment, purchase order and supplier together. Ask the supplier to confirm the arriving lot and expiry. ETA alone provides no allocatable stock.
 
 On-time delivery compares each completed shipment with its committed calendar date. Open overdue shipments remain visible in exclusions. The standard SCO review install builds the `IS50SupplierDelivery` analytics cube for the official warehouse and snapshot. The cube links supply shipments to purchase orders, and the `RushProofSupplierPunctuality` Business KPI returns counts for the warehouse and each supplier. The app verifies those counts against a separate shipment query before it marks the figures as verified. Supplier names are display labels from the pinned official dataset. Use **Late delivery history** in a supplier row to view up to five recent late arrivals for that supplier across the warehouse, with verified purchase order IDs and promised and delivered dates.
 
