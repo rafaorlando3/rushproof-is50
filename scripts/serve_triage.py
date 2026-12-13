@@ -668,7 +668,12 @@ def handler_for(catalog, assets, model_command=None, lot_command=None, live_budg
                 return
             finally:
                 speech_slot.release()
-            self.send_data(200, "audio/wav", wave)
+            try:
+                self.send_data(200, "audio/wav", wave)
+            except (BrokenPipeError, ConnectionResetError):
+                # The page stopped listening while the audio was sent (pause, replay or navigation). Close this
+                # connection without a second response. The slot is already free and the spent budget stays spent.
+                self.close_connection = True
 
         def group_selection(self, *, summary=False):
             if group_status != 200:
