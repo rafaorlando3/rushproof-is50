@@ -67,6 +67,11 @@ def verify(snapshot, dataset, paired):
     _need(paired_ids == {line["order_id"] for line in packet["paired"]}, "receipt and packet name different paired orders")
     fefo_ids = original_fefo_ids(packet["snapshot"], paired["receipt"])
     _need(paired_ids <= orders and fefo_ids <= orders, "an order outside the snapshot")
+    # The protected reservations (verified by build_packet against the receipt's protected_count) are part of both
+    # plans, so they sit inside the common set and are never added to it.
+    protected = set(packet["protected"])
+    _need(len(protected) == paired["protected_count"] and protected <= paired_ids and protected <= fefo_ids,
+          "protected reservations are not inside both plans")
 
     fields, products = _csv(dataset, "products.csv", PRODUCTS_SHA256)
     _need({"ID", "Category"} <= set(fields), "products.csv lacks ID or Category")
@@ -110,7 +115,7 @@ def verify(snapshot, dataset, paired):
     return receipt
 
 
-def _text(r, hypothesis):
+def _text(r, hypothesis, protected_count=None):
     net_o = r["paired"]["orders"] - r["fefo"]["orders"]
     net_u = r["paired"]["units"] - r["fefo"]["units"]
     count = lambda k: f"{r[k]['orders']} complete orders, {r[k]['units']} physical baskets"
@@ -122,6 +127,8 @@ def _text(r, hypothesis):
         f"Strict paired plan: {count('paired')}.",
         f"Historical FEFO reference: {count('fefo')}.",
         f"In both: {short('common')}. Only in the paired plan: {short('added')}. Only in FEFO: {short('removed')}.",
+        *([f"The {r['common']['orders']} shared orders already include all {protected_count} protected reservations."]
+          if protected_count is not None else []),
         f"Balance against FEFO: {net_o:+d} complete orders and {net_u:+d} physical baskets.",
         f"Snapshot base: {r['snapshot']['orders']} open orders holding {r['snapshot']['units']} physical baskets. "
         "This is the input population, not a fulfillment count.",
@@ -130,6 +137,10 @@ def _text(r, hypothesis):
     ])
 
 
+# Readable JSON with another canonical hash: say which control produces the right file. Static text only, nothing
+# from the input is echoed and nothing else is tried.
+WRONG_RECEIPT = ("paired receipt does not match the pinned receipt. In Strict, use Download the paired-plan receipt "
+                 "(JSON) and pass the saved paired-promises.json unchanged")
 RECEIPT_HINT = ("From the checkout root, pipe the published receipt with --paired -, for example: docker compose exec -T "
                 "-w /opt/rushproof rushproof python3 -m scripts.verify_paired_units --paired - "
                 "< judge-demo/receipts/paired-promises.json")
@@ -160,7 +171,7 @@ def main(argv=None):
     phase = "paired receipt"
     try:
         paired = _read_paired(args.paired)
-        _need(json_sha256(paired) == RECEIPT_SHA256, "paired receipt does not match the pinned receipt")
+        _need(json_sha256(paired) == RECEIPT_SHA256, WRONG_RECEIPT)
         phase = "native SCO snapshot"
         if args.snapshot == SNAPSHOT and not SNAPSHOT.is_file():
             raise UnitsRefused("the runtime SCO snapshot is not there yet. Start the candidate and wait until it is "
@@ -178,7 +189,7 @@ def main(argv=None):
     if args.json:
         print(json.dumps(result, sort_keys=True, separators=(",", ":")))
     else:
-        print(_text(result, paired["receipt"]))
+        print(_text(result, paired["receipt"], paired["protected_count"]))
 
 
 if __name__ == "__main__":

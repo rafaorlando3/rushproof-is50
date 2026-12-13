@@ -136,11 +136,24 @@ class Real(unittest.TestCase):
         self.assertEqual(json_sha256(r), vpu.RESULT_SHA256)
         self.assertEqual(r, vpu.verify(copy.deepcopy(self.snapshot), Path(DATASET), copy.deepcopy(self.paired)))
 
+    def test_same_count_cannot_replace_a_protected_order(self):
+        packet = vpu.build_packet(self.snapshot, Path(DATASET), self.paired)
+        paired = {row["order_id"] for row in packet["paired"]}
+        fefo = vpu.original_fefo_ids(packet["snapshot"], self.paired["receipt"])
+        for outsider in (min(paired - fefo), min(fefo - paired)):
+            with self.subTest(covered_by_paired=outsider in paired):
+                changed = {**packet, "protected": [outsider, *packet["protected"][1:]]}
+                self.assertEqual(len(set(changed["protected"])), self.paired["protected_count"])
+                with mock.patch.object(vpu, "build_packet", return_value=changed):
+                    with self.assertRaisesRegex(vpu.UnitsRefused, "protected reservations"):
+                        vpu.verify(self.snapshot, Path(DATASET), self.paired)
+
     def test_cli_text_json_and_stdin_agree(self):
         text = cli("--snapshot", SNAPSHOT, "--dataset", DATASET, "--paired", str(PAIRED))
         self.assertEqual(text.returncode, 0, text.stderr)
         self.assertIn(b"Strict paired plan: 131 complete orders, 261 physical baskets.", text.stdout)
         self.assertIn(vpu.RESULT_SHA256.encode(), text.stdout)
+        self.assertIn(b"123 shared orders already include all 96 protected reservations", text.stdout)
         as_json = cli("--snapshot", SNAPSHOT, "--dataset", DATASET, "--json")
         piped = cli("--snapshot", SNAPSHOT, "--dataset", DATASET, "--paired", "-", "--json", stdin=PAIRED.read_bytes())
         self.assertEqual((as_json.returncode, piped.returncode), (0, 0))
