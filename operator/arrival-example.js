@@ -9,6 +9,7 @@
   const SHA256 = "175d7d9b1286ebde49c6bd339dc727514980bc5bd589835239757de42905aa43";
   const PLANS = ["chronological", "pinned", "protected"];
   const METRICS = ["changed_orders", "rebound_units", "split_orders"];
+  const PROOF_NAME = "rushproof-part001-simulation-" + SHA256.slice(0, 12) + ".json";
 
   const COPY = {
     en: {
@@ -47,6 +48,8 @@
       deferAnswer: "{orders} complete orders, keeping {kept} of {original}. Order {order} would miss its {due} commitment even if stock arrives.",
       deferMissing: "If none arrive, recalculating before picking keeps {replay} orders, including {kept} originals. Fixed assignments keep {frozen}, including {frozen_original} originals.",
       partialNote: "Simulation only. {overdue} orders were already late. Counts show complete orders, regardless of timing.",
+      proofLink: "Download the {units} and {qty} unit simulation proof (JSON)",
+      proofNote: "PART001 only. Not a receiving record or a live SCO run. See the receiving plan download above.",
     },
     "pt-BR": {
       summary: "Exemplo: quem depende da chegada?",
@@ -84,6 +87,8 @@
       deferAnswer: "{orders} pedidos completos, mantendo {kept} dos {original} originais. O pedido {order} perderia o prazo de {due} mesmo com a remessa.",
       deferMissing: "Sem a remessa, recalcular antes de separar mant\u00e9m {replay} pedidos, com {kept} originais. Aloca\u00e7\u00f5es fixas mant\u00eam {frozen}, com {frozen_original} originais.",
       partialNote: "Simula\u00e7\u00e3o. H\u00e1 {overdue} pedidos j\u00e1 atrasados. A contagem inclui pedidos completos mesmo fora do prazo.",
+      proofLink: "Baixar a prova da simula\u00e7\u00e3o de {units} e {qty} unidades (JSON)",
+      proofNote: "S\u00f3 PART001. Sem recebimento real ou execu\u00e7\u00e3o do SCO ao vivo. Baixe o plano completo acima.",
     },
     es: {
       summary: "Ejemplo: ¿quién depende de la llegada?",
@@ -121,6 +126,8 @@
       deferAnswer: "{orders} pedidos completos, manteniendo {kept} de los {original} originales. El pedido {order} incumplir\u00eda la fecha de {due} incluso con la remesa.",
       deferMissing: "Sin la remesa, recalcular antes de preparar conserva {replay} pedidos, con {kept} originales. Las asignaciones fijas conservan {frozen}, con {frozen_original} originales.",
       partialNote: "Simulaci\u00f3n. Ya hab\u00eda {overdue} pedidos atrasados. Se cuentan los pedidos completos aunque est\u00e9n fuera de plazo.",
+      proofLink: "Descargar la prueba de la simulaci\u00f3n de {units} y {qty} unidades (JSON)",
+      proofNote: "Solo PART001. Sin recepci\u00f3n real ni ejecuci\u00f3n en vivo de SCO. Descargue el plan completo arriba.",
     },
     "zh-Hans": {
       summary: "示例：哪些订单依赖新到货？",
@@ -158,6 +165,8 @@
       deferAnswer: "\u53ef\u914d\u9f50 {orders} \u5355\uff0c\u539f\u6709 {original} \u5355\u4fdd\u7559 {kept} \u5355\u3002\u5373\u4f7f\u5230\u8d27\uff0c\u8ba2\u5355 {order} \u4ecd\u5c06\u9519\u8fc7 {due} \u7684\u627f\u8bfa\u65e5\u671f\u3002",
       deferMissing: "\u82e5\u672a\u5230\u8d27\uff0c\u62e3\u8d27\u524d\u91cd\u65b0\u5206\u914d\u53ef\u4fdd\u7559 {replay} \u5355\uff0c\u5176\u4e2d {kept} \u4e2a\u539f\u8ba2\u5355\u3002\u56fa\u5b9a\u5206\u914d\u53ef\u4fdd\u7559 {frozen} \u5355\uff0c\u5176\u4e2d {frozen_original} \u4e2a\u539f\u8ba2\u5355\u3002",
       partialNote: "\u4ec5\u4f9b\u6a21\u62df\u3002\u5df2\u6709 {overdue} \u5355\u903e\u671f\u3002\u914d\u9f50\u7684\u8ba2\u5355\u6570\u5305\u542b\u903e\u671f\u8ba2\u5355\u3002",
+      proofLink: "\u4e0b\u8f7d {units} \u4ef6\u4e0e {qty} \u4ef6\u6a21\u62df\u7684\u8bc1\u660e\uff08JSON\uff09",
+      proofNote: "\u4ec5\u6a21\u62df PART001\u3002\u975e\u6536\u8d27\u8bb0\u5f55\u6216 SCO \u5b9e\u65f6\u8fd0\u884c\u7ed3\u679c\u3002\u5b8c\u6574\u8ba1\u5212\u8bf7\u5728\u4e0a\u65b9\u4e0b\u8f7d\u3002",
     },
   };
 
@@ -287,7 +296,7 @@
       const bytes = await response.arrayBuffer();
       if (await digest(bytes) !== SHA256) return { error: "unverified" };
       const data = validate(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)));
-      return data ? { data: model(data) } : { error: "unverified" };
+      return data ? { data: model(data), bytes } : { error: "unverified" };
     } catch {
       return { error: "unverified" };
     }
@@ -354,7 +363,7 @@
     return section;
   }
 
-  function render(doc, box, m) {
+  function render(doc, box, m, bytes) {
     const short = (id) => id.slice(0, 8);
     const { chronological, pinned, protected: fewer } = m.plans;
     say(box.appendChild(el(doc, "p", "arrival-example-label")), "label");
@@ -372,7 +381,7 @@
       });
     }
     say(box.appendChild(el(doc, "p", "arrival-example-caveat")), "caveat", { sku: m.sku });
-    renderPartial(doc, box, m);
+    renderPartial(doc, box, m, bytes);
 
     more(doc, box, "exposure").appendChild(table(doc, "exposure", ["order", "ship", ...PLANS, "days"],
       m.exposure.map((row) => [{ text: short(row.id) }, { key: "shipDay", values: { day: { date: row.ship } } },
@@ -392,7 +401,7 @@
 
   /* Fewer units than planned, or none: the conservative plan first, the action if the arrival fails, and the
      one-deferral alternative closed. Every number, ID and date comes from the verified document. */
-  function renderPartial(doc, box, m) {
+  function renderPartial(doc, box, m, bytes) {
     const short = (id) => id.slice(0, 8);
     const { units, keep, defer, deferred_due: due } = m.partial;
     const section = box.appendChild(el(doc, "details", "arrival-partial"));
@@ -433,7 +442,26 @@
       kept: m.partial.replay_original.defer, replay: defer.replay_without, frozen: defer.frozen_without, count: defer.exposed.length,
       frozen_original: defer.original_kept - defer.exposed.length,
     });
+    proof(doc, body, m, bytes);
     say(body.appendChild(el(doc, "p", "arrival-example-caveat")), "partialNote", { overdue: m.overdue });
+  }
+
+  /* Proof of the simulation: the exact bytes already checked against SHA256, offered from memory. No second
+     request, no cache, nothing sent. Only reached after validation, and left out when the browser cannot build it. */
+  function proof(doc, body, m, bytes) {
+    if (!(bytes instanceof ArrayBuffer) || typeof globalThis.Blob !== "function"
+      || typeof globalThis.URL?.createObjectURL !== "function") return;
+    const href = globalThis.URL.createObjectURL(new globalThis.Blob([bytes.slice(0)], { type: "application/json" }));
+    const row = body.appendChild(el(doc, "p", "arrival-example-proof"));
+    const link = row.appendChild(el(doc, "a", "arrival-example-download"));
+    link.setAttribute("href", href);
+    link.setAttribute("download", PROOF_NAME);
+    link.setAttribute("type", "application/json");
+    link.setAttribute("aria-describedby", "arrival-example-proof-note");
+    say(link, "proofLink", { units: m.partial.units, qty: m.qty });
+    const note = body.appendChild(el(doc, "p", "arrival-example-caveat"));
+    note.id = "arrival-example-proof-note";
+    say(note, "proofNote");
   }
 
   function mount(doc = globalThis.document, fetcher) {
@@ -482,7 +510,7 @@
           return result;
         }
         status.textContent = "";
-        render(doc, content, result.data);
+        render(doc, content, result.data, result.bytes);
         reveal();
         return result;
       });

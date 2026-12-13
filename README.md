@@ -122,7 +122,17 @@ For an opt-in rehearsal on the pinned SCO snapshot, the guided case completes **
 
 From the reviewer demo, open **Explore tools**, then select **Recovery examples**. The queue exposes four rehearsals derived from the pinned SCO inventory. Select one to see feasibility, the protected orders and the result against FEFO with the same input. The added lot in a receipt case is hypothetical. Both plans get the same supply, and hashes describe the scenario and decisions. This app makes no change to warehouse stock.
 
-From **Explore tools**, choose **Check receiving for all orders** to inspect a conditional plan for the entire dated snapshot. The published shipment records provide quantities and expected arrival dates. Their lot expiry dates still need confirmation. Choose a shipment to compare the order count if it is removed and see which replacement shipments could restore coverage. Each line shows the quantity and minimum expiry to check physically at receiving. The downloadable JSON binds the comparison to the dated stock fingerprint.
+From the Monday panel, open **More** and choose **Check receiving for all orders** to inspect a conditional plan for the entire dated snapshot. The published shipment records provide quantities and expected arrival dates. Their lot expiry dates still need confirmation. Choose a shipment to compare the order count if it is removed and see which replacement shipments could restore coverage. Each line shows the quantity and minimum expiry to check physically at receiving. The downloadable JSON binds the comparison to the dated stock fingerprint.
+
+**Separate PART001 simulation in this source version.** Below the 389-order plan, open **Example: who relies on new stock?**, then **What if only 6 of the 7 units arrive, or none?** Under **Compare one deferral**, select **Download the 6 and 7 unit simulation proof (JSON)**. This file covers both choices under an assumed expiry. It records no physical receipt or live SCO run. The public paired-plan receipt and the v1.1.0 installer are separate.
+
+Optional offline check with Python 3.10+ from this source folder (replace the filename with the path to your download):
+
+```sh
+python3 scripts/verify_arrival_example.py rushproof-part001-simulation-175d7d9b1286.json
+```
+
+Exit 0 verifies the exact file pinned in this version. To independently recalculate the example, set `IS50_DATASET` to the contest CSV folder and run `python3 -m unittest tests.test_arrival_example`.
 
 From **Explore tools**, select **Public cases** to repeat the comparison on recorded purchases with simulated stock and receipt conditions. Choose a tested day or the full sample, then compare the timely, expiry-cutoff and late-arrival replays under the same assumptions. **Sources and method** states the source, license and stock policy. The comparison download contains daily counts, provenance and the evidence digest. Reconcile the downloaded counts and verify the digest with `python3 -m rushproof.public_case_audit <comparison.json>`. Engel, Gaol, Kurniawan & Budiharto, [Anonymous Transactional Dataset v2](https://data.mendeley.com/datasets/kcgf45y24m/2). Dingdong-Inc, [FreshRetailNet-50K](https://huggingface.co/datasets/Dingdong-Inc/FreshRetailNet-50K). Both use [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 

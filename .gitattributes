@@ -3,3 +3,5 @@
 *.cmd -text whitespace=cr-at-eol
 Dockerfile text eol=lf
 compose.yaml text eol=lf
+# The server and offline verifier both pin these exact bytes.
+operator/arrival-example.json text eol=lf

@@ -247,3 +247,25 @@
 #arrival-example .arrival-defer[open] > summary {
   margin-bottom: 0.5rem;
 }
+
+/* Proof download: an ordinary link with a full tap target. No transition, so reduced motion needs nothing more. */
+#arrival-example .arrival-example-proof {
+  margin: 0;
+}
+
+#arrival-example .arrival-example-download {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  overflow-wrap: anywhere;
+}
+
+#arrival-example .arrival-example-download:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
