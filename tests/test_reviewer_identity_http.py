@@ -32,9 +32,10 @@ class ReviewerIdentityHTTPTests(unittest.TestCase):
         self.addCleanup(server.shutdown)
         return f"http://127.0.0.1:{server.server_port}"
 
-    def check_build(self, *, old_asset=False, old_schema=False, wrong_stock=False, wrong_export=False):
+    def check_build(self, *, old_asset=False, old_schema=False, wrong_stock=False, wrong_export=False, example=None):
         manifest = reviewer_manifest(ROOT, ASSETS)
-        digest = snapshot_identity(SNAPSHOT)
+        from scripts.serve_triage import ARRIVAL_SNAPSHOT
+        digest = snapshot_identity(SNAPSHOT) if example is None else ARRIVAL_SNAPSHOT
         build = {
             "schema_version": manifest["schema_version"], "scope": "startup_source",
             "source_sha256": manifest["sha256"], "snapshot_sha256": digest,
@@ -46,6 +47,11 @@ class ReviewerIdentityHTTPTests(unittest.TestCase):
             def do_GET(self):
                 if self.path == BUILD_ROUTE:
                     content = json.dumps(build).encode()
+                elif self.path == "/api/arrival-example":
+                    if isinstance(example, int):
+                        self.send_error(example)
+                        return
+                    content = example
                 elif self.path == "/api/order-queue":
                     queue = {"snapshot": {"sha256": "1" * 64 if wrong_stock else digest}, "orders": []}
                     content = json.dumps(queue).encode()
@@ -73,7 +79,7 @@ class ReviewerIdentityHTTPTests(unittest.TestCase):
             checks[name] = (ok, details)
 
         export = {**SNAPSHOT, "lots": [{"id": "second"}]} if wrong_export else SNAPSHOT
-        self.assertEqual(check_reviewer_build(fetch, record, source_root=ROOT, expected_snapshot=export), digest)
+        self.assertEqual(check_reviewer_build(fetch, record, source_root=ROOT, expected_snapshot=export if example is None else None), digest)
         return checks
 
     def test_independent_source_and_export_match(self):
@@ -95,6 +101,18 @@ class ReviewerIdentityHTTPTests(unittest.TestCase):
     def test_consistent_server_with_wrong_separate_export_is_detected(self):
         checks = self.check_build(wrong_export=True)
         self.assertEqual({name for name, (ok, _) in checks.items() if not ok}, {"startup stock matches supplied export"})
+
+    def test_arrival_bytes_checked_after_startup_for_matching_snapshot_only(self):
+        name = "served arrival example matches pinned source"
+        raw = (ROOT / "operator" / "arrival-example.json").read_bytes()
+        self.assertNotIn(name, self.check_build())
+        self.assertTrue(self.check_build(example=raw)[name][0])
+        for response in (raw + b" ", 404, 409):
+            with self.subTest(response=str(response)[:12]):
+                checks = self.check_build(example=response)
+                self.assertEqual({k for k, (ok, _) in checks.items() if not ok}, {name})
+        with self.assertRaises(HTTPError):
+            self.check_build(example=500)
 
     def test_legacy_entrypoint_does_not_advertise_native_identity(self):
         origin = self.serve(handler_for({"scenarios": []}, ROOT / "operator", source_root=ROOT))

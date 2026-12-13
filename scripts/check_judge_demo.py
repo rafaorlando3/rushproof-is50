@@ -488,7 +488,7 @@ def check_reviewer_build(fetch, record, *, source_root, expected_snapshot=None):
     """Verify the startup manifest against a separate checkout and actual HTTP assets."""
     from rushproof.operator_joint_receipt import SCHEMA_VERSION as JOINT_RECEIPT_SCHEMA
     from rushproof.reviewer_build import BUILD_ROUTE, asset_identities, reviewer_manifest, snapshot_identity
-    from scripts.serve_triage import ASSETS
+    from scripts.serve_triage import ARRIVAL_EXAMPLE_SHA256, ARRIVAL_SNAPSHOT, ASSETS
 
     manifest = reviewer_manifest(source_root, ASSETS)
     assets = asset_identities(manifest, ASSETS)
@@ -504,6 +504,20 @@ def check_reviewer_build(fetch, record, *, source_root, expected_snapshot=None):
     mismatches = [route for route, expected in assets.items()
                   if sha256(fetch(route.lstrip("/"))).hexdigest() != expected]
     record("served asset bytes match local source", not mismatches, mismatches=mismatches, assets=len(assets))
+    # Startup identity alone cannot detect a file replaced while the panel is running.
+    if digest == ARRIVAL_SNAPSHOT and "/arrival-example.js" in assets:
+        expected = next((item["sha256"] for item in manifest["files"]
+                         if item["path"] == "operator/arrival-example.json"), None)
+        try:
+            observed = sha256(fetch("api/arrival-example")).hexdigest()
+        except HTTPError as error:
+            error.close()
+            if error.code not in (404, 409):
+                raise
+            observed = None
+        record("served arrival example matches pinned source",
+               observed == expected == ARRIVAL_EXAMPLE_SHA256,
+               expected_sha256=ARRIVAL_EXAMPLE_SHA256, observed_sha256=observed)
     queue = json.loads(fetch("api/order-queue"))
     record("startup stock matches order queue", queue["snapshot"]["sha256"] == digest, snapshot_sha256=digest)
     if expected_snapshot is not None:
