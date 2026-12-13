@@ -269,3 +269,74 @@
   outline-offset: 2px;
   border-radius: 2px;
 }
+
+/* Optional two-shipment dock-availability disclosure inside #arrival-choice. */
+#arrival-example .dock-choice {
+  border-top: 1px solid var(--border);
+  min-width: 0;
+}
+
+#arrival-example .dock-choice-body {
+  display: grid;
+  gap: 0.625rem;
+  padding-block-end: 0.75rem;
+  min-width: 0;
+}
+
+#arrival-example .dock-choice-field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+#arrival-example .dock-choice-label {
+  font-weight: 600;
+}
+
+#arrival-example .dock-choice-select {
+  min-height: 44px;
+  max-width: 100%;
+  padding: 0.375rem 0.625rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+#arrival-example .dock-choice-select:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+#arrival-example .dock-choice-deadlines {
+  color: var(--text);
+  font-size: 0.9375rem;
+}
+
+#arrival-example .dock-choice-result {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+#arrival-example .dock-choice-details {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0 0.75rem;
+  min-width: 0;
+}
+
+#arrival-example .dock-choice-details > summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: list-item;
+  align-content: center;
+  font-weight: 600;
+}
+
+#arrival-example .dock-choice-details > p {
+  margin: 0 0 0.5rem;
+}

@@ -10,6 +10,9 @@
   const PLANS = ["chronological", "pinned", "protected"];
   const METRICS = ["changed_orders", "rebound_units", "split_orders"];
   const PROOF_NAME = "rushproof-part001-simulation-" + SHA256.slice(0, 12) + ".json";
+  const DOCK_ENDPOINT = "/api/dock-example";
+  const DOCK_SHA256 = "1effac03ac6ecf742d72ee4e861414ab814640b28c9814087790845e8df222a9";
+  const DOCK_DEFAULT_DAY = "2026-12-18";
 
   const COPY = {
     en: {
@@ -50,6 +53,19 @@
       partialNote: "Simulation only. {overdue} orders were already late. Counts show complete orders, regardless of timing.",
       proofLink: "Download the {units} and {qty} unit simulation proof (JSON)",
       proofNote: "PART001 only. Not a receiving record or a live SCO run. See the receiving plan download above.",
+      dockSummary: "Example: how many lot swaps if PART004 arrives?",
+      dockNotice: "Separate simulation (not the selection above). Confirm receipt, expiry and free stock before shipping.",
+      dockDayLabel: "Availability of {sku}",
+      dockGain: "Same {orders} orders and lot totals. Swaps in {original} planned: FEFO {before}, proposal {after}.",
+      dockTie: "Same {orders} orders and lot totals. Tie in {original} planned: FEFO {before}, proposal {after}. No reduction.",
+      dockDeadlinesOne: "In both plans, 1 recovered out of {risk_total} at risk. Review missed deadlines for {late}.",
+      dockDeadlinesMany: "In both plans, {kept_count} recovered out of {risk_total} at risk. Review missed deadlines for {late}.",
+      dockDeadlinesNone: "In both plans, 0 recovered out of {risk_total} at risk. Review missed deadlines for {late}.",
+      dockDetailsSummary: "Scenario details and order IDs",
+      dockDetailsIdsGainOne: "{total} orders = {original} planned + {rescued} recovered + {other} others. Delaying receipt can cost deadlines. Planned swaps: {changed}. Recovered: {kept}. New orders with a different lot: 1.",
+      dockDetailsIdsGainMany: "{total} orders = {original} planned + {rescued} recovered + {other} others. Delaying receipt can cost deadlines. Planned swaps: {changed}. Recovered: {kept}. New orders with a different lot: {new_diff}.",
+      dockDetailsIdsTie: "Planned swaps: none. Recovered: none. New orders with a different lot: 0.",
+      dockHypotheses: "Two hypothetical receipts: {pqty} {psku} on {pavail} (exp. {pexp}) and {sqty} {ssku} (exp. {sexp}), strict >{days} days.",
     },
     "pt-BR": {
       summary: "Exemplo: quem depende da chegada?",
@@ -89,6 +105,19 @@
       partialNote: "Simula\u00e7\u00e3o. H\u00e1 {overdue} pedidos j\u00e1 atrasados. A contagem inclui pedidos completos mesmo fora do prazo.",
       proofLink: "Baixar a prova da simula\u00e7\u00e3o de {units} e {qty} unidades (JSON)",
       proofNote: "S\u00f3 PART001. Sem recebimento real ou execu\u00e7\u00e3o do SCO ao vivo. Baixe o plano completo acima.",
+      dockSummary: "Exemplo: quantas trocas de lote se PART004 chegar?",
+      dockNotice: "Simula\u00e7\u00e3o separada (fora da sele\u00e7\u00e3o acima). Confirme recebimento, validade e saldo livre antes de expedir.",
+      dockDayLabel: "Disponibilidade de {sku}",
+      dockGain: "Mesmos {orders} pedidos e saldo por lote. Trocas nos {original} j\u00e1 planejados: FEFO {before}, proposta {after}.",
+      dockTie: "Mesmos {orders} pedidos e saldo por lote. Empate nos {original} j\u00e1 planejados: FEFO {before}, proposta {after}. Sem redu\u00e7\u00e3o.",
+      dockDeadlinesOne: "Ambos recuperam 1 de {risk_total} em risco. Confira os prazos perdidos de {late}.",
+      dockDeadlinesMany: "Ambos recuperam {kept_count} de {risk_total} em risco. Confira os prazos perdidos de {late}.",
+      dockDeadlinesNone: "Ambos recuperam 0 de {risk_total} em risco. Confira os prazos perdidos de {late}.",
+      dockDetailsSummary: "Detalhes do cen\u00e1rio e IDs",
+      dockDetailsIdsGainOne: "{total} pedidos = {original} planejados + {rescued} recuperado + {other} outros. Adiar o recebimento pode custar prazos. Trocas nos planejados: {changed}. Recuperados: {kept}. Novos com lote diferente: 1.",
+      dockDetailsIdsGainMany: "{total} pedidos = {original} planejados + {rescued} recuperados + {other} outros. Adiar o recebimento pode custar prazos. Trocas nos planejados: {changed}. Recuperados: {kept}. Novos com lote diferente: {new_diff}.",
+      dockDetailsIdsTie: "Trocas nos planejados: nenhuma. Recuperados: nenhum. Novos com lote diferente: 0.",
+      dockHypotheses: "Duas remessas hipot\u00e9ticas: {pqty} {psku} em {pavail} (val. {pexp}) e {sqty} {ssku} (val. {sexp}), regra >{days} dias.",
     },
     es: {
       summary: "Ejemplo: ¿quién depende de la llegada?",
@@ -128,6 +157,19 @@
       partialNote: "Simulaci\u00f3n. Ya hab\u00eda {overdue} pedidos atrasados. Se cuentan los pedidos completos aunque est\u00e9n fuera de plazo.",
       proofLink: "Descargar la prueba de la simulaci\u00f3n de {units} y {qty} unidades (JSON)",
       proofNote: "Solo PART001. Sin recepci\u00f3n real ni ejecuci\u00f3n en vivo de SCO. Descargue el plan completo arriba.",
+      dockSummary: "Ejemplo: \u00bfcu\u00e1ntos cambios de lote si llega PART004?",
+      dockNotice: "Simulaci\u00f3n separada (fuera de la selecci\u00f3n). Confirme recepci\u00f3n, caducidad y saldo libre antes de expedir.",
+      dockDayLabel: "Disponibilidad de {sku}",
+      dockGain: "Mismos {orders} pedidos y saldo por lote. Cambios en {original} planeados: FEFO {before}, propuesta {after}.",
+      dockTie: "Mismos {orders} pedidos y saldo por lote. Empate en {original} planeados: FEFO {before}, propuesta {after}. Sin reducci\u00f3n.",
+      dockDeadlinesOne: "Ambos recuperan 1 de {risk_total} en riesgo. Revise los plazos vencidos de {late}.",
+      dockDeadlinesMany: "Ambos recuperan {kept_count} de {risk_total} en riesgo. Revise los plazos vencidos de {late}.",
+      dockDeadlinesNone: "Ambos recuperan 0 de {risk_total} en riesgo. Revise los plazos vencidos de {late}.",
+      dockDetailsSummary: "Detalles del escenario e IDs",
+      dockDetailsIdsGainOne: "{total} pedidos = {original} previstos + {rescued} recuperado + {other} adicionales. Retrasar la recepci\u00f3n pone en riesgo los plazos. Cambios planeados: {changed}. Recuperados: {kept}. Nuevos con lote distinto: 1.",
+      dockDetailsIdsGainMany: "{total} pedidos = {original} previstos + {rescued} recuperados + {other} adicionales. Retrasar la recepci\u00f3n pone en riesgo los plazos. Cambios planeados: {changed}. Recuperados: {kept}. Nuevos con lote distinto: {new_diff}.",
+      dockDetailsIdsTie: "Cambios planeados: ninguno. Recuperados: ninguno. Nuevos con lote distinto: 0.",
+      dockHypotheses: "Dos remesas hipot\u00e9ticas: {pqty} {psku} el {pavail} (cad. {pexp}) y {sqty} {ssku} (cad. {sexp}), regla >{days} d\u00edas.",
     },
     "zh-Hans": {
       summary: "示例：哪些订单依赖新到货？",
@@ -167,6 +209,19 @@
       partialNote: "\u4ec5\u4f9b\u6a21\u62df\u3002\u5df2\u6709 {overdue} \u5355\u903e\u671f\u3002\u914d\u9f50\u7684\u8ba2\u5355\u6570\u5305\u542b\u903e\u671f\u8ba2\u5355\u3002",
       proofLink: "\u4e0b\u8f7d {units} \u4ef6\u4e0e {qty} \u4ef6\u6a21\u62df\u7684\u8bc1\u660e\uff08JSON\uff09",
       proofNote: "\u4ec5\u6a21\u62df PART001\u3002\u975e\u6536\u8d27\u8bb0\u5f55\u6216 SCO \u5b9e\u65f6\u8fd0\u884c\u7ed3\u679c\u3002\u5b8c\u6574\u8ba1\u5212\u8bf7\u5728\u4e0a\u65b9\u4e0b\u8f7d\u3002",
+      dockSummary: "\u793a\u4f8b\uff1aPART004 \u5230\u8d27\u540e\u9700\u6362\u51e0\u5355\u6279\u6b21\uff1f",
+      dockNotice: "\u72ec\u7acb\u6a21\u62df\uff08\u4e0e\u4e0a\u65b9\u9009\u9879\u65e0\u5173\uff09\u3002\u53d1\u8d27\u524d\u8bf7\u786e\u8ba4\u6536\u8d27\u3001\u6709\u6548\u671f\u548c\u53ef\u7528\u5e93\u5b58\u3002",
+      dockDayLabel: "{sku} \u53ef\u7528\u65e5\u671f",
+      dockGain: "\u76f8\u540c {orders} \u5355\u4e0e\u6279\u6b21\u4f59\u989d\u3002{original} \u5355\u539f\u8ba1\u5212\u6362\u6279\uff1aFEFO {before}\uff0c\u65b9\u6848 {after}\u3002",
+      dockTie: "\u76f8\u540c {orders} \u5355\u4e0e\u6279\u6b21\u4f59\u989d\u3002{original} \u5355\u539f\u8ba1\u5212\u6301\u5e73\uff1aFEFO {before}\uff0c\u65b9\u6848 {after}\u3002\u65e0\u51cf\u5c11\u3002",
+      dockDeadlinesOne: "\u4e24\u79cd\u65b9\u6848\u90fd\u633d\u56de\u4e86 {risk_total} \u4e2a\u98ce\u9669\u8ba2\u5355\u4e2d\u7684 1 \u4e2a\u3002\u8bf7\u6838\u67e5\u5df2\u903e\u671f\u7684\u8ba2\u5355 {late}\u3002",
+      dockDeadlinesMany: "\u4e24\u79cd\u65b9\u6848\u90fd\u633d\u56de\u4e86 {risk_total} \u4e2a\u98ce\u9669\u8ba2\u5355\u4e2d\u7684 {kept_count} \u4e2a\u3002\u8bf7\u6838\u67e5\u5df2\u903e\u671f\u7684\u8ba2\u5355 {late}\u3002",
+      dockDeadlinesNone: "\u4e24\u79cd\u65b9\u6848\u90fd\u633d\u56de\u4e86 {risk_total} \u4e2a\u98ce\u9669\u8ba2\u5355\u4e2d\u7684 0 \u4e2a\u3002\u8bf7\u6838\u67e5\u5df2\u903e\u671f\u7684\u8ba2\u5355 {late}\u3002",
+      dockDetailsSummary: "\u573a\u666f\u8be6\u60c5\u4e0e\u8ba2\u5355 ID",
+      dockDetailsIdsGainOne: "\u5171 {total} \u5355 = \u539f\u8ba1\u5212 {original} \u5355 + \u633d\u56de {rescued} \u5355 + \u5176\u4ed6 {other} \u5355\u3002\u63a8\u8fdf\u6536\u8d27\u53ef\u80fd\u5bfc\u81f4\u903e\u671f\u3002 \u539f\u8ba1\u5212\u6362\u6279\uff1a{changed}\u3002\u6062\u590d\uff1a{kept}\u3002\u6279\u6b21\u4e0d\u540c\u7684\u65b0\u8ba2\u5355\uff1a1\u3002",
+      dockDetailsIdsGainMany: "\u5171 {total} \u5355 = \u539f\u8ba1\u5212 {original} \u5355 + \u633d\u56de {rescued} \u5355 + \u5176\u4ed6 {other} \u5355\u3002\u63a8\u8fdf\u6536\u8d27\u53ef\u80fd\u5bfc\u81f4\u903e\u671f\u3002 \u539f\u8ba1\u5212\u6362\u6279\uff1a{changed}\u3002\u6062\u590d\uff1a{kept}\u3002\u6279\u6b21\u4e0d\u540c\u7684\u65b0\u8ba2\u5355\uff1a{new_diff}\u3002",
+      dockDetailsIdsTie: "\u539f\u8ba1\u5212\u6362\u6279\uff1a\u65e0\u3002\u6062\u590d\uff1a\u65e0\u3002\u6279\u6b21\u4e0d\u540c\u7684\u65b0\u8ba2\u5355\uff1a0\u3002",
+      dockHypotheses: "\u4e24\u6279\u5047\u8bbe\u5230\u8d27\uff1a{pqty} {psku}\uff08{pavail}\uff0c\u5230\u671f {pexp}\uff09\u4e0e {sqty} {ssku}\uff08\u5230\u671f {sexp}\uff09\uff0c\u4e25\u683c >{days} \u5929\u3002",
     },
   };
 
@@ -363,7 +418,150 @@
     return section;
   }
 
-  function render(doc, box, m, bytes) {
+  function validateDock(data) {
+    if (!exactKeys(data, ["days", "original", "primary", "release_allowed", "secondary", "simulation_only", "strict_days"])) return null;
+    if (data.simulation_only !== true || data.release_allowed !== false || !isCount(data.original) || data.strict_days !== 21) return null;
+    const { primary: pr, secondary: sec, days } = data;
+    if (!exactKeys(pr, ["available_on", "expires_on", "id", "quantity", "sku"])) return null;
+    if (!isDay(pr.available_on) || !isDay(pr.expires_on) || !isText(pr.id) || !isCount(pr.quantity) || pr.quantity < 1 || !isText(pr.sku)) return null;
+    if (!exactKeys(sec, ["expires_on", "id", "quantity", "sku"])) return null;
+    if (!isDay(sec.expires_on) || !isText(sec.id) || !isCount(sec.quantity) || sec.quantity < 1 || !isText(sec.sku)) return null;
+    if (!Array.isArray(days) || days.length === 0 || days.length > 31) return null;
+    const seen = new Set();
+    for (const row of days) {
+      if (!exactKeys(row, ["after", "before", "changed", "day", "kept", "late", "new_diff", "orders"])) return null;
+      if (!isDay(row.day) || seen.has(row.day)) return null;
+      if (![row.after, row.before, row.new_diff, row.orders].every(isCount)) return null;
+      if (row.after > row.before || row.orders < data.original) return null;
+      if (![row.changed, row.kept, row.late].every(ids) || row.changed.length !== row.after) return null;
+      seen.add(row.day);
+    }
+    return data;
+  }
+
+  async function loadDock(fetcher = globalThis.fetch) {
+    if (!globalThis.crypto?.subtle?.digest) return { error: "nocrypto" };
+    let response;
+    try {
+      const signal = globalThis.AbortSignal?.timeout?.(8000);
+      response = await fetcher(DOCK_ENDPOINT, { signal, headers: { Accept: "application/json" }, cache: "no-store" });
+    } catch {
+      return { error: "unavailable" };
+    }
+    if (!response || !response.ok) return { error: "unavailable" };
+    try {
+      const bytes = await response.arrayBuffer();
+      if (await digest(bytes) !== DOCK_SHA256) return { error: "unverified" };
+      const data = validateDock(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)));
+      return data ? { data } : { error: "unverified" };
+    } catch {
+      return { error: "unverified" };
+    }
+  }
+
+  function renderDock(doc, box, fetcher) {
+    const section = box.appendChild(el(doc, "details", "arrival-example-more dock-choice"));
+    section.id = "dock-choice";
+    say(section.appendChild(el(doc, "summary")), "dockSummary");
+    const status = section.appendChild(el(doc, "p", "arrival-example-status"));
+    status.setAttribute("role", "status");
+    status.setAttribute("aria-live", "polite");
+    const body = section.appendChild(el(doc, "div", "dock-choice-body"));
+
+    let started = null;
+    section.addEventListener("toggle", () => {
+      if (!section.open || started) return;
+      say(status, "loading");
+      started = loadDock(fetcher).then((result) => {
+        const idx = live.findIndex((entry) => entry.element === status);
+        if (idx >= 0) live.splice(idx, 1);
+        if (result.error) {
+          say(status, result.error);
+          return result;
+        }
+        status.textContent = "";
+        const d = result.data;
+        say(body.appendChild(el(doc, "p", "arrival-example-caveat")), "dockNotice");
+        const field = body.appendChild(el(doc, "div", "dock-choice-field"));
+        const label = field.appendChild(el(doc, "label", "dock-choice-label"));
+        label.setAttribute("for", "dock-day");
+        say(label, "dockDayLabel", { sku: d.secondary.sku });
+        const select = field.appendChild(el(doc, "select", "dock-choice-select"));
+        select.id = "dock-day";
+        const byDay = new Map();
+        for (const row of d.days) {
+          byDay.set(row.day, row);
+          const opt = select.appendChild(el(doc, "option"));
+          opt.value = row.day;
+          say(opt, "shipDay", { day: { date: row.day } });
+        }
+        select.value = byDay.has(DOCK_DEFAULT_DAY) ? DOCK_DEFAULT_DAY : d.days[0].day;
+
+        const liveRegion = body.appendChild(el(doc, "div", "dock-choice-result"));
+        liveRegion.setAttribute("aria-live", "polite");
+        liveRegion.setAttribute("aria-atomic", "true");
+        const advice = liveRegion.appendChild(el(doc, "p", "arrival-example-advice"));
+        const deadlines = liveRegion.appendChild(el(doc, "p", "dock-choice-deadlines"));
+
+        const extra = body.appendChild(el(doc, "details", "dock-choice-details"));
+        say(extra.appendChild(el(doc, "summary")), "dockDetailsSummary");
+        const extraIds = extra.appendChild(el(doc, "p"));
+        say(extra.appendChild(el(doc, "p", "arrival-example-label")), "dockHypotheses", {
+          pqty: d.primary.quantity, psku: d.primary.sku,
+          pavail: { date: d.primary.available_on }, pexp: { date: d.primary.expires_on },
+          sqty: d.secondary.quantity, ssku: d.secondary.sku, sexp: { date: d.secondary.expires_on },
+          days: d.strict_days,
+        });
+
+        const adviceEntry = { element: advice, key: "dockTie", values: {}, attribute: undefined };
+        const deadlineEntry = { element: deadlines, key: "dockDeadlinesNone", values: {}, attribute: undefined };
+        const extraIdsEntry = { element: extraIds, key: "dockDetailsIdsTie", values: {}, attribute: undefined };
+        live.push(adviceEntry, deadlineEntry, extraIdsEntry);
+
+        const update = () => {
+          const row = byDay.get(select.value) || d.days[0];
+          const riskTotal = row.kept.length + row.late.length;
+          if (row.after < row.before) {
+            adviceEntry.key = "dockGain";
+            adviceEntry.values = {
+              orders: row.orders, before: row.before, after: row.after, original: d.original,
+            };
+            extraIdsEntry.key = row.new_diff === 1 ? "dockDetailsIdsGainOne" : "dockDetailsIdsGainMany";
+            extraIdsEntry.values = {
+              total: row.orders, original: d.original, rescued: row.kept.length, other: row.orders - d.original - row.kept.length,
+              changed: row.changed.join(", "), kept: row.kept.join(", "), new_diff: row.new_diff,
+            };
+          } else {
+            adviceEntry.key = "dockTie";
+            adviceEntry.values = {
+              orders: row.orders, before: row.before, after: row.after, original: d.original,
+            };
+            extraIdsEntry.key = "dockDetailsIdsTie";
+            extraIdsEntry.values = {};
+          }
+          if (row.kept.length === 1) {
+            deadlineEntry.key = "dockDeadlinesOne";
+            deadlineEntry.values = { risk_total: riskTotal, late: row.late.join(", ") };
+          } else if (row.kept.length > 1) {
+            deadlineEntry.key = "dockDeadlinesMany";
+            deadlineEntry.values = { risk_total: riskTotal, kept_count: row.kept.length, late: row.late.join(", ") };
+          } else {
+            deadlineEntry.key = "dockDeadlinesNone";
+            deadlineEntry.values = { risk_total: riskTotal, late: row.late.join(", ") };
+          }
+          write(adviceEntry);
+          write(deadlineEntry);
+          write(extraIdsEntry);
+        };
+        update();
+        select.addEventListener("change", update);
+        return result;
+      });
+    });
+    return { section, status, body, ready: () => started };
+  }
+
+  function render(doc, box, m, bytes, fetcher) {
     const short = (id) => id.slice(0, 8);
     const { chronological, pinned, protected: fewer } = m.plans;
     say(box.appendChild(el(doc, "p", "arrival-example-label")), "label");
@@ -396,6 +594,7 @@
 
     more(doc, box, "compare").appendChild(table(doc, "compare", ["plan", ...METRICS],
       PLANS.map((plan) => [{ key: plan }, ...METRICS.map((metric) => ({ text: String(m.plans[plan][metric]) }))])));
+    renderDock(doc, box, fetcher);
   }
   for (const lang of Object.keys(COPY)) COPY[lang].shipDay = "{day}";
 
@@ -510,7 +709,7 @@
           return result;
         }
         status.textContent = "";
-        render(doc, content, result.data, result.bytes);
+        render(doc, content, result.data, result.bytes, fetcher);
         reveal();
         return result;
       });
@@ -519,7 +718,7 @@
     return { details, status, content, ready: () => started };
   }
 
-  globalThis.ArrivalExample = { validate, model, load, mount, format, SHA256 };
+  globalThis.ArrivalExample = { validate, model, load, mount, format, SHA256, validateDock, loadDock, DOCK_SHA256 };
   if (globalThis.document) {
     if (globalThis.document.readyState === "loading") {
       globalThis.document.addEventListener("DOMContentLoaded", () => mount(), { once: true });

@@ -48,11 +48,17 @@ ARRIVAL_SNAPSHOT = "c8b3f84a8cdf0557f59820021637b744f62cf765127c6f146865b2700dac
 # protect a different order set even if the underlying stock snapshot is identical.
 LOT_RULE_HORIZON = "10175f6aa418f35c5e0484e17f5c0b38b6a61655193cb90e7ea336e459541b83"
 LOT_RULE_SHA256 = "378fca9c40789492e1d38dbcc22b0612d1b80142728f64e73f639ad079454eee"
-# API path, file stem, status prefix and trusted digest for the two fixed examples.
+# Conditional dock simulation (two hypothetical receipts, saldos-1135 receipts). Read only, never a release.
+# The client pins the same digest. It is served under the same gate as the lot-rule example.
+DOCK_EXAMPLE_SHA256 = "1effac03ac6ecf742d72ee4e861414ab814640b28c9814087790845e8df222a9"
+# API path, file stem, status prefix and trusted digest for the fixed examples.
 PINNED_EXAMPLES = {
     "/api/arrival-example": ("arrival-example", "arrival_example", ARRIVAL_EXAMPLE_SHA256),
     "/api/lot-rule-example": ("lot-rule", "lot_rule_example", LOT_RULE_SHA256),
+    "/api/dock-example": ("dock-example", "dock_example", DOCK_EXAMPLE_SHA256),
 }
+# Examples that also require the receiving plan the lot-rule explanation refers to.
+HORIZON_GATED = frozenset({"lot-rule", "dock-example"})
 
 ASSETS = {
     "/lot-rule.js": ("lot-rule.js", "text/javascript; charset=utf-8"),
@@ -453,7 +459,7 @@ def handler_for(catalog, assets, model_command=None, lot_command=None, live_budg
                     return
                 if (receiving_status != 200 or stock_snapshot is None
                         or receiving_view.get("snapshot_sha256") != ARRIVAL_SNAPSHOT
-                        or (stem == "lot-rule" and receiving_view.get("evidence_sha256") != LOT_RULE_HORIZON)):
+                        or (stem in HORIZON_GATED and receiving_view.get("evidence_sha256") != LOT_RULE_HORIZON)):
                     self.send_json(409, {"status": f"{status}_incompatible"})
                     return
                 try:
