@@ -1,6 +1,6 @@
 # Reviewer walkthrough
 
-Meet the [local demo prerequisites](../README.md#start-the-demo), then start the reviewer and save the stock for both replay paths.
+Meet the [local demo prerequisites](../README.md#start-rushproof), then start the reviewer and save the stock for both replay paths.
 
 ```sh
 python3 -m scripts.review_start --snapshot-out snapshot.json

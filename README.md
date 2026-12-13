@@ -88,6 +88,8 @@ After setup, open the [native warehouse dashboard receipt](http://127.0.0.1:8762
 
 The counts describe one plan over the dated 389-order snapshot with a specific simulated receipt. See [two more orders and three controls](docs/judge-walkthrough.md#verify-a-coverage-gain-under-the-same-receipt) to compare the same-input FEFO results and verify when the original plan stays in place.
 
+[No incoming shipment? Compare promises for 146 orders offline.](docs/no-shipment.md)
+
 ### Try another receipt
 
 In the guided case (order `50e1fd5c`), choose **Test your own receipt** beside the purchase lead. Enter **58 units**. Set arrival to **2026-12-11** and assumed expiry to **2027-01-13**. Choose **Run receipt simulation**. This receipt yields **128** complete orders against **122** with FEFO. Use **Download simulation proof** in the editable form. **Download alternative proof** belongs to a separate plan. Under **Ingredient shortages by deadline**, choose **Test two receipts together** to test one-day expiry changes. The [walkthrough](docs/judge-walkthrough.md#rehearse-two-receipts-together) gives the inputs and both results.
