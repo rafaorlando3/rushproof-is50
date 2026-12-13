@@ -1,0 +1,55 @@
+{
+  "as_of": "2026-12-11",
+  "risk_through": "2026-12-24",
+  "warehouse": "LOC-WARE-001",
+  "reference": {
+    "add": [
+      "3f8e7f17-ebef-4fe1-aeea-9b0b48194d03",
+      "b27fa38f-be41-49e0-99cf-03bb66071a39",
+      "49c8cced-5143-4932-97ed-e6cb76a43b96",
+      "4ffd0ee1-e22d-4116-8f83-a7521281b0ac",
+      "f892a603-ed25-42f0-b2b4-d19d72673083",
+      "b1a0589f-420d-4392-82d5-b8f90e1a63e5",
+      "846732b0-95a5-4b89-ad8b-8547934c195b",
+      "92082282-7185-46bf-9dea-4be668e45b66",
+      "50e1fd5c-cc22-4c90-be89-cb95d2ae6820",
+      "cf31c678-4376-4eb4-9e9d-4eb05a2600e9",
+      "243dede0-f66f-44f2-ba51-222011a31d7b",
+      "9693747f-3d1f-42d4-bb2c-aa49cb83e51c",
+      "87dc1ecf-ffaf-4243-94dd-2093740aaa5e",
+      "75fdec50-87ee-4cff-9d7b-d7efd3f06b49"
+    ],
+    "drop": [
+      "d45bc476-1775-475d-8f0a-b30c64f61e57",
+      "76eb37dc-7b85-4a4d-bb91-d7236fa7b1fa",
+      "7061253e-32ac-4e73-9f09-2ab8c7f8028d",
+      "88baa875-2ade-4711-9efd-bee5a1b76973",
+      "ba8bcb1f-d208-413c-b2c9-c3aab7b448b2",
+      "7520547d-a1b4-4980-b77a-93d724d07a6c",
+      "f0e4c4df-ecd5-4942-8986-d16fb777353b"
+    ]
+  },
+  "alternative": {
+    "add": [
+      "3f8e7f17-ebef-4fe1-aeea-9b0b48194d03",
+      "b27fa38f-be41-49e0-99cf-03bb66071a39",
+      "49c8cced-5143-4932-97ed-e6cb76a43b96",
+      "f892a603-ed25-42f0-b2b4-d19d72673083",
+      "b1a0589f-420d-4392-82d5-b8f90e1a63e5",
+      "92082282-7185-46bf-9dea-4be668e45b66",
+      "50e1fd5c-cc22-4c90-be89-cb95d2ae6820",
+      "cf31c678-4376-4eb4-9e9d-4eb05a2600e9",
+      "243dede0-f66f-44f2-ba51-222011a31d7b",
+      "9693747f-3d1f-42d4-bb2c-aa49cb83e51c",
+      "87dc1ecf-ffaf-4243-94dd-2093740aaa5e",
+      "75fdec50-87ee-4cff-9d7b-d7efd3f06b49"
+    ],
+    "drop": [
+      "d45bc476-1775-475d-8f0a-b30c64f61e57",
+      "76eb37dc-7b85-4a4d-bb91-d7236fa7b1fa",
+      "7061253e-32ac-4e73-9f09-2ab8c7f8028d",
+      "88baa875-2ade-4711-9efd-bee5a1b76973",
+      "ba8bcb1f-d208-413c-b2c9-c3aab7b448b2"
+    ]
+  }
+}
