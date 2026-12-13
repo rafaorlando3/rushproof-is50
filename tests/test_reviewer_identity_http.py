@@ -32,7 +32,7 @@ class ReviewerIdentityHTTPTests(unittest.TestCase):
         self.addCleanup(server.shutdown)
         return f"http://127.0.0.1:{server.server_port}"
 
-    def check_build(self, *, old_asset=False, old_schema=False, wrong_stock=False, wrong_export=False, example=None):
+    def check_build(self, *, old_asset=False, old_schema=False, wrong_stock=False, wrong_export=False, example=None, lot_rule=None):
         manifest = reviewer_manifest(ROOT, ASSETS)
         from scripts.serve_triage import ARRIVAL_SNAPSHOT
         digest = snapshot_identity(SNAPSHOT) if example is None else ARRIVAL_SNAPSHOT
@@ -47,6 +47,11 @@ class ReviewerIdentityHTTPTests(unittest.TestCase):
             def do_GET(self):
                 if self.path == BUILD_ROUTE:
                     content = json.dumps(build).encode()
+                elif self.path == "/api/lot-rule-example":
+                    if isinstance(lot_rule, int):
+                        self.send_error(lot_rule)
+                        return
+                    content = lot_rule if lot_rule is not None else (ROOT / "operator" / "lot-rule.json").read_bytes()
                 elif self.path == "/api/arrival-example":
                     if isinstance(example, int):
                         self.send_error(example)
@@ -113,6 +118,16 @@ class ReviewerIdentityHTTPTests(unittest.TestCase):
                 self.assertEqual({k for k, (ok, _) in checks.items() if not ok}, {name})
         with self.assertRaises(HTTPError):
             self.check_build(example=500)
+
+    def test_lot_rule_is_distinct_from_arrival_on_the_matching_snapshot(self):
+        name = "served lot rule example matches pinned source"
+        arrival = (ROOT / "operator" / "arrival-example.json").read_bytes()
+        self.assertNotIn(name, self.check_build())
+        self.assertTrue(self.check_build(example=arrival)[name][0])
+        for response in (arrival, 404, 409):
+            with self.subTest(response=str(response)[:12]):
+                checks = self.check_build(example=arrival, lot_rule=response)
+                self.assertEqual({k for k, (ok, _) in checks.items() if not ok}, {name})
 
     def test_legacy_entrypoint_does_not_advertise_native_identity(self):
         origin = self.serve(handler_for({"scenarios": []}, ROOT / "operator", source_root=ROOT))

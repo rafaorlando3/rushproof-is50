@@ -1,0 +1,129 @@
+/* Lot selection rule example (simulation). Uses operator theme tokens for light and dark modes. */
+#lot-rule {
+  min-width: 0;
+  margin-top: 0.75rem;
+  container-type: inline-size;
+}
+
+#lot-rule .lot-rule-choice {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  padding: 0 0.875rem;
+}
+
+#lot-rule .lot-rule-choice > summary,
+#lot-rule .lot-rule-sub > summary {
+  scroll-margin-block: 5rem;
+  cursor: pointer;
+  min-height: 44px;
+  display: list-item;
+  align-content: center;
+  font-weight: 650;
+  padding-block: 0.35rem;
+  overflow-wrap: anywhere;
+}
+
+#lot-rule .lot-rule-sub > summary {
+  font-weight: 600;
+}
+
+#lot-rule summary:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+#lot-rule .lot-rule-status:empty {
+  display: none;
+}
+
+#lot-rule .lot-rule-status {
+  margin: 0 0 0.75rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+#lot-rule .lot-rule-body {
+  display: grid;
+  gap: 0.75rem;
+  padding-block-end: 0.875rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+#lot-rule .lot-rule-body p {
+  margin: 0;
+  max-width: 72ch;
+}
+
+#lot-rule .lot-rule-label,
+#lot-rule .lot-rule-caveat {
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+#lot-rule .lot-rule-label {
+  white-space: pre-line;
+}
+
+#lot-rule .lot-rule-advice,
+#lot-rule .lot-rule-sub-body {
+  text-wrap: pretty;
+}
+
+#lot-rule .lot-rule-advice {
+  white-space: pre-line;
+  font-variant-numeric: tabular-nums;
+  border-inline-start: 4px solid var(--accent);
+  padding-inline-start: 0.75rem;
+  font-weight: 600;
+}
+
+#lot-rule .lot-rule-sub {
+  border-top: 1px solid var(--border);
+  padding-top: 0.25rem;
+  min-width: 0;
+}
+
+#lot-rule .lot-rule-sub-body {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.25rem 0 0.5rem;
+  min-width: 0;
+}
+
+#lot-rule .lot-rule-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+#lot-rule .lot-rule-item {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.5rem 0.625rem;
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+#lot-rule .lot-rule-line {
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+}
+
+@container (max-width: 24rem) {
+  #lot-rule .lot-rule-choice {
+    padding: 0 0.625rem;
+  }
+
+  #lot-rule .lot-rule-item {
+    padding: 0.5rem;
+  }
+}

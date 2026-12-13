@@ -9,7 +9,10 @@ BUILD_ROUTE = "/api/reviewer-build"
 MANIFEST_SCHEMA = 1
 # Data a served page reads through the API, outside the static route map. Selected whenever the route is served,
 # so a changed or missing file changes the startup identity. A package without the route is unaffected.
-ROUTE_DATA = {"/arrival-example.js": ("operator/arrival-example.json",)}
+ROUTE_DATA = {
+    "/arrival-example.js": ("operator/arrival-example.json",),
+    "/lot-rule.js": ("operator/lot-rule.json",),
+}
 OPTIONAL_FIXTURES = (
     "operator/receiving-horizon.json", "operator/public-cases.json",
     "sco/weather/kmdt-historical-local-replay.json", "sco/weather/provenance.json",

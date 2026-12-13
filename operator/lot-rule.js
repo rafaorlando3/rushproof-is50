@@ -1,0 +1,364 @@
+/* Lot selection rule example for one basket (simulation only).
+   Loads /api/lot-rule-example once on first open and renders only when the raw bytes
+   match the pinned SHA-256 via WebCrypto. No innerHTML, no em-dash, no semicolon in copy. */
+(function () {
+  "use strict";
+
+  const ENDPOINT = "/api/lot-rule-example";
+  const SHA256 = "378fca9c40789492e1d38dbcc22b0612d1b80142728f64e73f639ad079454eee";
+
+  const COPY = {
+    en: {
+      summary: "Example \u00b7 Which lots fit this basket?",
+      loading: "Loading the lot rule example.",
+      unavailable: "The lot rule example is not available right now. Nothing was changed.",
+      unverified: "The lot rule example could not be verified, so it is not shown. Nothing was changed.",
+      nocrypto: "This browser cannot verify the lot rule example, so it is not shown.",
+      label: "FEFO simulation \u00b7 Stock only\n{order} \u00b7 Ship {ship}",
+      strictAdvice: "Strict (>21 days) \u00b7 Lot and expiry\n{sku4} \u00b7 {lot4} \u00b7 {exp4}\n{sku7} \u00b7 {lot7} \u00b7 {exp7}",
+      strictReason: "Skip lots with exactly 21 days left at shipping. This basket stays complete under either rule.",
+      inclusiveSummary: "What if 21 days is enough?",
+      inclusiveIntro: "Inclusive (\u226521 days) accepts both lots expiring January 1. Only the picks change for this basket.",
+      cutoffItem: "{sku}: Strict picks {strict_id} ({strict_exp}). Inclusive picks {inc_id} ({inc_exp}).",
+      tieSummary: "Same expiry day \u00b7 Which {sku} lot?",
+      tieIntro: "Both expire on {day}. With either cutoff the tie only changes the lot for {sku} in this basket.",
+      tieDay: "SCO date only \u00b7 Lower ID wins: {day_id} ({day_time}).",
+      tieInstant: "CSV timestamp \u00b7 Earlier expiry wins: {inst_id} ({inst_time}).",
+      tieNote: "Clock times appear only in the official CSV with no timezone stated, not from live SCO.",
+      caveat: "Simulation only. Confirm physical lots and expiry dates before any warehouse action.",
+    },
+    "pt-BR": {
+      summary: "Exemplo \u00b7 Quais lotes usar nesta cesta?",
+      loading: "Carregando o exemplo de regra de lote.",
+      unavailable: "O exemplo de regra de lote n\u00e3o est\u00e1 dispon\u00edvel agora. Nada foi alterado.",
+      unverified: "N\u00e3o foi poss\u00edvel verificar o exemplo de regra de lote, por isso ele n\u00e3o \u00e9 exibido. Nada foi alterado.",
+      nocrypto: "Este navegador n\u00e3o consegue verificar o exemplo de regra de lote, por isso ele n\u00e3o \u00e9 exibido.",
+      label: "Simula\u00e7\u00e3o FEFO \u00b7 S\u00f3 estoque\n{order} \u00b7 Envio {ship}",
+      strictAdvice: "Estrita (>21 dias) \u00b7 Lote e validade\n{sku4} \u00b7 {lot4} \u00b7 {exp4}\n{sku7} \u00b7 {lot7} \u00b7 {exp7}",
+      strictReason: "Pule os lotes com exatos 21 dias de validade no envio. A cesta fica completa nas duas regras.",
+      inclusiveSummary: "E se 21 dias bastarem?",
+      inclusiveIntro: "A regra inclusiva (\u226521 dias) aceita os dois lotes que vencem em 1\u00ba de janeiro. Nesta cesta, muda s\u00f3 a separa\u00e7\u00e3o.",
+      cutoffItem: "{sku}: estrita usa {strict_id} ({strict_exp}). Inclusiva usa {inc_id} ({inc_exp}).",
+      tieSummary: "Mesmo vencimento \u00b7 Qual lote de {sku}?",
+      tieIntro: "Os dois vencem em {day}. Com qualquer corte, o desempate muda s\u00f3 o lote de {sku} nesta cesta.",
+      tieDay: "S\u00f3 a data no SCO \u00b7 Menor ID: {day_id} ({day_time}).",
+      tieInstant: "Data e hora do CSV \u00b7 Vence antes: {inst_id} ({inst_time}).",
+      tieNote: "Os hor\u00e1rios constam apenas nos CSV oficiais sem fuso informado, n\u00e3o v\u00eam do SCO ao vivo.",
+      caveat: "Apenas simula\u00e7\u00e3o. Confirme lotes f\u00edsicos e validades antes de separar ou expedir.",
+    },
+    es: {
+      summary: "Ejemplo \u00b7 \u00bfQu\u00e9 lotes usar para esta cesta?",
+      loading: "Cargando el ejemplo de regla de lote.",
+      unavailable: "El ejemplo de regla de lote no est\u00e1 disponible ahora. No se cambi\u00f3 nada.",
+      unverified: "No se pudo verificar el ejemplo de regla de lote, por eso no se muestra. No se cambi\u00f3 nada.",
+      nocrypto: "Este navegador no puede verificar el ejemplo de regla de lote, por eso no se muestra.",
+      label: "Simulaci\u00f3n FEFO \u00b7 Solo existencias\n{order} \u00b7 Env\u00edo {ship}",
+      strictAdvice: "Estricta (>21 d\u00edas) \u00b7 Lote y caducidad\n{sku4} \u00b7 {lot4} \u00b7 {exp4}\n{sku7} \u00b7 {lot7} \u00b7 {exp7}",
+      strictReason: "Omite los lotes con justo 21 d\u00edas al enviar. La cesta queda completa con ambas reglas.",
+      inclusiveSummary: "\u00bfY si bastan 21 d\u00edas?",
+      inclusiveIntro: "La regla inclusiva (\u226521 d\u00edas) admite los dos lotes que caducan el 1 de enero. En esta cesta solo cambia la selecci\u00f3n.",
+      cutoffItem: "{sku}: estricta usa {strict_id} ({strict_exp}). Inclusiva usa {inc_id} ({inc_exp}).",
+      tieSummary: "Mismo d\u00eda de caducidad \u00b7 \u00bfQu\u00e9 lote de {sku}?",
+      tieIntro: "Ambos caducan el {day}. Con cualquier regla, el desempate solo cambia el lote de {sku} en esta cesta.",
+      tieDay: "Solo fecha en SCO \u00b7 Menor ID: {day_id} ({day_time}).",
+      tieInstant: "Fecha y hora del CSV \u00b7 Caduca antes: {inst_id} ({inst_time}).",
+      tieNote: "Las horas aparecen solo en los CSV oficiales sin zona horaria, no vienen del SCO en vivo.",
+      caveat: "Solo simulaci\u00f3n. Confirma lotes f\u00edsicos y caducidades antes de preparar o enviar.",
+    },
+    "zh-Hans": {
+      summary: "\u793a\u4f8b \u00b7 \u8fd9\u4efd\u8ba2\u5355\u53ef\u7528\u54ea\u4e9b\u6279\u6b21\uff1f",
+      loading: "\u6b63\u5728\u52a0\u8f7d\u6279\u6b21\u89c4\u5219\u793a\u4f8b\u3002",
+      unavailable: "\u6279\u6b21\u89c4\u5219\u793a\u4f8b\u6682\u65f6\u4e0d\u53ef\u7528\u3002\u672a\u505a\u4efb\u4f55\u66f4\u6539\u3002",
+      unverified: "\u65e0\u6cd5\u9a8c\u8bc1\u6279\u6b21\u89c4\u5219\u793a\u4f8b\uff0c\u56e0\u6b64\u4e0d\u4e88\u663e\u793a\u3002\u672a\u505a\u4efb\u4f55\u66f4\u6539\u3002",
+      nocrypto: "\u5f53\u524d\u6d4f\u89c8\u5668\u65e0\u6cd5\u9a8c\u8bc1\u6279\u6b21\u89c4\u5219\u793a\u4f8b\uff0c\u56e0\u6b64\u4e0d\u4e88\u663e\u793a\u3002",
+      label: "\u5148\u5230\u671f\u5148\u51fa\u6a21\u62df \u00b7 \u4ec5\u9650\u73b0\u6709\u5e93\u5b58\n{order} \u00b7 \u53d1\u8d27\u65e5 {ship}",
+      strictAdvice: "\u4e25\u683c\u89c4\u5219\uff08\u8d85\u8fc721\u5929\uff09\u00b7 \u6279\u6b21\u548c\u5230\u671f\u65e5\n{sku4} \u00b7 {lot4} \u00b7 {exp4}\n{sku7} \u00b7 {lot7} \u00b7 {exp7}",
+      strictReason: "\u53d1\u8d27\u65f6\u6070\u597d\u526921\u5929\u7684\u6279\u6b21\u4e0d\u7b26\u5408\u4e25\u683c\u89c4\u5219\u3002\u4e24\u79cd\u89c4\u5219\u4e0b\u90fd\u80fd\u914d\u9f50\u6b64\u8ba2\u5355\u3002",
+      inclusiveSummary: "\u5982\u679c\u526921\u5929\u4e5f\u53ef\u4ee5\u5462\uff1f",
+      inclusiveIntro: "\u542b\u8fb9\u754c\u89c4\u5219\uff08\u81f3\u5c1121\u5929\uff09\u5141\u8bb8\u4f7f\u75281\u67081\u65e5\u5230\u671f\u7684\u4e24\u4e2a\u6279\u6b21\u3002\u672c\u8ba2\u5355\u53ea\u6539\u53d8\u9009\u53d6\u7684\u6279\u6b21\u3002",
+      cutoffItem: "{sku}\uff1a\u4e25\u683c\u9009 {strict_id}\uff08{strict_exp}\uff09\u3002\u5305\u542b\u9009 {inc_id}\uff08{inc_exp}\uff09\u3002",
+      tieSummary: "\u540c\u65e5\u5230\u671f \u00b7 {sku} \u9009\u54ea\u4e00\u6279\uff1f",
+      tieIntro: "\u4e24\u6279\u90fd\u5728 {day} \u5230\u671f\u3002\u4e24\u79cd\u6709\u6548\u671f\u89c4\u5219\u4e0b\uff0c\u6392\u5e8f\u65b9\u5f0f\u5728\u672c\u8ba2\u5355\u4e2d\u53ea\u5f71\u54cd {sku} \u7684\u6279\u6b21\u3002",
+      tieDay: "SCO \u53ea\u6709\u65e5\u671f \u00b7 \u53d6\u8f83\u5c0f\u7f16\u53f7 {day_id}\uff08{day_time}\uff09\u3002",
+      tieInstant: "CSV \u65e5\u671f\u548c\u65f6\u95f4 \u00b7 \u6700\u65e9\u5230\u671f {inst_id}\uff08{inst_time}\uff09\u3002",
+      tieNote: "\u65f6\u523b\u4ec5\u6765\u81ea\u5b98\u65b9 CSV \u4e14\u672a\u6807\u6ce8\u65f6\u533a\uff0c\u5e76\u975e\u6765\u81ea\u5b9e\u65f6 SCO\u3002",
+      caveat: "\u4ec5\u4f9b\u6a21\u62df\u3002\u6267\u884c\u4ed3\u5e93\u64cd\u4f5c\u524d\u8bf7\u6838\u5bf9\u5b9e\u7269\u6279\u6b21\u4e0e\u6709\u6548\u671f\u3002",
+    },
+  };
+
+  const live = [];
+
+  function lang() {
+    const cur = globalThis.HolidayRushLanguage?.getLanguage?.();
+    return Object.hasOwn(COPY, cur) ? cur : "en";
+  }
+
+  function shortId(id) {
+    return String(id).slice(0, 8);
+  }
+
+  function format(key, values) {
+    const table = COPY[lang()] || COPY.en;
+    const template = table[key] || COPY.en[key] || "";
+    if (!values) return template;
+    return template.replace(/\{([A-Za-z0-9_]+)\}/g, (token, name) =>
+      Object.hasOwn(values, name) ? String(values[name]) : token
+    );
+  }
+
+  function say(element, key, values) {
+    element.textContent = format(key, values);
+    const existing = live.find((entry) => entry.element === element);
+    if (existing) {
+      existing.key = key;
+      existing.values = values;
+    } else {
+      live.push({ element, key, values });
+    }
+    return element;
+  }
+
+  function refresh() {
+    for (const entry of live) {
+      entry.element.textContent = format(entry.key, entry.values);
+    }
+  }
+
+  function el(doc, tag, className) {
+    const node = doc.createElement(tag);
+    if (className) node.className = className;
+    return node;
+  }
+
+  function isLotRef(obj) {
+    return (
+      obj &&
+      typeof obj === "object" &&
+      typeof obj.id === "string" &&
+      obj.id.length >= 8 &&
+      typeof obj.expires === "string" &&
+      /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(obj.expires)
+    );
+  }
+
+  function validate(data) {
+    if (!data || typeof data !== "object") return false;
+    if (data.simulation !== true) return false;
+    if (typeof data.order !== "string" || data.order.length < 8) return false;
+    if (typeof data.ship !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(data.ship)) return false;
+    if (typeof data.snapshot_sha256 !== "string" || !/^[0-9a-f]{64}$/.test(data.snapshot_sha256)) return false;
+    if (!Array.isArray(data.cutoff) || data.cutoff.length !== 2) return false;
+    for (const row of data.cutoff) {
+      if (!row || typeof row !== "object" || typeof row.sku !== "string" || !row.sku) return false;
+      if (!isLotRef(row.strict) || !isLotRef(row.inclusive)) return false;
+    }
+    if (!data.tie || typeof data.tie !== "object" || typeof data.tie.sku !== "string" || !data.tie.sku) {
+      return false;
+    }
+    if (!isLotRef(data.tie.day) || !isLotRef(data.tie.instant)) return false;
+    return true;
+  }
+
+  async function sha256Hex(bytes) {
+    const digest = await globalThis.crypto.subtle.digest("SHA-256", bytes);
+    return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+  }
+
+  async function load(fetcher = globalThis.fetch) {
+    if (typeof globalThis.crypto?.subtle?.digest !== "function") {
+      return { error: "nocrypto" };
+    }
+    if (typeof fetcher !== "function") {
+      return { error: "unavailable" };
+    }
+    let response;
+    try {
+      response = await fetcher(ENDPOINT, { credentials: "same-origin" });
+    } catch {
+      return { error: "unavailable" };
+    }
+    if (!response || !response.ok) {
+      return { error: "unavailable" };
+    }
+    let bytes;
+    try {
+      bytes = await response.arrayBuffer();
+    } catch {
+      return { error: "unverified" };
+    }
+    let hex;
+    try {
+      hex = await sha256Hex(bytes);
+    } catch {
+      return { error: "nocrypto" };
+    }
+    if (hex !== SHA256) {
+      return { error: "unverified" };
+    }
+    let data;
+    try {
+      const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+      data = JSON.parse(text);
+    } catch {
+      return { error: "unverified" };
+    }
+    if (!validate(data)) {
+      return { error: "unverified" };
+    }
+    return { data };
+  }
+
+  function expiryDate(ts) {
+    return ts.slice(0, 10);
+  }
+
+  function shortClock(ts) {
+    return ts.slice(11, 16);
+  }
+
+  // Keep the answer visible above the mobile navigation without following a reader who moved on.
+  function reveal(details) {
+    const doc = details.ownerDocument;
+    const trigger = details.querySelector("summary");
+    if (!details.open || (doc.activeElement !== trigger && doc.activeElement !== doc.body)) return;
+    const rect = trigger.getBoundingClientRect();
+    const bar = doc.querySelector(".rp-tabbar")?.getBoundingClientRect();
+    const limit = bar?.height ? bar.top : globalThis.innerHeight;
+    if (rect.bottom <= 0 || rect.top >= limit || details.getBoundingClientRect().bottom <= limit) return;
+    const header = doc.querySelector(".topbar")?.getBoundingClientRect().bottom || 0;
+    const offset = rect.top - Math.max(header, 0) - 8;
+    if (offset > 0) globalThis.scrollBy({ top: offset, behavior: "instant" });
+  }
+
+  function render(doc, body, data) {
+    body.replaceChildren();
+
+    const bySku = {};
+    for (const row of data.cutoff) bySku[row.sku] = row;
+    const p4 = bySku.PART004 || data.cutoff[0];
+    const p7 = bySku.PART007 || data.cutoff[1];
+
+    say(body.appendChild(el(doc, "p", "lot-rule-label")), "label", {
+      order: shortId(data.order),
+      ship: data.ship,
+    });
+
+    say(body.appendChild(el(doc, "p", "lot-rule-advice")), "strictAdvice", {
+      sku4: p4.sku,
+      lot4: shortId(p4.strict.id),
+      exp4: expiryDate(p4.strict.expires),
+      sku7: p7.sku,
+      lot7: shortId(p7.strict.id),
+      exp7: expiryDate(p7.strict.expires),
+    });
+
+    say(body.appendChild(el(doc, "p")), "strictReason", { ship: data.ship });
+
+    // Detail 1: Inclusive (>=21 days) cutoff comparison (closed by default).
+    const incDetails = body.appendChild(el(doc, "details", "lot-rule-sub lot-rule-inclusive"));
+    say(incDetails.appendChild(el(doc, "summary")), "inclusiveSummary");
+    const incBody = incDetails.appendChild(el(doc, "div", "lot-rule-sub-body"));
+    say(incBody.appendChild(el(doc, "p")), "inclusiveIntro");
+    const incList = incBody.appendChild(el(doc, "ul", "lot-rule-list"));
+    for (const row of data.cutoff) {
+      const li = incList.appendChild(el(doc, "li", "lot-rule-item"));
+      const line = li.appendChild(el(doc, "span", "lot-rule-line"));
+      say(line, "cutoffItem", {
+        sku: row.sku,
+        strict_id: shortId(row.strict.id),
+        strict_exp: expiryDate(row.strict.expires),
+        inc_id: shortId(row.inclusive.id),
+        inc_exp: expiryDate(row.inclusive.expires),
+      });
+    }
+
+    // Detail 2: Same-day tie-breaking comparison for PART006 (closed by default).
+    const tieDetails = body.appendChild(el(doc, "details", "lot-rule-sub lot-rule-tie"));
+    say(tieDetails.appendChild(el(doc, "summary")), "tieSummary", { sku: data.tie.sku });
+    const tieBody = tieDetails.appendChild(el(doc, "div", "lot-rule-sub-body"));
+    say(tieBody.appendChild(el(doc, "p")), "tieIntro", {
+      sku: data.tie.sku,
+      day: data.tie.day.expires.slice(0, 10),
+    });
+    const tieList = tieBody.appendChild(el(doc, "ul", "lot-rule-list"));
+    const dayLi = tieList.appendChild(el(doc, "li", "lot-rule-item"));
+    say(dayLi.appendChild(el(doc, "span", "lot-rule-line")), "tieDay", {
+      day_id: shortId(data.tie.day.id),
+      day_time: shortClock(data.tie.day.expires),
+    });
+    const instLi = tieList.appendChild(el(doc, "li", "lot-rule-item"));
+    say(instLi.appendChild(el(doc, "span", "lot-rule-line")), "tieInstant", {
+      inst_id: shortId(data.tie.instant.id),
+      inst_time: shortClock(data.tie.instant.expires),
+    });
+    say(tieBody.appendChild(el(doc, "p", "lot-rule-caveat")), "tieNote");
+    for (const sub of [incDetails, tieDetails]) sub.addEventListener("toggle", () => reveal(sub));
+
+    say(body.appendChild(el(doc, "p", "lot-rule-caveat")), "caveat");
+  }
+
+  function mount(doc = globalThis.document, fetcher) {
+    const host = doc?.getElementById?.("lot-rule");
+    const horizon = doc?.getElementById?.("receiving-horizon");
+    if (!host || !horizon) return null;
+
+    const details = el(doc, "details", "lot-rule-choice");
+    details.id = "lot-rule-choice";
+    say(details.appendChild(el(doc, "summary")), "summary");
+    const status = details.appendChild(el(doc, "p", "lot-rule-status"));
+    status.setAttribute("role", "status");
+    status.setAttribute("aria-live", "polite");
+    const content = details.appendChild(el(doc, "div", "lot-rule-body"));
+    host.appendChild(details);
+
+    const sync = () => {
+      host.hidden = horizon.hidden;
+    };
+    sync();
+    if (typeof globalThis.MutationObserver === "function") {
+      new globalThis.MutationObserver(sync).observe(horizon, {
+        attributes: true,
+        attributeFilter: ["hidden"],
+      });
+    }
+
+    let started = null;
+    details.addEventListener("toggle", () => {
+      if (!details.open) return;
+      const position = globalThis.scrollY;
+      const align = () => {
+        if (!host.hidden && position === globalThis.scrollY) reveal(details);
+      };
+      if (started) {
+        started.then(align);
+        return;
+      }
+      say(status, "loading");
+      started = load(fetcher).then((result) => {
+        const idx = live.findIndex((entry) => entry.element === status);
+        if (idx >= 0) live.splice(idx, 1);
+        if (result.error) {
+          say(status, result.error);
+          return result;
+        }
+        status.textContent = "";
+        render(doc, content, result.data);
+        return result;
+      });
+      started.then(align);
+    });
+
+    doc.addEventListener?.("holidayrush:languagechange", refresh);
+    globalThis.addEventListener?.("holidayrush:languagechange", refresh);
+    return { details, status, content, ready: () => started };
+  }
+
+  globalThis.LotRuleExample = { validate, load, mount, format, SHA256 };
+  if (globalThis.document) {
+    if (globalThis.document.readyState === "loading") {
+      globalThis.document.addEventListener("DOMContentLoaded", () => mount(), { once: true });
+    } else {
+      mount();
+    }
+  }
+})();

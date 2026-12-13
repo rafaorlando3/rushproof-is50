@@ -1139,10 +1139,23 @@
     setBanner(els.banner, "Keep the basket on hold while the simulation loads.", "info");
 
     const request = new AbortController();
+    // A late queue can expand above the receiving panel after the deep link has focused it.
+    // Preserve a visible control across this synchronous repaint, never reclaim focus or
+    // follow an operator who has already scrolled elsewhere.
+    let anchor = null;
+    let anchorTop = 0;
     const timeout = setTimeout(() => request.abort(), 10000);
     try {
       const response = await fetch(endpoint, { cache: "no-store", signal: request.signal });
       const raw = await response.text();
+      const active = document.activeElement;
+      if (window.location.hash === "#receiving-horizon" && active?.closest?.("#receiving-horizon[open]")) {
+        const rect = active.getBoundingClientRect();
+        if (rect.bottom > 0 && rect.top < window.innerHeight) {
+          anchor = active;
+          anchorTop = rect.top;
+        }
+      }
       let payload = null;
       if (raw) {
         try {
@@ -1296,6 +1309,10 @@
       `${endpoint} · ${detail}`);
     } finally {
       clearTimeout(timeout);
+      if (anchor && anchor === document.activeElement && anchor.isConnected) {
+        const offset = anchor.getBoundingClientRect().top - anchorTop;
+        if (Math.abs(offset) > 1) window.scrollBy({ top: offset, behavior: "instant" });
+      }
       els.reloadBtn.removeAttribute("aria-disabled");
       els.retryBtn.removeAttribute("aria-disabled");
     }

@@ -44,7 +44,16 @@ LOGGER = logging.getLogger(__name__)
 ARRIVAL_EXAMPLE_SHA256 = "175d7d9b1286ebde49c6bd339dc727514980bc5bd589835239757de42905aa43"
 ARRIVAL_SNAPSHOT = "c8b3f84a8cdf0557f59820021637b744f62cf765127c6f146865b2700dacc734"
 
+LOT_RULE_SHA256 = "378fca9c40789492e1d38dbcc22b0612d1b80142728f64e73f639ad079454eee"
+# API path, file stem, status prefix and trusted digest for the two fixed examples.
+PINNED_EXAMPLES = {
+    "/api/arrival-example": ("arrival-example", "arrival_example", ARRIVAL_EXAMPLE_SHA256),
+    "/api/lot-rule-example": ("lot-rule", "lot_rule_example", LOT_RULE_SHA256),
+}
+
 ASSETS = {
+    "/lot-rule.js": ("lot-rule.js", "text/javascript; charset=utf-8"),
+    "/lot-rule.css": ("lot-rule.css", "text/css; charset=utf-8"),
     "/arrival-example.js": ("arrival-example.js", "text/javascript; charset=utf-8"),
     "/arrival-example.css": ("arrival-example.css", "text/css; charset=utf-8"),
     "/": ("triage.html", "text/html; charset=utf-8"),
@@ -434,21 +443,22 @@ def handler_for(catalog, assets, model_command=None, lot_command=None, live_budg
                     self.send_data(200, "application/json", json.dumps(public_case_view).encode(), filename=filename)
                 else:
                     self.send_json(public_case_status, public_case_view)
-            elif url.path == "/api/arrival-example":
+            elif url.path in PINNED_EXAMPLES:
+                stem, status, expected = PINNED_EXAMPLES[url.path]
                 if url.query:
-                    self.send_json(400, {"status": "invalid_arrival_example_query"})
+                    self.send_json(400, {"status": f"invalid_{status}_query"})
                     return
                 if (receiving_status != 200 or stock_snapshot is None
                         or receiving_view.get("snapshot_sha256") != ARRIVAL_SNAPSHOT):
-                    self.send_json(409, {"status": "arrival_example_incompatible"})
+                    self.send_json(409, {"status": f"{status}_incompatible"})
                     return
                 try:
-                    example = (assets / "arrival-example.json").read_bytes()
+                    example = (assets / f"{stem}.json").read_bytes()
                 except OSError:
-                    self.send_json(404, {"status": "arrival_example_unavailable"})
+                    self.send_json(404, {"status": f"{status}_unavailable"})
                     return
-                if hashlib.sha256(example).hexdigest() != ARRIVAL_EXAMPLE_SHA256:
-                    self.send_json(409, {"status": "arrival_example_unverified"})
+                if hashlib.sha256(example).hexdigest() != expected:
+                    self.send_json(409, {"status": f"{status}_unverified"})
                     return
                 self.send_data(200, "application/json", example)
             elif url.path == "/api/receiving-horizon":
