@@ -28,13 +28,17 @@ Check these order prefixes in the [paired receipt](../judge-demo/receipts/paired
 
 The Dec 22 target `50e1fd5c` stays covered. Three FEFO promises remain outside the paired plan, one each on Dec 17, 18 and 19. The inclusive case has its own unchanged result.
 
-The [paired-plan receipt](../judge-demo/receipts/paired-promises.json) identifies the four orders, unchanged inputs and complete allocation. After exporting the snapshot as described below, reproduce the feasibility, promise counts and inventory at risk with:
+### Check the file you downloaded
+
+In the Strict panel, choose **Download the paired-plan receipt (JSON)**. From the repository root, use the downloaded file and the native SCO snapshot exported below. Replace the two example paths with yours.
 
 ```bash
-python3 -m tools.build_judge_promise_receipt --snapshot /path/to/snapshot.json
+python3 -m tools.build_judge_promise_receipt --snapshot /path/to/snapshot.json --receipt "/path/to/paired-promises.json"
 ```
 
-The command checks lot eligibility, stock limits, whole orders and the exact protected lot lines. It scores the saved witness and rebuilds the same-input FEFO plan. The report measures a simulated decision.
+Expect 131 orders, 126 for FEFO, 123 FEFO promises kept, 96 protected reservations and a risk difference of −48 units versus FEFO. The check matches the exact download to this checkout’s manifest, rebuilds FEFO and checks the saved allocation against stock, shelf life and reserved lots. Renaming the file works. Reformatting it changes its bytes.
+
+Omit `--receipt` to check the bundled plan instead. The command checks the declared snapshot source when given a download. It cannot authenticate the export or confirm the arrival lot’s expiry.
 
 ## Compare simple ordering rules
 

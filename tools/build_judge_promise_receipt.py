@@ -4,6 +4,7 @@ import argparse
 from hashlib import sha256
 import json
 from pathlib import Path
+import sys
 
 
 def canonical_digest(value):
@@ -166,14 +167,128 @@ def verify_export(snapshot, baseline, payload):
             "protected": len(protected), "risk_delta_vs_fefo": risk - fefo_risk}
 
 
-def main():
+MANIFEST = "verify-manifest.json"
+PAIRED = "receipts/paired-promises.json"
+STRICT = "receipts/strict.json"
+RECEIPT_LIMIT = 8 << 20
+
+
+class ReceiptRefused(ValueError):
+    """A chosen receipt that is not the pinned strict paired receipt. The message names the cause only."""
+
+
+MAX_DEPTH = 32
+SNAPSHOT_LIMIT = 64 << 20
+
+
+def _no_duplicates(pairs):
+    keys = [key for key, _ in pairs]
+    if len(keys) != len(set(keys)):
+        raise ReceiptRefused("duplicate keys")
+    return dict(pairs)
+
+
+def _reject_number(_):
+    raise ValueError("Invalid JSON number")
+
+
+def strict_json(raw, what):
+    """Parse JSON refusing duplicate keys and nesting deeper than MAX_DEPTH, with a plain reason."""
+    try:
+        value = json.loads(raw.decode("utf-8"), object_pairs_hook=_no_duplicates, parse_constant=_reject_number)
+    except ReceiptRefused:
+        raise ReceiptRefused(f"The {what} has duplicate keys.")
+    except RecursionError:
+        raise ReceiptRefused(f"The {what} is nested too deeply.")
+    except (UnicodeDecodeError, ValueError):
+        raise ReceiptRefused(f"The {what} is not valid UTF-8 JSON.")
+    stack = [(value, 1)]
+    while stack:
+        node, depth = stack.pop()
+        if depth > MAX_DEPTH:
+            raise ReceiptRefused(f"The {what} is nested deeper than {MAX_DEPTH} levels.")
+        children = node.values() if isinstance(node, dict) else node if isinstance(node, list) else ()
+        stack.extend((child, depth + 1) for child in children if isinstance(child, (dict, list)))
+    return value
+
+
+def load_native_snapshot(path):
+    """Read the snapshot for --receipt. The declared source must be the native SCO export. This checks the
+    declaration only: a hand-edited file can still claim it, and verify_export then checks the stock digest."""
+    from rushproof.operator_receipt import require_native_snapshot
+
+    try:
+        with open(path, "rb") as stream:
+            raw = stream.read(SNAPSHOT_LIMIT + 1)
+    except OSError as error:
+        raise ReceiptRefused(f"The snapshot cannot be read ({error.strerror or 'unreadable'}).")
+    if len(raw) > SNAPSHOT_LIMIT:
+        raise ReceiptRefused("The snapshot is too large.")
+    snapshot = strict_json(raw, "snapshot")
+    try:
+        require_native_snapshot(snapshot)
+    except ValueError:
+        raise ReceiptRefused("The snapshot does not declare a native SCO source (source.mode sco_native, "
+                             "sco_connected true, no confirmed future lots). Use the snapshot exported by the SCO setup.")
+    return snapshot
+
+
+def load_pinned_receipt(path, root):
+    """Read the chosen bytes and accept them only if they are the paired receipt pinned by the local manifest.
+
+    The manifest pins bytes, not truth: it proves the file is the one this checkout publishes, and verify_export
+    then recomputes the claims from the snapshot. Returns (baseline, payload)."""
+    try:
+        manifest = strict_json((root / MANIFEST).read_bytes(), "local manifest")
+        pins = manifest["files"]
+        expected, strict_pin = pins[PAIRED], pins[STRICT]
+        if manifest.get("schema") != "rushproof.judge-integrity.v1":
+            raise KeyError("schema")
+    except (OSError, ValueError, KeyError, TypeError):
+        raise ReceiptRefused("The local verify-manifest.json is missing or does not pin the strict and paired receipts.")
+    try:
+        strict_raw = (root / STRICT).read_bytes()
+    except OSError:
+        raise ReceiptRefused("The local strict receipt cannot be read.")
+    if sha256(strict_raw).hexdigest() != strict_pin:
+        raise ReceiptRefused("The local strict receipt does not match verify-manifest.json.")
+    try:
+        with open(path, "rb") as stream:
+            raw = stream.read(RECEIPT_LIMIT + 1)
+    except OSError as error:
+        raise ReceiptRefused(f"The chosen receipt cannot be read ({error.strerror or 'unreadable'}).")
+    if len(raw) > RECEIPT_LIMIT:
+        raise ReceiptRefused("The chosen receipt is too large to be the paired receipt.")
+    if sha256(raw).hexdigest() != expected:
+        raise ReceiptRefused("The chosen file is not the strict paired receipt pinned by verify-manifest.json. "
+                             "Download the paired-plan receipt from the Strict panel and keep its original bytes.")
+    return strict_json(strict_raw, "strict receipt"), strict_json(raw, "chosen receipt")
+
+
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--evidence", type=Path, help="Directory with paired.json and certificate.json")
     mode.add_argument("--snapshot", type=Path, help="Verify the saved receipt against an exported SCO snapshot")
+    parser.add_argument("--receipt", type=Path, help="With --snapshot: verify this downloaded paired receipt instead")
     parser.add_argument("--root", type=Path, default=Path("judge-demo"))
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
+    if args.receipt is not None and not args.snapshot:
+        parser.error("--receipt needs --snapshot and cannot be used with --evidence")
     receipts = args.root / "receipts"
+    if args.receipt is not None:
+        try:
+            baseline, payload = load_pinned_receipt(args.receipt, args.root)
+            snapshot = load_native_snapshot(args.snapshot)
+            try:
+                result = verify_export(snapshot, baseline, payload)
+            except (KeyError, TypeError, AttributeError):
+                raise ReceiptRefused("The snapshot does not have the expected SCO export structure.")
+            print(json.dumps(result))
+        except ValueError as error:
+            print(f"error: {error}", file=sys.stderr)
+            raise SystemExit(2)
+        return
     baseline = json.loads((receipts / "strict.json").read_bytes())
     target = receipts / "paired-promises.json"
     if args.snapshot:
