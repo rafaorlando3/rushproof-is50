@@ -21,7 +21,12 @@ On **Strict (> 21 days)**, open **Compare paired plan · 131 baskets**. Inside t
 | Original RushProof | 131 | 121 | −22 |
 | Earlier-promise alternative | 131 | 123 | −48 |
 
-The alternative restores the 18 and 19 December promises and replaces two orders from the original plan due 20 and 21 December. It keeps the 22 December target covered. Three FEFO promises still fall outside the plan. The inclusive case has its own unchanged result.
+Check these order prefixes in the [paired receipt](../judge-demo/receipts/paired-promises.json).
+
+- **Back on plan** · Dec 18 `fc94b526`, Dec 19 `c0e8da11`.
+- **Leave the original plan** · Dec 20 `3865e46e`, Dec 21 `6edd1874`.
+
+The Dec 22 target `50e1fd5c` stays covered. Three FEFO promises remain outside the paired plan, one each on Dec 17, 18 and 19. The inclusive case has its own unchanged result.
 
 The [paired-plan receipt](../judge-demo/receipts/paired-promises.json) identifies the four orders, unchanged inputs and complete allocation. After exporting the snapshot as described below, reproduce the feasibility, promise counts and inventory at risk with:
 

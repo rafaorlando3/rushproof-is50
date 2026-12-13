@@ -14,15 +14,23 @@ RushProof helps a warehouse decide which baskets to hold and which could be reco
 
 **3.** Scroll down and tap **Verify published evidence**. Expect **6 of 6**.
 
-Same stock, simulated shipment. **RushProof 131 baskets, FEFO 126**. **123/126 FEFO promises kept**. Confirm the assumed Jan 13, 2027 expiry in SCO.
+**Online paired plan · Strict**
 
-[Compare the two 131-order plans and replay the separate risk alternative](docs/judge-online.md#alternative-with-74-fewer-units-at-risk).
+**131 baskets vs 126 with FEFO.** The plan keeps **123/126 FEFO promises** and leaves **48 fewer units at risk** than FEFO.
+
+Two promises for Dec 18 and 19 replace two for Dec 20 and 21. The simulated shipment’s Jan 13, 2027 expiry is **unconfirmed**. Check it in SCO before acting.
+
+[See which two earlier promises return](docs/judge-online.md#keep-131-and-restore-two-earlier-promises) · [Replay the separate risk alternative](docs/judge-online.md#alternative-with-74-fewer-units-at-risk)
 
 [Watch the 66-second paired-plan walkthrough in English](https://youtu.be/5Daqf0q-K04) with English and Simplified Chinese captions. Localized audio and screens: [Portuguese](https://youtu.be/ZroGp7ZUj3A) and [Spanish](https://youtu.be/fDvHow36a7E). [Read the technical follow-up](https://community.intersystems.com/post/same-131-baskets-two-more-fefo-promises-kept).
 
-For the complete local SCO application, start Docker, extract the project, and open the included launcher for your operating system.
+### Local guided case · Original plan
 
-From the Monday panel, choose **Guided case** in the navigation, then **Start guided case**. Check incoming stock, test the receipt, and choose **Inspect alternative**. With the same simulated shipment and SCO snapshot, RushProof completes **131 orders versus 126 with FEFO**, keeps **96 orders from the initial plan covered**, and leaves **22 fewer units at risk**. Download the receipt to replay the calculation.
+[Start RushProof](#start-rushproof) with Docker. In the Monday panel, choose **Guided case** → **Start guided case**. Check incoming stock, test the receipt and choose **Inspect alternative** → **Download this scenario's proof**.
+
+The **v1.1.0 ZIP** shows the original plan. It also covers **131 baskets**, keeps **121/126 FEFO promises** and leaves **22 fewer units at risk** than FEFO. Both plans protect the same 96 existing reservations.
+
+To [replay the online plan](docs/judge-online.md#keep-131-and-restore-two-earlier-promises) with the same SCO snapshot, use a repository clone containing `judge-demo` and `tools`.
 
 ## Start RushProof
 
