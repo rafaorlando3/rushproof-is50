@@ -10,7 +10,9 @@ MANIFEST_SCHEMA = 1
 # Data a served page reads through the API, outside the static route map. Selected whenever the route is served,
 # so a changed or missing file changes the startup identity. A package without the route is unaffected.
 ROUTE_DATA = {
-    "/arrival-example.js": ("operator/arrival-example.json", "operator/dock-example.json"),
+    "/arrival-example.js": (
+        "operator/arrival-example.json", "operator/dock-example.json", "operator/dock-identity.json",
+    ),
     "/lot-rule.js": ("operator/lot-rule.json",),
 }
 OPTIONAL_FIXTURES = (

@@ -11,6 +11,7 @@ from rushproof.reviewer_build import ROUTE_DATA, asset_identities, build_manifes
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLE = "operator/arrival-example.json"
 DOCK = "operator/dock-example.json"
+IDENTITY = "operator/dock-identity.json"
 ROUTES = {
     "/triage.js": ("triage.js", "text/javascript"),
     "/arrival-example.js": ("arrival-example.js", "text/javascript"),
@@ -30,6 +31,7 @@ def lean_source(root, *, example=True, route=True):
     (root / "scripts" / "verify_arrival_example.py").write_bytes(b"print('ok')\n")
     if route:
         (root / DOCK).write_bytes(b'{"simulation_only":true}\n')
+        (root / IDENTITY).write_bytes(b'{"simulation_only":true,"release_allowed":false}\n')
         (root / "operator" / "arrival-example.js").write_bytes(b"example")
         (root / "operator" / "arrival-example.css").write_bytes(b"style")
     if example:
@@ -111,6 +113,28 @@ class ArrivalExampleIdentityTests(unittest.TestCase):
             missing = self.manifest(root)
             self.assertEqual(missing["absent"], [DOCK])
             self.assertEqual(len({x["sha256"] for x in (complete, changed, missing)}), 3)
+            self.assertNotIn("absent", self.manifest(root, OLD_ROUTES))
+
+    def test_dock_identity_data_belongs_to_arrival_script_and_changes_identity(self):
+        from scripts.serve_triage import ASSETS, DOCK_IDENTITY_SHA256
+
+        self.assertIn(IDENTITY, ROUTE_DATA["/arrival-example.js"])
+        source = reviewer_manifest(ROOT, ASSETS)
+        by_path = {entry["path"]: entry["sha256"] for entry in source["files"]}
+        self.assertEqual(by_path[IDENTITY], DOCK_IDENTITY_SHA256)
+        self.assertNotIn("absent", source)
+        with TemporaryDirectory() as directory:
+            root = lean_source(Path(directory))
+            complete = self.manifest(root)
+            (root / IDENTITY).write_bytes(b'{"simulation_only":true,"release_allowed":true}\n')
+            changed = self.manifest(root)
+            self.assertEqual([a["path"] for a, b in zip(complete["files"], changed["files"]) if a != b], [IDENTITY])
+            (root / IDENTITY).unlink()
+            missing = self.manifest(root)
+            self.assertEqual(missing["absent"], [IDENTITY])
+            self.assertEqual(len({x["sha256"] for x in (complete, changed, missing)}), 3)
+            # Served asset identities do not move: only the startup identity names the missing data.
+            self.assertEqual(asset_identities(missing, ROUTES), asset_identities(complete, ROUTES))
             self.assertNotIn("absent", self.manifest(root, OLD_ROUTES))
 
     def test_tampered_or_removed_example_changes_identity_without_failing(self):

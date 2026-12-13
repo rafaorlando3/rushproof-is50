@@ -13,6 +13,13 @@
   const DOCK_ENDPOINT = "/api/dock-example";
   const DOCK_SHA256 = "1effac03ac6ecf742d72ee4e861414ab814640b28c9814087790845e8df222a9";
   const DOCK_DEFAULT_DAY = "2026-12-18";
+  const DOCK_IDENTITY_ENDPOINT = "/api/dock-identity";
+  const DOCK_IDENTITY_SHA256 = "a158d7686d73ddaea66c4ed8edaf283a24e8eeacb55896835468085aee228378";
+  const DOCK_IDENTITY_MAX_BYTES = 65536;
+  const DOCK_IDENTITY_CASES = [
+    "advance|20|19|10|9", "advance|20|20|10|9", "advance|21|19|10|9", "advance|21|20|10|9",
+    "wait|20|19|10|9", "wait|20|20|10|9", "wait|21|19|10|9", "wait|21|20|10|9",
+  ];
 
   const COPY = {
     en: {
@@ -532,6 +539,7 @@
           };
           printButton.addEventListener("click", () => printDock(doc, d, byDay.get(select.value), printButton, notify));
         }
+        renderDockIdentity(doc, extra, d, fetcher);
 
         const adviceEntry = { element: advice, key: "dockTie", values: {}, attribute: undefined };
         const deadlineEntry = { element: deadlines, key: "dockDeadlinesNone", values: {}, attribute: undefined };
@@ -693,6 +701,190 @@
     },
   };
   for (const lang of Object.keys(COPY)) Object.assign(COPY[lang], DOCK_PRINT_COPY[lang]);
+
+  /* Fixed identity-risk comparison inside .dock-choice-details (independent of the selected dock day). */
+  const DOCK_IDENTITY_COPY = {
+    en: {
+      dockIdSummary: "Risk check: what if PART004 slips by one day?",
+      dockIdAdvice: "Without confirmation, wait. Fixed case on {decision_day}. Two simulated plans for {planned} orders each.",
+      dockIdRule: "Strict >21 days: delay to {late_day} leaves {days_left} days and invalidates the receipt. Both end at {wait_orders} orders:",
+      dockIdWait: "Wait: {wait_ref}/131 originals, {wait_baskets} physical baskets.",
+      dockIdAdvance: "Advance: {adv_ref}/131 originals, {adv_baskets} baskets. Drops {missing}.",
+      dockIdMoreSummary: "On time, inclusive rule and hypotheses",
+      dockIdCompare: "Inclusive >=21 on {late_day}: waiting covers {wait_inc_orders} vs advancing {adv_inc_orders}, both keeping {wait_inc_ref}/131 originals. On time ({on_day}): both cover {wait_on_orders} ({wait_on_ref}/131 originals), advancing keeps {adv_on_fefo}/126 historical FEFO vs {wait_on_fefo}/126.",
+      dockIdScope: "Separate fixed simulation, not live SCO, never dispatch. Lines closed through {closed_day} and 96 protected orders stay unchanged. Two hypotheses: {pqty} {psku} on {pavail} (exp. {pexp}) and {sqty} {ssku} on {on_day} (exp. {sexp}).",
+    },
+    "pt-BR": {
+      dockIdSummary: "Risco de atraso: e se PART004 atrasar um dia?",
+      dockIdAdvice: "Sem confirma\u00e7\u00e3o, espere. Simula\u00e7\u00e3o separada de {decision_day}. Dois planos de {planned} pedidos.",
+      dockIdRule: "Regra estrita >21 dias: atraso para {late_day} deixa {days_left} dias e invalida a remessa. Ambos fecham em {wait_orders} pedidos:",
+      dockIdWait: "Esperar: {wait_ref}/131 originais, {wait_baskets} cestas f\u00edsicas.",
+      dockIdAdvance: "Antecipar: {adv_ref}/131 originais, {adv_baskets} cestas. Perde {missing}.",
+      dockIdMoreSummary: "Em dia, regra inclusiva e hip\u00f3teses",
+      dockIdCompare: "Inclusiva >=21 em {late_day}: esperar cobre {wait_inc_orders} vs antecipar {adv_inc_orders}, ambos mantendo {wait_inc_ref}/131 originais. Em dia ({on_day}): ambos cobrem {wait_on_orders} ({wait_on_ref}/131 originais), antecipar preserva {adv_on_fefo}/126 do FEFO hist\u00f3rico vs {wait_on_fefo}/126.",
+      dockIdScope: "Simula\u00e7\u00e3o fixa separada, n\u00e3o \u00e9 SCO ao vivo, nunca expedir. Linhas fechadas at\u00e9 {closed_day} e 96 pedidos protegidos ficam intocados. Duas hip\u00f3teses: {pqty} {psku} em {pavail} (val. {pexp}) e {sqty} {ssku} em {on_day} (val. {sexp}).",
+    },
+    es: {
+      dockIdSummary: "Riesgo de retraso: \u00bfy si PART004 se retrasa un d\u00eda?",
+      dockIdAdvice: "Sin confirmaci\u00f3n, espere. Simulaci\u00f3n aparte del {decision_day}. Dos planes de {planned} pedidos.",
+      dockIdRule: "Regla estricta >21 d\u00edas: retraso al {late_day} deja {days_left} d\u00edas e invalida la remesa. Ambos quedan en {wait_orders} pedidos:",
+      dockIdWait: "Esperar: {wait_ref}/131 originales, {wait_baskets} cestas f\u00edsicas.",
+      dockIdAdvance: "Anticipar: {adv_ref}/131 originales, {adv_baskets} cestas. Pierde {missing}.",
+      dockIdMoreSummary: "A tiempo, regla inclusiva e hip\u00f3tesis",
+      dockIdCompare: "Inclusiva >=21 el {late_day}: esperar cubre {wait_inc_orders} vs anticipar {adv_inc_orders}, ambos manteniendo {wait_inc_ref}/131 originales. A tiempo ({on_day}): ambos cubren {wait_on_orders} ({wait_on_ref}/131 originales), anticipar conserva {adv_on_fefo}/126 del FEFO hist\u00f3rico vs {wait_on_fefo}/126.",
+      dockIdScope: "Simulaci\u00f3n fija separada, no es SCO en vivo, nunca expedir. L\u00edneas cerradas hasta el {closed_day} y 96 pedidos protegidos sin cambios. Dos hip\u00f3tesis: {pqty} {psku} el {pavail} (cad. {pexp}) y {sqty} {ssku} el {on_day} (cad. {sexp}).",
+    },
+    "zh-Hans": {
+      dockIdSummary: "\u98ce\u9669\u5bf9\u6bd4\uff1a\u5982\u679c PART004 \u5ef6\u8bef\u4e00\u5929\u4f1a\u600e\u6837\uff1f",
+      dockIdAdvice: "\u672a\u7ecf\u786e\u8ba4\u8bf7\u7b49\u5f85\u3002{decision_day} \u72ec\u7acb\u6a21\u62df\uff0c\u4e24\u79cd\u65b9\u6848\u5404\u6709 {planned} \u4e2a\u8ba2\u5355\u3002",
+      dockIdRule: "\u4e25\u683c >21 \u5929\uff1a\u5ef6\u8bef\u81f3 {late_day} \u4ec5\u5269 {days_left} \u5929\uff0c\u8be5\u5230\u8d27\u65e0\u6548\u3002\u4e24\u8005\u5747\u4e3a {wait_orders} \u5355\uff1a",
+      dockIdWait: "\u7b49\u5f85\uff1a{wait_ref}/131 \u539f\u627f\u8bfa\uff0c{wait_baskets} \u4e2a\u5b9e\u4f53\u793c\u7bee\u3002",
+      dockIdAdvance: "\u63d0\u524d\uff1a{adv_ref}/131 \u539f\u627f\u8bfa\uff0c{adv_baskets} \u4e2a\u793c\u7bee\u3002\u4e22\u5931 {missing}\u3002",
+      dockIdMoreSummary: "\u51c6\u65f6\u3001\u5305\u5bb9\u89c4\u5219\u4e0e\u5047\u8bbe",
+      dockIdCompare: "\u5305\u5bb9 >=21 \u5929\uff08{late_day}\uff09\uff1a\u7b49\u5f85\u8986\u76d6 {wait_inc_orders} \u5355\u5bf9\u63d0\u524d {adv_inc_orders} \u5355\uff0c\u4e24\u8005\u5747\u4fdd\u7559 {wait_inc_ref}/131 \u539f\u627f\u8bfa\u3002\u51c6\u65f6\uff08{on_day}\uff09\uff1a\u4e24\u8005\u5747\u8986\u76d6 {wait_on_orders} \u5355\uff08{wait_on_ref}/131 \u539f\u627f\u8bfa\uff09\uff0c\u63d0\u524d\u4fdd\u7559 {adv_on_fefo}/126 \u5386\u53f2 FEFO \u5bf9 {wait_on_fefo}/126\u3002",
+      dockIdScope: "\u72ec\u7acb\u56fa\u5b9a\u6a21\u62df\uff0c\u975e SCO \u5b9e\u65f6\u8fd0\u884c\uff0c\u5207\u52ff\u53d1\u8d27\u3002\u622a\u81f3 {closed_day} \u7684\u5df2\u9501\u5b9a\u884c\u4e0e 96 \u4e2a\u53d7\u4fdd\u62a4\u8ba2\u5355\u4fdd\u6301\u4e0d\u53d8\u3002\u4e24\u9879\u5047\u8bbe\uff1a{pqty} {psku}\uff08{pavail}\uff0c\u5230\u671f {pexp}\uff09\u4e0e {sqty} {ssku}\uff08{on_day}\uff0c\u5230\u671f {sexp}\uff09\u3002",
+    },
+  };
+  for (const lang of Object.keys(COPY)) Object.assign(COPY[lang], DOCK_IDENTITY_COPY[lang]);
+
+  const isHex64 = (value) => typeof value === "string" && /^[0-9a-f]{64}$/.test(value);
+
+  function validateDockIdentity(data) {
+    if (!exactKeys(data, ["cases", "format", "hypothesis", "packet_sha256", "physical_confirmation", "release_allowed", "simulation_only"])) return null;
+    if (data.format !== "rushproof_dock_identity_v1" || data.simulation_only !== true
+      || data.release_allowed !== false || data.physical_confirmation !== false || !isHex64(data.packet_sha256)) return null;
+    const hyp = data.hypothesis;
+    if (!exactKeys(hyp, ["arrivals", "cutoff", "expires_on", "policies", "quantity", "sku"])) return null;
+    if (!isText(hyp.sku) || !isCount(hyp.quantity) || hyp.quantity < 1 || !isDay(hyp.expires_on) || !isDay(hyp.cutoff)) return null;
+    if (!Array.isArray(hyp.arrivals) || hyp.arrivals.length !== 2 || !hyp.arrivals.every(isDay)) return null;
+    if (!exactKeys(hyp.policies, ["20", "21"]) || !isText(hyp.policies["20"]) || !isText(hyp.policies["21"])) return null;
+    if (!exactKeys(data.cases, DOCK_IDENTITY_CASES)) return null;
+    for (const key of DOCK_IDENTITY_CASES) {
+      const row = data.cases[key];
+      if (!exactKeys(row, ["baskets", "changed_lot_orders", "closed_sha", "fefo_126", "new_plan", "orders",
+        "previous_131_missing", "reference_131", "source_plan", "stock_sha"])) return null;
+      if (![row.baskets, row.fefo_126, row.orders, row.reference_131].every(isCount)) return null;
+      if (![row.changed_lot_orders, row.previous_131_missing].every(ids)) return null;
+      if (row.reference_131 > row.orders || row.reference_131 + row.previous_131_missing.length !== 131) return null;
+      if (![row.closed_sha, row.new_plan, row.source_plan, row.stock_sha].every(isHex64)) return null;
+    }
+    // The fixed comparison shares a total under delay, but not its original orders.
+    const a = data.cases["advance|21|20|10|9"];
+    const w = data.cases["wait|21|20|10|9"];
+    if (a.orders !== w.orders || w.reference_131 !== 131 || !a.previous_131_missing.length) return null;
+    for (const day of ["21|19", "20|20"]) {
+      const advance = data.cases["advance|" + day + "|10|9"];
+      const wait = data.cases["wait|" + day + "|10|9"];
+      if (advance.reference_131 !== wait.reference_131 || advance.stock_sha !== wait.stock_sha) return null;
+      if (day === "21|19" && advance.orders !== wait.orders) return null;
+    }
+    if (a.stock_sha !== w.stock_sha) return null;
+    return data;
+  }
+
+  async function loadDockIdentity(fetcher = globalThis.fetch) {
+    if (!globalThis.crypto?.subtle?.digest) return { error: "nocrypto" };
+    let response;
+    try {
+      const signal = globalThis.AbortSignal?.timeout?.(8000);
+      response = await fetcher(DOCK_IDENTITY_ENDPOINT, { signal, headers: { Accept: "application/json" }, cache: "no-store" });
+    } catch {
+      return { error: "unavailable" };
+    }
+    if (!response || !response.ok) return { error: "unavailable" };
+    try {
+      const bytes = await response.arrayBuffer();
+      if (bytes.byteLength > DOCK_IDENTITY_MAX_BYTES) return { error: "unverified" };
+      if (await digest(bytes) !== DOCK_IDENTITY_SHA256) return { error: "unverified" };
+      const data = validateDockIdentity(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)));
+      return data ? { data } : { error: "unverified" };
+    } catch {
+      return { error: "unverified" };
+    }
+  }
+
+  function renderDockIdentity(doc, extra, dockData, fetcher) {
+    const section = extra.appendChild(el(doc, "details", "dock-identity"));
+    section.id = "dock-identity";
+    say(section.appendChild(el(doc, "summary")), "dockIdSummary");
+    const status = section.appendChild(el(doc, "p", "arrival-example-status"));
+    status.setAttribute("role", "status");
+    status.setAttribute("aria-live", "polite");
+    const body = section.appendChild(el(doc, "div", "dock-identity-body"));
+
+    let started = null;
+    section.addEventListener("toggle", () => {
+      if (!section.open || started) return;
+      say(status, "loading");
+      started = loadDockIdentity(fetcher).then((result) => {
+        const idx = live.findIndex((entry) => entry.element === status);
+        if (idx >= 0) live.splice(idx, 1);
+        if (result.error) {
+          say(status, result.error);
+          return result;
+        }
+        status.textContent = "";
+        const idData = result.data;
+        const c = idData.cases;
+        const advLate = c["advance|21|20|10|9"];
+        const waitLate = c["wait|21|20|10|9"];
+        const advInc = c["advance|20|20|10|9"];
+        const waitInc = c["wait|20|20|10|9"];
+        const advOn = c["advance|21|19|10|9"];
+        const waitOn = c["wait|21|19|10|9"];
+        const [onDay, lateDay] = idData.hypothesis.arrivals;
+        const daysLeft = Math.round((new Date(idData.hypothesis.expires_on + "T00:00:00Z")
+          - new Date(lateDay + "T00:00:00Z")) / 86400000);
+        const missing = advLate.previous_131_missing.map((id) => id.slice(0, 8)).join(", ");
+
+        say(body.appendChild(el(doc, "p", "arrival-example-advice")), "dockIdAdvice", {
+          decision_day: { date: "2026-12-17" }, planned: waitOn.orders,
+        });
+        say(body.appendChild(el(doc, "p", "dock-identity-rule")), "dockIdRule", {
+          late_day: { date: lateDay },
+          days_left: daysLeft,
+          wait_orders: waitLate.orders,
+        });
+        const contrast = body.appendChild(el(doc, "ul", "dock-identity-contrast"));
+        say(contrast.appendChild(el(doc, "li", "dock-identity-wait")), "dockIdWait", {
+          wait_ref: waitLate.reference_131,
+          wait_baskets: waitLate.baskets,
+        });
+        say(contrast.appendChild(el(doc, "li", "dock-identity-advance")), "dockIdAdvance", {
+          adv_ref: advLate.reference_131,
+          adv_baskets: advLate.baskets,
+          missing,
+        });
+        const moreDetails = body.appendChild(el(doc, "details", "dock-identity-more"));
+        moreDetails.id = "dock-identity-more";
+        say(moreDetails.appendChild(el(doc, "summary")), "dockIdMoreSummary");
+        say(moreDetails.appendChild(el(doc, "p", "dock-identity-compare")), "dockIdCompare", {
+          late_day: { date: lateDay },
+          on_day: { date: onDay },
+          wait_inc_orders: waitInc.orders,
+          adv_inc_orders: advInc.orders,
+          wait_inc_ref: waitInc.reference_131,
+          wait_on_orders: waitOn.orders,
+          wait_on_ref: waitOn.reference_131,
+          adv_on_fefo: advOn.fefo_126,
+          wait_on_fefo: waitOn.fefo_126,
+        });
+        say(moreDetails.appendChild(el(doc, "p", "arrival-example-caveat")), "dockIdScope", {
+          closed_day: { date: new Date(Date.parse(idData.hypothesis.cutoff) - 86400000).toISOString().slice(0, 10) },
+          pqty: dockData.primary.quantity,
+          psku: dockData.primary.sku,
+          pavail: { date: dockData.primary.available_on },
+          pexp: { date: dockData.primary.expires_on },
+          sqty: idData.hypothesis.quantity,
+          ssku: idData.hypothesis.sku,
+          on_day: { date: onDay },
+          sexp: { date: idData.hypothesis.expires_on },
+        });
+        return result;
+      });
+    });
+    return { section, status, body, ready: () => started };
+  }
 
   const DOCK_PRINT_CLASS = "rp-dock-printing";
   const DOCK_PRINT_TIMEOUT_MS = 60000;
@@ -907,7 +1099,11 @@
     return { details, status, content, ready: () => started };
   }
 
-  globalThis.ArrivalExample = { validate, model, load, mount, format, SHA256, validateDock, loadDock, DOCK_SHA256 };
+  globalThis.ArrivalExample = {
+    validate, model, load, mount, format, SHA256,
+    validateDock, loadDock, DOCK_SHA256,
+    validateDockIdentity, loadDockIdentity, DOCK_IDENTITY_SHA256,
+  };
   if (globalThis.document) {
     if (globalThis.document.readyState === "loading") {
       globalThis.document.addEventListener("DOMContentLoaded", () => mount(), { once: true });

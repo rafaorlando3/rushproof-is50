@@ -51,14 +51,18 @@ LOT_RULE_SHA256 = "378fca9c40789492e1d38dbcc22b0612d1b80142728f64e73f639ad079454
 # Conditional dock simulation (two hypothetical receipts, saldos-1135 receipts). Read only, never a release.
 # The client pins the same digest. It is served under the same gate as the lot-rule example.
 DOCK_EXAMPLE_SHA256 = "1effac03ac6ecf742d72ee4e861414ab814640b28c9814087790845e8df222a9"
+# Identity receipt of the same dock case (identidade-1307): file bytes including the final LF. Read only, never a
+# release, not a live simulation. Same gate as the dock example.
+DOCK_IDENTITY_SHA256 = "a158d7686d73ddaea66c4ed8edaf283a24e8eeacb55896835468085aee228378"
 # API path, file stem, status prefix and trusted digest for the fixed examples.
 PINNED_EXAMPLES = {
     "/api/arrival-example": ("arrival-example", "arrival_example", ARRIVAL_EXAMPLE_SHA256),
     "/api/lot-rule-example": ("lot-rule", "lot_rule_example", LOT_RULE_SHA256),
     "/api/dock-example": ("dock-example", "dock_example", DOCK_EXAMPLE_SHA256),
+    "/api/dock-identity": ("dock-identity", "dock_identity", DOCK_IDENTITY_SHA256),
 }
 # Examples that also require the receiving plan the lot-rule explanation refers to.
-HORIZON_GATED = frozenset({"lot-rule", "dock-example"})
+HORIZON_GATED = frozenset({"lot-rule", "dock-example", "dock-identity"})
 
 ASSETS = {
     "/lot-rule.js": ("lot-rule.js", "text/javascript; charset=utf-8"),
