@@ -30,6 +30,12 @@
       queueSwap: "Dec 17 \u00b7 Two PART001 units go to 4ffd0ee1 and b27fa38f instead of 2d98041d.",
       queueNote: "Simulation only. Keep existing reservations locked.",
       queueBack: "Back to receiving summary",
+      capSummary: "How many kits fit after reserving 96 orders?",
+      capLimit: "Dec 11 simulation, no shipments. Up to 61 PROD003 kits. Each kit needs 3 PART008. 185 are free. The 62nd needs 186.",
+      capNote: "Hypothetical ceiling, do not add this capacity to the 96 orders or change locked reservations.",
+      capDateSummary: "Why does the date matter?",
+      capDateLot: "PART002 lot 1c9129bd expires 2027-01-02: Strict (>21 days) ships through Dec 11 with 1,557 left, Inclusive (\u226521 days) ships through Dec 12 with 1,556 left.",
+      capDateCross: "For order 7e794f03 on Dec 12 (exact 21 days), Strict uses a19888ce (28 days) while Inclusive accepts 1c9129bd.",
       caveat: "Example only. Use the confirmed pick list and check physical lots and expiry dates.",
     },
     "pt-BR": {
@@ -54,6 +60,12 @@
       queueSwap: "17/12 \u00b7 As duas unidades de PART001 passam de 2d98041d para 4ffd0ee1 e b27fa38f.",
       queueNote: "Simula\u00e7\u00e3o. Mantenha as reservas j\u00e1 confirmadas.",
       queueBack: "Voltar ao resumo do recebimento",
+      capSummary: "Quantos kits cabem ap\u00f3s reservar 96 pedidos?",
+      capLimit: "Simula\u00e7\u00e3o de 11/12, sem remessas. At\u00e9 61 kits PROD003. Cada kit exige 3 PART008. H\u00e1 185 livres. O 62\u00ba exige 186.",
+      capNote: "Teto hipot\u00e9tico, n\u00e3o some esta capacidade aos 96 pedidos nem altere reservas travadas.",
+      capDateSummary: "Por que a data importa?",
+      capDateLot: "O lote PART002 1c9129bd vence em 2027-01-02: na estrita (>21 dias) s\u00f3 sai at\u00e9 11/12 e sobram 1.557 unidades, na inclusiva (\u226521 dias) sai at\u00e9 12/12 e sobram 1.556.",
+      capDateCross: "No pedido 7e794f03 em 12/12 (21 dias exatos), a estrita usa a19888ce (28 dias) e a inclusiva aceita 1c9129bd.",
       caveat: "Exemplo. Use a lista de separa\u00e7\u00e3o confirmada e confira lotes e validades.",
     },
     es: {
@@ -78,6 +90,12 @@
       queueSwap: "17/12 \u00b7 Las dos unidades de PART001 pasan de 2d98041d a 4ffd0ee1 y b27fa38f.",
       queueNote: "Simulaci\u00f3n. Mant\u00e9n las reservas ya confirmadas.",
       queueBack: "Volver al resumen de recepci\u00f3n",
+      capSummary: "\u00bfCu\u00e1ntos kits caben tras reservar 96 pedidos?",
+      capLimit: "Simulaci\u00f3n del 11/12, sin env\u00edos. Hasta 61 kits PROD003. Cada kit pide 3 PART008. Quedan 185 libres. El 62.\u00ba exige 186.",
+      capNote: "L\u00edmite hipot\u00e9tico, no sumes esta capacidad a los 96 pedidos ni cambies reservas bloqueadas.",
+      capDateSummary: "\u00bfPor qu\u00e9 importa la fecha?",
+      capDateLot: "El lote PART002 1c9129bd caduca el 2027-01-02: en estricta (>21 d\u00edas) sale solo hasta 11/12 con 1.557 libres, en inclusiva (\u226521 d\u00edas) hasta 12/12 con 1.556.",
+      capDateCross: "En el pedido 7e794f03 del 12/12 (21 d\u00edas exactos), la estricta usa a19888ce (28 d\u00edas) y la inclusiva acepta 1c9129bd.",
       caveat: "Ejemplo. Usa la lista de preparaci\u00f3n confirmada y verifica lotes y caducidades.",
     },
     "zh-Hans": {
@@ -102,6 +120,12 @@
       queueSwap: "12\u670817\u65e5 \u00b7 \u4e24\u4ef6PART001\u4ece\u8ba2\u53552d98041d\u6539\u4e3a\u5206\u522b\u5206\u7ed94ffd0ee1\u548cb27fa38f\u3002",
       queueNote: "\u4ec5\u4f9b\u6a21\u62df\u3002\u8bf7\u4fdd\u7559\u5df2\u786e\u8ba4\u7684\u9884\u7559\u3002",
       queueBack: "\u8fd4\u56de\u6536\u8d27\u6c47\u603b",
+      capSummary: "\u9884\u755996\u4efd\u8ba2\u5355\u540e\u8fd8\u80fd\u914d\u591a\u5c11\u5957\uff1f",
+      capLimit: "12\u670811\u65e5\u6a21\u62df\uff0c\u65e0\u65b0\u6536\u8d27\u3002\u6700\u591a61\u5957PROD003\u3002\u6bcf\u5957\u97003\u4ef6PART008\uff0c\u73b0\u4f59185\u4ef6\uff0c\u7b2c62\u5957\u9700186\u4ef6\u3002",
+      capNote: "\u4ec5\u4e3a\u5047\u8bbe\u4e0a\u9650\uff0c\u52ff\u5c06\u6b64\u4ea7\u80fd\u52a0\u523096\u4efd\u8ba2\u5355\u4e2d\uff0c\u4fdd\u6301\u9884\u7559\u9501\u5b9a\u3002",
+      capDateSummary: "\u4e3a\u4f55\u65e5\u671f\u5f88\u5173\u952e\uff1f",
+      capDateLot: "PART002\u6279\u6b211c9129bd\u4e8e2027-01-02\u5230\u671f\uff1a\u4e25\u683c\u89c4\u5219\uff08>21\u5929\uff09\u965012\u670811\u65e5\u53d1\u8d27\u52691557\u4ef6\uff0c\u542b\u8fb9\u754c\uff08\u226521\u5929\uff09\u53ef\u81f312\u670812\u65e5\u52691556\u4ef6\u3002",
+      capDateCross: "\u8ba2\u53557e794f03\u572812\u670812\u65e5\u6070\u526921\u5929\uff0c\u4e25\u683c\u89c4\u5219\u6539\u7528a19888ce\uff0828\u5929\uff09\uff0c\u542b\u8fb9\u754c\u89c4\u5219\u63a5\u53d71c9129bd\u3002",
       caveat: "\u4ec5\u4e3a\u793a\u4f8b\u3002\u8bf7\u6309\u5df2\u786e\u8ba4\u7684\u62e3\u8d27\u5355\u6838\u5bf9\u5b9e\u7269\u6279\u6b21\u548c\u6709\u6548\u671f\u3002",
     },
   };
@@ -333,6 +357,33 @@
       backBtn.addEventListener("click", onReturn);
     }
     for (const sub of [incDetails, tieDetails, queueDetails]) sub.addEventListener("toggle", () => reveal(sub));
+
+    // Detail 4: Hypothetical capacity ceiling after 96 locked reservations (independent, closed by default, preserves .lot-rule-sub count).
+    const makeFold = (parent, id, className, summaryKey) => {
+      const box = parent.appendChild(el(doc, "details", className));
+      box.id = id;
+      box.style.borderTop = "1px solid var(--border)";
+      box.style.paddingTop = "0.25rem";
+      box.style.minWidth = "0";
+      const sum = box.appendChild(el(doc, "summary"));
+      sum.style.scrollMarginBlock = "5rem";
+      sum.style.cursor = "pointer";
+      sum.style.minHeight = "44px";
+      sum.style.display = "list-item";
+      sum.style.alignContent = "center";
+      sum.style.fontWeight = "600";
+      sum.style.paddingBlock = "0.35rem";
+      sum.style.overflowWrap = "anywhere";
+      say(sum, summaryKey);
+      box.addEventListener("toggle", () => reveal(box));
+      return { box, body: box.appendChild(el(doc, "div", "lot-rule-sub-body")) };
+    };
+    const cap = makeFold(body, "lot-rule-capacity", "lot-rule-capacity", "capSummary");
+    say(cap.body.appendChild(el(doc, "p")), "capLimit");
+    say(cap.body.appendChild(el(doc, "p", "lot-rule-caveat")), "capNote");
+    const capDate = makeFold(cap.body, "lot-rule-capacity-date", "lot-rule-capacity-date", "capDateSummary");
+    say(capDate.body.appendChild(el(doc, "p")), "capDateLot");
+    say(capDate.body.appendChild(el(doc, "p")), "capDateCross");
 
     say(body.appendChild(el(doc, "p", "lot-rule-caveat")), "caveat");
   }
