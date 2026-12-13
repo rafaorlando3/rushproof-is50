@@ -124,6 +124,47 @@
       .replace(/\b\w/g, (ch) => ch.toUpperCase());
   }
 
+  // First carrier to ask, only from a fully consistent carrier_priority (overdue ETA on purchases due by the
+  // cut-off). Any doubt returns null and the general overdue notice stays as it was.
+  const PRIORITY_KEYS = "as_of,rows,scope,sku";
+  const ROW_KEYS = "carrier_id,carrier_name,shipments,sku,source,units";
+  const cleanText = (value) => typeof value === "string" && value !== "" && value === value.trim();
+
+  function carrierPriority(payload) {
+    const sku = payload?.case?.sku;
+    const count = payload?.overdue_eta_count;
+    const priority = payload?.carrier_priority;
+    if (!cleanText(sku) || payload.case.release_allowed !== false || payload.as_of !== "2026-12-11" ||
+        !Number.isSafeInteger(count) || count <= 0 || !priority || typeof priority !== "object" ||
+        Object.keys(priority).sort().join() !== PRIORITY_KEYS || priority.scope !== "overdue_eta_and_purchase_due" ||
+        priority.sku !== sku || priority.as_of !== payload.as_of ||
+        !Array.isArray(priority.rows) || priority.rows.length === 0) return null;
+    if ("sku" in payload && payload.sku !== sku) return null;
+    const carrierNames = new Set();
+    const carriers = new Set();
+    const shipments = new Set();
+    let previous = Infinity;
+    for (const row of priority.rows) {
+      if (!row || typeof row !== "object" || Object.keys(row).sort().join() !== ROW_KEYS || row.sku !== sku ||
+          !cleanText(row.carrier_id) || !cleanText(row.carrier_name) || row.source !== "official_csv" ||
+          !Number.isSafeInteger(row.units) || row.units <= 0 || row.units > previous ||
+          carriers.has(row.carrier_id) || !Array.isArray(row.shipments) || row.shipments.length === 0) return null;
+      // The operator sees only a name. Two distinct IDs with the same label are ambiguous.
+      const name = row.carrier_name.toLowerCase();
+      if (carrierNames.has(name)) return null;
+      carrierNames.add(name);
+      carriers.add(row.carrier_id);
+      previous = row.units;
+      for (const id of row.shipments) {
+        if (!cleanText(id) || shipments.has(id)) return null;
+        shipments.add(id);
+      }
+    }
+    const [first, second] = priority.rows;
+    if ((second && second.units === first.units) || shipments.size > count) return null;
+    return {due: shipments.size, count, date: priority.as_of, carrier: first.carrier_name, units: first.units};
+  }
+
   function renderCaseSummary(payload) {
     const c = payload.case && typeof payload.case === "object" ? payload.case : {};
     const sourceText =
@@ -140,9 +181,18 @@
     });
     const overdue = payload.overdue_eta_count;
     els.overdue.hidden = !Number.isInteger(overdue) || overdue <= 0;
-    message(els.overdue, overdue === 1
-      ? "One additional shipment has a past ETA. Confirm its latest status separately."
-      : "{count} additional shipments have past ETAs. Confirm their latest status separately.", {count: overdue});
+    const priority = carrierPriority(payload);
+    if (priority) {
+      const number = new Intl.NumberFormat(language?.getLanguage?.() || "en");
+      message(els.overdue,
+        "{due} of {count} shipments past ETA were requested for delivery by {date}. Check {carrier} first ({units} units in transit). Stock unconfirmed.",
+        {due: number.format(priority.due), count: number.format(priority.count), date: displayDay(priority.date, true).replace(/\.$/, ""),
+          carrier: priority.carrier, units: number.format(priority.units)});
+    } else {
+      message(els.overdue, overdue === 1
+        ? "One additional shipment has a past ETA. Confirm its latest status separately."
+        : "{count} additional shipments have past ETAs. Confirm their latest status separately.", {count: overdue});
+    }
     shortCode(els.caseOrderId, c.order_id);
     els.caseSku.textContent = formatVal(c.sku);
     els.caseRequired.textContent = formatVal(c.required_units);
@@ -570,6 +620,9 @@
     const encodedOrderId = orderId ? encodeURIComponent(orderId) : null;
     const endpoint = encodedOrderId ? "/api/supplier-coverage?order_id=" + encodedOrderId : "/api/supplier-coverage";
     els.backLink.href = "/?case=" + (encodedOrderId ?? "allocated") + (fromReceiving ? "#guided-receiving" : "");
+    // The shell hides the old link. Its visible order arrow must return to the same receiving step.
+    const orderArrow = fromReceiving && document.querySelector?.("a.rp-back");
+    if (orderArrow) orderArrow.href = els.backLink.href;
     const backLabel = orderId ? "Back to this order" : "Back to the allocation case";
     message(els.backLink, fromReceiving ? "Back to step 2 · Incoming stock" : backLabel);
     els.backLink.hidden = false;
@@ -649,6 +702,8 @@
       els.content.classList.add("hidden");
       els.ctaRow.hidden = true;
       els.recoveryLink.removeAttribute("href");
+      els.overdue.hidden = true;
+      message(els.overdue, "");
       resetDeliveryEvidence();
       lastCoverage = null;
       renderDispatchCheck(null);
