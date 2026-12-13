@@ -2,7 +2,7 @@
 
 from collections import Counter
 from datetime import date
-from itertools import combinations
+from itertools import combinations, islice
 
 from rushproof.dispatch_impact import build_dispatch_impact
 from rushproof.operator_joint_receipt import build_joint_receipt, joint_option, secondary_lead_from_dual
@@ -184,7 +184,12 @@ def exchange_operator_receipt(prepared, order_id, proposal, ship_by, selected):
     intact and describe the same context, the total and target are unchanged, the plan holds exactly the
     intended orders, the FEFO-only losses shrink to a proper subset, no ship date ends with fewer
     recovered orders and the units at risk are strictly lower. Among winners: fewest FEFO-only losses,
-    then lowest risk, then restored ids, then removed ids. At most EXCHANGE_LIMIT swaps are simulated.
+    then lowest risk, then restored ids, then removed ids. At most EXCHANGE_LIMIT swaps are considered.
+
+    The first EXCHANGE_LIMIT candidates are ranked with the prepared recovery's exact-set screen (same
+    residual and allocator, no verification); the full simulation then runs in ranking order and the
+    first one that passes every guard is returned. A full simulation that disagrees with its screen
+    raises instead of choosing silently.
     """
     if (not _intact(selected, order_id) or not isinstance(ship_by, dict)
             or proposal.get("kind") != "confirmed_receipt" or not isinstance(proposal.get("lot"), dict)
@@ -193,27 +198,53 @@ def exchange_operator_receipt(prepared, order_id, proposal, ship_by, selected):
     supply, demand = prepared.exchange_capacity(proposal)
     kept = set(selected["recovered_order_ids"]) - {order_id}
     lost = set(selected["covered_by_same_input_fefo_only"])
-    best, simulated = None, 0
-    for removed, added in exchange_candidates(selected, order_id, ship_by, supply, demand):
-        if simulated >= EXCHANGE_LIMIT:
-            break
-        simulated += 1
+    total, risk_now = selected["after"]["complete_orders"], selected["after"]["remaining_at_risk"]
+    recovered_now = set(selected["recovered_order_ids"])
+    candidates = list(islice(exchange_candidates(selected, order_id, ship_by, supply, demand), EXCHANGE_LIMIT))
+    if not candidates:
+        return selected
+    screen_factory = getattr(prepared, "exchange_screen", None)
+    screen = screen_factory(order_id, proposal) if callable(screen_factory) else None
+    full = {}
+
+    # Phase 1: rank the same candidates as before by values that equal the full simulation's.
+    ranked = []
+    for removed, added in candidates:
         extras = frozenset((kept - set(removed)) | set(added))
-        trial = prepared.simulate(order_id=order_id, proposal=proposal, exchange_order_ids=extras)
-        if (
-            not _intact(trial, order_id)
-            or any(trial.get(key) != selected.get(key) for key in _SAME_CONTEXT)
-            or trial["after"]["complete_orders"] != selected["after"]["complete_orders"]
-            or set(trial["recovered_order_ids"]) != extras | {order_id}
-            or not set(trial["covered_by_same_input_fefo_only"]) < lost
-            or not _never_fewer_by_date(set(trial["recovered_order_ids"]), set(selected["recovered_order_ids"]), ship_by)
-            or trial["after"]["remaining_at_risk"] >= selected["after"]["remaining_at_risk"]
-        ):
+        if screen is None:  # no screen available: the full simulation is the screen
+            trial = full[extras] = prepared.simulate(order_id=order_id, proposal=proposal, exchange_order_ids=extras)
+            if not _intact(trial, order_id):
+                continue
+            values = (frozenset(trial["recovered_order_ids"]), trial["after"]["complete_orders"],
+                      trial["after"]["remaining_at_risk"], frozenset(trial["covered_by_same_input_fefo_only"]))
+        else:
+            # Removed orders are plan-only and added ones FEFO-only, so FEFO keeps losing the rest.
+            values = screen(extras) + (frozenset(lost - set(added)),)
+        accepted, count, risk, remaining_lost = values
+        if (accepted != extras | {order_id} or count != total or not remaining_lost < lost or risk >= risk_now
+                or not _never_fewer_by_date(set(accepted), recovered_now, ship_by)):
             continue
-        key = (len(trial["covered_by_same_input_fefo_only"]), trial["after"]["remaining_at_risk"], added, removed)
-        if best is None or key < best[0]:
-            best = (key, trial)
-    return selected if best is None else best[1]
+        ranked.append(((len(remaining_lost), risk, added, removed), extras, values))
+    ranked.sort(key=lambda item: item[0])
+
+    # Phase 2: the full simulation, with every original guard, decides in ranking order.
+    for _, extras, values in ranked:
+        trial = full.get(extras) or prepared.simulate(order_id=order_id, proposal=proposal, exchange_order_ids=extras)
+        if not _intact(trial, order_id) or any(trial.get(key) != selected.get(key) for key in _SAME_CONTEXT):
+            continue
+        observed = (frozenset(trial["recovered_order_ids"]), trial["after"]["complete_orders"],
+                    trial["after"]["remaining_at_risk"], frozenset(trial["covered_by_same_input_fefo_only"]))
+        if observed != values:
+            raise RuntimeError("The exchange screen disagreed with the full simulation for the same order set")
+        if (
+            trial["after"]["complete_orders"] == total
+            and set(trial["recovered_order_ids"]) == extras | {order_id}
+            and set(trial["covered_by_same_input_fefo_only"]) < lost
+            and _never_fewer_by_date(set(trial["recovered_order_ids"]), recovered_now, ship_by)
+            and trial["after"]["remaining_at_risk"] < risk_now
+        ):
+            return trial
+    return selected
 
 
 def simulate_operator_receipt(prepared, order_id, proposal, ship_by):

@@ -260,6 +260,46 @@ class PreparedRecovery:
             supply[lot["sku"]] += lot["quantity"]
         return supply, {order["id"]: dict(order["demand"]) for order in self._snapshot["orders"]}
 
+    def exchange_screen(self, order_id, proposal):
+        """Per-request evaluator of exact order sets, without verification or comparator.
+
+        Builds the same residual and calls the same allocator as simulate(exchange_order_ids=...), so the
+        accepted orders, the complete-order count and the units at risk equal what the full simulation
+        reports for that set. The residual after the exact protected lines is computed once per call and
+        is never shared between requests. Callers must still run the full simulation for any result.
+        """
+        if order_id not in self._orders:
+            raise ValueError("The target order is missing from the snapshot")
+        # The screen counts only newly recovered orders. With partial protection the
+        # residual also contains previously covered orders. Use the full search there.
+        if self._protected != self._covered:
+            return None
+        updated = _proposal_snapshot(self._snapshot, proposal, self._lots, self._skus)
+        required = (self._covered | {order_id}) - self._protected
+        free = self._unlocked - required
+        base = residual_snapshot(updated, self._protected_lines, ())
+        _, lots, _, stock_dates, as_of, risk_through = validate_snapshot(updated)
+        risk_lots = {key for key, (_, expiry) in stock_dates.items() if as_of <= expiry <= risk_through}
+        usage = Counter()
+        for line in self._protected_lines:
+            usage[line["lot_id"]] += line["quantity"]
+        base_risk = sum(lots[key]["quantity"] - usage[key] for key in risk_lots)
+        protected_orders = frozenset(line["order_id"] for line in self._protected_lines)
+        orders = updated["orders"]
+        priority_sku = self._priority_sku
+
+        def evaluate(exchange_order_ids):
+            if not isinstance(exchange_order_ids, frozenset) or not exchange_order_ids <= free:
+                raise ValueError("The exact order set must use unreserved orders other than the target")
+            ids = required | exchange_order_ids
+            lines = baseline.allocate({**base, "orders": [o for o in orders if o["id"] in ids]},
+                                      priority_sku=priority_sku)
+            accepted = frozenset(line["order_id"] for line in lines)
+            risk = base_risk - sum(line["quantity"] for line in lines if line["lot_id"] in risk_lots)
+            return accepted, len(protected_orders | accepted), risk
+
+        return evaluate
+
     def simulate(self, *, order_id, proposal, alternate_coverage=False, guarded_capacity=False,
                  receipt_efficiency=False, exchange_order_ids=None):
         if receipt_efficiency and (alternate_coverage or guarded_capacity
