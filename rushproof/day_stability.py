@@ -8,7 +8,11 @@ previous. solve() returns a plan only when it meets a per-day upper bound on unc
 Cost: the bound and the construction are polynomial in the number of baskets, except the exact filler, a subset-sum
 dynamic program that is pseudo-polynomial in the day's units. Sizes are capped (MAX_UNITS, MAX_ORDERS, MULTI per day)
 and larger inputs are refused instead of searched. If a bound cannot be attained by the construction, days of
-up to daily_fefo.MAX_PER_DAY orders can be certified by the existing exact subset search instead.
+up to daily_fefo.MAX_PER_DAY orders (12) can be certified by the exact O(n * 2**n) subset search instead.
+The optimal flag refers to minimum changes under these constraints only. It certifies a capacity bound reached
+by a concrete plan or an exact search for the day. It does not certify the shortest pick path or on-time shipping.
+Use only when all same-day orders may be picked in any order and the full dispatch fits the day's capacity.
+The input does not express original commitment priority within a dispatch day.
 """
 from collections import Counter
 from datetime import date
