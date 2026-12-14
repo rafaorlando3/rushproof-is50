@@ -112,7 +112,8 @@ class PhotoShapeTests(unittest.TestCase):
         for text in copies("freePart004"):
             self.assertIn(THIRD, text)
             self.assertEqual(Counter(map(int, re.findall(r"[0-9]+", text.replace(THIRD, "")))),
-                             Counter([PHOTO["free"][2], PHOTO["pick"][2], *PHOTO["physical"][:2]]))
+                             Counter([*PHOTO["physical"], PHOTO["already_reserved"][2],
+                                      PHOTO["free"][2], PHOTO["pick"][2], PHOTO["third_left"]]))
         for text in copies("freeDelay"):
             for k in ("original", "late", "repick", "units"):
                 self.assertIn(str(PHOTO[k]), re.findall(r"[0-9]+", text))

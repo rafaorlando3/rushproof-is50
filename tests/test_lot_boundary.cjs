@@ -330,3 +330,74 @@ test('route: in es and zh-Hans the immediate summaries of #lot-rule-free and #lo
     assert.ok(has(edge, 16) && has(edge, 93), `${language}: working label kept`);
   }
 });
+
+// IS50-RESERVADAS-1550. The immediate paragraph of dc6f93ce in #lot-rule-free lets a reader check the sum in one
+// reading, in four languages: lots 50 and 60 in one sentence, plus 30, 4 reserved, 26 free, 16 moved, 10 left, in
+// that order, and never 93. Lot and order ids are removed first, so the 93 inside dc6f93ce does not count.
+// Order of first appearance is checked, not the exact sentence.
+const LOT_ID = /\b(?=[0-9a-f]*[a-f])(?=[0-9a-f]*\d)[0-9a-f]{8}\b/g;
+const wholeNumbers = (text) => [...text.replace(LOT_ID, (id) => ' '.repeat(id.length)).matchAll(/(?<!\d|\d[.,])\d+(?!\d|[.,]\d)/g)]
+  .map((m) => ({ value: Number(m[0]), at: m.index }));
+
+// IS50-RESERVADAS-1550-PLANO. The 26 free is today, the 10 is only what the plan would leave, with no new
+// reservation. Broad word families per language, never the whole sentence. "10 free" style wording is refused
+// even when the numbers keep their order.
+const PLAN_SENSE = {
+  en: {
+    plan: /\b(would|if|simulat\w*|hypothetical\w*)\b/i,
+    none: /\b(no|without|zero)\s+(new|additional|extra)\s+reserv\w*/i,
+    tenFree: /(?<!\d)10\s*(units?\s*)?(are\s*|stay\s*|left\s*)?(free|available|unreserved)\b|\b(free|available)\s*:?\s*10(?!\d)/i,
+  },
+  'pt-BR': {
+    plan: /\b[a-z]+(aria|eria|iria)m?\b|\bsimula\w*|\bhipot\w*|\bse o plano\b/i,
+    none: /\b(sem|nenhuma)\s+nova?s?\s+reserv\w*/i,
+    tenFree: /(?<!\d)10\s*(unidades\s*)?(ficam\s*|ficariam\s*)?(livres?|dispon\w+)|\b(livres?|dispon\w+)\s*:?\s*10(?!\d)/i,
+  },
+  es: {
+    plan: /(ar|er|ir)ían?(?![a-z])|\bsimula\w*|\bhipot\w*|\bsi el plan\b/i,
+    none: /\b(sin|ninguna)\s+nuevas?\s+reserv\w*/i,
+    tenFree: /(?<!\d)10\s*(unidades\s*)?(quedan\s*|quedarían\s*)?(libres?|disponibles?)|\b(libres?|disponibles?)\s*:?\s*10(?!\d)/i,
+  },
+  'zh-Hans': {
+    plan: /将|按计划|模拟|如果|若|假设/,
+    none: /不新增预留|无新增预留|没有新增预留|不再预留|不增加预留/,
+    tenFree: /(?<!\d)10\s*件?\s*(可用|空闲|未预留)|(可用|空闲|未预留)\s*10(?!\d)/,
+  },
+};
+
+function freeLotParagraph(doc) {
+  const free = doc.getElementById('lot-rule-free');
+  const boundary = doc.getElementById('lot-rule-boundary');
+  const own = free.children.filter((c) => c.tagName !== 'SUMMARY')
+    .flatMap((c) => (c.tagName === 'P' ? [c] : c.children.filter((n) => n.tagName === 'P')))
+    .filter((n) => !(boundary && boundary.descendants().includes(n)) && n.textContent.includes('dc6f93ce'));
+  return own;
+}
+
+test('one reading: the dc6f93ce paragraph in #lot-rule-free shows 50 and 60, 30 minus 4 leaves 26, 16 moved leaves 10, no 93', async () => {
+  const { doc, setLanguage } = await mountExample();
+  for (const language of LANGUAGES) {
+    setLanguage(language);
+    const found = freeLotParagraph(doc);
+    assert.equal(found.length, 1, `${language}: exactly one immediate dc6f93ce paragraph in #lot-rule-free`);
+    const text = found[0].textContent;
+    const numbers = wholeNumbers(text);
+    const first = (value) => { const hit = numbers.find((n) => n.value === value); return hit ? hit.at : -1; };
+    for (const value of [50, 60, 30, 4, 26, 16, 10]) assert.ok(first(value) >= 0, `${language}: ${value} stated in the paragraph`);
+    const sentences = text.replace(LOT_ID, ' ').split(/[.。!?！？]/);
+    assert.ok(sentences.some((s) => has(s, 50) && has(s, 60)), `${language}: 50 and 60 named together as the first two lots`);
+    const chain = [30, 4, 26, 16, 10].map(first);
+    for (let i = 1; i < chain.length; i += 1) {
+      assert.ok(chain[i - 1] < chain[i], `${language}: ${[30, 4, 26, 16, 10][i - 1]} comes before ${[30, 4, 26, 16, 10][i]}`);
+    }
+    const between = numbers.filter((n) => n.at > chain[0] && n.at < chain[2]).map((n) => n.value);
+    assert.deepEqual([...between], [4], `${language}: only the 4 reserved sits between 30 and 26`);
+    for (const wrong of [93, 119, 103, 123, 130]) assert.ok(!numbers.some((n) => n.value === wrong), `${language}: no ${wrong}`);
+    const sense = PLAN_SENSE[language];
+    const after = text.slice(chain[2]);
+    assert.match(after, sense.plan, `${language}: the 16 and the 10 are stated as what the plan would do`);
+    assert.match(text, sense.none, `${language}: no new reservations stated`);
+    assert.ok(!sense.tenFree.test(text), `${language}: the 10 left by the plan is not called free now`);
+    assert.ok(!/[—–;]/.test(text), `${language}: no dash or semicolon`);
+  }
+});
