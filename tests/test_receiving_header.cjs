@@ -55,7 +55,7 @@ function payload() {
 }
 
 // header: bottom edge of the sticky .topbar. title: top of the focused summary in the viewport.
-function harness({ header = 65, title = 90.2, height = 46.4, viewport = 568, observer = 'ok', hash = '#receiving-horizon', intoView = null } = {}) {
+function harness({ header = 65, title = 90.2, height = 46.4, viewport = 568, observer = 'ok', hash = '#receiving-horizon', intoView = null, rem = 0 } = {}) {
   const state = { header, title, height, scrolls: [] };
   const ids = ['receiving-horizon', 'receiving-horizon-toggle', 'receiving-horizon-body', 'receiving-horizon-status',
     'receiving-horizon-shipment', 'receiving-horizon-lines', 'receiving-horizon-fallback', 'receiving-horizon-download'];
@@ -95,7 +95,7 @@ function harness({ header = 65, title = 90.2, height = 46.4, viewport = 568, obs
     document,
     location: { hash },
     innerHeight: viewport,
-    getComputedStyle: () => ({ position: 'sticky' }),
+    getComputedStyle: (el) => ({ position: 'sticky', fontSize: el === root && rem ? rem + 'px' : '' }),
     scrollBy: (opt) => { state.scrolls.push(opt); state.title -= opt.top; },
     addEventListener: (type, fn, opts) => windowListeners.push({ type, fn, opts }),
     removeEventListener: (type, fn, opts) => {
@@ -313,4 +313,55 @@ test('without the deep link the title is not focused and nothing is watched unti
   h.state.header = 65;
   h.toggle.focus();
   assert.equal(h.windowListeners.length, LISTENERS, 'the operator focusing the title arms the watch');
+});
+
+// IS50-FOLGA-1750. The deep link leaves one typographic unit (1rem) under the bar. With text spacing the
+// bar ends at 93.8 in 390px. Before, the title started 8px below it and a finger that went 190 to 430 and
+// back to 195 left it about 10px higher, hiding 6 to 7px of its 5px outline (3px plus 2px offset).
+const OUTLINE = 5;
+
+test('deep entry at 390 with spacing: 1rem of room under the 93.8 bar keeps the outline visible after a finger drift', () => {
+  for (const [lang, height] of [['pt-BR', 48], ['en', 44], ['es', 48], ['zh-Hans', 44]]) {
+    const h = harness({ header: 93.78125, title: 102.3, height, viewport: 844, intoView: 102.3, rem: 16 });
+    h.api.render(payload());
+    assert.ok(Math.abs(gap(h) - 16) <= TOL, `${lang}: title ${h.state.title} sits 1rem below the bar ${h.state.header}`);
+    assert.equal(h.toggle.style.scrollMarginBlockStart, 'max(90px, 5rem, 102px, calc(94px + 1rem))', `${lang}: CSS keeps 90px, 5rem and the 8px floor`);
+    assert.equal(h.document.activeElement, h.toggle, `${lang}: focus on the title`);
+    const before = h.state.scrolls.length;
+    h.fire('touchstart', { touches: [{ clientX: 195, clientY: 190 }] });
+    h.fire('touchmove', { touches: [{ clientX: 195, clientY: 430 }] });
+    h.fire('touchmove', { touches: [{ clientX: 195, clientY: 195 }] });
+    h.state.title -= 10;
+    h.layout();
+    assert.equal(h.state.scrolls.length, before, `${lang}: no scroll after the finger`);
+    assert.ok(h.state.title - OUTLINE >= h.state.header, `${lang}: outline top ${h.state.title - OUTLINE} not under the bar ${h.state.header}`);
+  }
+});
+
+test('deep entry with a small bar keeps the 90px position, and a later resize without gesture still uses the 8px rule', () => {
+  const h = harness({ rem: 16 });
+  h.api.render(payload());
+  assert.equal(h.state.scrolls.length, 0, '65 + 1rem is above 90, nothing to do');
+  assert.equal(h.state.title, 90.2);
+  h.layout({ header: 145.78125 });
+  assert.ok(Math.abs(gap(h) - 8) <= TOL, `title ${h.state.title} 8px below the grown bar`);
+});
+
+test('keyboard focus keeps the 8px floor and a browser without a root font size falls back to it', () => {
+  const key = harness({ hash: '', header: 93.78125, title: 95, rem: 16 });
+  key.api.render(payload());
+  key.toggle.focus();
+  assert.ok(Math.abs(gap(key) - 8) <= TOL, `keyboard: title ${key.state.title} 8px below the bar`);
+  assert.match(key.toggle.style.scrollMarginBlockStart, /^max\(90px, 5rem, 102px\)$/, 'keyboard margin unchanged');
+  const bare = harness({ header: 93.78125, title: 95, rem: 0 });
+  bare.api.render(payload());
+  assert.ok(Math.abs(gap(bare) - 8) <= TOL, `no font size: title ${bare.state.title} 8px below the bar`);
+});
+
+test('deep entry never leaves less than the 8px floor, even with a tiny root font and no focus event', () => {
+  const h = harness({ header: 93.78125, title: 95, rem: 4 });
+  h.document.activeElement = h.toggle;
+  h.toggle.focus = () => {};
+  h.api.render(payload());
+  assert.ok(Math.abs(gap(h) - 8) <= TOL, `title ${h.state.title} at least 8px below the bar`);
 });

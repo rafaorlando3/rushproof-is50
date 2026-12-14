@@ -515,19 +515,31 @@
     return barRect.bottom;
   }
 
-  function keepToggleBelowSticky(toggle, scrollIntoViewFirst) {
+  // One root em in px, or 0 when the browser cannot say (the 8px floor then applies).
+  function rootEm() {
+    const size = Number.parseFloat(globalThis.getComputedStyle?.(document.documentElement)?.fontSize);
+    return Number.isFinite(size) && size > 0 ? size : 0;
+  }
+
+  // The deep link (entry) leaves one typographic unit (1rem) of natural room between the bar and the
+  // title, so a focus outline and a small finger drift stay visible when text spacing grows the bar.
+  // Keyboard focus keeps the 8px floor. 90px and 5rem stay as the minimum scroll margin.
+  function keepToggleBelowSticky(toggle, scrollIntoViewFirst, entry = false) {
     const stickyBottom = stickyHeaderBottom();
+    const room = entry ? Math.max(8, rootEm()) : 8;
     if (stickyBottom > 0 && toggle.style) {
-      const clearance = Math.ceil(stickyBottom) + 8;
-      toggle.style.scrollMarginBlockStart = "max(90px, 5rem, " + clearance + "px)";
+      const edge = Math.ceil(stickyBottom);
+      toggle.style.scrollMarginBlockStart = entry
+        ? "max(90px, 5rem, " + (edge + 8) + "px, calc(" + edge + "px + 1rem))"
+        : "max(90px, 5rem, " + (edge + 8) + "px)";
     }
     if (scrollIntoViewFirst) {
       toggle.scrollIntoView?.({ block: "start", behavior: "instant" });
     }
     if (stickyBottom > 0) {
       const rect = toggle.getBoundingClientRect?.();
-      if (rect && rect.top < stickyBottom + 8) {
-        globalThis.scrollBy?.({ top: rect.top - stickyBottom - 8, behavior: "instant" });
+      if (rect && rect.top < stickyBottom + room) {
+        globalThis.scrollBy?.({ top: rect.top - stickyBottom - room, behavior: "instant" });
       }
     }
   }
@@ -712,7 +724,7 @@
       els.panel.open = true;
       // Leave the shipment controls in view below the sticky header.
       els.toggle.focus?.({ preventScroll: true });
-      keepToggleBelowSticky(els.toggle, true);
+      keepToggleBelowSticky(els.toggle, true, true);
       // Measure the reading position after the deep link settled the title, not before.
       if (document.activeElement === els.toggle) watchHeaderWhileReading(els.toggle);
     }
