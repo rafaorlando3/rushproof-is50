@@ -1,28 +1,28 @@
 # Holiday Rush · SCO Monday Panel & Dispatch Triage
 
-## TL;DR
+[Open demo (no login)](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=2d58769#paired-plan) · [66-second tour](https://youtu.be/5Daqf0q-K04)
 
-RushProof helps a warehouse decide which baskets to hold and which could be recovered when a shipment arrives.
+**Strict (> 21 days)** · **131 complete orders vs 126 FEFO (+5)** out of 389. The paired plan keeps **123/126 FEFO promises**.
 
-### Verify the result in three steps
+**Inclusive** (≥21 days) · 144 orders each.
 
-[**Open demo (no login)**](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=2d58769#paired-plan)
+**Simulation.** The +5 assumes the incoming lot expires Jan 13, 2027. Expiry unconfirmed in SCO.
 
-**1.** In English, under **Strict**, open **Compare paired plan · 131 baskets** (in the published `v=2d58769` demo, the older label `131 baskets` means **131 complete orders**).
+## Verify the result in three steps
 
-**2.** Inside, tap **Download the paired-plan receipt (JSON)**.
+1. English → **Strict** → **Compare paired plan · 131 baskets** (131 orders).
+2. Inside, **Download the paired-plan receipt (JSON)**.
+3. **Verify published evidence** → **6 of 6** files.
 
-**3.** Scroll down and tap **Verify published evidence**. Expect **6 of 6**.
+Look for `rushproof-paired-promises.json`. Verification checks file integrity only.
 
-**Online paired plan · Strict**
+**RushProof vs FEFO under Strict** · Of the same 389 open orders, eight are covered only by the paired plan and three only by FEFO. The paired plan leaves 48 fewer component units at risk than FEFO.
 
-**131 complete orders (261 physical baskets) vs 126 complete orders (251 physical baskets) with FEFO** (`+5` orders, `+10` physical baskets; `389` open orders / `787` physical baskets in the snapshot). The plan keeps **123/126 FEFO promises** and leaves **48 fewer component units at risk** than FEFO. Under **Inclusive** (`>= 21 days`), both plans tie at **144 complete orders**.
+The live demo labels 131 complete orders as “131 baskets”. In **physical baskets**, that’s 261 vs 251 with FEFO (+10) out of 787. Nothing is dispatched. Confirm expiry in SCO before acting.
 
-Two promises for Dec 18 and 19 replace two for Dec 20 and 21. The simulated shipment’s Jan 13, 2027 expiry is **unconfirmed** and nothing is dispatched. Check it in SCO before acting.
+[Two earlier promises return](docs/judge-online.md#keep-131-and-restore-two-earlier-promises) · Compared with the original plan, Dec 18 and 19 replace Dec 20 and 21. [Separate risk alternative](docs/judge-online.md#alternative-with-74-fewer-units-at-risk) · [Technical article](https://community.intersystems.com/post/same-131-baskets-two-more-fefo-promises-kept)
 
-[See which two earlier promises return](docs/judge-online.md#keep-131-and-restore-two-earlier-promises) · [Replay the separate risk alternative](docs/judge-online.md#alternative-with-74-fewer-units-at-risk)
-
-[Watch the 66-second paired-plan walkthrough in English](https://youtu.be/5Daqf0q-K04) with English and Simplified Chinese captions. Localized audio and screens: [Portuguese](https://youtu.be/ZroGp7ZUj3A) and [Spanish](https://youtu.be/fDvHow36a7E). [Read the technical follow-up](https://community.intersystems.com/post/same-131-baskets-two-more-fefo-promises-kept).
+Video captions in English and Simplified Chinese. Localized audio and screens in [Portuguese](https://youtu.be/ZroGp7ZUj3A) and [Spanish](https://youtu.be/fDvHow36a7E).
 
 ### Local guided case · Original plan
 
