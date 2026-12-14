@@ -503,6 +503,46 @@
 
   let activeCleanup = null;
 
+  const focusGuarded = typeof WeakSet === "function" ? new WeakSet() : null;
+
+  function stickyHeaderBottom() {
+    const topbar = document.querySelector?.(".topbar");
+    const barRect = topbar?.getBoundingClientRect?.();
+    if (!barRect || barRect.bottom <= 0 || barRect.top > 1) return 0;
+    const pos = globalThis.getComputedStyle?.(topbar)?.position;
+    if (pos && pos !== "sticky" && pos !== "fixed") return 0;
+    return barRect.bottom;
+  }
+
+  function keepToggleBelowSticky(toggle, scrollIntoViewFirst) {
+    const stickyBottom = stickyHeaderBottom();
+    if (stickyBottom > 0 && toggle.style) {
+      const clearance = Math.ceil(stickyBottom) + 8;
+      toggle.style.scrollMarginBlockStart = "max(90px, 5rem, " + clearance + "px)";
+    }
+    if (scrollIntoViewFirst) {
+      toggle.scrollIntoView?.({ block: "start", behavior: "instant" });
+    }
+    if (stickyBottom > 0) {
+      const rect = toggle.getBoundingClientRect?.();
+      if (rect && rect.top < stickyBottom + 8) {
+        globalThis.scrollBy?.({ top: rect.top - stickyBottom - 8, behavior: "instant" });
+      }
+    }
+  }
+
+  function guardToggleFocus(toggle) {
+    if (!toggle?.addEventListener) return;
+    if (focusGuarded) {
+      if (focusGuarded.has(toggle)) return;
+      focusGuarded.add(toggle);
+    }
+    toggle.addEventListener("focus", () => {
+      if (document.activeElement !== toggle) return;
+      keepToggleBelowSticky(toggle, false);
+    });
+  }
+
   function render(data) {
     const els = getElements();
     if (!els) return false;
@@ -562,11 +602,12 @@
     );
     els.download.hidden = false;
     els.panel.hidden = false;
+    guardToggleFocus(els.toggle);
     if (globalThis.location?.hash === "#receiving-horizon") {
       els.panel.open = true;
       // Leave the shipment controls in view below the sticky header.
       els.toggle.focus?.({ preventScroll: true });
-      els.toggle.scrollIntoView?.({ block: "start", behavior: "instant" });
+      keepToggleBelowSticky(els.toggle, true);
     }
     return true;
   }
