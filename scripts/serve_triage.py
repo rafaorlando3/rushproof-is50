@@ -166,7 +166,8 @@ def lot_lookup(query, lot_command):
         return json.load(result)
 
 
-def receiving_horizon_for(workqueue, stock_snapshot):
+def receiving_horizon_source(workqueue, stock_snapshot):
+    """Valid, self-consistent plan for the queue snapshot (digest recomputed). Does not check the official pin."""
     if workqueue is None or "receiving_horizon" not in workqueue:
         return 404, {"status": "receiving_horizon_not_configured"}
     envelope = workqueue["receiving_horizon"]
@@ -186,6 +187,15 @@ def receiving_horizon_for(workqueue, stock_snapshot):
                 and envelope.get("evidence_sha256") == json_sha256(body)):
             return 200, envelope
     return 409, {"status": "receiving_horizon_incompatible"}
+
+
+def receiving_horizon_for(workqueue, stock_snapshot):
+    """The served plan. On the official snapshot the other receipts cite this exact plan, so a re-hashed
+    alternative would diverge from them and is refused."""
+    status, view = receiving_horizon_source(workqueue, stock_snapshot)
+    if status == 200 and view["snapshot_sha256"] == ARRIVAL_SNAPSHOT and view["evidence_sha256"] != LOT_RULE_HORIZON:
+        return 409, {"status": "receiving_horizon_incompatible"}
+    return status, view
 
 
 def read_public_cases(assets):
@@ -307,6 +317,9 @@ def handler_for(catalog, assets, model_command=None, lot_command=None, live_budg
                 voice_budget=DEFAULT_VOICE_BUDGET):
     queue = workqueue["queue"] if workqueue is not None else None
     receiving_status, receiving_view = receiving_horizon_for(workqueue, stock_snapshot)
+    # The independent arrival example keeps the previous rule: a valid plan source for the official snapshot.
+    source_status, source_view = ((receiving_status, receiving_view) if receiving_status == 200
+                                  else receiving_horizon_source(workqueue, stock_snapshot))
     monday_status, monday_view = monday_forecast_for(workqueue, stock_snapshot)
     delta_proven = (workqueue is not None and stock_snapshot is not None
                     and order_delta_proven(workqueue, stock_snapshot, receiving_status, receiving_view,
@@ -599,9 +612,11 @@ def handler_for(catalog, assets, model_command=None, lot_command=None, live_budg
                 if url.query:
                     self.send_json(400, {"status": f"invalid_{status}_query"})
                     return
-                if (receiving_status != 200 or stock_snapshot is None
-                        or receiving_view.get("snapshot_sha256") != ARRIVAL_SNAPSHOT
-                        or (stem in HORIZON_GATED and receiving_view.get("evidence_sha256") != LOT_RULE_HORIZON)):
+                gate_status, gate_view = ((receiving_status, receiving_view) if stem in HORIZON_GATED
+                                          else (source_status, source_view))
+                if (gate_status != 200 or stock_snapshot is None
+                        or gate_view.get("snapshot_sha256") != ARRIVAL_SNAPSHOT
+                        or (stem in HORIZON_GATED and gate_view.get("evidence_sha256") != LOT_RULE_HORIZON)):
                     self.send_json(409, {"status": f"{status}_incompatible"})
                     return
                 try:

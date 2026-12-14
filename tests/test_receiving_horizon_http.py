@@ -1,5 +1,6 @@
 """Receiving horizon HTTP contract drafted by Grok and integrated by Codex."""
 
+from copy import deepcopy
 import json
 from http.server import ThreadingHTTPServer
 from pathlib import Path
@@ -9,7 +10,7 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 from rushproof.triage import json_sha256
-from scripts.serve_triage import handler_for
+from scripts.serve_triage import ARRIVAL_SNAPSHOT, LOT_RULE_HORIZON, handler_for
 
 
 SNAPSHOT_HASH = "a" * 64
@@ -38,8 +39,8 @@ class ReceivingHorizonHTTPTests(unittest.TestCase):
         self.addCleanup(worker.join, 2)
         self.addCleanup(self.server.shutdown)
 
-    def configure(self, body=MISSING, *, stock_snapshot=None):
-        workqueue = {"queue": {"snapshot": {"sha256": SNAPSHOT_HASH}}, "cases": {}, "suppliers": {}}
+    def configure(self, body=MISSING, *, stock_snapshot=None, queue_hash=SNAPSHOT_HASH):
+        workqueue = {"queue": {"snapshot": {"sha256": queue_hash}}, "cases": {}, "suppliers": {}}
         if body is not MISSING:
             workqueue["receiving_horizon"] = body
         assets = Path(__file__).resolve().parents[1] / "operator"
@@ -64,6 +65,33 @@ class ReceivingHorizonHTTPTests(unittest.TestCase):
 
     def test_returns_only_the_snapshot_bound_conditional_view(self):
         self.assertEqual(self.request(), envelope())
+
+    def test_official_plan_and_shipment_are_bound_to_the_same_receipt(self):
+        fixture = Path(__file__).resolve().parents[1] / "operator" / "receiving-horizon.json"
+        plan = json.loads(fixture.read_bytes())
+        self.assertEqual(plan["evidence_sha256"], LOT_RULE_HORIZON)
+        self.configure(plan, queue_hash=ARRIVAL_SNAPSHOT)
+        self.assertEqual(self.request(), plan)
+
+        # Both checks matter. Keeping the old digest and recalculating a new one must fail.
+        for field, value in (
+            ("sku", "PART008"), ("supplier_id", "SUP-0005"), ("eta", "2026-12-17"),
+            ("required_quantity", 97), ("minimum_expiry_inclusive", "2027-02-17"),
+        ):
+            with self.subTest(field=field):
+                changed = deepcopy(plan)
+                shipment = next(s for s in changed["shipments"] if s["shipment_id"] == "36e86923-ca13-47e2-ae82-f5d4acee8d44")
+                target = shipment if field == "supplier_id" else shipment["lines"][0]
+                self.assertNotEqual(target[field], value)
+                target[field] = value
+                self.configure(changed, queue_hash=ARRIVAL_SNAPSHOT)
+                self.assertEqual(self.request(expected=409)["status"], "receiving_horizon_incompatible")
+
+                del changed["evidence_sha256"]
+                changed["evidence_sha256"] = json_sha256(changed)
+                self.assertNotEqual(changed["evidence_sha256"], LOT_RULE_HORIZON)
+                self.configure(changed, queue_hash=ARRIVAL_SNAPSHOT)
+                self.assertEqual(self.request(expected=409)["status"], "receiving_horizon_incompatible")
 
     def test_missing_envelope_remains_unavailable(self):
         self.configure()

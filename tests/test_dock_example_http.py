@@ -114,6 +114,12 @@ class DockExampleHTTPTests(unittest.TestCase):
         self.configure(horizon=other)
         self.assertEqual(self.status(), (409, {"status": "dock_example_incompatible"}))
         self.assertEqual(self.status("/api/lot-rule-example")[0], 409)
+        self.assertEqual(self.status("/api/receiving-horizon")[0], 409)
+        # This independent example relies on the snapshot and a valid source, not the chosen plan.
+        code, _, body = self.call("/api/arrival-example")
+        self.assertEqual((code, sha256(body).hexdigest()), (200, serve_triage.ARRIVAL_EXAMPLE_SHA256))
+        self.configure(horizon={**other, "total_orders": 3})
+        self.assertEqual(self.status("/api/arrival-example")[0], 409)
 
     def test_missing_or_tampered_file(self):
         with tempfile.TemporaryDirectory() as tmp:
