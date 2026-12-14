@@ -16,6 +16,7 @@
     activeScenario: null,
     detailsOpen: false,
     selectedEvidenceId: null,
+    evidenceChosen: false,
     deterministicResult: null,
     deterministicError: null,
     liveResult: null,
@@ -514,9 +515,31 @@
     }
   }
 
+  function syncEvidenceSelection(updateTags = false) {
+    // Only a new scenario replaces options. Late results may update their badges.
+    const nodes = Array.from(els.evidenceList.children);
+    const detIds = new Set(
+      state.deterministicResult && Array.isArray(state.deterministicResult.evidence_ids)
+        ? state.deterministicResult.evidence_ids
+        : []
+    );
+    const liveIds = new Set(
+      state.liveResult && Array.isArray(state.liveResult.evidence_ids) ? state.liveResult.evidence_ids : []
+    );
+
+    for (const node of nodes) {
+      if (node.getAttribute("role") !== "option") continue;
+      const id = node.dataset.evidenceId;
+      if (updateTags) renderEvidenceTags(node.children[1], id, detIds, liveIds);
+      const selected = id === state.selectedEvidenceId;
+      node.setAttribute("aria-selected", selected ? "true" : "false");
+    }
+  }
+
   function selectEvidence(evidenceId) {
+    state.evidenceChosen = true;
     state.selectedEvidenceId = evidenceId;
-    renderEvidenceList();
+    syncEvidenceSelection();
     renderInspector();
     if (state.activeScenario && state.deterministicResult) {
       renderEvidenceChips(els.detEvidenceChips, state.activeScenario, state.deterministicResult.evidence_ids);
@@ -598,6 +621,23 @@
   document.addEventListener("holidayrush:languagechange", renderInspector);
   document.addEventListener("holidayrush:languagechange", () => document.getElementById("order-context")?.rushProofRender?.());
 
+  function renderEvidenceTags(tags, id, detIds, liveIds) {
+    clearEl(tags);
+    if (detIds.has(id)) {
+      const tag = document.createElement("span");
+      tag.className = "badge badge-ok";
+      showCopy(tag, "Used by fixed rule");
+      tags.appendChild(tag);
+    }
+    if (liveIds.has(id)) {
+      const tag = document.createElement("span");
+      tag.className =
+        state.liveResult && state.liveResult.mode === "live" ? "badge badge-ok" : "badge badge-warn";
+      showCopy(tag, state.liveResult && state.liveResult.mode === "live" ? "Cited by live AI" : "Cited by fallback");
+      tags.appendChild(tag);
+    }
+  }
+
   function renderEvidenceList() {
     clearEl(els.evidenceList);
     const scenario = state.activeScenario;
@@ -613,22 +653,12 @@
       return;
     }
 
-    const detIds = new Set(
-      state.deterministicResult && Array.isArray(state.deterministicResult.evidence_ids)
-        ? state.deterministicResult.evidence_ids
-        : []
-    );
-    const liveIds = new Set(
-      state.liveResult && Array.isArray(state.liveResult.evidence_ids) ? state.liveResult.evidence_ids : []
-    );
-
     items.forEach((ev, index) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "evidence-item-btn";
+      btn.dataset.evidenceId = String(ev.id);
       btn.setAttribute("role", "option");
-      const isSelected = state.selectedEvidenceId === ev.id;
-      btn.setAttribute("aria-selected", isSelected ? "true" : "false");
 
       const main = document.createElement("span");
       main.className = "evidence-item-main";
@@ -643,20 +673,6 @@
 
       const tags = document.createElement("span");
       tags.className = "evidence-item-tags";
-      if (detIds.has(ev.id)) {
-        const tag = document.createElement("span");
-        tag.className = "badge badge-ok";
-        showCopy(tag, "Used by fixed rule");
-        tags.appendChild(tag);
-      }
-      if (liveIds.has(ev.id)) {
-        const tag = document.createElement("span");
-        tag.className =
-          state.liveResult && state.liveResult.mode === "live" ? "badge badge-ok" : "badge badge-warn";
-        showCopy(tag, state.liveResult && state.liveResult.mode === "live" ? "Cited by live AI" : "Cited by fallback");
-        tags.appendChild(tag);
-      }
-
       btn.appendChild(main);
       btn.appendChild(tags);
 
@@ -681,6 +697,7 @@
 
       els.evidenceList.appendChild(btn);
     });
+    syncEvidenceSelection(true);
   }
 
   function renderCandidatesTable() {
@@ -1067,6 +1084,7 @@
     state.lotChange = null;
     syncLotCheckState();
     renderLotComparison();
+    state.evidenceChosen = false;
     state.selectedEvidenceId =
       scenario && Array.isArray(scenario.evidence) && scenario.evidence.length ? scenario.evidence[0].id : null;
 
@@ -1089,12 +1107,12 @@
       .then((res) => {
         if (!res) return;
         state.deterministicResult = res;
-        if (Array.isArray(res.evidence_ids) && res.evidence_ids.length) {
+        if (!state.evidenceChosen && Array.isArray(res.evidence_ids) && res.evidence_ids.length) {
           state.selectedEvidenceId = res.evidence_ids[0];
         }
         renderDeterministicPanel(res, null);
         if (state.liveResult) renderComparisonVerdict(state.liveResult);
-        renderEvidenceList();
+        syncEvidenceSelection(true);
         renderInspector();
         renderCandidatesTable();
       })
@@ -1242,7 +1260,7 @@
     els.runLiveAiBtn.setAttribute("aria-disabled", "true");
     state.liveResult = null;
     renderLivePanel(null, null);
-    renderEvidenceList();
+    syncEvidenceSelection(true);
     renderCandidatesTable();
     setBadge(els.liveModeBadge, "AI: running...", "neutral");
     showCopy(els.liveActionLabel, "Running live AI check...");
@@ -1253,7 +1271,7 @@
       if (!res || liveRequest !== request) return;
       state.liveResult = res;
       renderLivePanel(res, null);
-      renderEvidenceList();
+      syncEvidenceSelection(true);
       renderCandidatesTable();
     } catch (err) {
       if (seq !== state.requestSeq || liveRequest !== request) return;

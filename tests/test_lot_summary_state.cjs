@@ -39,6 +39,13 @@ class FakeClassList {
   }
 }
 
+// Browser focus model for the harness: removing the focused node (or an ancestor) returns focus to BODY.
+const focusState = { active: null, body: null };
+const holds = (ancestor, node) => {
+  for (let current = node; current; current = current.parentNode) if (current === ancestor) return true;
+  return false;
+};
+
 class FakeElement {
   constructor(tag = 'div', id = '') {
     this.tagName = tag.toUpperCase();
@@ -57,7 +64,20 @@ class FakeElement {
     this.attrs = new Map();
     this.listeners = new Map();
   }
+  get firstChild() {
+    return this.children[0] || null;
+  }
+  removeChild(child) {
+    const index = this.children.indexOf(child);
+    if (index >= 0) this.children.splice(index, 1);
+    if (child && typeof child === 'object') {
+      if (focusState.active && holds(child, focusState.active)) focusState.active = focusState.body;
+      child.parentNode = null;
+    }
+    return child;
+  }
   appendChild(child) {
+    if (child && typeof child === 'object') child.parentNode = this;
     this.children.push(child);
     return child;
   }
@@ -114,7 +134,9 @@ class FakeElement {
   querySelectorAll() {
     return [];
   }
-  focus() {}
+  focus() {
+    focusState.active = this;
+  }
   scrollIntoView() {}
   click() {
     this.dispatch('click');
@@ -184,7 +206,7 @@ async function flushMicrotasks() {
 }
 
 // Optional: a language mock (labels change, data must not) and capture of the evidence download.
-function createTriageHarness(fetchHandler, { language = null } = {}) {
+function createTriageHarness(fetchHandler, { language = null, globals = {} } = {}) {
   const byId = new Map();
   const getOrCreate = (id) => {
     if (!byId.has(id)) byId.set(id, new FakeElement('div', id));
@@ -196,6 +218,9 @@ function createTriageHarness(fetchHandler, { language = null } = {}) {
 
   const document = {
     body: new FakeElement('body'),
+    get activeElement() {
+      return focusState.active || this.body;
+    },
     documentElement: new FakeElement('html'),
     getElementById: getOrCreate,
     createElement: (tag) => new FakeElement(tag),
@@ -238,6 +263,9 @@ function createTriageHarness(fetchHandler, { language = null } = {}) {
     fetch: fetchHandler,
   };
   if (language) sandbox.HolidayRushLanguage = language;
+  Object.assign(sandbox, globals);
+  focusState.active = null;
+  focusState.body = document.body;
   sandbox.globalThis = sandbox;
 
   vm.runInNewContext(TRIAGE_JS, sandbox, { filename: 'operator/triage.js' });
@@ -707,4 +735,157 @@ test('evidence tab: a lot change known before the rule answers still shows the w
   assert.ok(!/Supports action/.test(refs));
   assert.ok(refs.includes('ev-1'));
   assert.match(refs, /rebuild the pick plan/i);
+});
+
+
+// ---------------------------------------------------------------------------
+// IS50-FOCO-1404. Evidence list keyboard focus, on the real producer. Activating an item (click, Enter,
+// Space) or moving with the arrows keeps the same option nodes and native focus, one valid aria-selected,
+// arrows cycle, async answers never move focus, and a chip opens the Evidence tab with focus on the tab.
+
+function evidenceScenario() {
+  const scenario = makeScenario('50e1fd5c', 'PART001');
+  scenario.evidence = [
+    { id: 'ev-1', label: 'Evidence 1', detail: 'Pinned stock check.' },
+    { id: 'ev-2', label: 'Evidence 2', detail: 'Second fact.' },
+    { id: 'ev-3', label: 'Evidence 3', detail: 'Third fact.' },
+  ];
+  return scenario;
+}
+
+async function evidencePage({ ruleIds = ['ev-1'], lot = null, rule = null } = {}) {
+  const tab = new FakeElement('button', 'evidence-tab');
+  const opened = [];
+  const tabs = { open(name, options = {}) { opened.push([name, { ...options }]); if (options.focus) tab.focus(); } };
+  const scenario = evidenceScenario();
+  const { byId, document } = createTriageHarness(async (url) => {
+    if (url.startsWith('/api/scenarios')) return jsonResponse(200, { scenarios: [scenario], snapshot: { as_of: '2026-12-11' } });
+    if (url.startsWith('/api/triage/priority')) {
+      return rule ? rule.promise : jsonResponse(200, { ...makeDeterministic('50e1fd5c'), evidence_ids: ruleIds });
+    }
+    if (url.startsWith('/api/lot')) return lot ? lot() : jsonResponse(200, makeLotPayload('PART001'));
+    throw new Error('Unexpected URL: ' + url);
+  }, { globals: { RushProofEvidenceTabs: tabs } });
+  await flushMicrotasks();
+  const list = byId.get('evidence-list');
+  const options = () => list.children.filter((node) => node.getAttribute?.('role') === 'option');
+  const selected = () => options().filter((node) => node.getAttribute('aria-selected') === 'true');
+  // The item key is read from its .evidence-item-id text, wherever it sits inside the option.
+  const idOf = (node) => {
+    const stack = [node];
+    while (stack.length) {
+      const current = stack.pop();
+      if (String(current.className || '').split(/\s+/).includes('evidence-item-id')) return current.textContent.replace(/[()]/g, '');
+      stack.push(...(current.children || []).filter((child) => child && typeof child === 'object'));
+    }
+    return '';
+  };
+  return { byId, document, list, options, selected, idOf, tab, opened };
+}
+
+function press(node, key) {
+  node.dispatch('keydown', { key });
+  // A native button turns Enter (on keydown) and Space (on keyup) into a click.
+  if (key === 'Enter') node.dispatch('click', { detail: 0 });
+  if (key === ' ') {
+    node.dispatch('keyup', { key });
+    node.dispatch('click', { detail: 0 });
+  }
+}
+
+function assertListState(page, wantedId, label) {
+  const sel = page.selected();
+  assert.equal(sel.length, 1, label + ': exactly one aria-selected');
+  assert.equal(page.idOf(sel[0]), wantedId, label + ': aria-selected on the chosen item');
+  for (const node of page.options()) {
+    assert.equal(['true', 'false'].includes(node.getAttribute('aria-selected')), true, label + ': aria-selected is true or false');
+  }
+}
+
+for (const [name, key] of [['click', null], ['Enter', 'Enter'], ['Space', ' ']]) {
+  test(`evidence list: ${name} on an item keeps the same option nodes and focus on the activated item`, async () => {
+    const page = await evidencePage();
+    const before = page.options();
+    assert.equal(before.length, 3);
+    const target = before[1];
+    target.focus();
+    if (key) press(target, key);
+    else target.dispatch('click', { detail: 1 });
+    await flushMicrotasks();
+    assert.deepEqual(page.options(), before, 'same option nodes in the same order (no rebuild)');
+    assert.equal(page.document.activeElement, target, 'focus stays on the activated item, not BODY');
+    assert.equal(holds(page.list, target), true, 'the item is still in the list');
+    assertListState(page, 'ev-2', name);
+    assert.match(page.byId.get('inspector-title').textContent, /Evidence 2/);
+  });
+}
+
+test('evidence list: arrows move focus and selection on the same nodes and cycle at both ends', async () => {
+  const page = await evidencePage();
+  const nodes = page.options();
+  nodes[0].focus();
+  press(page.document.activeElement, 'ArrowDown');
+  await flushMicrotasks();
+  assert.equal(page.document.activeElement, nodes[1], 'ArrowDown');
+  assertListState(page, 'ev-2', 'ArrowDown');
+  press(page.document.activeElement, 'ArrowDown');
+  press(page.document.activeElement, 'ArrowDown');
+  await flushMicrotasks();
+  assert.equal(page.document.activeElement, nodes[0], 'ArrowDown cycles from last to first');
+  assertListState(page, 'ev-1', 'cycle down');
+  press(page.document.activeElement, 'ArrowUp');
+  await flushMicrotasks();
+  assert.equal(page.document.activeElement, nodes[2], 'ArrowUp cycles from first to last');
+  assertListState(page, 'ev-3', 'cycle up');
+  assert.deepEqual(page.options(), nodes, 'arrows never rebuild the options');
+});
+
+test('evidence list: async answers never move focus or replace the focused item', async () => {
+  const rule = makeDeferred();
+  const lot = makeDeferred();
+  const page = await evidencePage({ rule, lot: () => lot.promise });
+  const nodes = page.options();
+  nodes[2].focus(); // Keyboard focus only: nothing is activated, so any later change comes from the answers.
+  rule.resolve(jsonResponse(200, makeDeterministic('50e1fd5c')));
+  await flushMicrotasks();
+  lot.resolve(jsonResponse(200, makeLotPayload('PART001', { quantity: 9 })));
+  await flushMicrotasks();
+  assert.equal(page.document.activeElement, nodes[2], 'focus kept after the rule and lot answers');
+  assert.equal(holds(page.list, nodes[2]), true, 'focused item still in the list');
+  assert.equal(page.selected().length, 1, 'still exactly one aria-selected');
+});
+
+test('evidence chips: a chip selects the item and focuses the Evidence tab, and a missing reference selects no option', async () => {
+  const page = await evidencePage({ ruleIds: ['ev-3', 'ev-missing'] });
+  const nodes = page.options();
+  const chips = () => page.byId.get('det-evidence-chips').children;
+  const chipFor = (text) => chips().find((node) => (node.textContent || '').includes(text));
+
+  chipFor('Evidence 3').dispatch('click', { detail: 1 });
+  await flushMicrotasks();
+  assert.deepEqual(page.opened.at(-1), ['evidence', { focus: true }]);
+  assert.equal(page.document.activeElement, page.tab, 'focus on the Evidence tab');
+  assertListState(page, 'ev-3', 'chip');
+  assert.deepEqual(page.options(), nodes, 'chip selection reuses the options');
+
+  chipFor('ev-missing').dispatch('click', { detail: 1 });
+  await flushMicrotasks();
+  assert.equal(page.document.activeElement, page.tab, 'focus on the Evidence tab for a missing reference');
+  assert.match(page.byId.get('inspector-title').textContent, /Unverified reference: ev-missing/);
+  assert.equal(page.selected().length, 0, 'no valid option is marked for a missing reference');
+  assert.deepEqual(page.options(), nodes);
+});
+
+test('evidence list: a late rule updates citations without overwriting a deliberate selection', async () => {
+  const rule = makeDeferred();
+  const page = await evidencePage({ rule });
+  const nodes = page.options();
+  nodes[2].focus();
+  nodes[2].dispatch('click');
+  rule.resolve(jsonResponse(200, { ...makeDeterministic('50e1fd5c'), evidence_ids: ['ev-1'] }));
+  await flushMicrotasks();
+  assert.equal(page.selected()[0], nodes[2]);
+  assert.equal(page.document.activeElement, nodes[2]);
+  assert.equal(nodes[0].children[1].children[0].textContent, 'Used by fixed rule');
+  assert.equal(nodes[2].children[1].children.length, 0);
 });
