@@ -352,6 +352,96 @@
     }
   }
 
+  // Next to the simulation link: which shipment to confirm first (the first row of rankShipments, due by the ship
+  // date with enough units) and which one the simulation uses (the server's simulation_lead). The lead is shown only
+  // when it matches exactly one listed shipment with an ETA inside the window, a positive quantity, unconfirmed
+  // expiry and no conflicting field. Older payloads that carry only the three IDs, or rows without a status, still
+  // pass. Any doubt hides the plan and the link, and the basket stays on hold. An ETA is never read as a delivery.
+  const LEAD_IDS = ["shipment_id", "purchase_order_id", "supplier_id"];
+  const LEAD_FIELDS = new Set([...LEAD_IDS, "supplier_name", "eta", "quantity", "shelf_life_verified"]);
+  const PLAN_SAME = "Confirm and simulate {supplier} · {shipment}. First by priority and earliest eligible ETA.";
+  const PLAN_CONFIRM_RATE =
+    "Confirm {supplier} · {shipment} first. Best on-time rate ({rate}).";
+  const PLAN_CONFIRM_ETA =
+    "Confirm {supplier} · {shipment} first. Earliest eligible ETA.";
+  const PLAN_SIMULATE = "Simulate {supplier} · {shipment}. Earliest eligible ETA.";
+
+  // Verify, never select a substitute. A supplier ETA is not a receipt. Older
+  // snapshots may carry only lead IDs and omit shipment status.
+  function coveragePlan(payload) {
+    const {simulation_lead: lead, shipments, as_of: day, performance} = payload;
+    const {ship_by: end, required_units: required} = payload.case;
+    const validId = value => typeof value === "string" && !!value && value.trim() === value;
+    if (payload.simulation_available !== true || !lead || !LEAD_IDS.every(key => validId(lead[key])) ||
+        !isValidIsoDate(day) || !isValidIsoDate(end) || !Number.isSafeInteger(required) || required < 1) return null;
+
+    const ids = new Set();
+    for (const row of shipments) {
+      if (!LEAD_IDS.every(key => validId(row[key])) || ids.has(row.shipment_id) ||
+          !validId(row.supplier_name) || row.shelf_life_verified !== false ||
+          (row.status !== undefined && row.status !== "Shipped") ||
+          !Number.isSafeInteger(row.quantity) || row.quantity < 1 ||
+          !isValidIsoDate(row.eta) || row.eta < day || row.eta > end) return null;
+      ids.add(row.shipment_id);
+    }
+    // Validate the announced lead against this case's minimum shortfall.
+    // If the evidence cannot justify the earliest ETA, leave the link hidden.
+    const eligible = shipments.filter(row => row.quantity >= required);
+    const keys = ["eta", "shipment_id", "purchase_order_id"];
+    const row = eligible.sort((a, b) => {
+      for (const key of keys) if (a[key] !== b[key]) return a[key] < b[key] ? -1 : 1;
+      return 0;
+    })[0];
+    if (!row || Object.keys(lead).some(key =>
+      (LEAD_FIELDS.has(key) || Object.hasOwn(row, key)) && lead[key] !== row[key])) return null;
+    const stats = performance.suppliers ?? [];
+    if (!Array.isArray(stats) || stats.some(s => !Number.isSafeInteger(s?.eligible) ||
+        !Number.isSafeInteger(s?.on_time) || s.on_time < 0 || s.on_time > s.eligible)) return null;
+    const top = rankShipments(shipments, payload.case, performance)[0];
+    const collision = new Set([...ids].map(planShortId)).size < ids.size;
+    return {first: top.row, rate: top.rate, lead: row, collision};
+  }
+
+  function planShortId(value) {
+    return value.length > 12 ? value.slice(0, 8) : value;
+  }
+
+  function clearPlan() {
+    const box = document.getElementById("supplier-plan");
+    const confirm = document.getElementById("supplier-confirm-plan");
+    const simulate = document.getElementById("supplier-simulate-plan");
+    if (box) box.hidden = true;
+    if (confirm) message(confirm, "");
+    if (simulate) {
+      message(simulate, "");
+      simulate.hidden = true;
+    }
+  }
+
+  function renderPlan(plan) {
+    const box = document.getElementById("supplier-plan");
+    const confirm = document.getElementById("supplier-confirm-plan");
+    const simulate = document.getElementById("supplier-simulate-plan");
+    if (!box || !confirm || !simulate || !plan) return;
+    const names = (row) => ({supplier: row.supplier_name.trim(), shipment: plan.collision ? row.shipment_id : planShortId(row.shipment_id)});
+    if (plan.first === plan.lead) {
+      message(confirm, PLAN_SAME, names(plan.first));
+      message(simulate, "");
+      simulate.hidden = true;
+    } else {
+      if (plan.rate === undefined) {
+        message(confirm, PLAN_CONFIRM_ETA, names(plan.first));
+      } else {
+        const rate = new Intl.NumberFormat(language?.getLanguage?.() || "en",
+          {style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1}).format(plan.rate);
+        message(confirm, PLAN_CONFIRM_RATE, {...names(plan.first), rate});
+      }
+      message(simulate, PLAN_SIMULATE, names(plan.lead));
+      simulate.hidden = false;
+    }
+    box.hidden = false;
+  }
+
   function isValidIsoDate(val) {
     if (typeof val !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(val)) return false;
     const parsed = new Date(val + "T00:00:00Z");
@@ -619,6 +709,7 @@
     els.content.classList.add("hidden");
     els.ctaRow.hidden = true;
     els.recoveryLink.removeAttribute("href");
+    clearPlan();
     const params = new URLSearchParams(window.location.search);
     const orderIds = params.getAll("order_id");
     const orderId = orderIds[0];
@@ -684,24 +775,23 @@
       }
 
       renderCaseSummary(payload);
-      const simulationLead = payload.simulation_lead;
-      const lead = simulationLead && payload.shipments.find((row) =>
-        row.shipment_id === simulationLead.shipment_id &&
-        row.purchase_order_id === simulationLead.purchase_order_id &&
-        row.supplier_id === simulationLead.supplier_id
-      );
+      const plan = coveragePlan(payload);
+      const lead = plan?.lead;
       renderShipments(payload.shipments, lead, payload.case, payload.performance, payload.as_of);
       renderDispatchCheck(payload);
-      lastCoverage = {payload, lead};
+      lastCoverage = {payload, lead, plan: null};
       renderPerformance(payload.performance, payload.as_of, orderId);
 
       const verifiedOrderId =
         typeof payload.case.order_id === "string" ? payload.case.order_id.trim() : "";
       const canSimulate =
         payload.simulation_available === true &&
+        plan !== null &&
         verifiedOrderId !== "" &&
         (!orderId || verifiedOrderId === orderId);
       if (canSimulate) {
+        lastCoverage.plan = plan;
+        renderPlan(plan);
         const suffix = fromReceiving
           ? "&from=receiving#guided-recovery"
           : (orderId && window.location.hash === "#suppliers-main" ? "#recovery-main" : "");
@@ -720,6 +810,7 @@
       els.content.classList.add("hidden");
       els.ctaRow.hidden = true;
       els.recoveryLink.removeAttribute("href");
+      clearPlan();
       els.overdue.hidden = true;
       message(els.overdue, "");
       resetDeliveryEvidence();
@@ -989,6 +1080,7 @@
       renderShipments(lastCoverage.payload.shipments, lastCoverage.lead, lastCoverage.payload.case,
         lastCoverage.payload.performance, lastCoverage.payload.as_of);
       renderDispatchCheck(lastCoverage.payload);
+      if (lastCoverage.plan) renderPlan(lastCoverage.plan);
     }
     for (const button of els.suppliersPerfBody.querySelectorAll("button[data-supplier-id]")) {
       const supplier = historyLabels.get(button);

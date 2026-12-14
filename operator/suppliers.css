@@ -570,3 +570,96 @@ main:focus-visible {
     margin-top: 0;
   }
 }
+
+/* Confirmation vs simulation target summary inside #supplier-cta-row */
+#supplier-cta-row:not([hidden]) {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+  min-width: 0;
+}
+
+#supplier-plan[hidden],
+#supplier-confirm-plan[hidden],
+#supplier-simulate-plan[hidden] {
+  display: none;
+}
+
+#supplier-plan {
+  display: grid;
+  gap: 0.35rem;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0.55rem 0.75rem;
+  border-radius: 8px;
+  border: 1px solid var(--border, #e3ded6);
+  background: var(--rp-surface-2, #f5f2ed);
+}
+
+#supplier-confirm-plan,
+#supplier-simulate-plan {
+  margin: 0;
+  min-width: 0;
+  max-width: 100%;
+  padding-inline-start: 0.55rem;
+  font-size: 0.86rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+#supplier-confirm-plan {
+  font-weight: 600;
+  color: var(--text, #1c1917);
+  border-inline-start: 3px solid var(--accent, #2c5e4f);
+}
+
+#supplier-simulate-plan {
+  font-weight: 400;
+  color: var(--muted, #57534e);
+  border-inline-start: 3px dashed var(--muted, #57534e);
+  padding-top: 0.3rem;
+  border-top: 1px solid var(--border, #e3ded6);
+}
+
+html[data-rp-theme="night"] #supplier-plan {
+  background: var(--rp-surface-2, #1f2421);
+  border-color: var(--border, #2f3834);
+}
+
+html[data-rp-theme="night"] #supplier-confirm-plan {
+  color: var(--text, #f5f2ed);
+  border-inline-start-color: #8ee0c5;
+}
+
+html[data-rp-theme="night"] #supplier-simulate-plan {
+  color: var(--muted, #c9c3b8);
+  border-inline-start-color: var(--muted, #c9c3b8);
+  border-top-color: var(--border, #2f3834);
+}
+
+@media (max-width: 480px) {
+  #supplier-cta-row #supplier-recovery-link {
+    width: 100%;
+  }
+}
+
+/* Keep the target, link and focus ring readable at 200% text size. */
+#supplier-cta-row {
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+#supplier-recovery-link {
+  max-width: 100%;
+  white-space: normal;
+  scroll-margin-block: 9rem;
+}
+#supplier-plan { padding: min(0.55rem, 9px); }
+#supplier-confirm-plan, #supplier-simulate-plan { padding-inline-start: min(0.55rem, 9px); }
+@media (max-width: 540px) {
+  .decision-card .case-action { font-size: 0.94rem; margin-bottom: 0.35rem; }
+  #case-verification { margin-bottom: 0.5rem; }
+  #supplier-recovery-link { padding-inline: 0.5rem; }
+}

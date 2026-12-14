@@ -53,6 +53,7 @@ function boot(search, fetchResponse, hash = "", clocks = {}) {
     if (!elements.has(id)) {
       const attributes = new Map();
       elements.set(id, {
+        dataset: {},
         hidden: true,
         textContent: "",
         children: [],
@@ -261,6 +262,7 @@ test("a stalled coverage body times out while preserving the guided exit and all
 test("shipments are ranked by who to confirm first and record IDs are shortened", async () => {
   const payload = makeVerifiedPayload("50e1fd5c-cc22-4c90-be89-cb95d2ae6820");
   payload.case.required_units = 100;
+  payload.as_of = "2026-12-09"; // Keep all three ETAs inside the snapshot window.
   payload.shipments = [
     { shipment_id: "a91f55ee-0000-4000-8000-000000000001", purchase_order_id: "PO-1", supplier_id: "SUP-A",
       supplier_name: "Early but less punctual", eta: "2026-12-10", quantity: 117, shelf_life_verified: false },
@@ -280,6 +282,9 @@ test("shipments are ranked by who to confirm first and record IDs are shortened"
   const texts = (node) => [node.textContent, ...node.children.flatMap(texts)];
   const rows = run.element("shipments-body").children;
   assert.equal(rows.length, 3);
+  assert.match(run.element("supplier-confirm-plan").textContent, /More punctual.*313fe7b5/);
+  assert.match(run.element("supplier-simulate-plan").textContent, /Early but less punctual.*a91f55ee/);
+  assert.equal(run.element("supplier-plan").hidden, false);
   const names = rows.map((row) => texts(row).find((value) => /punctual|units/.test(value)));
   assert.deepEqual(names, ["More punctual", "Early but less punctual", "Too few units"]);
   assert.ok(texts(rows[0]).includes("313fe7b5"));
@@ -289,4 +294,36 @@ test("shipments are ranked by who to confirm first and record IDs are shortened"
   assert.equal(run.element("case-order-id").getAttribute("title"), "50e1fd5c-cc22-4c90-be89-cb95d2ae6820");
   const all = rows.flatMap(texts).join(" ");
   assert.doesNotMatch(all, /release|0000-4000/i);
+});
+
+test("supplier action names a shared target once and hides unverified plans", async () => {
+  const verify = async (change) => {
+    const payload = makeVerifiedPayload("order-1");
+    change(payload);
+    const { element } = boot("?order_id=order-1", Promise.resolve({
+      ok: true, status: 200, text: async () => JSON.stringify(payload),
+    }));
+    await new Promise(setImmediate);
+    return element;
+  };
+  const valid = await verify(() => {});
+  assert.equal(valid("supplier-plan").hidden, false);
+  assert.match(valid("supplier-confirm-plan").textContent, /Northwind.*SHP-1/);
+  assert.equal(valid("supplier-simulate-plan").hidden, true);
+  assert.equal(valid("supplier-cta-row").hidden, false);
+  for (const change of [
+    p => { p.shipments[0].eta = "2026-12-10"; },
+    p => { p.shipments[0].quantity = 9; },
+    p => { p.simulation_lead.quantity = 21; },
+    p => { p.simulation_lead.supplier_id = "SUP-2"; },
+    p => { p.shipments.length = 0; },
+    p => { p.shipments.push({ ...p.shipments[0] }); },
+    p => { p.shipments.push({ ...p.shipments[0], shipment_id: "SHP-2", eta: p.as_of }); },
+  ]) {
+    const el = await verify(change);
+    assert.equal(el("supplier-plan").hidden, true, String(change));
+    assert.equal(el("supplier-cta-row").hidden, true, String(change));
+    const texts = node => [node.textContent, ...node.children.flatMap(texts)];
+    assert.doesNotMatch(texts(el("shipments-body")).join(" "), /Used in simulation/);
+  }
 });

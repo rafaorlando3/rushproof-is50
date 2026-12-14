@@ -46,8 +46,7 @@
       <section class="panel decision-card" aria-labelledby="decision-summary-heading">
         <div class="decision-top-row">
           <div>
-            <p id="source-as-of" class="eyebrow" data-i18n>Source: n/a</p>
-            <h2 id="decision-summary-heading" data-i18n>Blocked Basket Decision Summary</h2>
+            <h2 id="decision-summary-heading" data-i18n>Blocked basket</h2>
           </div>
           <span id="release-status-badge" class="badge badge-warn">Release: Held</span>
         </div>
@@ -55,8 +54,12 @@
         <p id="case-action" class="case-action" data-i18n>Loading recommended action...</p>
         <p id="case-verification" class="helper-text"></p>
         <div id="supplier-cta-row" hidden style="margin-bottom: 0.85rem;">
-          <a id="supplier-recovery-link" class="btn btn-secondary" data-i18n>
-            Simulate inbound recovery for this order
+          <div id="supplier-plan" hidden>
+            <p id="supplier-confirm-plan"></p>
+            <p id="supplier-simulate-plan" hidden></p>
+          </div>
+          <a id="supplier-recovery-link" class="btn btn-secondary" aria-describedby="supplier-plan" data-i18n>
+            Simulate this shipment
           </a>
         </div>
 
@@ -64,6 +67,7 @@
           <strong data-i18n>Verification boundary:</strong> <span data-i18n>Inbound ETAs show which purchase shipments to confirm first. An ETA does</span> <strong data-i18n>not</strong> <span data-i18n>confirm physical arrival, available stock, or the 3-week shelf-life cutoff. No warehouse stock is written or released here.</span>
         </p>
 
+        <p id="source-as-of" class="eyebrow" data-i18n>Source: n/a</p>
         <dl class="case-grid">
           <div class="summary-item">
             <dt data-i18n>Order ID</dt>
