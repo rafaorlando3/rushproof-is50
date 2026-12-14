@@ -915,3 +915,82 @@ html[data-rp-theme="night"] #monday-customers-pages .btn.btn-secondary {
     flex: 1 1 6rem;
   }
 }
+
+/* Collapsed per-order projection reason detail inside Customers at risk */
+.mp-proj-detail {
+  margin-top: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.mp-proj-summary {
+  display: list-item;
+  min-height: 44px;
+  padding: 10px 4px;
+  box-sizing: border-box;
+  color: var(--accent, #2c5e4f);
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.35;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.mp-proj-summary:focus-visible {
+  outline: 3px solid var(--accent, #2c5e4f);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.mp-proj-body {
+  margin-top: 4px;
+  padding: 8px 10px;
+  border-left: 2px solid var(--border, #e3ded6);
+  background: var(--rp-surface-2, #f5f2ed);
+  border-radius: 0 8px 8px 0;
+  min-width: 0;
+}
+
+.mp-proj-note {
+  margin: 0 0 6px;
+  color: var(--muted, #57534e);
+  font-size: 0.78rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.mp-proj-list {
+  margin: 0;
+  padding-left: 16px;
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.mp-proj-line {
+  color: var(--text, #1c1917);
+  font-size: 0.82rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+html[data-rp-theme="night"] .mp-proj-body {
+  background: var(--rp-surface-2, #1f2421);
+  border-left-color: var(--border, #2f3834);
+}
+
+html[data-rp-theme="night"] .mp-proj-note {
+  color: var(--muted, #c9c3b8);
+}
+
+html[data-rp-theme="night"] .mp-proj-line {
+  color: var(--text, #f5f2ed);
+}
+
+#monday-customers-pages .btn.mp-proj-jump {
+  flex-basis: 100%;
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

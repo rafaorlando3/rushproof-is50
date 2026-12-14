@@ -85,6 +85,12 @@
       causeNoStock: "Held by insufficient stock",
       causeCompetition: "Held by competition",
       causeLateInbound: "Depends on incoming shipment",
+      projJump: "First pending order after arrivals",
+      projSummary: "Why still held (simulation)",
+      projNote: "Hypothetical {days}-day inbound expiry; not confirmed and no recovery promised.",
+      projGroupSupply: "Not enough eligible supply: {skus}",
+      projGroupProtected: "Used by earlier stock holds: {skus}",
+      projGroupCompetition: "Lost to other simulated orders: {skus}",
       provSummary: "Data sources",
       provNote: "See where the data comes from and how RushProof calculates the results.",
       provCoverageTerm: "Coverage & expiry",
@@ -173,6 +179,12 @@
       causeNoStock: "Retida por falta de estoque",
       causeCompetition: "Retida por disputa",
       causeLateInbound: "Depende de remessa a caminho",
+      projJump: "Primeira pendência após as chegadas",
+      projSummary: "Por que segue retida (simulação)",
+      projNote: "Validade hipotética de {days} dias na chegada; não confirmada e sem promessa de recuperação.",
+      projGroupSupply: "Sem oferta elegível suficiente: {skus}",
+      projGroupProtected: "Consumido por reservas de estoque: {skus}",
+      projGroupCompetition: "Disputado por outros pedidos na simulação: {skus}",
       provSummary: "Fontes de dados",
       provNote: "Veja quais dados vieram do SCO e como o RushProof calculou os resultados.",
       provCoverageTerm: "Cobertura e validade",
@@ -261,6 +273,12 @@
       causeNoStock: "Retenida por falta de existencias",
       causeCompetition: "Retenida por disputa",
       causeLateInbound: "Depende de envío entrante",
+      projJump: "Primer pedido pendiente tras las llegadas",
+      projSummary: "Por qué sigue retenida (simulación)",
+      projNote: "Caducidad hipotética de {days} días al llegar; sin confirmar ni prometer recuperación.",
+      projGroupSupply: "Sin oferta elegible suficiente: {skus}",
+      projGroupProtected: "Consumido por reservas de existencias: {skus}",
+      projGroupCompetition: "Disputado por otros pedidos en la simulación: {skus}",
       provSummary: "Fuentes de datos",
       provNote: "Consulta qué datos vienen de SCO y cómo RushProof calcula los resultados.",
       provCoverageTerm: "Cobertura y caducidad",
@@ -346,6 +364,12 @@
       causeNoStock: "因库存不足暂扣",
       causeCompetition: "因库存竞争暂扣",
       causeLateInbound: "依赖在途来货",
+      projJump: "到货后仍暂扣的首个订单",
+      projSummary: "为何仍暂扣（模拟）",
+      projNote: "按到货后 {days} 天假设保质期推演；未经确认，不承诺恢复。",
+      projGroupSupply: "合格供应不足：{skus}",
+      projGroupProtected: "已被既有库存预留占用：{skus}",
+      projGroupCompetition: "被模拟中其他订单占用：{skus}",
       provSummary: "数据来源",
       provNote: "了解哪些数据来自 SCO，以及 RushProof 如何计算结果。",
       provCoverageTerm: "覆盖与保质期",
@@ -1213,6 +1237,111 @@
     drawCustomersPage();
   }
 
+  const PROJ_REASONS = new Set(["supply", "protected", "competition"]);
+
+  function validProjectionPart(part) {
+    if (!part || typeof part !== "object") return false;
+    if (typeof part.sku !== "string" || !part.sku.trim()) return false;
+    if (!PROJ_REASONS.has(part.reason)) return false;
+    const req = part.required;
+    const a = part.eligible;
+    const b = part.after_protection;
+    const c = part.after_joint;
+    if (![req, a, b, c].every((n) => Number.isInteger(n) && n >= 0)) return false;
+    if (req <= 0 || c >= req || a < b || b < c) return false;
+    if (part.reason === "supply") return a < req;
+    if (part.reason === "protected") return a >= req && b < req;
+    return b >= req && c < req;
+  }
+
+  function indexProjectionReasons(payload) {
+    const pr = payload?.projection_reasons;
+    if (!pr || typeof pr !== "object") return null;
+    if (pr.mode !== "simulation" || pr.release_allowed !== false) return null;
+    if (payload.mode !== "simulation" || payload.release_allowed !== false) return null;
+    const projection = payload.projection;
+    if (!projection || projection.expiry_unconfirmed !== true || projection.shelf_life_verified !== false
+        || projection.assumed_life_days !== pr.assumed_life_days || projection.delay_days !== 0
+        || projection.basis !== "guarded_atomic_fefo" || projection.expiry_anchor !== "eta_plus_assumed_life"
+        || projection.separate_from_stock !== true || !Array.isArray(projection.recovered_order_ids)
+        || !Array.isArray(payload.reality?.protected_order_ids)) return null;
+    if (pr.expiry_unconfirmed !== true || pr.assumed_life_days !== 60) return null;
+    if (payload.assumed_life_days !== pr.assumed_life_days) return null;
+    if (typeof pr.snapshot_sha256 !== "string" || !/^[a-f0-9]{64}$/.test(pr.snapshot_sha256) || pr.snapshot_sha256 !== payload?.snapshot_sha256) return null;
+    if (typeof pr.as_of !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(pr.as_of) || pr.as_of !== payload?.as_of) return null;
+    if (!Array.isArray(pr.rows)) return null;
+
+    const excluded = new Set([...projection.recovered_order_ids, ...payload.reality.protected_order_ids]);
+    const deadlines = new Map();
+    for (const customer of payload.customers_at_risk) {
+      if (!customer || deadlines.has(customer.order_id)) return null;
+      deadlines.set(customer.order_id, customer.ship_by);
+    }
+
+    const byOrder = new Map();
+    const seen = new Set();
+    for (const r of pr.rows) {
+      if (!r || typeof r !== "object") continue;
+      if (typeof r.order_id !== "string" || !r.order_id.trim()) continue;
+      if (seen.has(r.order_id)) {
+        byOrder.delete(r.order_id);
+        continue;
+      }
+      seen.add(r.order_id);
+      if (excluded.has(r.order_id) || deadlines.get(r.order_id) !== r.ship_by) continue;
+      if (typeof r.ship_by !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(r.ship_by)) continue;
+      if (!PROJ_REASONS.has(r.stage)) continue;
+      if (!Array.isArray(r.parts) || !r.parts.length) continue;
+      const seenSkus = new Set();
+      let partsOk = true;
+      for (const p of r.parts) {
+        if (!validProjectionPart(p) || seenSkus.has(p.sku)) {
+          partsOk = false;
+          break;
+        }
+        seenSkus.add(p.sku);
+      }
+      if (!partsOk) continue;
+      byOrder.set(r.order_id, r);
+    }
+    return { days: pr.assumed_life_days, byOrder };
+  }
+
+  function buildProjectionDetail(row, projIndex) {
+    if (!projIndex || !row || typeof row.order_id !== "string" || !row.order_id) return null;
+    const prRow = projIndex.byOrder.get(row.order_id);
+    if (!prRow || prRow.ship_by !== row.ship_by) return null;
+
+    const groups = { supply: [], protected: [], competition: [] };
+    for (const p of prRow.parts) {
+      groups[p.reason].push(p.sku);
+    }
+    for (const key of Object.keys(groups)) groups[key].sort();
+
+    const details = el("details", "mp-proj-detail");
+    const summary = el("summary", "mp-proj-summary", msg("projSummary"));
+    const code = row.order_id.slice(0, 8);
+    summary.setAttribute("aria-label", `${msg("projSummary")} · ${code}`);
+    details.append(summary);
+
+    const body = el("div", "mp-proj-body");
+    body.append(el("p", "mp-proj-note", msg("projNote", { days: formatNum(projIndex.days) })));
+    const list = el("ul", "mp-proj-list");
+    const specs = [
+      ["supply", "projGroupSupply"],
+      ["protected", "projGroupProtected"],
+      ["competition", "projGroupCompetition"],
+    ];
+    for (const [key, copyKey] of specs) {
+      if (!groups[key].length) continue;
+      list.append(el("li", "mp-proj-line", msg(copyKey, { skus: groups[key].join(", ") })));
+    }
+    if (!list.children.length) return null;
+    body.append(list);
+    details.append(body);
+    return details;
+  }
+
   function drawCustomersPage() {
     const causeLabel = (cause) => {
       if (cause === "expiry") return msg("causeExpiry");
@@ -1220,6 +1349,7 @@
       if (cause === "competition") return msg("causeCompetition");
       return msg("causeLateInbound");
     };
+    const projIndex = indexProjectionReasons(activePayload);
     const total = customersRows.length;
     const first = customersPageIndex * CUSTOMERS_PAGE_SIZE;
     const shown = customersRows.slice(first, first + CUSTOMERS_PAGE_SIZE);
@@ -1234,6 +1364,8 @@
         el("p", "mp-action-item-title", title),
         el("p", "mp-action-item-meta", deadline)
       );
+      const projDetail = buildProjectionDetail(row, projIndex);
+      if (projDetail) text.append(projDetail);
       li.append(text);
       if (row.case_available !== false) {
         const link = el("a", "btn btn-secondary mp-action-link", msg("openCase"));
@@ -1267,6 +1399,29 @@
     }
     const pager = ensureCustomersPager();
     const last = customersPageCount() - 1;
+    // Do not make operators page through every stock hold to find a projected exception.
+    const firstPending = projIndex ? customersRows.findIndex(row => projIndex.byOrder.has(row.order_id)) : -1;
+    if (firstPending >= CUSTOMERS_PAGE_SIZE) {
+      if (!pager.jump) {
+        const jump = el("button", "btn btn-secondary mp-proj-jump");
+        jump.type = "button";
+        jump.setAttribute("aria-controls", "monday-customers-list");
+        jump.addEventListener("click", () => {
+          customersPageIndex = Math.floor(pager.pendingIndex / CUSTOMERS_PAGE_SIZE);
+          drawCustomersPage();
+          const summary = els.customersList.querySelector(".mp-proj-summary");
+          summary?.focus({ preventScroll: true });
+          summary?.scrollIntoView({ block: "center" });
+        });
+        pager.box.append(jump);
+        pager.jump = jump;
+      }
+      pager.pendingIndex = firstPending;
+      pager.jump.textContent = msg("projJump");
+    } else if (pager.jump) {
+      pager.jump.remove();
+      pager.jump = null;
+    }
     pager.box.setAttribute("aria-label", msg("customersPagesLabel"));
     pager.prev.textContent = msg("customersPrev");
     pager.next.textContent = msg("customersNext");

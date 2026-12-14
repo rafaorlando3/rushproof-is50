@@ -21,6 +21,7 @@ if sys.version_info < (3, 10):
     raise SystemExit("Python 3.10 or newer is required. Use a supported Python executable and retry the same command.")
 
 from rushproof.monday import build_monday
+from rushproof.monday_detail import binding as monday_detail_binding
 from sco.terminal import TerminalConfig, TerminalSQLClient
 from scripts.build_supplier_coverage import read_monday_inputs, read_supplier_names
 from scripts.build_supplier_delivery_evidence import read_supplier_delivery_evidence
@@ -348,6 +349,7 @@ def prepare(docker, container, dataset, config, env, temp, *, context, seed, gua
             queue_payload["monday_forecast"] = forecast
             queue_payload["monday_group_input"] = {
                 "snapshot_sha256": forecast["snapshot_sha256"], "inbound": monday_inputs["inbound"],
+                "detail_binding": monday_detail_binding(forecast, monday_inputs["inbound"]),
             }
         except (OSError, RuntimeError, ValueError, LookupError, subprocess.SubprocessError) as exc:
             print(f"Monday forecast is unavailable ({type(exc).__name__}).", file=sys.stderr, flush=True)

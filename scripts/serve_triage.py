@@ -236,7 +236,9 @@ def monday_forecast_for(workqueue, stock_snapshot):
         case_id = parse_qs(urlsplit(action["case"]).query)["case"][0]
         if case_id not in order_cases:
             return rejected
-    return 200, {**forecast, "mode": "simulation", "release_allowed": False}
+    view = {**forecast, "mode": "simulation", "release_allowed": False}
+    view.pop("projection_reasons", None)  # Derived locally, never taken from the queue.
+    return 200, view
 
 
 def order_delta_proven(workqueue, stock_snapshot, receiving_status, receiving_view, monday_status, monday_view):
@@ -349,6 +351,18 @@ def handler_for(catalog, assets, model_command=None, lot_command=None, live_budg
                 group_inbound = group_input["inbound"]
                 group_status = 200
                 group_view = {**groups, "snapshot_sha256": monday_view["snapshot_sha256"]}
+    # Bind to the original forecast, before the HTTP adapter forces simulation flags.
+    # A legacy or mismatched queue must still serve Monday without the optional detail.
+    if group_status == 200 and group_input.get("detail_binding"):
+        try:
+            from rushproof.monday_detail import build as explain_monday
+            detail = explain_monday(stock_snapshot, workqueue["monday_forecast"], group_inbound,
+                                    group_input["detail_binding"])
+        except (ImportError, ValueError, RuntimeError, TypeError, LookupError, AttributeError, OverflowError):
+            LOGGER.warning("Could not verify Monday projection detail")
+        else:
+            if detail is not None:
+                monday_body = {**monday_body, "projection_reasons": detail}
     group_slots = BoundedSemaphore(2)
     group_summary_slot = BoundedSemaphore(1)
     public_case_status, public_case_view = read_public_cases(assets)
