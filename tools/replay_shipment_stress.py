@@ -18,15 +18,118 @@ from rushproof.triage import json_sha256
 
 ROOT = Path(__file__).resolve().parents[1] / "judge-demo"
 SCENARIOS = ((117, 13), (75, 13), (74, 13), (117, 12), (117, 11))
+# json_sha256 of the two complete receipts fixed by this benchmark. Pinned on the parsed
+# objects, so reformatting the files is accepted and any change of content is not. The
+# mutable verify-manifest.json is deliberately not used.
+RECEIPT_PINS = {
+    "strict.json": "31094346f5c4750bb99d908805fc65953147a5ca283a9cab6cafa9e0ea193980",
+    "paired-promises.json": "593bb7708a8d5b6491ae9be5c02e9a60098df38474b307f17c3be7ad290da514",
+}
 
 
 def identities(lines):
     return {r["order_id"] for r in lines}
 
 
+def _unique_keys(pairs):
+    data = {}
+    for key, value in pairs:
+        if key in data:
+            raise ValueError(f"Duplicate JSON key {key!r}.")
+        data[key] = value
+    return data
+
+
+def _reject_constant(name):
+    raise ValueError(f"Non-JSON constant {name}.")
+
+
+def load_receipt(name):
+    """Read one pinned receipt strictly: UTF-8, plain JSON, no repeated keys, exact content."""
+    try:
+        text = (ROOT / "receipts" / name).read_bytes().decode("utf-8")
+        data = json.loads(text, object_pairs_hook=_unique_keys, parse_constant=_reject_constant)
+    except (OSError, ValueError) as exc:  # also bad UTF-8, broken JSON, repeated keys, NaN
+        raise ValueError(f"Receipt {name} is missing, unreadable or not plain JSON: {exc}") from exc
+    if not isinstance(data, dict) or json_sha256(data) != RECEIPT_PINS[name]:
+        raise ValueError(f"Receipt {name} is not the receipt pinned by this benchmark.")
+    return data
+
+
+def _dated(rows, label):
+    if not isinstance(rows, list):
+        raise ValueError(f"{label} is not a list.")
+    dated = {}
+    for row in rows:
+        if not isinstance(row, dict) or not isinstance(row.get("id"), str) or not isinstance(row.get("ship_by"), str):
+            raise ValueError(f"{label} has a malformed entry.")
+        if row["id"] in dated:
+            raise ValueError(f"{label} repeats {row['id']}.")
+        dated[row["id"]] = row["ship_by"]
+    return dated
+
+
+def check_identity(strict, published, protected, reference, plan, due):
+    """Both receipts must describe the FEFO reference rebuilt here from the snapshot.
+
+    Full order IDs and ship dates, never names fixed in code: FEFO outside the published
+    plan is fefo_only, FEFO outside the paired plan is fefo_only minus restored_fefo, and
+    every stated count must equal the size of the set it names.
+    """
+    try:
+        sim, alt, before = strict["simulation"], published["alternative"], published["published_plan"]
+        policy = strict["policy"]
+        if (strict["case_id"] != published["case_id"] or sim["order_id"] != strict["case_id"]
+                or strict["receipt"] != published["receipt"] or policy != published["policy"]
+                or policy.get("id") != "strict" or policy.get("accept_day_21") is not False
+                or policy.get("minimum_days") != 21 or strict["source_commit"] != published["source_commit"]):
+            raise ValueError("The two receipts do not describe the same strict case.")
+        fefo, paired = identities(reference), identities(plan)
+        original = set(sim["protected_order_ids"]) | set(sim["recovered_order_ids"])
+        outside = _dated(strict["fefo_only"], "fefo_only")
+        restored = _dated(alt["restored_fefo"], "restored_fefo")
+        replaced = _dated(alt["replaced_from_published"], "replaced_from_published")
+        only_plan = _dated(strict["rushproof_only"], "rushproof_only")
+        for label, rows in (("fefo_only", outside), ("restored_fefo", restored),
+                            ("replaced_from_published", replaced), ("rushproof_only", only_plan)):
+            for order, day in rows.items():
+                if order not in due or due[order].isoformat() != day:
+                    raise ValueError(f"{label} date of {order} differs from the snapshot.")
+        # Swaps in both directions and the published plan's own gain, as full IDs.
+        if set(replaced) != original - paired:
+            raise ValueError("replaced_from_published is not the published plan outside the paired plan.")
+        if set(restored) != paired - original:
+            raise ValueError("restored_fefo is not the paired plan outside the published plan.")
+        if set(only_plan) != original - fefo:
+            raise ValueError("rushproof_only is not the published plan outside the rebuilt FEFO reference.")
+        if fefo - original != set(outside):
+            raise ValueError("fefo_only is not the rebuilt FEFO reference outside the published plan.")
+        if not set(restored) <= set(outside) or fefo - paired != set(outside) - set(restored):
+            raise ValueError("FEFO promises outside the paired plan differ from fefo_only minus restored_fefo.")
+        lost = Counter(due[order].isoformat() for order in fefo - paired)
+        if dict(lost) != {day: n for day, n in alt["lost_fefo_by_date"].items() if n}:
+            raise ValueError("lost_fefo_by_date differs from the rebuilt FEFO reference.")
+        counts = (
+            ("totals.fefo", strict["totals"]["fefo"], len(fefo)),
+            ("fefo_orders", published["fefo_orders"], len(fefo)),
+            ("totals.earlier_fefo_only", strict["totals"]["earlier_fefo_only"], len(outside)),
+            ("totals.rushproof", strict["totals"]["rushproof"], len(original)),
+            ("published_plan.orders", before["orders"], len(original)),
+            ("published_plan.kept_fefo", before["kept_fefo"], len(fefo & original)),
+            ("alternative.orders", alt["orders"], len(paired)),
+            ("alternative.kept_fefo", alt["kept_fefo"], len(fefo & paired)),
+            ("protected_count", published["protected_count"], len(protected)),
+        )
+    except (KeyError, TypeError, AttributeError) as exc:
+        raise ValueError(f"A receipt field is missing or malformed: {exc!r}") from exc
+    for label, stated, actual in counts:
+        if stated != actual:
+            raise ValueError(f"{label} states {stated!r} but the rebuilt sets give {actual}.")
+
+
 def rebuild(snapshot):
-    strict = json.loads((ROOT / "receipts/strict.json").read_text())
-    published = json.loads((ROOT / "receipts/paired-promises.json").read_text())
+    strict = load_receipt("strict.json")
+    published = load_receipt("paired-promises.json")
     plan = published["alternative"]["allocations"]
     digest = json_sha256({k:v for k,v in snapshot.items() if k != "source"})
     if (digest != published["snapshot_sha256"] or digest != strict["snapshot_sha256"]
@@ -37,6 +140,9 @@ def rebuild(snapshot):
     due = {o["id"]:date.fromisoformat(o["ship_by"]) for o in snapshot["orders"]}
     receipt = published["receipt"]
     target = published["case_id"]
+    base = (receipt.get("quantity"), receipt.get("expires_on"))
+    if base != (SCENARIOS[0][0], date(2027, 1, SCENARIOS[0][1]).isoformat()):
+        raise ValueError("The first scenario is not the published hypothetical receipt.")
     protected = set(strict["protected_order_ids"])
     initial = allocate(snapshot, priority_sku=PRIORITY_SKU)
     fixed = [line for line in initial if line["order_id"] in protected]
@@ -65,6 +171,8 @@ def rebuild(snapshot):
             return held + allocate(remaining, priority_sku=PRIORITY_SKU)
 
         reference = fill(fixed)
+        if (quantity, day) == SCENARIOS[0]:
+            check_identity(strict, published, protected, reference, plan, due)
         fefo = identities(reference)
         dropped = {i for i in demand if (expiry - due[i]).days <= 21}
         shortage = sum(n for i,n in demand.items() if i not in dropped) - quantity
