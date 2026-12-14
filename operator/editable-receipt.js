@@ -478,11 +478,39 @@
     return count ? {total, shared: total - count, count} : null;
   }
 
+  // A blocked receipt keeps the saved plan. FEFO with the same receipt may still complete more orders, but this is
+  // only stated as a gain on other orders when the simulation itself proves it, with no order ids needed:
+  // - the plan stayed the saved plan (after equals before, result plan hash equals reference plan hash),
+  // - every saved order is protected (protected count equals saved count, and protected lines stay fixed in FEFO),
+  // - the basket is complete on neither side,
+  // - the counts agree (coverage_change_from_scenario equals FEFO minus saved, no comparison vs FEFO when blocked).
+  // Any doubt keeps the existing sentence. Nothing is applied or released.
+  function fefoOpportunity(sim) {
+    const saved = sim.after?.complete_orders;
+    const fefo = sim.same_input_fefo?.complete_orders;
+    const before = sim.before;
+    if (sim.status !== "blocked" || !Number.isSafeInteger(saved) || !Number.isSafeInteger(fefo)
+      || saved < 0 || fefo <= saved || !before || !sameData(before, sim.after)
+      || sim.after.target_complete !== false || sim.same_input_fefo.target_complete !== false
+      || !digest.test(sim.reference_plan_sha256) || sim.result_plan_sha256 !== sim.reference_plan_sha256
+      || !Array.isArray(sim.protected_order_ids) || sim.protected_order_ids.length !== saved
+      || new Set(sim.protected_order_ids).size !== saved || sim.protected_order_ids.includes(sim.order_id)
+      || sim.coverage_change_from_scenario !== fefo - saved || sim.coverage_change_vs_same_input_fefo !== null
+      || !Array.isArray(sim.displaced_order_ids) || sim.displaced_order_ids.length) return null;
+    return {saved, fefo, extra: fefo - saved};
+  }
+
   function showComparison(sim, comparison, impact) {
     showCopy(element("target-summary"), targetMessages[comparison.targetStatus]);
     if (sim.status === "blocked") {
-      showCopy(element("orders-summary"), "Saved plan: {saved}. FEFO with this receipt: {fefo}.",
-        {saved: sim.after.complete_orders, fefo: sim.same_input_fefo.complete_orders});
+      const opportunity = fefoOpportunity(sim);
+      if (opportunity) {
+        showCopy(element("orders-summary"),
+          "Saved: {saved}. With this receipt, FEFO could cover {fefo} (+{extra} on other orders).", opportunity);
+      } else {
+        showCopy(element("orders-summary"), "Saved plan: {saved}. FEFO with this receipt: {fefo}.",
+          {saved: sim.after.complete_orders, fefo: sim.same_input_fefo.complete_orders});
+      }
       showCopy(element("risk-summary"), "Saved plan: {saved}. FEFO with this receipt: {fefo}.",
         {saved: sim.after.remaining_at_risk, fefo: sim.same_input_fefo.remaining_at_risk});
       return;

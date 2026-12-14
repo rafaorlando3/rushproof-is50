@@ -687,6 +687,7 @@ globalThis.HolidayRushMessages = Object.freeze({
   "{total}, which is {count} fewer than FEFO.": ["{total}, {count} a menos que no FEFO.", "{total}, {count} menos que con FEFO.", "{total}，比 FEFO 少 {count}。"],
   "{total}, the same as FEFO.": ["{total}, igual ao FEFO.", "{total}, igual que con FEFO.", "{total}，与 FEFO 相同。"],
   "Saved plan: {saved}. FEFO with this receipt: {fefo}.": ["Plano mantido: {saved}. FEFO com esse recebimento: {fefo}.", "Plan conservado: {saved}. FEFO con esta recepción: {fefo}.", "保留方案：{saved}。按此批次收货的 FEFO 方案：{fefo}。"],
+  "Saved: {saved}. With this receipt, FEFO could cover {fefo} (+{extra} on other orders).": ["Salvo: {saved}. Com este recebimento, o FEFO poderia cobrir {fefo} (+{extra} em outros pedidos).", "Guardado: {saved}. Con esta recepción, FEFO podría cubrir {fefo} (+{extra} en otros pedidos).", "已保存：{saved}。按此收货，FEFO 可能覆盖 {fefo}（其他订单 +{extra}）。"],
   "See comparison numbers": ["Ver números da comparação", "Ver cifras de la comparación", "查看比较数据"],
   "FEFO allocates eligible stock starting with the earliest expiry.": ["O FEFO usa primeiro o estoque elegível com validade mais próxima.", "FEFO asigna primero las existencias aptas que caducan antes.", "FEFO 优先分配最早到期的合格库存。"],
   "{count} units at risk, compared with {fefo} under FEFO": ["{count} unidades em risco, ante {fefo} no FEFO", "{count} unidades en riesgo frente a {fefo} con FEFO", "{count} 件有到期风险，FEFO 方案为 {fefo} 件"],

@@ -1178,3 +1178,143 @@ test("loaded, restored or reset values run without typing and survive a repeated
   pickerChange(restored);
   assert.deepEqual(resultState(restored), {result: false, download: false, origin: "Your simulated receipt · Qty 1"});
 });
+
+// Blocked receipt with a FEFO opportunity on other orders (IS50-LIMITE-0118, qa/sim10.json shape).
+const PROTECTED_96 = Array.from({length: 96}, (_, index) => "p-" + String(index).padStart(3, "0"));
+const REFERENCE_PLAN = "e".repeat(64);
+const OPPORTUNITY = "Saved: {saved}. With this receipt, FEFO could cover {fefo} (+{extra} on other orders).";
+
+function protectedIdentity(ids = PROTECTED_96) {
+  return {scenarios: [{id: "minimum_receipt", simulation: {
+    proposal: {lot: {quantity: 1, available_on: "2026-12-11", expires_on: "2027-01-13"}},
+    protected_order_ids: ids, reference_plan_sha256: REFERENCE_PLAN,
+  }}]};
+}
+
+function blockedWithFefo(change = () => {}, ids = PROTECTED_96) {
+  return (_route, options) => {
+    const payload = makeEditedPayload(JSON.parse(options.body));
+    const saved = {complete_orders: 96, remaining_at_risk: 116453, target_complete: false};
+    Object.assign(payload.scenario.simulation, {
+      status: "blocked", reason: "The basket cannot be completed with eligible stock while keeping prior commitments.",
+      before: {...saved}, after: {...saved},
+      same_input_fefo: {complete_orders: 119, remaining_at_risk: 116216, target_complete: false},
+      coverage_change_from_scenario: 23, coverage_change_vs_same_input_fefo: null,
+      covered_by_candidate_only: [], covered_by_same_input_fefo_only: [], displaced_order_ids: [],
+      recovered_order_ids: [], would_displace_order_ids: [], protected_order_ids: [...ids],
+      reference_plan_sha256: REFERENCE_PLAN, result_plan_sha256: REFERENCE_PLAN,
+    });
+    change(payload.scenario.simulation, payload.scenario);
+    return {ok: true, json: async () => payload};
+  };
+}
+
+async function runBlocked(change, extras = {}, ids = PROTECTED_96) {
+  const editor = bootEditor(null, protectedIdentity(ids), blockedWithFefo(change, ids), extras);
+  setFields(editor, "117", "2026-12-11", "2027-01-10");
+  editor.edit();
+  await editor.submit();
+  assert.equal(editor.field("result").hidden, false);
+  return editor;
+}
+
+test("a blocked receipt states the saved plan and the FEFO gain on other orders with integer counts", async () => {
+  const editor = await runBlocked();
+  assert.equal(editor.field("orders-summary").textContent,
+    "Saved: 96. With this receipt, FEFO could cover 119 (+23 on other orders).");
+  // Risk, decision and hold are unchanged: nothing is applied or released.
+  assert.equal(editor.field("risk-summary").textContent, "Saved plan: 116453. FEFO with this receipt: 116216.");
+  assert.equal(editor.field("plan").textContent, "96 complete orders in the saved plan");
+  assert.match(editor.field("status").textContent, /^Keep this basket on hold\./);
+  assert.equal(editor.field("download").hidden, false);
+
+  const one = await runBlocked((sim) => {
+    sim.same_input_fefo.complete_orders = 97;
+    sim.coverage_change_from_scenario = 1;
+  });
+  assert.equal(one.field("orders-summary").textContent,
+    "Saved: 96. With this receipt, FEFO could cover 97 (+1 on other orders).", "same sentence for one order");
+
+  // No order id is needed: the lists the API leaves empty when blocked can be absent.
+  const noIds = await runBlocked((sim) => {
+    delete sim.covered_by_candidate_only;
+    delete sim.covered_by_same_input_fefo_only;
+    delete sim.recovered_order_ids;
+    delete sim.would_displace_order_ids;
+  });
+  assert.match(noIds.field("orders-summary").textContent, /\(\+23 on other orders\)/);
+});
+
+test("the opportunity uses the exact message key with integer values", async () => {
+  const calls = [];
+  const language = {message(element, source, values) {
+    calls.push({id: element.id, source, values: {...values}});
+    element.textContent = source;
+  }};
+  await runBlocked(() => {}, {language});
+  const orders = calls.filter((call) => call.id === "editable-receipt-orders-summary").at(-1);
+  assert.deepEqual(orders, {id: "editable-receipt-orders-summary", source: OPPORTUNITY,
+    values: {saved: 96, fefo: 119, extra: 23}});
+  assert.ok(Object.values(orders.values).every(Number.isSafeInteger));
+});
+
+test("any doubt about protection, counts, hashes, the basket or the gain keeps the plain sentence", async () => {
+  const plain = "Saved plan: 96. FEFO with this receipt: 119.";
+  const cases = [
+    ["no gain", (sim) => { sim.same_input_fefo.complete_orders = 96; sim.coverage_change_from_scenario = 0; },
+      "Saved plan: 96. FEFO with this receipt: 96."],
+    ["fewer in FEFO", (sim) => { sim.same_input_fefo.complete_orders = 90; sim.coverage_change_from_scenario = -6; },
+      "Saved plan: 96. FEFO with this receipt: 90."],
+    ["basket complete in FEFO", (sim) => { sim.same_input_fefo.target_complete = true; }],
+    ["result plan differs", (sim) => { sim.result_plan_sha256 = "0".repeat(64); }],
+    ["result plan missing", (sim) => { delete sim.result_plan_sha256; }],
+    ["before differs", (sim) => { sim.before.remaining_at_risk += 1; }],
+    ["before missing", (sim) => { delete sim.before; }],
+    ["count disagrees", (sim) => { sim.coverage_change_from_scenario = 22; }],
+    ["count missing", (sim) => { delete sim.coverage_change_from_scenario; }],
+    ["count as text", (sim) => { sim.coverage_change_from_scenario = "23"; }],
+    ["compared vs FEFO", (sim) => { sim.coverage_change_vs_same_input_fefo = 0; }],
+    ["displaced order", (sim) => { sim.displaced_order_ids = ["x"]; }],
+    ["fractional FEFO", (sim) => { sim.same_input_fefo.complete_orders = 119.5; sim.coverage_change_from_scenario = 23.5; },
+      "Saved plan: 96. FEFO with this receipt: 119.5."],
+    ["unsafe FEFO", (sim) => {
+      sim.same_input_fefo.complete_orders = Number.MAX_SAFE_INTEGER + 2;
+      sim.coverage_change_from_scenario = Number.MAX_SAFE_INTEGER + 2 - 96;
+    }, "Saved plan: 96. FEFO with this receipt: " + String(Number.MAX_SAFE_INTEGER + 2) + "."],
+  ];
+  for (const [label, change, expected = plain] of cases) {
+    const editor = await runBlocked(change);
+    assert.equal(editor.field("orders-summary").textContent, expected, label);
+  }
+  // Not every saved order protected: FEFO could drop an unprotected saved order, so "+extra" is unproven.
+  const partial = PROTECTED_96.slice(0, 95);
+  const editor = await runBlocked(() => {}, {}, partial);
+  assert.equal(editor.field("orders-summary").textContent, plain, "95 protected of 96 saved");
+  const duplicated = [...PROTECTED_96.slice(0, 95), PROTECTED_96[0]];
+  const twice = await runBlocked(() => {}, {}, duplicated);
+  assert.equal(twice.field("orders-summary").textContent, plain, "duplicated protected id");
+  const repeated = [...PROTECTED_96, PROTECTED_96[0]];
+  const extra = await runBlocked(() => {}, {}, repeated);
+  assert.equal(extra.field("orders-summary").textContent, plain, "97 entries for 96 saved orders");
+  const withTarget = [...PROTECTED_96.slice(0, 95), "order-a"];
+  const target = await runBlocked(() => {}, {}, withTarget);
+  assert.equal(target.field("orders-summary").textContent, plain, "basket among protected orders");
+});
+
+test("a recoverable receipt and a later edit keep their own sentences", async () => {
+  const editor = await runBlocked((sim, scenario) => {
+    // A recoverable result carries its verified dispatch comparison (empty exclusive lists here).
+    Object.assign(scenario, {dispatch_impact_sha256: "a".repeat(64), dispatch_impact: {scenario_id: "operator_receipt",
+      protected_count: 96, alternative_only: [], fefo_only: []}});
+    Object.assign(sim, {status: "recoverable", reason: "The basket can be completed in simulation while preserving prior coverage.",
+      result_plan_sha256: "f".repeat(64), coverage_change_from_scenario: 27, coverage_change_vs_same_input_fefo: 2});
+    sim.after = {complete_orders: 125, remaining_at_risk: 116131, target_complete: true};
+    sim.same_input_fefo = {complete_orders: 123, remaining_at_risk: 116159, target_complete: false};
+  });
+  // The harness stub of summarizeRecovery has no deltas, so only the existing recoverable path is checked here.
+  assert.match(editor.field("orders-summary").textContent, /^125, /);
+  assert.doesNotMatch(editor.field("orders-summary").textContent, /on other orders/);
+  editor.field("expiry").value = "2027-01-12";
+  editor.edit();
+  assert.equal(editor.field("result").hidden, true);
+});
