@@ -118,6 +118,7 @@
 
   function renderTable() {
     if (!state.snapshot) return;
+    els.results.querySelector?.(".rp-order-delta")?.remove();
     clearEl(els.queueBody);
     const filtered = matchingOrders();
     if (returnHref) {
@@ -184,6 +185,18 @@
       badge.className = causeBadgeClass(row.cause);
       message(badge, humanCause(row.cause));
       tdCause.appendChild(badge);
+      if (globalThis.RushProofOrderDelta) {
+        const note = globalThis.RushProofOrderDelta.buildNote({
+          surface: "queue",
+          orderDelta: state.orderDelta,
+          snapshotSha: state.snapshot?.sha256,
+          asOf: state.snapshot?.as_of,
+          orderId: row.order_id,
+          shipBy: row.ship_by,
+          cause: row.cause,
+        });
+        if (note) els.tableWrap.before(note);
+      }
 
       const tdSkus = document.createElement("td");
       tdSkus.className = "num";
@@ -229,6 +242,7 @@
     message(els.resultsCount, "");
     els.emptyBox.classList.add("hidden");
     message(els.emptyBox, "");
+    els.results.querySelector?.(".rp-order-delta")?.remove();
     clearEl(els.queueBody);
     setBanner(els.banner, "Loading the order queue…", "info");
 
@@ -251,6 +265,7 @@
 
       state.snapshot = payload.snapshot;
       state.orders = payload.orders;
+      state.orderDelta = payload.order_delta;
       renderSummary();
       renderTable();
       els.summary.hidden = false;
@@ -274,6 +289,7 @@
     } catch {
       state.snapshot = null;
       state.orders = [];
+      state.orderDelta = null;
       setBanner(els.banner, "Could not load orders. Try again.", "err");
     } finally {
       clearTimeout(timeout);

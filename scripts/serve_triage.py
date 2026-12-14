@@ -67,6 +67,21 @@ PINNED_EXAMPLES = {
 # Examples that also require the receiving plan the lot-rule explanation refers to.
 HORIZON_GATED = frozenset({"lot-rule", "dock-example", "dock-identity"})
 
+# 95 versus 96 on the same stock, strict shelf life (>21 days), no receipt. On 2026-12-17 the panel's date-and-ID plan
+# gives the two PART001 units to one order and completes 95. The reservation queue takes the two smaller orders of
+# that day and completes 96. 94 orders are common. Simulation only, reservations kept, nothing ships. The marker is
+# served only when every pin below holds on the frozen server data. Values verified on the Codex bench.
+ORDER_DELTA = "strict-stock-95-96-v1"
+ORDER_DELTA_PINS = {
+    "queue": "04cb728fc136ff797545a3f4607c105a76d939ec3922393e1bc5ea910555a44c",
+    "customers_at_risk": "f80ca1d48a4983f76eeffb87809a43c3bbe1e942dbee283fbf79587e18d5af07",
+    "cases": "e14427a21175b4d9a65647dba70526d81540528706aa13c84176406076cac3a5",
+    "reality": "6772c5e01467a5c63c53e9fec842c8e60b6522015dd77d65ac2264593aeff40a",
+}
+ORDER_DELTA_DAY = "2026-12-17"
+ORDER_DELTA_QUEUE_HELD = frozenset({"2d98041d-b803-43e1-8d59-f73a29ee86b4"})
+ORDER_DELTA_PANEL_HELD = frozenset({"4ffd0ee1-e22d-4116-8f83-a7521281b0ac", "b27fa38f-be41-49e0-99cf-03bb66071a39"})
+
 ASSETS = {
     "/lot-rule.js": ("lot-rule.js", "text/javascript; charset=utf-8"),
     "/lot-rule.css": ("lot-rule.css", "text/css; charset=utf-8"),
@@ -224,12 +239,78 @@ def monday_forecast_for(workqueue, stock_snapshot):
     return 200, {**forecast, "mode": "simulation", "release_allowed": False}
 
 
+def order_delta_proven(workqueue, stock_snapshot, receiving_status, receiving_view, monday_status, monday_view):
+    """True only when the frozen panel and queue are exactly the 95 versus 96 case. Any doubt omits the marker."""
+    try:
+        queue = workqueue["queue"]
+        if "order_delta" in queue or "order_delta" in monday_view:
+            return False  # a marker in the source data is never trusted
+        if monday_status != 200 or receiving_status != 200:
+            return False
+        # The HTTP adapter forces simulation and read-only values. Check their provenance before trusting them.
+        source = workqueue["monday_forecast"]
+        if source.get("mode") != "simulation" or source.get("release_allowed") is not False:
+            return False
+        if any(case.get("id") != oid for oid, case in workqueue["cases"].items()):
+            return False
+        if (receiving_view.get("evidence_sha256") != LOT_RULE_HORIZON
+                or receiving_view.get("snapshot_sha256") != ARRIVAL_SNAPSHOT
+                or receiving_view.get("mode") != "conditional_receiving_simulation"
+                or receiving_view.get("dispatch_guarantee") is not False
+                or type(receiving_view.get("total_orders")) is not int or receiving_view["total_orders"] != 389
+                or type(receiving_view.get("verified_stock_orders")) is not int
+                or receiving_view["verified_stock_orders"] != 96):
+            return False
+        if (queue["snapshot"].get("sha256") != ARRIVAL_SNAPSHOT or queue["snapshot"].get("as_of") != "2026-12-11"
+                or monday_view.get("snapshot_sha256") != ARRIVAL_SNAPSHOT or monday_view.get("as_of") != "2026-12-11"
+                or monday_view.get("mode") != "simulation" or monday_view.get("release_allowed") is not False
+                or snapshot_identity(stock_snapshot) != ARRIVAL_SNAPSHOT):
+            return False
+        if (json_sha256(queue) != ORDER_DELTA_PINS["queue"]
+                or json_sha256(monday_view["customers_at_risk"]) != ORDER_DELTA_PINS["customers_at_risk"]
+                or json_sha256(sorted(workqueue["cases"])) != ORDER_DELTA_PINS["cases"]
+                or json_sha256(monday_view["reality"]) != ORDER_DELTA_PINS["reality"]):
+            return False
+        # Recount both plans from the same order set: 389 orders, 95 versus 96, exactly one for two on one day.
+        ship_by = {order["id"]: order["ship_by"] for order in stock_snapshot["orders"]}
+        queue_held = {row["order_id"] for row in queue["orders"]}
+        reality = monday_view["reality"]
+        panel_complete = set(reality["protected_order_ids"])
+        queue_complete = set(ship_by) - queue_held
+        at_risk = {row["order_id"]: row for row in monday_view["customers_at_risk"]}
+        if (len(ship_by) != 389 or monday_view["waterfall"]["total"] != 389
+                or reality["served_baskets"] != 95 or len(panel_complete) != 95 or len(queue_complete) != 96
+                or not queue_held <= set(ship_by) or not set(at_risk) <= set(ship_by) - panel_complete
+                or not ORDER_DELTA_PANEL_HELD <= set(at_risk) or ORDER_DELTA_QUEUE_HELD & set(at_risk)
+                or panel_complete - queue_complete != ORDER_DELTA_QUEUE_HELD
+                or queue_complete - panel_complete != ORDER_DELTA_PANEL_HELD
+                or len(panel_complete & queue_complete) != 94):
+            return False
+        if any(ship_by[order_id] != ORDER_DELTA_DAY for order_id in ORDER_DELTA_QUEUE_HELD | ORDER_DELTA_PANEL_HELD):
+            return False
+        return all(at_risk[order_id].get("case_available") is False and at_risk[order_id].get("ship_by") == ORDER_DELTA_DAY
+                   for order_id in ORDER_DELTA_PANEL_HELD)
+    except (AttributeError, KeyError, TypeError, ValueError):
+        return False
+
+
+def with_order_delta(view, proven):
+    """Shallow copy for one response. Never mutates the source and never echoes a marker found in it."""
+    out = {key: value for key, value in view.items() if key != "order_delta"}
+    return {"order_delta": ORDER_DELTA, **out} if proven else out
+
+
 def handler_for(catalog, assets, model_command=None, lot_command=None, live_budget=DEFAULT_LIVE_BUDGET, *,
                 recovery=None, supplier_coverage=None, workqueue=None, stock_snapshot=None, source_root=None,
                 voice_budget=DEFAULT_VOICE_BUDGET):
     queue = workqueue["queue"] if workqueue is not None else None
     receiving_status, receiving_view = receiving_horizon_for(workqueue, stock_snapshot)
     monday_status, monday_view = monday_forecast_for(workqueue, stock_snapshot)
+    delta_proven = (workqueue is not None and stock_snapshot is not None
+                    and order_delta_proven(workqueue, stock_snapshot, receiving_status, receiving_view,
+                                           monday_status, monday_view))
+    monday_body = with_order_delta(monday_view, delta_proven) if monday_status == 200 else monday_view
+    queue_body = with_order_delta(workqueue["queue"], delta_proven) if workqueue is not None else None
     # Rebuild only on request. One successful result per immutable server snapshot.
     impact_lock = Lock()
     impact_view = None
@@ -484,7 +565,7 @@ def handler_for(catalog, assets, model_command=None, lot_command=None, live_budg
                 if queue is None:
                     self.send_json(404, {"status": "order_queue_not_configured"})
                 else:
-                    self.send_json(200, queue)
+                    self.send_json(200, queue_body)
             elif url.path == "/api/order-case":
                 self.send_order_view(url.query, order_cases)
             elif url.path == "/api/dual-receipt":
@@ -527,7 +608,7 @@ def handler_for(catalog, assets, model_command=None, lot_command=None, live_budg
                 if url.query:
                     self.send_json(400, {"status": "invalid_monday_query"})
                 else:
-                    self.send_json(monday_status, monday_view)
+                    self.send_json(monday_status, monday_body)
             elif url.path == "/api/monday/impact":
                 if url.query:
                     self.send_json(400, {"status": "invalid_impact_query"})

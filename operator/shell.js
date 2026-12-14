@@ -483,4 +483,108 @@
   }
   page.addEventListener("holidayrush:languagechange", fit);
   page.fonts?.ready?.then(fit, () => {});
+
+  // Local 95 vs 96 plan-delta disclosure (strict stock >21d, no inbound) shared by Monday panel and Queue.
+  const ORDER_DELTA_FLAG = "strict-stock-95-96-v1";
+  const ORDER_DELTA_SNAPSHOT = "c8b3f84a8cdf0557f59820021637b744f62cf765127c6f146865b2700dacc734";
+  const ORDER_DELTA_AS_OF = "2026-12-11";
+  const ORDER_DELTA_SHIP_BY = "2026-12-17";
+  const ORDER_DELTA_QUEUE_ID = "2d98041d-b803-43e1-8d59-f73a29ee86b4";
+  const ORDER_DELTA_MONDAY_IDS = new Set([
+    "4ffd0ee1-e22d-4116-8f83-a7521281b0ac",
+    "b27fa38f-be41-49e0-99cf-03bb66071a39",
+  ]);
+  const ORDER_DELTA_COPY = Object.freeze({
+    en: Object.freeze({
+      mondaySummary: "Why is this not in the queue?",
+      queueSummary: "Why is 2d98041d held here?",
+      mondayLead: "The queue already covers this order.",
+      queueLead: "Only the Monday plan covers this order.",
+      body: "Stock only, over 21 days left. Of 389 orders, both plans cover the same 94. On Dec 17, Monday sorts by date and ID and assigns 2 units of PART001 to 2d98041d (95 total). The queue prioritizes smaller PART001 requests that day, one each for 4ffd0ee1 and b27fa38f (96 total). Simulation only. Keep holds in place.",
+    }),
+    "pt-BR": Object.freeze({
+      mondaySummary: "Por que não aparece na fila?",
+      queueSummary: "Por que 2d98041d está retido aqui?",
+      mondayLead: "A fila já atende este pedido.",
+      queueLead: "Só o plano de segunda atende este pedido.",
+      body: "Só estoque com mais de 21 dias de validade. Entre 389 pedidos, há 94 pedidos em comum. Em 17/12, por data e ID, o painel destina 2 unidades de PART001 a 2d98041d (95 no total). A fila prioriza quem usa menos PART001 no dia, uma para 4ffd0ee1 e outra para b27fa38f (96 no total). Simulação. Mantenha os bloqueios.",
+    }),
+    es: Object.freeze({
+      mondaySummary: "¿Por qué no aparece en la cola?",
+      queueSummary: "¿Por qué está retenido 2d98041d?",
+      mondayLead: "La cola ya cubre este pedido.",
+      queueLead: "Solo el plan del lunes cubre este pedido.",
+      body: "Solo existencias con más de 21 días de vigencia. De 389 pedidos, 94 coinciden. El 17/12 el panel ordena por fecha e ID y asigna 2 unidades de PART001 a 2d98041d (95 en total). La cola prioriza a quienes usan menos PART001 ese día, una para 4ffd0ee1 y otra para b27fa38f (96 en total). Simulación. Mantenga los bloqueos.",
+    }),
+    "zh-Hans": Object.freeze({
+      mondaySummary: "为何不在队列中？",
+      queueSummary: "为何在此暂扣 2d98041d？",
+      mondayLead: "队列方案已满足此订单。",
+      queueLead: "只有周一方案能满足此订单。",
+      body: "仅计剩余保质期超过 21 天的现货。389 单中两方案共同满足 94 单。12 月 17 日，周一方案按日期和编号将 2 件 PART001 分给 2d98041d（共 95 单）。队列优先满足当天需要较少 PART001 的订单，给 4ffd0ee1 和 b27fa38f 各 1 件（共 96 单）。此为模拟，请保持暂扣。",
+    }),
+  });
+  function deltaLocale() {
+    const raw = globalThis.HolidayRushLanguage?.getLanguage?.() || page.documentElement?.lang || "en";
+    if (Object.prototype.hasOwnProperty.call(ORDER_DELTA_COPY, raw)) return raw;
+    const base = String(raw).toLowerCase().split(/[-_]/)[0];
+    if (base === "pt") return "pt-BR";
+    if (base === "es") return "es";
+    if (base === "zh") return "zh-Hans";
+    return "en";
+  }
+  function applyDeltaCopy(details) {
+    const surface = details?.dataset?.rpOrderDeltaSurface;
+    if (surface !== "monday" && surface !== "queue") return;
+    const copy = ORDER_DELTA_COPY[deltaLocale()] || ORDER_DELTA_COPY.en;
+    const summary = details.querySelector?.("summary");
+    const body = details.querySelector?.("p");
+    if (summary) summary.textContent = surface === "monday" ? copy.mondaySummary : copy.queueSummary;
+    if (summary && surface === "monday") {
+      summary.setAttribute("aria-label", summary.textContent + " " + details.dataset.rpOrderShort);
+    }
+    if (body) body.textContent = (surface === "monday" ? copy.mondayLead : copy.queueLead) + " " + copy.body;
+  }
+  function buildOrderDeltaNote(ctx) {
+    if (!ctx || typeof ctx !== "object") return null;
+    if (ctx.orderDelta !== ORDER_DELTA_FLAG) return null;
+    if (ctx.snapshotSha !== ORDER_DELTA_SNAPSHOT) return null;
+    if (ctx.asOf !== ORDER_DELTA_AS_OF) return null;
+    if (ctx.shipBy !== ORDER_DELTA_SHIP_BY) return null;
+    if (typeof ctx.orderId !== "string") return null;
+    if (ctx.surface === "monday") {
+      if (!ORDER_DELTA_MONDAY_IDS.has(ctx.orderId)) return null;
+      if (ctx.caseAvailable !== false) return null;
+      if (ctx.mode !== "simulation" || ctx.releaseAllowed !== false) return null;
+      if (ctx.cause !== "competition") return null;
+    } else if (ctx.surface === "queue") {
+      if (ctx.orderId !== ORDER_DELTA_QUEUE_ID) return null;
+      if (ctx.cause !== "allocation_competition") return null;
+    } else {
+      return null;
+    }
+    const details = page.createElement("details");
+    details.className = "rp-order-delta";
+    details.dataset.rpOrderDeltaSurface = ctx.surface;
+    details.dataset.rpOrderShort = ctx.orderId.slice(0, 8);
+    const summary = page.createElement("summary");
+    summary.className = "rp-order-delta-summary";
+    const body = page.createElement("p");
+    body.className = "rp-order-delta-body";
+    details.append(summary, body);
+    applyDeltaCopy(details);
+    return details;
+  }
+  function refreshOrderDeltaNotes(scope) {
+    const target = scope || page;
+    if (!target || typeof target.querySelectorAll !== "function") return;
+    for (const node of target.querySelectorAll("details.rp-order-delta")) {
+      applyDeltaCopy(node);
+    }
+  }
+  page.addEventListener("holidayrush:languagechange", () => refreshOrderDeltaNotes(page));
+  globalThis.RushProofOrderDelta = Object.freeze({
+    buildNote: buildOrderDeltaNote,
+    refreshNotes: refreshOrderDeltaNotes,
+  });
 })();

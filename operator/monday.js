@@ -1187,6 +1187,20 @@
         caseLinkInfo.set(link, { id: String(row.order_id || ""), index: first + offset });
         visibleCaseLinks.set(first + offset, link);
         li.append(link);
+      } else if (globalThis.RushProofOrderDelta) {
+        const note = globalThis.RushProofOrderDelta.buildNote({
+          surface: "monday",
+          orderDelta: activePayload?.order_delta,
+          snapshotSha: activePayload?.snapshot_sha256,
+          asOf: activePayload?.as_of,
+          mode: activePayload?.mode,
+          releaseAllowed: activePayload?.release_allowed,
+          orderId: row.order_id,
+          shipBy: row.ship_by,
+          caseAvailable: row.case_available,
+          cause: row.cause,
+        });
+        if (note) text.append(note);
       }
       return li;
     });

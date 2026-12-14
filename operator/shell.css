@@ -1008,3 +1008,52 @@ html[data-rp-theme="night"] body.rushproof :is(.decision-card, .guided-receiving
 html[data-rp-theme="night"] body.rushproof .rp-brief-skeleton span {
   background: linear-gradient(90deg, var(--rp-surface-2) 0%, var(--rp-line) 50%, var(--rp-surface-2) 100%);
 }
+
+/* Local 95 vs 96 plan-delta disclosure (Monday panel and Order queue) */
+.rp-order-delta {
+  white-space: normal;
+  margin-block: 6px;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.rp-order-delta-summary {
+  display: list-item;
+  scroll-margin-block: 90px;
+  min-height: 44px;
+  padding: 10px 4px;
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--rp-accent, #2c5e4f);
+  overflow-wrap: anywhere;
+}
+
+.rp-order-delta-summary:focus-visible {
+  outline: 3px solid var(--rp-accent, #2c5e4f);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.rp-order-delta-body {
+  margin: 4px 0 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--rp-line, #e3ded6);
+  background: var(--rp-surface, #ffffff);
+  color: var(--rp-ink-soft, #57534e);
+  font-size: 0.8rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+html[data-rp-theme="night"] .rp-order-delta-summary {
+  color: #8ee0c5;
+}
+
+html[data-rp-theme="night"] .rp-order-delta-body {
+  background: var(--rp-surface-2, #1f2421);
+  border-color: var(--rp-line, #2f3834);
+  color: var(--rp-ink-soft, #c9c3b8);
+}
