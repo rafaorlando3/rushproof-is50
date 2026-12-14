@@ -608,6 +608,124 @@
   let customersRows = [];
   let customersPager = null;
 
+  // Explicit return from a guided case opened from this card (contract rp.monday.risk.v1, sessionStorage only).
+  // Leaving: a plain click on a case link records {phase:"out", id, index, snapshot, at}. The shell turns it into
+  // phase "back" only when its explicit Monday link is clicked. Here the record is read and erased once, before the
+  // fetch, and restored only if every check passes. Anything else falls back to the default view. Nothing is logged.
+  const RETURN_KEY = "rp.monday.risk.v1";
+  const RETURN_MAX_AGE_MS = 15 * 60 * 1000;
+  const RETURN_KEYS = "at,id,index,phase,snapshot";
+  const FULL_ORDER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const SNAPSHOT_ID = /^[0-9a-f]{64}$/;
+  let pendingReturn = null;
+  let visibleCaseLinks = new Map();
+  const caseLinkInfo = new WeakMap();
+
+  function sessionStore() {
+    try {
+      return globalThis.sessionStorage || null;
+    } catch {
+      return null;
+    }
+  }
+
+  function cameFromCase(id) {
+    try {
+      const here = globalThis.location;
+      const ref = new URL(page.referrer);
+      return here?.pathname === "/monday.html" && !here.search && !here.hash &&
+        ref.origin === here.origin && ref.pathname === "/" && !ref.username && !ref.password &&
+        Array.from(ref.searchParams).length === 2 &&
+        ref.searchParams.get("case") === id && ref.searchParams.get("from") === "monday";
+    } catch {
+      return false;
+    }
+  }
+
+  function takeReturn() {
+    const store = sessionStore();
+    if (!store) return null;
+    let raw;
+    try {
+      raw = store.getItem(RETURN_KEY);
+      if (raw === null) return null;
+      store.removeItem(RETURN_KEY);
+    } catch {
+      return null;
+    }
+    let rec;
+    try {
+      rec = JSON.parse(raw);
+    } catch {
+      return null;
+    }
+    if (!rec || typeof rec !== "object" || Array.isArray(rec)) return null;
+    if (Object.keys(rec).sort().join(",") !== RETURN_KEYS) return null;
+    const now = Date.now();
+    if (rec.phase !== "back" || typeof rec.id !== "string" || !FULL_ORDER_ID.test(rec.id)) return null;
+    if (!Number.isSafeInteger(rec.index) || rec.index < 0) return null;
+    if (typeof rec.snapshot !== "string" || !SNAPSHOT_ID.test(rec.snapshot)) return null;
+    if (!Number.isSafeInteger(rec.at) || rec.at > now || now - rec.at > RETURN_MAX_AGE_MS) return null;
+    if (!cameFromCase(rec.id)) return null;
+    return rec;
+  }
+
+  function rememberCaseOpen(event) {
+    if (!event || event.defaultPrevented || (event.button || 0) !== 0) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const target = event.target;
+    const link = target && typeof target.closest === "function" ? target.closest("a") : null;
+    const info = link ? caseLinkInfo.get(link) : null;
+    const snapshot = activePayload?.snapshot_sha256;
+    if (!info || !FULL_ORDER_ID.test(info.id) || typeof snapshot !== "string" || !SNAPSHOT_ID.test(snapshot)) return;
+    const store = sessionStore();
+    if (!store) return;
+    try {
+      store.setItem(RETURN_KEY, JSON.stringify({ phase: "out", id: info.id, index: info.index, snapshot, at: Date.now() }));
+    } catch {
+      // Storage denied or full: the link still opens normally, the return simply falls back to the default.
+    }
+  }
+
+  function restoreReturn(payload) {
+    const want = pendingReturn;
+    pendingReturn = null;
+    if (!want || want.at > Date.now() || Date.now() - want.at > RETURN_MAX_AGE_MS || viewState !== "ready" || !payload || payload.snapshot_sha256 !== want.snapshot) return;
+    const rows = Array.isArray(payload.customers_at_risk) ? payload.customers_at_risk : [];
+    const row = rows[want.index];
+    if (!row || row.order_id !== want.id || row.case_available !== true || rows !== customersRows) return;
+    customersPageIndex = Math.floor(want.index / CUSTOMERS_PAGE_SIZE);
+    drawCustomersPage();
+    const link = visibleCaseLinks.get(want.index);
+    if (!link) return;
+    if (els.foldCustomers) els.foldCustomers.open = true;
+    const settle = () => {
+      if (!link.isConnected || els.customersCard.hidden || viewState !== "ready") return;
+      link.focus({ preventScroll: true });
+      if (typeof link.scrollIntoView !== "function") return;
+      try {
+        link.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+      } catch {
+        link.scrollIntoView(false);
+      }
+    };
+    const whenVisible = () => {
+      if (page.visibilityState !== "hidden") {
+        settle();
+        return;
+      }
+      const onVisible = () => {
+        if (page.visibilityState === "hidden") return;
+        page.removeEventListener("visibilitychange", onVisible);
+        settle();
+      };
+      page.addEventListener("visibilitychange", onVisible);
+    };
+    const raf = globalThis.requestAnimationFrame;
+    if (typeof raf === "function") raf(() => raf(whenVisible));
+    else setTimeout(whenVisible, 0);
+  }
+
   function isDesktop() {
     return (globalThis.innerWidth || 1280) >= DESKTOP_BREAKPOINT_PX;
   }
@@ -1049,18 +1167,25 @@
     const total = customersRows.length;
     const first = customersPageIndex * CUSTOMERS_PAGE_SIZE;
     const shown = customersRows.slice(first, first + CUSTOMERS_PAGE_SIZE);
-    const rows = shown.map((row) => {
+    visibleCaseLinks = new Map();
+    const rows = shown.map((row, offset) => {
       const li = el("li", "mp-customer-item");
       const text = el("div", "mp-action-item-text");
       const code = String(row.order_id || "").slice(0, 8);
+      const title = `${code} · ${causeLabel(row.cause)}`;
+      const deadline = msg("customerDue", { date: formatDay(row.ship_by) });
       text.append(
-        el("p", "mp-action-item-title", `${code} · ${causeLabel(row.cause)}`),
-        el("p", "mp-action-item-meta", msg("customerDue", { date: formatDay(row.ship_by) }))
+        el("p", "mp-action-item-title", title),
+        el("p", "mp-action-item-meta", deadline)
       );
       li.append(text);
       if (row.case_available !== false) {
         const link = el("a", "btn btn-secondary mp-action-link", msg("openCase"));
         link.href = withReturnHint(`/?case=${encodeURIComponent(row.order_id || "")}#triage-main`);
+        // On return, the focused link needs to identify the order even outside the list.
+        link.setAttribute("aria-label", `${msg("openCase")} · ${title} · ${deadline}`);
+        caseLinkInfo.set(link, { id: String(row.order_id || ""), index: first + offset });
+        visibleCaseLinks.set(first + offset, link);
         li.append(link);
       }
       return li;
@@ -1273,10 +1398,12 @@
       activeController = null;
       if (isError) {
         activePayload = null;
+        pendingReturn = null;
         setStatusView("error");
       } else {
         activePayload = data;
         renderPayload(data, false);
+        restoreReturn(data);
       }
     }
 
@@ -1346,5 +1473,10 @@
     }
   });
 
+  if (els.customersList) {
+    els.customersList.addEventListener("click", rememberCaseOpen);
+  }
+
+  pendingReturn = takeReturn();
   loadMonday();
 })();

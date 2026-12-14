@@ -417,7 +417,7 @@ html[data-rp-theme="night"] .mp-provenance-row {
 .mp-part-tab[aria-selected="true"] {
   border-color: var(--accent, #2c5e4f);
   background: var(--accent, #2c5e4f);
-  color: #ffffff;
+  color: var(--rp-accent-ink, #ffffff);
 }
 
 /* Focus visible for keyboard navigation */
@@ -593,7 +593,7 @@ html[data-rp-theme="night"] .mp-copy-status {
 
 .mp-card .btn-primary {
   background: var(--accent, #2c5e4f);
-  color: #ffffff;
+  color: var(--rp-accent-ink, #ffffff);
 }
 
 .mp-card .btn-primary:hover {

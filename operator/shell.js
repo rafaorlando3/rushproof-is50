@@ -332,6 +332,73 @@
     };
     renderMondayBack();
     page.addEventListener("holidayrush:languagechange", renderMondayBack);
+
+    const MONDAY_RISK_KEY = "rp.monday.risk.v1";
+    const MONDAY_RISK_TTL_MS = 15 * 60 * 1000;
+    const hasExpectedMondayReferrer = () => {
+      if (path !== "/" || Array.from(params).length !== 2) return false;
+      const rawRef = page.referrer;
+      if (typeof rawRef !== "string" || !rawRef) return false;
+      try {
+        const ref = new URL(rawRef);
+        return Boolean(globalThis.location?.origin)
+          && ref.origin === globalThis.location.origin
+          && ref.pathname === "/monday.html" && !ref.search && !ref.username && !ref.password;
+      } catch {
+        return false;
+      }
+    };
+    const takeMondayRiskReturn = () => {
+      let raw = null;
+      try {
+        const store = globalThis.sessionStorage;
+        if (!store) return null;
+        raw = store.getItem(MONDAY_RISK_KEY);
+        if (raw !== null) store.removeItem(MONDAY_RISK_KEY);
+      } catch {
+        return null;
+      }
+      if (typeof raw !== "string" || !raw || !hasExpectedMondayReferrer()) return null;
+      let rec;
+      try {
+        rec = JSON.parse(raw);
+      } catch {
+        return null;
+      }
+      if (!rec || typeof rec !== "object" || Array.isArray(rec)) return null;
+      if (Object.keys(rec).sort().join(",") !== "at,id,index,phase,snapshot") return null;
+      if (rec.phase !== "out" || rec.id !== validOrder) return null;
+      if (!Number.isSafeInteger(rec.index) || rec.index < 0) return null;
+      if (typeof rec.snapshot !== "string" || !/^[0-9a-f]{64}$/.test(rec.snapshot)) return null;
+      if (!Number.isSafeInteger(rec.at)) return null;
+      const now = Date.now();
+      if (rec.at > now || now - rec.at > MONDAY_RISK_TTL_MS) return null;
+      return { id: rec.id, index: rec.index, snapshot: rec.snapshot, at: rec.at };
+    };
+    const pendingMondayReturn = takeMondayRiskReturn();
+    if (pendingMondayReturn) {
+      mondayBack.addEventListener("click", (event) => {
+        if (event.defaultPrevented) return;
+        if (typeof event.button === "number" && event.button !== 0) return;
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        const now = Date.now();
+        if (pendingMondayReturn.at > now || now - pendingMondayReturn.at > MONDAY_RISK_TTL_MS) return;
+        try {
+          globalThis.sessionStorage?.setItem(
+            MONDAY_RISK_KEY,
+            JSON.stringify({
+              phase: "back",
+              id: pendingMondayReturn.id,
+              index: pendingMondayReturn.index,
+              snapshot: pendingMondayReturn.snapshot,
+              at: pendingMondayReturn.at,
+            }),
+          );
+        } catch {
+          // Storage denied: preserve native link navigation without restoration.
+        }
+      });
+    }
   }
 
   // Page navigation that the frame already covers is hidden, not removed, so page scripts keep working.
