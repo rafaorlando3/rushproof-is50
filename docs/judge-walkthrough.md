@@ -190,3 +190,21 @@ python3 -m tools.receiving_shortfall --snapshot snapshot.json --dataset PATH_TO_
 ```
 
 Check the lot labels before acting. If all 28 share an expiry, the earliest that works is January 5, 2027 under strict (>21 days) or January 4 under inclusive (≥21 days). One day earlier leaves only 381 baskets covered. If the original 27 retain the assumed February 16 expiry, a separate extra unit can expire as early as January 3 or January 2, respectively. FEFO uses that unit early and preserves longer-dated stock for later baskets.
+
+#### Has picking started?
+
+Replay the same shortage from December 11. Keep the original 27 units at their assumed February 16 expiry and test a separate extra unit available on December 12.
+
+```sh
+python3 -m tools.pick_lock --snapshot snapshot.json --dataset PATH_TO_DATASET
+```
+
+| What is fixed? | Earliest expiry, strict | Earliest expiry, inclusive | Existing baskets whose lot assignments change |
+|---|---|---|---|
+| Before picking, full FEFO replay | Jan 3, 2027 | Jan 2, 2027 | 7 |
+| Before picking, one exchange | Jan 3, 2027 | Jan 2, 2027 | 1 |
+| Keep all 388 allocations fixed | Feb 16, 2027 | Feb 15, 2027 | 0 |
+
+Each row covers all 389 at its own threshold. With the same short-dated extra unit, the first two cover 389 and the locked plan covers 388.
+
+Check `one_swap.changes`. Basket `0832d2ad` uses the extra unit on December 12 and gives up one longer-dated unit. Basket `f528eaa3` can then use that unit on January 25 along with its other three components. All 387 other assignments stay intact. This is a historical simulation. Never reopen a picked or shipped basket on this evidence. Confirm the actual receiving time and expiry first.
