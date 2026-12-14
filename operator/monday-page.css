@@ -122,7 +122,7 @@ html[data-rp-theme="night"] .mp-state-card[data-state="error"] {
   margin-bottom: 10px;
 }
 
-.mp-card-head h3 {
+.mp-card-head h2 {
   margin: 0;
   font-size: 1rem;
 }

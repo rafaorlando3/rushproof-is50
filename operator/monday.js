@@ -1307,14 +1307,14 @@
     syncDefaultFoldOpen(preserveFoldState);
 
     renderActions(payload);
-    charts.renderKpis(els.kpis, wf);
+    charts.renderKpis(els.kpis, wf, payload.snapshot_sha256);
 
     const blocked = wf.lost_expiry + wf.lost_competition;
     els.waterfallBrief.textContent = msg("wfBrief", {
       served: formatNum(wf.served_today),
       blocked: formatNum(blocked),
     });
-    charts.renderWaterfall(els.waterfall, wf, assumedLife);
+    charts.renderWaterfall(els.waterfall, wf, assumedLife, payload.snapshot_sha256);
 
     if (Array.isArray(payload.inbound) && payload.inbound.length) {
       els.inboundCard.hidden = false;
