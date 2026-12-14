@@ -38,6 +38,8 @@
   // Optional with older HTML: without them the form still works and only these lines are skipped.
   const receiptOrigin = element("origin");
   const receiptScope = element("scope");
+  // Civil day beside each native date field. Optional with older HTML.
+  const civilDates = [[arrival, element("arrival-civil")], [expiry, element("expiry-civil")]];
   let context = null;
   let controller = null;
   let receipt = null;
@@ -89,6 +91,44 @@
     quantity.value = values.quantity;
     arrival.value = values.arrival;
     expiry.value = values.expiry;
+    showCivilDates();
+    markFieldsSeen();
+  }
+
+  // Last field values the page has reacted to. A change event that repeats them (pickers often fire input and
+  // then change for the same edit) must not cancel a pending simulation or drop a good result.
+  let seenValues = null;
+  function markFieldsSeen() {
+    seenValues = currentValues();
+  }
+  function fieldsChanged() {
+    const values = currentValues();
+    return !seenValues || draftFields.some((field) => seenValues[field] !== values[field]);
+  }
+
+  // The native field follows the device locale (12/11/2026 can read as 11 December or 12 November). This names
+  // the same ISO day with month words in the app language, in UTC, whatever the browser locale or time zone.
+  // ISO when Intl is missing or refuses the language, or for years below 1000 that would print without 4 digits.
+  function civilDay(value) {
+    if (!canonicalDate(value)) return "";
+    const format = globalThis.Intl?.DateTimeFormat;
+    if (typeof format !== "function" || value < "1000") return value;
+    try {
+      return new format(globalThis.HolidayRushLanguage?.getLanguage?.() || "en",
+        {year: "numeric", month: "short", day: "numeric", timeZone: "UTC"}).format(new Date(value + "T00:00:00Z"));
+    } catch {
+      return value;
+    }
+  }
+
+  function showCivilDates() {
+    for (const [field, time] of civilDates) {
+      if (!time) continue;
+      const day = civilDay(field.value);
+      if (time.textContent !== day) time.textContent = day;
+      if (day) time.setAttribute("datetime", field.value);
+      else time.removeAttribute("datetime");
+    }
   }
 
   function currentValues() {
@@ -629,9 +669,22 @@
   }
 
   form.addEventListener("input", () => {
+    showCivilDates();
+    markFieldsSeen();
     resetResult();
     updateDraft();
   });
+  // Some date pickers report only on change. A real change is an edit like input: the old result, download and
+  // any pending reply go, and the draft follows. A change that repeats the values already seen does nothing.
+  form.addEventListener("change", () => {
+    showCivilDates();
+    if (!fieldsChanged()) return;
+    markFieldsSeen();
+    resetResult();
+    updateDraft();
+  });
+  // A language switch rewrites only the two civil dates, never the simulation or its result.
+  document.addEventListener?.("holidayrush:languagechange", showCivilDates);
   draftReset?.addEventListener("click", () => {
     if (!suggested) return;
     resetResult();
@@ -644,6 +697,8 @@
     const date = nextExpiry;
     resetResult();
     expiry.value = date;
+    showCivilDates();
+    markFieldsSeen();
     updateDraft();
     showCopy(status, "Keep this basket on hold. Expiry updated to {date}. Run the simulation to check this receipt.",
       {date});

@@ -12,6 +12,7 @@ function bootEditorModule(name, load, fetchHandler = busyResponse, sessionStorag
   const script = fs.readFileSync(path.join(__dirname, "../operator", name + ".js"), "utf8");
   const nodes = new Map();
   const requests = [];
+  const documentEvents = new Map();
   let focused = null;
   function element(id) {
     if (!nodes.has(id)) {
@@ -42,7 +43,8 @@ function bootEditorModule(name, load, fetchHandler = busyResponse, sessionStorag
   }
   const sandbox = {
     // extras.missing simulates older HTML without the newer elements.
-    document: { getElementById: (id) => (extras.missing?.includes(id) ? null : element(id)), createElement: () => ({}) },
+    document: { getElementById: (id) => (extras.missing?.includes(id) ? null : element(id)), createElement: () => ({}),
+      addEventListener: (type, listener) => documentEvents.set(type, listener) },
     fetch: async (route, options) => {
       requests.push({ route, body: JSON.parse(options.body) });
       return fetchHandler(route, options);
@@ -52,12 +54,13 @@ function bootEditorModule(name, load, fetchHandler = busyResponse, sessionStorag
     RecoveryQuantity: recoveryQty,
     ...(extras.crypto !== undefined ? { crypto: extras.crypto } : {}),
     ...(extras.language ? { HolidayRushLanguage: extras.language } : {}),
+    ...("Intl" in extras ? { Intl: extras.Intl } : {}),
   };
   vm.runInNewContext(script, sandbox);
   load(sandbox);
   const field = (suffix) => element(name + "-" + suffix);
   return {
-    field, requests, sandbox,
+    field, requests, sandbox, documentEvents,
     submit: () => field("form").events.get("submit")({ preventDefault() {} }),
     edit: () => field("form").events.get("input")(),
     focused: () => focused,
@@ -893,4 +896,285 @@ test("older HTML without the origin and scope lines keeps the form, result and d
   assert.equal(editor.field("download").textContent, "Download proof · Qty 4");
   assert.equal(editor.field("origin").textContent, "");
   assert.equal(editor.field("scope").textContent, "");
+});
+
+// Civil dates beside the native fields (IS50-DATAS-0103).
+function languageStub(initial = "en") {
+  let current = initial;
+  return {
+    getLanguage: () => current,
+    set(next) { current = next; },
+    message(element, source, values = {}) {
+      element.textContent = source.replace(/\{([A-Za-z]+)\}/g, (token, key) => Object.hasOwn(values, key) ? String(values[key]) : token);
+    },
+  };
+}
+
+function civil(editor) {
+  return ["arrival", "expiry"].map((name) => {
+    const time = editor.field(name + "-civil");
+    return [time.textContent, time.getAttribute("datetime")];
+  });
+}
+
+function switchLanguage(editor, language, next) {
+  language.set(next);
+  editor.documentEvents.get("holidayrush:languagechange")();
+}
+
+test("each date label names the same ISO day in the app language, in UTC, for all four languages", () => {
+  const language = languageStub();
+  const editor = bootEditor(null, {}, blockedReceipt, {language});
+  setFields(editor, "117", "2026-12-11", "2027-01-11");
+  editor.edit();
+  for (const [code, arrivalDay, expiryDay] of [
+    ["en", "Dec 11, 2026", "Jan 11, 2027"],
+    ["pt-BR", "11 de dez. de 2026", "11 de jan. de 2027"],
+    ["es", "11 dic 2026", "11 ene 2027"],
+    ["zh-Hans", "2026年12月11日", "2027年1月11日"],
+  ]) {
+    switchLanguage(editor, language, code);
+    assert.deepEqual(civil(editor), [[arrivalDay, "2026-12-11"], [expiryDay, "2027-01-11"]], code);
+  }
+  // Year boundaries stay on the ISO day whatever the process time zone.
+  setFields(editor, "4", "2026-12-31", "2027-01-01");
+  editor.edit();
+  assert.deepEqual(civil(editor), [["2026年12月31日", "2026-12-31"], ["2027年1月1日", "2027-01-01"]]);
+  setFields(editor, "4", "2028-02-29", "2028-03-01");
+  editor.edit();
+  switchLanguage(editor, language, "en");
+  assert.deepEqual(civil(editor), [["Feb 29, 2028", "2028-02-29"], ["Mar 1, 2028", "2028-03-01"]]);
+});
+
+test("civil dates follow load, restored draft, date-only edits, the expiry shortcut and reset", async () => {
+  const storage = storageFixture();
+  const language = languageStub("pt-BR");
+  const editor = bootEditor(storage, {}, blockedReceipt, {language});
+  assert.deepEqual(civil(editor), [["11 de dez. de 2026", "2026-12-11"], ["13 de jan. de 2027", "2027-01-13"]]);
+
+  editor.field("arrival").value = "2026-12-12";
+  editor.edit();
+  assert.deepEqual(civil(editor)[0], ["12 de dez. de 2026", "2026-12-12"], "arrival-only edit");
+  assert.deepEqual(civil(editor)[1], ["13 de jan. de 2027", "2027-01-13"]);
+
+  const restored = bootEditor(storage, {}, blockedReceipt, {language});
+  assert.deepEqual(civil(restored)[0], ["12 de dez. de 2026", "2026-12-12"], "restored draft");
+
+  restored.field("expiry").value = "2027-01-12";
+  restored.edit();
+  await restored.submit();
+  assert.equal(restored.field("expiry-next-action").hidden, false);
+  restored.field("expiry-next").events.get("click")();
+  assert.deepEqual(civil(restored)[1], ["13 de jan. de 2027", "2027-01-13"], "expiry shortcut");
+
+  restored.field("arrival").value = "2026-12-20";
+  restored.edit();
+  restored.field("draft-reset").events.get("click")();
+  assert.deepEqual(civil(restored), [["11 de dez. de 2026", "2026-12-11"], ["13 de jan. de 2027", "2027-01-13"]], "reset");
+});
+
+test("an empty, partial or impossible value clears the old civil text and datetime", () => {
+  const editor = bootEditor(null, {}, blockedReceipt, {language: languageStub()});
+  assert.equal(civil(editor)[1][0], "Jan 13, 2027");
+  for (const value of ["", "2027-02-31", "2027-1-5", "20270113", "2027-01-13T00:00"]) {
+    editor.field("expiry").value = value;
+    editor.edit();
+    assert.deepEqual(civil(editor)[1], ["", null], JSON.stringify(value));
+    assert.deepEqual(civil(editor)[0], ["Dec 11, 2026", "2026-12-11"]);
+  }
+  // A picker that only reports on change still updates the label, without a request.
+  editor.field("expiry").value = "2027-01-14";
+  editor.field("form").events.get("change")();
+  assert.deepEqual(civil(editor)[1], ["Jan 14, 2027", "2027-01-14"]);
+  assert.equal(editor.requests.length, 0);
+});
+
+test("a language switch rewrites only the civil dates and keeps the result, status and download", async () => {
+  const language = languageStub();
+  const editor = bootEditor(null, {}, blockedReceipt, {language});
+  setFields(editor, "4", "2026-12-11", "2027-01-11");
+  editor.edit();
+  await editor.submit();
+  const before = ["result", "download", "status", "origin", "decision"].map((id) =>
+    [editor.field(id).hidden, editor.field(id).textContent]);
+  switchLanguage(editor, language, "zh-Hans");
+  assert.deepEqual(civil(editor), [["2026年12月11日", "2026-12-11"], ["2027年1月11日", "2027-01-11"]]);
+  assert.deepEqual(["result", "download", "status", "origin", "decision"].map((id) =>
+    [editor.field(id).hidden, editor.field(id).textContent]), before);
+  assert.equal(editor.requests.length, 1);
+  assert.deepEqual(["quantity", "arrival", "expiry"].map((name) => editor.field(name).value), ["4", "2026-12-11", "2027-01-11"]);
+});
+
+test("without Intl, with a refused language or before year 1000 the label falls back to the ISO day", () => {
+  const noIntl = bootEditor(null, {}, blockedReceipt, {language: languageStub(), Intl: undefined});
+  assert.deepEqual(civil(noIntl), [["2026-12-11", "2026-12-11"], ["2027-01-13", "2027-01-13"]]);
+
+  const refused = bootEditor(null, {}, blockedReceipt, {language: languageStub("not a tag!")});
+  assert.deepEqual(civil(refused)[0], ["2026-12-11", "2026-12-11"]);
+
+  const early = bootEditor(null, {}, blockedReceipt, {language: languageStub()});
+  early.field("arrival").value = "0999-12-31";
+  early.edit();
+  assert.deepEqual(civil(early)[0], ["0999-12-31", "0999-12-31"]);
+
+  // Without the language module the label uses English and still names the ISO day.
+  const plain = bootEditor(null, {}, blockedReceipt);
+  assert.deepEqual(civil(plain)[0], ["Dec 11, 2026", "2026-12-11"]);
+});
+
+test("older HTML without the time elements keeps every field, event and result working", async () => {
+  const language = languageStub();
+  const editor = bootEditor(null, {}, blockedReceipt,
+    {language, missing: ["editable-receipt-arrival-civil", "editable-receipt-expiry-civil"]});
+  setFields(editor, "4", "2026-12-11", "2027-01-11");
+  editor.edit();
+  editor.field("form").events.get("change")();
+  switchLanguage(editor, language, "es");
+  await editor.submit();
+  assert.equal(editor.field("result").hidden, false);
+  assert.equal(editor.field("download").hidden, false);
+  assert.deepEqual(civil(editor), [["", null], ["", null]]);
+});
+
+// Change-only pickers (IS50-DATAS-0103B, qa/pilot-event.json): 117 units, expiry moved from 01/11 to the 01/10 cutoff.
+const LEAD_117 = {native_lead: {...ORIGIN_CONTEXT.native_lead, quantity: 117}};
+const DRAFT_KEY = "holiday-rush:receipt-draft:v1";
+
+function receipt117(_route, options) {
+  return {ok: true, json: async () => makeEditedPayload(JSON.parse(options.body), LEAD_117)};
+}
+
+function delayed117() {
+  const pending = [];
+  return {
+    pending,
+    handler: (_route, options) => new Promise((resolve) => pending.push(() => resolve(receipt117(_route, options)))),
+  };
+}
+
+const pickerChange = (editor) => editor.field("form").events.get("change")();
+
+function resultState(editor) {
+  return {result: editor.field("result").hidden, download: editor.field("download").hidden,
+    origin: editor.field("origin").textContent};
+}
+
+async function approved117(storage, handler = receipt117, language = languageStub("pt-BR")) {
+  const editor = bootEditor(storage, LEAD_117, handler, {language});
+  setFields(editor, "117", "2026-12-11", "2027-01-11");
+  editor.edit();
+  await editor.submit();
+  return editor;
+}
+
+test("a change-only picker that moves expiry drops the old result and download and saves the new draft", async () => {
+  const storage = storageFixture();
+  const editor = await approved117(storage);
+  assert.deepEqual(resultState(editor), {result: false, download: false, origin: "Your simulated receipt · Qty 117"});
+
+  editor.field("expiry").value = "2027-01-10";
+  pickerChange(editor);
+  assert.deepEqual(resultState(editor), {result: true, download: true, origin: EDITED_COPY});
+  assert.deepEqual(civil(editor)[1], ["10 de jan. de 2027", "2027-01-10"]);
+  assert.equal(JSON.parse(storage.getItem(DRAFT_KEY)).values.expiry, "2027-01-10");
+  assert.equal(bootEditor(storage, LEAD_117).field("expiry").value, "2027-01-10", "the restored draft keeps the new day");
+  assert.equal(editor.requests.length, 1);
+});
+
+test("a change that only repeats the values keeps a good result and never cancels a pending simulation", async () => {
+  const storage = storageFixture();
+  const editor = await approved117(storage);
+  pickerChange(editor);
+  pickerChange(editor);
+  assert.deepEqual(resultState(editor), {result: false, download: false, origin: "Your simulated receipt · Qty 117"});
+
+  // input then change for the same edit: one reset, then the run completes despite the trailing change.
+  const later = delayed117();
+  const pending = bootEditor(storage, LEAD_117, later.handler, {language: languageStub("pt-BR")});
+  setFields(pending, "117", "2026-12-11", "2027-01-12");
+  pending.edit();
+  pickerChange(pending);
+  const run = pending.submit();
+  pickerChange(pending);
+  later.pending.shift()();
+  await run;
+  assert.equal(pending.requests.length, 1);
+  assert.deepEqual(resultState(pending), {result: false, download: false, origin: "Your simulated receipt · Qty 117"});
+});
+
+test("a real change-only edit while a simulation is pending drops the late reply", async () => {
+  const later = delayed117();
+  const editor = bootEditor(null, LEAD_117, later.handler, {language: languageStub()});
+  setFields(editor, "117", "2026-12-11", "2027-01-11");
+  editor.edit();
+  const run = editor.submit();
+  editor.field("expiry").value = "2027-01-10";
+  pickerChange(editor);
+  later.pending.shift()();
+  await run;
+  assert.deepEqual(resultState(editor), {result: true, download: true, origin: EDITED_COPY});
+  assert.equal(editor.field("status").textContent, "");
+  assert.equal(editor.field("expiry").value, "2027-01-10");
+});
+
+test("a change-only edit of arrival or quantity also invalidates the result", async () => {
+  for (const [name, value] of [["arrival", "2026-12-12"], ["quantity", "116"]]) {
+    const storage = storageFixture();
+    const editor = await approved117(storage);
+    editor.field(name).value = value;
+    pickerChange(editor);
+    assert.deepEqual(resultState(editor), {result: true, download: true, origin: EDITED_COPY}, name);
+    assert.equal(JSON.parse(storage.getItem(DRAFT_KEY)).values[name], value, name);
+  }
+});
+
+test("after the expiry shortcut, reset or a language switch a repeated change changes nothing", async () => {
+  const language = languageStub("pt-BR");
+  const editor = bootEditor(null, LEAD_117, receipt117, {language});
+  // Fixture cutoff 2027-01-12: an expiry on the cutoff offers the next day.
+  setFields(editor, "117", "2026-12-11", "2027-01-12");
+  editor.edit();
+  await editor.submit();
+  assert.equal(editor.field("expiry-next-action").hidden, false);
+  editor.field("expiry-next").events.get("click")();
+  const shortcutStatus = editor.field("status").textContent;
+  assert.match(shortcutStatus, /2027-01-13/);
+  pickerChange(editor);
+  assert.equal(editor.field("status").textContent, shortcutStatus, "the shortcut message survives a repeated change");
+  assert.equal(editor.focused(), editor.field("expiry").id);
+
+  await editor.submit();
+  assert.equal(editor.field("result").hidden, false);
+  switchLanguage(editor, language, "zh-Hans");
+  pickerChange(editor);
+  assert.deepEqual(resultState(editor), {result: false, download: false, origin: "Your simulated receipt · Qty 117"});
+  assert.deepEqual(civil(editor)[1], ["2027年1月13日", "2027-01-13"]);
+
+  editor.field("draft-reset").events.get("click")();
+  assert.deepEqual(resultState(editor), {result: true, download: true, origin: SUGGESTED_COPY});
+  pickerChange(editor);
+  assert.equal(editor.field("draft-reset").hidden, true);
+  assert.deepEqual(resultState(editor), {result: true, download: true, origin: SUGGESTED_COPY});
+  assert.equal(editor.requests.length, 2);
+});
+
+test("loaded, restored or reset values run without typing and survive a repeated change", async () => {
+  const storage = storageFixture();
+  const editor = bootEditor(storage, {}, blockedReceipt, {language: languageStub()});
+  await editor.submit();
+  assert.equal(editor.requests[0].body.quantity, 1, "suggested values, no input event");
+  pickerChange(editor);
+  assert.deepEqual(resultState(editor), {result: false, download: false, origin: "Your simulated receipt · Qty 1"});
+
+  editor.field("quantity").value = "58";
+  editor.edit();
+  const restored = bootEditor(storage, {}, blockedReceipt, {language: languageStub()});
+  await restored.submit();
+  pickerChange(restored);
+  assert.deepEqual(resultState(restored), {result: false, download: false, origin: "Your simulated receipt · Qty 58"});
+
+  restored.field("draft-reset").events.get("click")();
+  await restored.submit();
+  pickerChange(restored);
+  assert.deepEqual(resultState(restored), {result: false, download: false, origin: "Your simulated receipt · Qty 1"});
 });
