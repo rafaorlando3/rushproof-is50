@@ -8,16 +8,20 @@ from pathlib import Path
 
 from rushproof.baseline import allocate
 from rushproof.inbound_recovery import PRIORITY_SKU
+from rushproof.inspection_inputs import expand
 from rushproof.inspection_receipt import build, verify
 from rushproof.inspection_replay import replay
 from rushproof.recovery import residual_snapshot
 from rushproof.triage import json_sha256
 
 SELECTION_SHA256 = "b6021709a3cdd170c3c8f108da4c15bb9e68fdbaba389666631120ebfadeaa5c"
+INPUTS_SHA256 = "74a03df2b4dc8c15864c3850db18f685e09a56c3fb4de3ef6cb2f6492c4dfaa2"
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def _pinned(read_json, path, expected):
+    if path.is_symlink() or not path.is_file():
+        raise ValueError(f"Unexpected inspection input: {path.name}")
     value = read_json(path)
     if json_sha256(value) != expected:
         raise ValueError(f"Unexpected inspection input: {path.name}")
@@ -45,7 +49,7 @@ def _portfolio(snapshot, receipt, policy, portfolio, protected, paired):
             | set(sim["covered_by_candidate_only"]))
 
 
-def reconstruct(snapshot, policy, portfolio, read_json):
+def reconstruct(snapshot, policy, portfolio, read_json, *, installed=False):
     """Return the verified study inputs and expected receipt digest for this cohort."""
     if policy not in ("strict", "inclusive") or portfolio not in ("FEFO", "RushProof"):
         raise ValueError("Unknown inspection scenario")
@@ -54,13 +58,22 @@ def reconstruct(snapshot, policy, portfolio, read_json):
     def demo(name):
         return _pinned(read_json, ROOT / "judge-demo" / name, selections["demo_sha256"][name])
 
-    case = demo("case.json")
+    if installed:
+        # The image includes the Python packages, but not the static website.
+        # Never silently switch input sources when a checkout has missing files.
+        inputs = _pinned(read_json, ROOT / "rushproof/inspection_inputs.json", INPUTS_SHA256)
+        if inputs["sources"] != selections["demo_sha256"]:
+            raise ValueError("Installed inputs are from a different study")
+        case, receipt, paired = expand(inputs, policy)
+    else:
+        case = demo("case.json")
+        receipt = demo(f"receipts/{policy}.json")
+        paired = demo("receipts/paired-promises.json")
+
     # The official case builder excludes only installation-specific source metadata.
     source = {k: v for k, v in snapshot.items() if k != "source"}
     if json_sha256(source) != case["snapshot_sha256"]:
         raise ValueError("This example requires the matching original SCO snapshot")
-    receipt = demo(f"receipts/{policy}.json")
-    paired = demo("receipts/paired-promises.json")
     if (receipt["snapshot_sha256"] != case["snapshot_sha256"]
             or receipt["source_commit"] != case["source_commit"]
             or receipt["receipt"] != paired["receipt"]):
@@ -84,9 +97,9 @@ def reconstruct(snapshot, policy, portfolio, read_json):
     return x, plan["receipt_sha256"]
 
 
-def checked_receipt(snapshot, policy, portfolio, read_json, *, submitted=None):
+def checked_receipt(snapshot, policy, portfolio, read_json, *, submitted=None, installed=False):
     """Refuse any mismatch, including a self-consistent replacement of the order set."""
-    source, expected = reconstruct(snapshot, policy, portfolio, read_json)
+    source, expected = reconstruct(snapshot, policy, portfolio, read_json, installed=installed)
     generated = build(source)
     if json_sha256(generated) != expected:
         raise ValueError("Inspection replay differs from the audited receipt")

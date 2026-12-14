@@ -2,6 +2,35 @@
 
 This offline example withholds 60 units of PART004 from the lot expiring January 24, 2027. It assumes 117 incoming units of PART001 on December 11, 2026 with **unconfirmed** expiry on January 13, 2027. Nothing is reserved or shipped.
 
+## Check the installed example
+
+This command is for the local candidate that includes `scripts.inspect_installed`.
+The published v1.1.2 listing and the v1.1.0 installer do not establish that
+this command is available in an older image.
+
+Once the Monday panel is ready, open a terminal in the same project folder.
+Use the same local Docker context that started RushProof. If the context
+points to a remote host, stop. Run this single line on macOS, Windows or Linux.
+
+```sh
+docker compose exec -T -w /opt/rushproof rushproof python3 -B -m scripts.inspect_installed --policy strict --portfolio RushProof
+```
+
+Look for the first order short before replanning. For order `f892a603`, only
+the volume-first plan covers it. Choosing commitments first instead keeps
+seven more original commitments at the cost of eleven complete orders.
+
+For a second check, change `strict` to `inclusive`. To compare starting
+portfolios under the same rule, change `RushProof` to `FEFO`.
+
+The command uses Python in the running container. It reads the installation
+snapshot and checks the reconstructed receipt against a pinned digest. It
+does not export the snapshot, query SCO again or change stock. If setup is
+in progress, wait for the panel. If verification fails, check the candidate
+version and dataset. Keep the lot on hold.
+
+## Verify a receipt from a full checkout
+
 Use Python 3.10 or later in the checkout root with the original 389-order SCO export used for the demo. Replace `snapshot.json` with its path. Pick a new output filename to preserve earlier runs.
 
 ```sh
