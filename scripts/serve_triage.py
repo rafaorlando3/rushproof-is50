@@ -57,6 +57,9 @@ DOCK_EXAMPLE_SHA256 = "1effac03ac6ecf742d72ee4e861414ab814640b28c9814087790845e8
 # Identity receipt of the same dock case (identidade-1307): file bytes including the final LF. Read only, never a
 # release, not a live simulation. Same gate as the dock example.
 DOCK_IDENTITY_SHA256 = "a158d7686d73ddaea66c4ed8edaf283a24e8eeacb55896835468085aee228378"
+# Pick-lock proof (escolha-1149): tools.pick_lock replayed on the official snapshot and receiving plan. Historical
+# simulation of 2026-12-11, expiry not confirmed, read only. Canonical json_sha256 of the parsed operator/pick-lock.json.
+PICK_LOCK_SHA256 = "a6e78c1ce6e68edc25da47049907c62f1f091e0c4fda71ad4ad2428ae6ff5e5e"
 # API path, file stem, status prefix and trusted digest for the fixed examples.
 PINNED_EXAMPLES = {
     "/api/arrival-example": ("arrival-example", "arrival_example", ARRIVAL_EXAMPLE_SHA256),
@@ -187,6 +190,28 @@ def receiving_horizon_source(workqueue, stock_snapshot):
                 and envelope.get("evidence_sha256") == json_sha256(body)):
             return 200, envelope
     return 409, {"status": "receiving_horizon_incompatible"}
+
+
+def pick_lock_proof(assets, receiving_status, receiving_view, stock_snapshot):
+    """(status, error, raw bytes). Served only on the official snapshot and plan, from the pinned proof file."""
+    if (receiving_status != 200 or stock_snapshot is None or snapshot_identity(stock_snapshot) != ARRIVAL_SNAPSHOT
+            or receiving_view.get("snapshot_sha256") != ARRIVAL_SNAPSHOT
+            or receiving_view.get("evidence_sha256") != LOT_RULE_HORIZON):
+        return 409, {"status": "pick_lock_incompatible"}, None
+    try:
+        raw = (assets / "pick-lock.json").read_bytes()
+    except OSError:
+        return 404, {"status": "pick_lock_unavailable"}, None
+    try:
+        proof = json.loads(raw)
+    except ValueError:
+        return 409, {"status": "pick_lock_unverified"}, None
+    if (not isinstance(proof, dict) or json_sha256(proof) != PICK_LOCK_SHA256
+            or proof.get("snapshot_sha256") != ARRIVAL_SNAPSHOT or proof.get("plan_sha256") != LOT_RULE_HORIZON
+            or proof.get("simulation") is not True or proof.get("expiry_confirmed") is not False
+            or not isinstance(proof.get("results"), dict) or set(proof["results"]) != {"strict", "inclusive"}):
+        return 409, {"status": "pick_lock_unverified"}, None
+    return 200, None, raw
 
 
 def receiving_horizon_for(workqueue, stock_snapshot):
@@ -628,6 +653,15 @@ def handler_for(catalog, assets, model_command=None, lot_command=None, live_budg
                     self.send_json(409, {"status": f"{status}_unverified"})
                     return
                 self.send_data(200, "application/json", example)
+            elif url.path == "/api/pick-lock":
+                if url.query:
+                    self.send_json(400, {"status": "invalid_pick_lock_query"})
+                    return
+                status, error, raw = pick_lock_proof(assets, receiving_status, receiving_view, stock_snapshot)
+                if raw is None:
+                    self.send_json(status, error)
+                else:
+                    self.send_data(200, "application/json", raw)
             elif url.path == "/api/receiving-horizon":
                 if url.query:
                     self.send_json(400, {"status": "invalid_receiving_horizon_query"})

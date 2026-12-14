@@ -2028,3 +2028,131 @@ html[data-rp-theme="night"] #rp-brief-recovery-shipment {
     padding-inline: 6px;
   }
 }
+
+/* On-demand pick-lock proof inside #receiving-horizon (no motion, 320px safe). */
+#pick-lock[hidden] {
+  display: none;
+}
+
+#pick-lock {
+  margin-top: 0.9rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--border, #e3ded6);
+  border-radius: 8px;
+  background: var(--rp-surface-2, #f5f2ed);
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+}
+
+#pick-lock-toggle {
+  scroll-margin-block: 5rem;
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text, #1c1917);
+  line-height: 1.35;
+}
+
+#pick-lock-toggle:focus-visible,
+#pick-lock-download:focus-visible {
+  outline: 2px solid var(--accent, #2c5e4f);
+  outline-offset: 2px;
+}
+
+.pick-lock-body {
+  margin-top: 0.7rem;
+  display: grid;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.pick-lock-note,
+.pick-lock-caveat {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--text, #1c1917);
+}
+
+.pick-lock-compare {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+@media (min-width: 640px) {
+  .pick-lock-compare {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.pick-lock-card,
+.pick-lock-rules {
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--border, #e3ded6);
+  border-radius: 6px;
+  background: var(--surface, #ffffff);
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+}
+
+.pick-lock-card h3,
+.pick-lock-rules h3 {
+  margin: 0 0 0.35rem;
+  font-size: 0.95rem;
+  line-height: 1.3;
+}
+
+.pick-lock-card p,
+.pick-lock-rules ul {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.pick-lock-rules ul {
+  padding-inline-start: 1.1rem;
+  display: grid;
+  gap: 0.3rem;
+}
+
+#pick-lock-download {
+  scroll-margin-block: 5rem;
+  justify-self: start;
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+html[data-rp-theme="night"] #pick-lock {
+  background: var(--rp-surface-2, #1f2421);
+  border-color: var(--border, #2f3834);
+}
+
+html[data-rp-theme="night"] .pick-lock-card,
+html[data-rp-theme="night"] .pick-lock-rules {
+  background: var(--surface, #161a18);
+  border-color: var(--border, #2f3834);
+}
+
+html[data-rp-theme="night"] #pick-lock-toggle,
+html[data-rp-theme="night"] .pick-lock-note,
+html[data-rp-theme="night"] .pick-lock-caveat {
+  color: var(--text, #f5f2ed);
+}
+
+@media (max-width: 360px) {
+  #pick-lock {
+    padding: 0.6rem;
+  }
+
+  .pick-lock-card,
+  .pick-lock-rules {
+    padding: 0.55rem 0.6rem;
+  }
+}

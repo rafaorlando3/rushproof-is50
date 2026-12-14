@@ -98,6 +98,8 @@ function createHarness({ fetchImpl, languageImpl } = {}) {
     document,
     fetch: fetchImpl,
     HolidayRushLanguage: languageImpl,
+    crypto: require('node:crypto').webcrypto,
+    TextEncoder: require('node:util').TextEncoder,
   };
   sandbox.globalThis = sandbox;
   vm.runInNewContext(SCRIPT_SOURCE, sandbox, { filename: 'receiving-horizon.js' });
@@ -269,5 +271,36 @@ test('rejects unsafe or malformed payloads and keeps panel hidden', async () => 
     const ok = await api.init(async () => ({ ok: true, status: 200, json: async () => bad }));
     assert.equal(ok, false);
     assert.equal(byId.get('receiving-horizon').hidden, true);
+  }
+});
+
+test('only the pinned pick comparison is offered, without hiding the receiving plan', async () => {
+  const load = name => JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'operator', name), 'utf8'));
+  const { byId, api } = createHarness();
+  for (const suffix of ['', '-toggle', '-note', '-compare', '-rules', '-caveat', '-download']) {
+    const id = 'pick-lock' + suffix;
+    byId.set(id, new MockElement('div', id));
+  }
+  const horizon = load('receiving-horizon.json');
+  const proof = load('pick-lock.json');
+  const run = async body => api.init(async url => ({
+    ok: true, status: 200, json: async () => url === '/api/pick-lock' ? body : horizon,
+  }));
+  assert.equal(await run(proof), true);
+  assert.equal(byId.get('pick-lock').hidden, false);
+  assert.equal(byId.get('pick-lock').open, false);
+  assert.equal(byId.get('pick-lock-download').getAttribute('href'), '/api/pick-lock');
+  for (const mutate of [
+    p => { p.snapshot_sha256 = 'f'.repeat(64); },
+    p => { p.results.strict.one_swap.changes[0].quantity *= -1; },
+    p => { p.results.inclusive.locked_at -= 1; },
+    p => { p.results.strict.locked_min_expiry = '2027-01-09'; },
+  ]) {
+    const altered = load('pick-lock.json');
+    mutate(altered);
+    assert.equal(await run(altered), true);
+    assert.equal(byId.get('receiving-horizon').hidden, false);
+    assert.equal(byId.get('pick-lock').hidden, true);
+    assert.equal(byId.get('pick-lock-download').getAttribute('href'), null);
   }
 });

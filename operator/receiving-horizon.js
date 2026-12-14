@@ -2,8 +2,20 @@
   "use strict";
 
   const ENDPOINT = "/api/receiving-horizon";
+  const PICK_LOCK_ENDPOINT = "/api/pick-lock";
   const DIGEST_RE = /^[a-f0-9]{64}$/;
   const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+  function shortCode(id) {
+    const text = String(id);
+    return UUID_RE.test(text) ? text.slice(0, 8) : text;
+  }
+
+  function daysBetween(startIso, endIso) {
+    const ms = Date.parse(endIso + "T00:00:00Z") - Date.parse(startIso + "T00:00:00Z");
+    return Math.round(ms / 86400000);
+  }
 
   function showCopy(element, source, values = {}) {
     if (!element) return;
@@ -119,7 +131,210 @@
     return { panel, toggle, body, status, select, lines, fallback, download };
   }
 
+  function getPickLockElements() {
+    const panel = document.getElementById("pick-lock");
+    const toggle = document.getElementById("pick-lock-toggle");
+    const note = document.getElementById("pick-lock-note");
+    const compare = document.getElementById("pick-lock-compare");
+    const rules = document.getElementById("pick-lock-rules");
+    const caveat = document.getElementById("pick-lock-caveat");
+    const download = document.getElementById("pick-lock-download");
+    if (!panel || !toggle || !note || !compare || !rules || !caveat || !download) {
+      return null;
+    }
+    return { panel, toggle, note, compare, rules, caveat, download };
+  }
+
+  function hidePickLock(pickEls) {
+    if (!pickEls) return;
+    pickEls.panel.hidden = true;
+    pickEls.panel.open = false;
+    showCopy(pickEls.note, "");
+    pickEls.compare.replaceChildren();
+    pickEls.rules.replaceChildren();
+    showCopy(pickEls.caveat, "");
+    pickEls.download.hidden = true;
+    pickEls.download.removeAttribute("href");
+    pickEls.download.removeAttribute("download");
+  }
+
+  function validatePickLockPolicy(policy, totalOrders) {
+    if (!policy || typeof policy !== "object" || Array.isArray(policy)) return null;
+    if (!isNonEmptyString(policy.target_id, 128)) return null;
+    if (!isCanonicalDate(policy.target_ship_by)) return null;
+    if (!isCanonicalDate(policy.flexible_min_expiry)) return null;
+    if (!isCanonicalDate(policy.locked_min_expiry)) return null;
+    const deltaDays = daysBetween(policy.flexible_min_expiry, policy.locked_min_expiry);
+    if (!Number.isSafeInteger(deltaDays) || deltaDays < 0) return null;
+    if (!isSafeNonNegativeInt(policy.short_complete) || policy.short_complete > totalOrders) return null;
+    if (!isSafeNonNegativeInt(policy.locked_before) || policy.locked_before > totalOrders) return null;
+    if (!isSafePositiveInt(policy.locked_at) || policy.locked_at > totalOrders) return null;
+    if (!Array.isArray(policy.flexible_changed_ids) || policy.flexible_changed_ids.length === 0) return null;
+    if (!policy.flexible_changed_ids.every((id) => isNonEmptyString(id, 128))) return null;
+    const swap = policy.one_swap;
+    if (!swap || typeof swap !== "object" || Array.isArray(swap)) return null;
+    if (!isNonEmptyString(swap.donor_id, 128)) return null;
+    if (!isSafePositiveInt(swap.complete) || swap.complete > totalOrders) return null;
+    return {
+      target_id: policy.target_id,
+      target_ship_by: policy.target_ship_by,
+      flexible_min_expiry: policy.flexible_min_expiry,
+      locked_min_expiry: policy.locked_min_expiry,
+      delta_days: deltaDays,
+      short_complete: policy.short_complete,
+      locked_before: policy.locked_before,
+      locked_at: policy.locked_at,
+      fefo_changed: policy.flexible_changed_ids.length,
+      donor_id: swap.donor_id,
+      swap_complete: swap.complete,
+    };
+  }
+
+  function validatePickLock(data, expectedPlanSha256, totalOrders) {
+    if (!data || typeof data !== "object" || Array.isArray(data)) return null;
+    if (data.simulation !== true || data.expiry_confirmed !== false) return null;
+    if (typeof data.plan_sha256 !== "string" || !DIGEST_RE.test(data.plan_sha256)) return null;
+    if (data.plan_sha256 !== expectedPlanSha256) return null;
+    if (typeof data.snapshot_sha256 !== "string" || !DIGEST_RE.test(data.snapshot_sha256)) return null;
+    if (!data.results || typeof data.results !== "object" || Array.isArray(data.results)) return null;
+    const strict = validatePickLockPolicy(data.results.strict, totalOrders);
+    const inclusive = validatePickLockPolicy(data.results.inclusive, totalOrders);
+    if (!strict || !inclusive) return null;
+    return {
+      plan_sha256: data.plan_sha256,
+      snapshot_sha256: data.snapshot_sha256,
+      strict,
+      inclusive,
+    };
+  }
+
+  function renderPickLock(pickEls, proof, totalOrders) {
+    const s = proof.strict;
+    const inc = proof.inclusive;
+
+    showCopy(
+      pickEls.note,
+      "Dec 11 simulation. One extra unit on Dec 12, 2026. Arrival and expiry unconfirmed."
+    );
+
+    const beforeCard = document.createElement("section");
+    beforeCard.setAttribute("class", "pick-lock-card");
+    const beforeHeading = document.createElement("h3");
+    showCopy(beforeHeading, "Before picking");
+    const beforeText = document.createElement("p");
+    showCopy(
+      beforeText,
+      "{complete} of {total} with either plan. FEFO reassigns lots in {fefo_changed} baskets. Swapping one unit in {donor} also covers {target}.",
+      {
+        complete: s.swap_complete,
+        total: totalOrders,
+        fefo_changed: s.fefo_changed,
+        donor: shortCode(s.donor_id),
+        target: shortCode(s.target_id),
+      }
+    );
+    beforeCard.append(beforeHeading, beforeText);
+
+    const afterCard = document.createElement("section");
+    afterCard.setAttribute("class", "pick-lock-card");
+    const afterHeading = document.createElement("h3");
+    showCopy(afterHeading, "After picking");
+    const afterText = document.createElement("p");
+    showCopy(
+      afterText,
+      "With the same expiry, {before} of {total}. Covering all {after} without swaps requires {delta} more days of shelf life.",
+      {
+        before: s.locked_before,
+        after: s.locked_at,
+        total: totalOrders,
+        delta: s.delta_days,
+      }
+    );
+    afterCard.append(afterHeading, afterText);
+    pickEls.compare.replaceChildren(beforeCard, afterCard);
+
+    const rulesHeading = document.createElement("h3");
+    showCopy(rulesHeading, "Earliest expiry before and after picking");
+    // Keep the year, month and day on one line on narrow screens.
+    const displayDate = iso => iso.replaceAll("-", "‑");
+    const rulesList = document.createElement("ul");
+    const strictItem = document.createElement("li");
+    showCopy(
+      strictItem,
+      "Strict (>21 days) · {before} → {after}",
+      { before: displayDate(s.flexible_min_expiry), after: displayDate(s.locked_min_expiry) }
+    );
+    const inclusiveItem = document.createElement("li");
+    showCopy(
+      inclusiveItem,
+      "Inclusive (≥21 days) · {before} → {after}",
+      { before: displayDate(inc.flexible_min_expiry), after: displayDate(inc.locked_min_expiry) }
+    );
+    rulesList.append(strictItem, inclusiveItem);
+    pickEls.rules.replaceChildren(rulesHeading, rulesList);
+
+    showCopy(
+      pickEls.caveat,
+      "Keep picked baskets intact. Check the lot label first."
+    );
+    pickEls.download.setAttribute("href", PICK_LOCK_ENDPOINT);
+    pickEls.download.setAttribute(
+      "download",
+      "holiday-rush-pick-lock-" + proof.plan_sha256.slice(0, 12) + ".json"
+    );
+    pickEls.download.hidden = false;
+    pickEls.panel.open = false;
+    pickEls.panel.hidden = false;
+  }
+
+  // Pin the parsed proof, including both policies and the signed lot changes.
+  // The fixed receipt contains only ASCII keys and values, integers and booleans.
+  const PICK_LOCK_SHA256 = "a6e78c1ce6e68edc25da47049907c62f1f091e0c4fda71ad4ad2428ae6ff5e5e";
+  async function verifiedPickLock(data) {
+    if (!globalThis.crypto?.subtle) return false;
+    const canonical = JSON.stringify(data, (_, value) => {
+      if (!value || typeof value !== "object" || Array.isArray(value)) return value;
+      return Object.fromEntries(Object.keys(value).sort().map(key => [key, value[key]]));
+    });
+    const digest = await globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(canonical));
+    return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("") === PICK_LOCK_SHA256;
+  }
+
+  let pickLockToken = 0;
+
+  async function loadPickLock(fetcher, expectedPlanSha256, totalOrders) {
+    const pickEls = getPickLockElements();
+    if (!pickEls) return false;
+    hidePickLock(pickEls);
+    const token = ++pickLockToken;
+    try {
+      const response = await fetcher(PICK_LOCK_ENDPOINT, {
+        method: "GET",
+        cache: "no-store",
+        headers: { Accept: "application/json" },
+      });
+      if (token !== pickLockToken || !response?.ok) {
+        if (token === pickLockToken) hidePickLock(pickEls);
+        return false;
+      }
+      const raw = await response.json();
+      if (token !== pickLockToken) return false;
+      const proof = validatePickLock(raw, expectedPlanSha256, totalOrders);
+      if (!proof) {
+        hidePickLock(pickEls);
+        return false;
+      }
+      if (!(await verifiedPickLock(raw)) || token !== pickLockToken) return false;
+      renderPickLock(pickEls, proof, totalOrders);
+      return true;
+    } catch {
+      if (token === pickLockToken) hidePickLock(pickEls);
+      return false;
+    }
+  }
+
   function hidePanel(els) {
+    ++pickLockToken;
     els.panel.hidden = true;
     els.panel.open = false;
     els.select.replaceChildren();
@@ -129,6 +344,7 @@
     els.download.hidden = true;
     els.download.removeAttribute("href");
     els.download.removeAttribute("download");
+    hidePickLock(getPickLockElements());
   }
 
   function renderShipment(els, data, shipment, announce) {
@@ -310,7 +526,13 @@
       });
       if (!response?.ok) return false;
       const data = await response.json();
-      if (els) return render(data);
+      if (els) {
+        const rendered = render(data);
+        if (rendered && getPickLockElements()) {
+          await loadPickLock(fetcher, data.evidence_sha256, data.total_orders);
+        }
+        return rendered;
+      }
       const available = validatePayload(data) !== null;
       link.hidden = !available;
       return available;

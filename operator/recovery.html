@@ -804,6 +804,17 @@
         <div id="receiving-horizon-fallback" class="notice-box notice-warn" aria-live="polite"></div>
         <a id="receiving-horizon-download" class="btn btn-secondary" href="/api/receiving-horizon"
           download="receiving-plan.json" data-i18n>Download receiving proof</a>
+        <details id="pick-lock" class="pick-lock" hidden>
+          <summary id="pick-lock-toggle" data-i18n>One more PART001 unit. Which basket changes?</summary>
+          <div id="pick-lock-body" class="pick-lock-body">
+            <p id="pick-lock-note" class="pick-lock-note"></p>
+            <div id="pick-lock-compare" class="pick-lock-compare"></div>
+            <div id="pick-lock-rules" class="pick-lock-rules"></div>
+            <p id="pick-lock-caveat" class="pick-lock-caveat"></p>
+            <a id="pick-lock-download" class="btn btn-secondary" href="/api/pick-lock"
+              download="pick-lock-proof.json" hidden data-i18n>Download comparison</a>
+          </div>
+        </details>
         <div id="arrival-example" hidden></div>
         <div id="lot-rule" hidden></div>
       </div>

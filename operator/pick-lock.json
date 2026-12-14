@@ -1,0 +1,172 @@
+{
+ "expiry_confirmed": false,
+ "plan_sha256": "10175f6aa418f35c5e0484e17f5c0b38b6a61655193cb90e7ea336e459541b83",
+ "results": {
+  "inclusive": {
+   "flexible_changed_ids": [
+    "0832d2ad-0f72-459f-932e-6c301bafbc00",
+    "4bd2ecff-fe01-4756-a5f1-f328c65c7ab8",
+    "57be59c9-0171-4809-9966-c79ee23130f1",
+    "59b1ba45-e1ce-4ffe-af90-f65e4e625586",
+    "99630afa-cd5a-4a8d-bab5-63b3c411ec33",
+    "bce01a2f-48b1-43cd-9963-35961f2efee6",
+    "dc1f1ba2-31d6-4fe4-b3d1-284392b85cbe"
+   ],
+   "flexible_min_expiry": "2027-01-02",
+   "locked_at": 389,
+   "locked_before": 388,
+   "locked_min_expiry": "2027-02-15",
+   "locked_new_lines": [
+    {
+     "lot_id": "arrival:81b8b7b9-c823-4381-a91b-d9d44fc91f95:PART001:extra",
+     "order_id": "f528eaa3-5b74-48c6-b8cf-bbdc7dc4fd07",
+     "quantity": 1
+    },
+    {
+     "lot_id": "arrival:99571a54-2447-4517-bc51-04cd31d803c3:PART004",
+     "order_id": "f528eaa3-5b74-48c6-b8cf-bbdc7dc4fd07",
+     "quantity": 1
+    },
+    {
+     "lot_id": "arrival:be9cb7cb-6875-4cc7-b13c-61eb7257cbc2:PART005",
+     "order_id": "f528eaa3-5b74-48c6-b8cf-bbdc7dc4fd07",
+     "quantity": 1
+    },
+    {
+     "lot_id": "arrival:f9cf1253-8c6c-4b4b-9218-20d123d66fe0:PART016",
+     "order_id": "f528eaa3-5b74-48c6-b8cf-bbdc7dc4fd07",
+     "quantity": 1
+    }
+   ],
+   "locked_plan_sha256": "3772ce53ebf1d3dc86df43cffb553135a08876859ef5ac6306e00c845c2e74e0",
+   "one_swap": {
+    "changes": [
+     {
+      "lot_id": "arrival:81b8b7b9-c823-4381-a91b-d9d44fc91f95:PART001",
+      "order_id": "0832d2ad-0f72-459f-932e-6c301bafbc00",
+      "quantity": -1
+     },
+     {
+      "lot_id": "arrival:81b8b7b9-c823-4381-a91b-d9d44fc91f95:PART001:extra",
+      "order_id": "0832d2ad-0f72-459f-932e-6c301bafbc00",
+      "quantity": 1
+     },
+     {
+      "lot_id": "arrival:81b8b7b9-c823-4381-a91b-d9d44fc91f95:PART001",
+      "order_id": "f528eaa3-5b74-48c6-b8cf-bbdc7dc4fd07",
+      "quantity": 1
+     },
+     {
+      "lot_id": "arrival:99571a54-2447-4517-bc51-04cd31d803c3:PART004",
+      "order_id": "f528eaa3-5b74-48c6-b8cf-bbdc7dc4fd07",
+      "quantity": 1
+     },
+     {
+      "lot_id": "arrival:be9cb7cb-6875-4cc7-b13c-61eb7257cbc2:PART005",
+      "order_id": "f528eaa3-5b74-48c6-b8cf-bbdc7dc4fd07",
+      "quantity": 1
+     },
+     {
+      "lot_id": "arrival:f9cf1253-8c6c-4b4b-9218-20d123d66fe0:PART016",
+      "order_id": "f528eaa3-5b74-48c6-b8cf-bbdc7dc4fd07",
+      "quantity": 1
+     }
+    ],
+    "complete": 389,
+    "donor_id": "0832d2ad-0f72-459f-932e-6c301bafbc00",
+    "donor_ship_by": "2026-12-12",
+    "extra_lot_id": "arrival:81b8b7b9-c823-4381-a91b-d9d44fc91f95:PART001:extra",
+    "old_lot_id": "arrival:81b8b7b9-c823-4381-a91b-d9d44fc91f95:PART001",
+    "plan_sha256": "cd0b3e15fe885f1bc5006d634b2b82aee6aed02ebbc5e1ed99c501eae279fcf9"
+   },
+   "short_complete": 388,
+   "short_plan_sha256": "3cf636ea04d43ca08796a4fa9fb0d68b0c3de7d7bb500af720f96316d963758c",
+   "target_id": "f528eaa3-5b74-48c6-b8cf-bbdc7dc4fd07",
+   "target_ship_by": "2027-01-25"
+  },
+  "strict": {
+   "flexible_changed_ids": [
+    "0832d2ad-0f72-459f-932e-6c301bafbc00",
+    "4bd2ecff-fe01-4756-a5f1-f328c65c7ab8",
+    "57be59c9-0171-4809-9966-c79ee23130f1",
+    "59b1ba45-e1ce-4ffe-af90-f65e4e625586",
+    "99630afa-cd5a-4a8d-bab5-63b3c411ec33",
+    "bce01a2f-48b1-43cd-9963-35961f2efee6",
+    "dc1f1ba2-31d6-4fe4-b3d1-284392b85cbe"
+   ],
+   "flexible_min_expiry": "2027-01-03",
+   "locked_at": 389,
+   "locked_before": 388,
+   "locked_min_expiry": "2027-02-16",
+   "locked_new_lines": [
+    {
+     "lot_id": "arrival:81b8b7b9-c823-4381-a91b-d9d44fc91f95:PART001:extra",
+     "order_id": "f528eaa3-5b74-48c6-b8cf-bbdc7dc4fd07",
+     "quantity": 1
+    },
+    {
+     "lot_id": "arrival:99571a54-2447-4517-bc51-04cd31d803c3:PART004",
+     "order_id": "f528eaa3-5b74-48c6-b8cf-bbdc7dc4fd07",
+     "quantity": 1
+    },
+    {
+     "lot_id": "arrival:be9cb7cb-6875-4cc7-b13c-61eb7257cbc2:PART005",
+     "order_id": "f528eaa3-5b74-48c6-b8cf-bbdc7dc4fd07",
+     "quantity": 1
+    },
+    {
+     "lot_id": "arrival:f9cf1253-8c6c-4b4b-9218-20d123d66fe0:PART016",
+     "order_id": "f528eaa3-5b74-48c6-b8cf-bbdc7dc4fd07",
+     "quantity": 1
+    }
+   ],
+   "locked_plan_sha256": "2937fbdf40dffdf1e18f0883e1cb07e66f2177490f03f3b73e3669260d532645",
+   "one_swap": {
+    "changes": [
+     {
+      "lot_id": "arrival:81b8b7b9-c823-4381-a91b-d9d44fc91f95:PART001",
+      "order_id": "0832d2ad-0f72-459f-932e-6c301bafbc00",
+      "quantity": -1
+     },
+     {
+      "lot_id": "arrival:81b8b7b9-c823-4381-a91b-d9d44fc91f95:PART001:extra",
+      "order_id": "0832d2ad-0f72-459f-932e-6c301bafbc00",
+      "quantity": 1
+     },
+     {
+      "lot_id": "arrival:81b8b7b9-c823-4381-a91b-d9d44fc91f95:PART001",
+      "order_id": "f528eaa3-5b74-48c6-b8cf-bbdc7dc4fd07",
+      "quantity": 1
+     },
+     {
+      "lot_id": "arrival:99571a54-2447-4517-bc51-04cd31d803c3:PART004",
+      "order_id": "f528eaa3-5b74-48c6-b8cf-bbdc7dc4fd07",
+      "quantity": 1
+     },
+     {
+      "lot_id": "arrival:be9cb7cb-6875-4cc7-b13c-61eb7257cbc2:PART005",
+      "order_id": "f528eaa3-5b74-48c6-b8cf-bbdc7dc4fd07",
+      "quantity": 1
+     },
+     {
+      "lot_id": "arrival:f9cf1253-8c6c-4b4b-9218-20d123d66fe0:PART016",
+      "order_id": "f528eaa3-5b74-48c6-b8cf-bbdc7dc4fd07",
+      "quantity": 1
+     }
+    ],
+    "complete": 389,
+    "donor_id": "0832d2ad-0f72-459f-932e-6c301bafbc00",
+    "donor_ship_by": "2026-12-12",
+    "extra_lot_id": "arrival:81b8b7b9-c823-4381-a91b-d9d44fc91f95:PART001:extra",
+    "old_lot_id": "arrival:81b8b7b9-c823-4381-a91b-d9d44fc91f95:PART001",
+    "plan_sha256": "8ee517e5bbe60d29be5244828074ad1a636990299bd6f4e9d1544dcae66f063f"
+   },
+   "short_complete": 388,
+   "short_plan_sha256": "31fee2fd9ee98157f326a48c24f393ea936a97eca52b24f31b10b3d4882a7c17",
+   "target_id": "f528eaa3-5b74-48c6-b8cf-bbdc7dc4fd07",
+   "target_ship_by": "2027-01-25"
+  }
+ },
+ "simulation": true,
+ "snapshot_sha256": "c8b3f84a8cdf0557f59820021637b744f62cf765127c6f146865b2700dacc734"
+}
