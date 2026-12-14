@@ -1141,4 +1141,5 @@ globalThis.HolidayRushMessages = Object.freeze({
   "Keep picked baskets intact. Check the lot label first.": ["Mantenha as cestas separadas intactas. Confira a etiqueta do lote.", "Conserva las cestas preparadas. Verifica la etiqueta del lote.", "勿改动已拣好的礼篮。先核对批次标签。"],
   "Separate example: +1 PART001 before or after picking": ["Exemplo separado: +1 PART001 antes ou depois de separar", "Ejemplo separado: +1 PART001 antes o después de surtir", "独立示例：拣货前后多 1 件 PART001"],
   "Separate historical example. Does not change this basket.": ["Exemplo histórico separado. Não altera esta cesta.", "Ejemplo histórico separado. No cambia esta cesta.", "独立历史示例，不改变当前礼篮。"],
+  "Arrival timeline": ["Cronologia da remessa", "Cronología del envío", "到货时间线"],
 });

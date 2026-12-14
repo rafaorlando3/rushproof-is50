@@ -2023,19 +2023,71 @@ h4 {
   }
 }
 
-/* Step 2 summary card: the verified status moves into the card, the original line stays for screen readers. */
-.guided-receiving .rp-brief-step {
-  margin: 12px 0 14px;
+/* Put the verified dates and the primary action ahead of the optional timeline. */
+.guided-receiving .receiving-hold {
+  margin: 0 0 0.55rem;
+  padding: 0.5rem 0.7rem;
+  line-height: 1.35;
 }
 
+.guided-receiving .receiving-verdict,
 .guided-receiving.rp-briefed .receiving-verdict {
-  position: absolute !important;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  clip-path: inset(50%);
-  white-space: nowrap;
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip: auto;
+  clip-path: none;
+  white-space: normal;
+  padding: 0.55rem 0.75rem;
+  margin: 0 0 0.6rem;
+}
+
+.guided-receiving .guided-receiving-status {
+  line-height: 1.35;
+}
+
+.guided-receiving .receiving-dates {
+  margin: 0.2rem 0 0;
+  line-height: 1.35;
+}
+
+.guided-receiving .guided-receiving-actions {
+  margin-block: 0.55rem 0.75rem;
+}
+
+.guided-receiving .rp-brief-step {
+  margin: 10px 0 12px;
+}
+
+/* The receiving brief repeats the first sentence of the visible status.
+   Keep its text available to the voice and full-analysis controllers. */
+.guided-receiving.rp-briefed .receiving-verdict:has(#guided-receiving-status:not(:empty))
+  ~ #rp-brief-receiving #rp-brief-receiving-text {
+  display: none;
+}
+
+.receiving-timeline-details {
+  margin: 0.5rem 0 0.6rem;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.receiving-timeline-details:has(> #guided-timeline[hidden]) {
+  display: none;
+}
+
+.receiving-timeline-details > summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.88rem;
+  line-height: 1.35;
+}
+
+.receiving-timeline-details > summary:focus-visible {
+  outline: 2px solid var(--rp-accent, #0f5c4d);
+  outline-offset: 2px;
 }
 
 .guided-receiving .rp-brief-step .rp-receiving-more {

@@ -199,6 +199,15 @@
       </div>
       <h1 id="guided-receiving-heading" tabindex="-1" aria-describedby="guided-receiving-step" data-i18n>Can incoming stock cover the shortage?</h1>
       <p id="guided-receiving-hold" class="receiving-hold" data-i18n>Keep the basket on hold until the arriving lot and its expiry are confirmed.</p>
+      <div class="receiving-verdict">
+        <p id="guided-receiving-status" class="guided-receiving-status" role="status" aria-live="polite"></p>
+        <p id="guided-receiving-dates" class="receiving-dates" hidden></p>
+      </div>
+      <div class="guided-receiving-actions">
+        <a id="guided-to-simulation" class="btn btn-primary" hidden data-i18n>Next: test the receipt</a>
+        <button id="guided-retry-receiving" class="btn btn-secondary" type="button" hidden data-i18n>Retry shipment check</button>
+        <button id="guided-back-to-basket" class="btn btn-secondary" type="button" data-i18n>Back to the basket</button>
+      </div>
       <section id="rp-brief-receiving" class="rp-brief rp-brief-step" aria-labelledby="rp-brief-receiving-title" data-state="loading" hidden>
         <div class="rp-brief-head">
           <span class="rp-brief-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M12 3l1.9 6.1L20 11l-6.1 1.9L12 19l-1.9-6.1L4 11l6.1-1.9L12 3Z"/></svg></span>
@@ -207,7 +216,10 @@
         </div>
         <div class="rp-brief-skeleton" aria-hidden="true"><span></span><span></span></div>
         <p id="rp-brief-receiving-text" class="rp-brief-text"></p>
-        <figure id="guided-timeline" class="rp-timeline" hidden></figure>
+        <details id="guided-timeline-details" class="workflow-detail receiving-timeline-details">
+          <summary data-i18n>Arrival timeline</summary>
+          <figure id="guided-timeline" class="rp-timeline" hidden></figure>
+        </details>
         <div class="rp-brief-foot">
           <button id="rp-brief-receiving-play" type="button" class="rp-brief-play" hidden>
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="rp-play" d="M8 5v14l11-7z"/><path class="rp-pause" d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
@@ -218,15 +230,6 @@
         </div>
         <audio id="rp-brief-receiving-audio" preload="auto" hidden></audio>
       </section>
-      <div class="receiving-verdict">
-        <p id="guided-receiving-status" class="guided-receiving-status" role="status" aria-live="polite"></p>
-        <p id="guided-receiving-dates" class="receiving-dates" hidden></p>
-      </div>
-      <div class="guided-receiving-actions">
-        <a id="guided-to-simulation" class="btn btn-primary" hidden data-i18n>Next: test the receipt</a>
-        <button id="guided-retry-receiving" class="btn btn-secondary" type="button" hidden data-i18n>Retry shipment check</button>
-        <button id="guided-back-to-basket" class="btn btn-secondary" type="button" data-i18n>Back to the basket</button>
-      </div>
       <details id="pick-lock" class="workflow-detail pick-lock" hidden>
         <summary id="pick-lock-toggle" data-i18n>Separate example: +1 PART001 before or after picking</summary>
         <div id="pick-lock-body" class="pick-lock-body">
