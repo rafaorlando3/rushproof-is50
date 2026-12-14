@@ -1147,6 +1147,104 @@
     }
   }
 
+  let pendingAnchorGuard = null;
+
+  function createAnchorSuppressor() {
+    if (pendingAnchorGuard) pendingAnchorGuard.restore();
+    let active = false;
+    let target = null;
+    let prevValue = "";
+    let prevPriority = "";
+    let raf1 = null;
+    let raf2 = null;
+
+    const cancelRafs = () => {
+      if (raf1 !== null && typeof globalThis.cancelAnimationFrame === "function") {
+        globalThis.cancelAnimationFrame(raf1);
+      }
+      if (raf2 !== null && typeof globalThis.cancelAnimationFrame === "function") {
+        globalThis.cancelAnimationFrame(raf2);
+      }
+      raf1 = null;
+      raf2 = null;
+    };
+
+    const readAnchor = (el) => {
+      const style = el?.style;
+      if (!style) return null;
+      if (typeof style.getPropertyValue === "function") {
+        return {
+          value: style.getPropertyValue("overflow-anchor"),
+          priority: typeof style.getPropertyPriority === "function"
+            ? style.getPropertyPriority("overflow-anchor")
+            : "",
+        };
+      }
+      if ("overflowAnchor" in style) {
+        return { value: String(style.overflowAnchor || ""), priority: "" };
+      }
+      return null;
+    };
+
+    const writeAnchor = (el, value, priority) => {
+      const style = el?.style;
+      if (!style) return;
+      if (typeof style.setProperty === "function") {
+        if (value) style.setProperty("overflow-anchor", value, priority || "");
+        else if (typeof style.removeProperty === "function") style.removeProperty("overflow-anchor");
+        else style.setProperty("overflow-anchor", "");
+      } else if ("overflowAnchor" in style) {
+        style.overflowAnchor = value;
+      }
+    };
+
+    const restore = () => {
+      cancelRafs();
+      if (pendingAnchorGuard === guard) pendingAnchorGuard = null;
+      if (!active || !target) return;
+      const cur = readAnchor(target);
+      if (cur && cur.value === "none" && cur.priority === "") {
+        writeAnchor(target, prevValue, prevPriority);
+      }
+      active = false;
+      target = null;
+      prevValue = "";
+      prevPriority = "";
+    };
+
+    const suppress = () => {
+      if (active) return;
+      const root = document.scrollingElement || document.documentElement;
+      const cur = readAnchor(root);
+      if (!cur || cur.value === "none") return;
+      target = root;
+      prevValue = cur.value;
+      prevPriority = cur.priority;
+      writeAnchor(target, "none", "");
+      active = true;
+      pendingAnchorGuard = guard;
+    };
+
+    const scheduleRestore = (immediate) => {
+      if (!active) return;
+      if (immediate || typeof globalThis.requestAnimationFrame !== "function") {
+        restore();
+        return;
+      }
+      cancelRafs();
+      raf1 = globalThis.requestAnimationFrame(() => {
+        raf1 = null;
+        raf2 = globalThis.requestAnimationFrame(() => {
+          raf2 = null;
+          restore();
+        });
+      });
+    };
+
+    const guard = { suppress, restore, scheduleRestore };
+    return guard;
+  }
+
   async function loadRecoveryQueue() {
     if (els.reloadBtn.getAttribute("aria-disabled") === "true") return;
     els.reloadBtn.hidden = !els.retryBtn.hidden;
@@ -1209,27 +1307,36 @@
     // follow an operator who has already scrolled elsewhere.
     let anchor = null;
     let anchorTop = 0;
+    let loadFailed = false;
     let userScrolledUp = false;
     let tabbing = false;
     let reanchoredByTab = false;
     let touchStartY = null;
     let touchStartX = null;
+    const anchorGuard = createAnchorSuppressor();
     const watchingIntent = window.location.hash === "#receiving-horizon"
       && typeof window.addEventListener === "function"
       && typeof document.addEventListener === "function";
     const upwardKeys = new Set(["Home", "PageUp", "ArrowUp"]);
+    const downwardKeys = new Set(["End", "PageDown", "ArrowDown"]);
     const markUpwardIntent = () => {
+      anchorGuard.suppress();
       userScrolledUp = true;
       reanchoredByTab = false;
+      tabbing = false;
+    };
+    const markDownwardIntent = () => {
+      anchorGuard.restore();
+      userScrolledUp = false;
       tabbing = false;
     };
     const onIntentWheel = (ev) => {
       if (ev.ctrlKey) return;
       const dy = Number(ev.deltaY) || 0;
       const dx = Number(ev.deltaX) || 0;
-      if (dy < 0 && Math.abs(dy) >= Math.abs(dx)) {
-        markUpwardIntent();
-      }
+      if (Math.abs(dy) < Math.abs(dx) || dy === 0) return;
+      if (dy < 0) markUpwardIntent();
+      else markDownwardIntent();
     };
     const onIntentTouchStart = (ev) => {
       const t = ev.touches?.[0];
@@ -1241,9 +1348,9 @@
       if (!t || touchStartY === null || touchStartX === null) return;
       const dy = t.clientY - touchStartY;
       const dx = t.clientX - touchStartX;
-      if (dy > 4 && Math.abs(dy) >= Math.abs(dx)) {
-        markUpwardIntent();
-      }
+      if (Math.abs(dy) < Math.abs(dx)) return;
+      if (dy > 4) markUpwardIntent();
+      else if (dy < -4) markDownwardIntent();
     };
     const onIntentKeyDown = (ev) => {
       if (ev.key === "Tab") {
@@ -1251,14 +1358,17 @@
         return;
       }
       if (ev.altKey || ev.ctrlKey || ev.metaKey) return;
-      const isUpKey = upwardKeys.has(ev.key) || (ev.key === " " && ev.shiftKey);
-      if (!isUpKey) return;
       const tag = ev.target?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
-      markUpwardIntent();
+      if (upwardKeys.has(ev.key) || (ev.key === " " && ev.shiftKey)) {
+        markUpwardIntent();
+      } else if (downwardKeys.has(ev.key) || (ev.key === " " && !ev.shiftKey)) {
+        markDownwardIntent();
+      }
     };
     const onIntentFocusIn = (ev) => {
       if (tabbing && ev.target?.closest?.("#receiving-horizon[open]")) {
+        anchorGuard.restore();
         userScrolledUp = false;
         reanchoredByTab = true;
       }
@@ -1473,6 +1583,7 @@
         document.getElementById("recovery-main")?.focus?.({preventScroll: true});
       }
     } catch (err) {
+      loadFailed = true;
       els.moduleStatus.hidden = true;
       state.inboundContext = null;
       state.evidenceVerified = false;
@@ -1498,6 +1609,7 @@
     } finally {
       clearTimeout(timeout);
       stopWatchingIntent();
+      anchorGuard.scheduleRestore(loadFailed);
       if (anchor && anchor === document.activeElement && anchor.isConnected) {
         const offset = anchor.getBoundingClientRect().top - anchorTop;
         if (Math.abs(offset) > 1) window.scrollBy({ top: offset, behavior: "instant" });
