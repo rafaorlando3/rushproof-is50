@@ -5,6 +5,8 @@ from pathlib import Path
 import sys
 
 from rushproof.inspection_case import checked_receipt
+from rushproof.inspection_decision import decision
+from rushproof.inspection_text import render
 
 
 def decode(raw: bytes, limit: int) -> dict:
@@ -100,11 +102,18 @@ def main(argv=None):
     parser.add_argument("--policy", choices=("strict", "inclusive"), required=True)
     parser.add_argument("--portfolio", choices=("RushProof", "FEFO"), required=True)
     parser.add_argument("--verify", type=Path, help="Check this inspection-v1 receipt instead of printing JSON")
+    parser.add_argument("--explain", action="store_true",
+                        help="Show how each plan treats the first shortage in a verified receipt")
     args = parser.parse_args(argv)
+    if args.explain and not args.verify:
+        parser.error("--explain requires --verify with a receipt file")
     try:
         submitted = read_json(args.verify) if args.verify else None
         result = checked_receipt(read_json(args.snapshot), args.policy, args.portfolio,
                                  read_json, submitted=submitted)
+        if args.explain:
+            print(render(decision(result)))
+            return 0
     except (OSError, ValueError, RecursionError) as error:
         print(f"Inspection refused: {error}", file=sys.stderr)
         return 1

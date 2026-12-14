@@ -11,6 +11,21 @@ python3 -m scripts.verify_inspection --snapshot snapshot.json --policy strict --
 
 The first command prints a simulation receipt. The second reconstructs the decision, checks the receipt and prints a summary. A mismatched export, policy, portfolio or receipt fails verification. The program uses only local files.
 
+## Will the first order with a shortage still be covered?
+
+Add `--explain` to the verification command. The receipt must pass verification
+before this view can appear. It follows the first affected order through all
+three plans and compares commitments first with volume first.
+
+```sh
+python3 -m scripts.verify_inspection --snapshot snapshot.json --policy strict --portfolio RushProof --verify inspection.json --explain
+```
+
+For the inclusive example, generate a separate receipt using `--policy inclusive`
+and verify it under that same rule. Order `70f9eb4f` initially falls three units
+short. Both replanned selections still cover it. A shortage in the running draw
+alone cannot tell you which order a plan drops.
+
 ## Read the result
 
 - **First partial shortage** shows where a running draw first runs short. That order may still be kept after replanning.
