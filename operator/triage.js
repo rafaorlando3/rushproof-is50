@@ -579,6 +579,14 @@
     showCopy(els.inspectorTitle, formatValue(ev.label));
     renderEvidenceDetail(els.inspectorDetail, formatValue(ev.detail));
 
+    if (state.lotChange && state.deterministicResult && !state.deterministicError) {
+      showCopy(els.inspectorRefs, "{action} ({key})", {
+        action: translate(lotChangeAction),
+        key: ev.id,
+      });
+      return;
+    }
+
     const referencing = (scenario.candidates || [])
       .filter((c) => Array.isArray(c.evidence_ids) && c.evidence_ids.includes(id))
       .map((c) => translate(formatValue(c.label)));
@@ -737,12 +745,24 @@
     }
   }
 
+  function syncRuleModeBadge(result, errorMsg) {
+    if (errorMsg) {
+      setBadge(els.ruleModeBadge, "Rule: error", "err");
+    } else if (!result) {
+      setBadge(els.ruleModeBadge, "Rule: running", "neutral");
+    } else if (state.lotChange) {
+      setBadge(els.ruleModeBadge, "The fixed rule used the saved stock snapshot.", "warn");
+    } else {
+      setBadge(els.ruleModeBadge, "Rule: verified", "ok");
+    }
+  }
+
   function renderDeterministicPanel(result, errorMsg) {
     const scenario = state.activeScenario;
     renderPrimaryDecisionCard(result, errorMsg);
+    syncRuleModeBadge(result, errorMsg);
 
     if (errorMsg) {
-      setBadge(els.ruleModeBadge, "Rule: error", "err");
       els.detLatency.textContent = "n/a";
       showCopy(els.detActionLabel, "Fixed-rule check failed.");
       showCopy(els.detActionMeta, errorMsg);
@@ -751,7 +771,6 @@
     }
 
     if (!result) {
-      setBadge(els.ruleModeBadge, "Rule: running", "neutral");
       els.detLatency.textContent = "...";
       showCopy(els.detActionLabel, "Running fixed rule...");
       showCopy(els.detActionMeta, "");
@@ -760,7 +779,6 @@
     }
 
     const cand = findCandidate(scenario, result.action_id);
-    setBadge(els.ruleModeBadge, "Rule: verified", "ok");
     els.detLatency.textContent = formatLatency(result.latency_ms);
     renderActionLabel(els.detActionLabel, cand, result.action_id);
     showCopy(els.detActionMeta, cand ? "Rule key: {key} · Priority {priority}" : "Rule key: {key} · Not in candidate list",
@@ -975,6 +993,8 @@
       if (seq === state.requestSeq && thisLotSeq === lotSeq) {
         els.checkLotBtn.removeAttribute("aria-disabled");
         renderPrimaryDecisionCard(state.deterministicResult, state.deterministicError);
+        syncRuleModeBadge(state.deterministicResult, state.deterministicError);
+        renderInspector();
         renderCaseStatus();
       }
     }

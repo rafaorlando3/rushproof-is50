@@ -570,3 +570,141 @@ test('decision download: an unrecognized decision is manual_review, and a lot ch
   assert.equal(states.wrongScope.receipt.operator_guidance?.plan_action, 'rebuild_pick_plan');
   assert.equal(states.backOK.receipt.operator_guidance?.plan_action, 'manual_review');
 });
+
+// ---------------------------------------------------------------------------
+// IS50-EVIDENCIA-1349. Evidence tab after a valid lot change: separate saved data from current conduct.
+// Same case, 5 states without a new selection: same (10), changed (9), pending, failed (503), restored (10).
+// No new literal or exact warning class is required: the green verified badge and the stale
+// "Supports action" footer must go, the footer keeps the evidence key and says to hold and rebuild.
+
+async function evidenceSequence({ lang = 'en', evidenceIds = ['ev-1'], ruleFails = false, select = 'ev-1' } = {}) {
+  const scenario = makeScenario('50e1fd5c', 'PART001');
+  const pending = [];
+  const answers = [
+    () => jsonResponse(200, makeLotPayload('PART001')),                        // same
+    () => jsonResponse(200, makeLotPayload('PART001', { quantity: 9 })),       // changed
+    () => { const d = makeDeferred(); pending.push(d); return d.promise; },    // pending -> failed
+    () => jsonResponse(200, makeLotPayload('PART001')),                        // restored
+  ];
+  let lotCalls = 0;
+  const { byId, downloads } = createTriageHarness(async (url) => {
+    if (url.startsWith('/api/scenarios')) return jsonResponse(200, { scenarios: [scenario], snapshot: { as_of: '2026-12-11' } });
+    if (url.startsWith('/api/triage/priority')) {
+      return ruleFails ? jsonResponse(500, { error: 'rule failed' })
+        : jsonResponse(200, { ...makeDeterministic('50e1fd5c'), evidence_ids: evidenceIds });
+    }
+    if (url.startsWith('/api/lot')) return answers[lotCalls++]();
+    throw new Error('Unexpected URL: ' + url);
+  }, { language: languageMock(lang) });
+  await flushMicrotasks();
+
+  // The person selects one item once; every later state arrives without a new selection.
+  const chips = byId.get('det-evidence-chips').children;
+  const listButton = byId.get('evidence-list').children.find((node) => node.listeners?.has('click'));
+  const target = select === 'ev-1' ? listButton : chips.find((node) => (node.textContent || '').includes(select));
+  if (target) target.dispatch('click');
+  await flushMicrotasks();
+
+  const read = () => ({
+    badgeText: byId.get('rule-mode-badge').textContent,
+    badgeClass: byId.get('rule-mode-badge').className,
+    title: byId.get('inspector-title').textContent,
+    detail: byId.get('inspector-detail').textContent,
+    refs: byId.get('inspector-refs').textContent,
+    listFirst: byId.get('evidence-list').children[0],
+    listSize: byId.get('evidence-list').children.length,
+  });
+  const focusCalls = [];
+  const realFocus = FakeElement.prototype.focus;
+  FakeElement.prototype.focus = function focus() { focusCalls.push(this.id || this.tagName); };
+  const states = {};
+  try {
+    states.same = read();
+    const recheck = async () => { byId.get('lot-query-form').dispatch('submit'); await flushMicrotasks(); };
+    await recheck();
+    states.changed = read();
+    await recheck();
+    states.pending = read();
+    pending[0].resolve(jsonResponse(503, { error: 'SCO unavailable' }));
+    await flushMicrotasks();
+    states.failed = read();
+    await recheck();
+    states.restored = read();
+  } finally {
+    FakeElement.prototype.focus = realFocus;
+  }
+  const blocked = ruleFails ? null : (await exported(byId, downloads)).receipt;
+  return { states, focusCalls, blocked, lotCalls };
+}
+
+const DIVERGENT = ['changed', 'pending', 'failed'];
+
+for (const lang of LANGUAGES) {
+  test(`evidence tab (${lang}): saved rule data vs current conduct across same, changed, pending, failed, restored`, async () => {
+    const { states, focusCalls, blocked, lotCalls } = await evidenceSequence({ lang });
+    assert.equal(lotCalls, 4);
+    const base = states.same;
+    const tag = lang === 'en' ? '' : `[${lang}] `;
+    assert.equal(base.badgeClass, 'badge badge-ok', 'before any change the rule badge is the green verified one');
+    assert.match(base.refs, /Supports action: .*ev-1/, 'before any change the footer names the supported action');
+
+    for (const name of DIVERGENT) {
+      const now = states[name];
+      assert.ok(!/\bbadge-ok\b/.test(now.badgeClass), `${name}: no green badge`);
+      assert.notEqual(now.badgeText, base.badgeText, `${name}: not "Rule: verified"`);
+      assert.ok(now.badgeText.trim() && !/Rule: (error|running)/.test(now.badgeText), `${name}: a saved-data warning, not error or running`);
+      if (tag) assert.ok(now.badgeText.startsWith(tag), `${name}: badge text goes through the translation layer`);
+      assert.ok(!/Supports action/.test(now.refs), `${name}: stale recommendation removed`);
+      assert.ok(now.refs.includes('ev-1'), `${name}: evidence key kept`);
+      assert.match(now.refs, /hold/i, `${name}: keep the basket on hold`);
+      assert.match(now.refs, /rebuild the pick plan/i, `${name}: rebuild the plan from current SCO stock`);
+      if (tag) assert.ok(now.refs.startsWith(tag), `${name}: footer text goes through the translation layer`);
+      assert.equal(now.title, base.title, `${name}: selected title kept`);
+      assert.equal(now.detail, base.detail, `${name}: selected body kept`);
+      assert.equal(now.listFirst, base.listFirst, `${name}: evidence list not re-rendered`);
+      assert.equal(now.listSize, base.listSize, `${name}: same list`);
+    }
+    for (const field of ['badgeText', 'badgeClass', 'title', 'detail', 'refs', 'listFirst']) {
+      assert.equal(states.restored[field], base[field], `restored: ${field} back to the original`);
+    }
+    assert.deepEqual(focusCalls, [], 'no focus change during the transitions');
+    assert.equal(blocked.operator_guidance.release_allowed, false, 'basket stays blocked');
+    assert.equal(blocked.decision.ship_now, false);
+  });
+}
+
+test('evidence tab: a rule error and a missing reference are preserved while the lot changes', async () => {
+  const failing = await evidenceSequence({ ruleFails: true });
+  for (const name of ['same', ...DIVERGENT, 'restored']) {
+    assert.equal(failing.states[name].badgeClass, 'badge badge-err', `${name}: rule error kept`);
+    assert.equal(failing.states[name].badgeText, 'Rule: error', name);
+  }
+  const missing = await evidenceSequence({ evidenceIds: ['ev-1', 'ev-missing'], select: 'ev-missing' });
+  assert.match(missing.states.same.title, /Unverified reference: ev-missing/, 'missing reference selected');
+  for (const name of DIVERGENT) {
+    assert.equal(missing.states[name].title, missing.states.same.title, `${name}: missing reference title kept`);
+    assert.equal(missing.states[name].refs, '', `${name}: no instruction attached to a missing reference`);
+    assert.equal(missing.states[name].detail, missing.states.same.detail, name);
+  }
+});
+
+test('evidence tab: a lot change known before the rule answers still shows the warning, never the green badge', async () => {
+  const scenario = makeScenario('50e1fd5c', 'PART001');
+  const rule = makeDeferred();
+  const { byId } = createTriageHarness(async (url) => {
+    if (url.startsWith('/api/scenarios')) return jsonResponse(200, { scenarios: [scenario], snapshot: { as_of: '2026-12-11' } });
+    if (url.startsWith('/api/triage/priority')) return rule.promise;
+    if (url.startsWith('/api/lot')) return jsonResponse(200, makeLotPayload('PART001', { quantity: 9 }));
+    throw new Error('Unexpected URL: ' + url);
+  });
+  await flushMicrotasks();
+  rule.resolve(jsonResponse(200, makeDeterministic('50e1fd5c')));
+  await flushMicrotasks();
+  const badge = byId.get('rule-mode-badge');
+  assert.ok(!/\bbadge-ok\b/.test(badge.className), 'no green badge when the rule arrives after the change');
+  assert.notEqual(badge.textContent, 'Rule: verified');
+  const refs = byId.get('inspector-refs').textContent;
+  assert.ok(!/Supports action/.test(refs));
+  assert.ok(refs.includes('ev-1'));
+  assert.match(refs, /rebuild the pick plan/i);
+});

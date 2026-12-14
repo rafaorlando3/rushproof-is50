@@ -1050,6 +1050,12 @@ h4 {
   font-weight: 700;
 }
 
+@media (max-width: 360px) {
+  .evidence-tabs [role="tab"] {
+    padding-inline: 1px;
+  }
+}
+
 .evidence-tabs [role="tab"]:focus-visible {
   outline-offset: -3px;
 }
@@ -2296,6 +2302,7 @@ html[data-rp-theme="night"] .pick-lock-caveat {
   text-align: start;
 }
 
+.evidence-tabs [role="tab"],
 #btn-open-lot-check,
 #guided-receiving :is(a, button, summary) {
   scroll-margin-block-start: max(84px, 4.5rem);
