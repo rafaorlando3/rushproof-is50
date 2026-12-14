@@ -87,7 +87,8 @@ const CAPTIONS = {
 };
 
 function setup({voices = {available: true, voices: ["cedar", "marin"]}, cedar = "ok", local = "ok", caseKey = "a".repeat(64),
-  next = "Ask the supplier to confirm the arriving lot and its expiry.", receiving = null, recovery = null, beforeRun = null} = {}) {
+  next = "Ask the supplier to confirm the arriving lot and its expiry.", receiving = null, recovery = null, beforeRun = null,
+  lot = false, modal = false} = {}) {
   const calls = [];
   const pending = [];
   const observers = [];
@@ -181,6 +182,14 @@ function setup({voices = {available: true, voices: ["cedar", "marin"]}, cedar = 
   byId["ship-answer"].textContent = "No, keep this basket on hold.";
   byId["plain-cause"].textContent = "The basket needs 1 unit. Other orders now hold some of the required units.";
   byId["plain-next-action"].textContent = next;
+  if (lot) byId["decision-section"].dataset.lotCheckFailed = "true";
+  if (modal) {
+    // The decision card row lets the full analysis dialog mount, as on the page.
+    const row = make("decision-top-row", "div");
+    row.className = "decision-top-row";
+    byId["decision-section"].querySelector = (selector) => (selector === ".decision-top-row" ? row : null);
+    byId["decision-top-row"] = row;
+  }
 
   const response = (status, type, body) => ({
     ok: status >= 200 && status < 300,
@@ -211,9 +220,10 @@ function setup({voices = {available: true, voices: ["cedar", "marin"]}, cedar = 
     return Promise.resolve(response(404, "application/json", {}));
   };
 
+  const observed = [];
   class MutationObserver {
     constructor(callback) { this.callback = callback; observers.push(this); }
-    observe() {}
+    observe(node, options) { observed.push({node, options}); }
     disconnect() {}
   }
 
@@ -257,6 +267,7 @@ function setup({voices = {available: true, voices: ["cedar", "marin"]}, cedar = 
     calls,
     pending,
     el: byId,
+    observed,
     posts: () => calls.filter((call) => call.method === "POST"),
     cedarPosts: () => calls.filter((call) => call.method === "POST" && call.body?.voice === "cedar"),
     rerender: () => observers.forEach((observer) => observer.callback([])),
@@ -555,6 +566,237 @@ test("leaving the step pauses playback, and a Cedar answer that arrives after le
   late.pending[0].resolve();
   await flush();
   assert.equal(late.el["rp-brief-audio"].plays, 0, "nothing plays after leaving");
+});
+
+// IS50-LOTE-1319. Step 1 when GET /api/lot fails for the guided case: the page sets
+// decision-section data-lot-check-failed="true" and removes it when a lookup starts, changes or succeeds.
+const LOT_NOTE = "SCO lot could not be verified.";
+const LOT_BADGE = "Lot check failed.";
+const LOT_CATALOG = (() => {
+  const sandbox = {};
+  sandbox.globalThis = sandbox;
+  runInNewContext(readFileSync(path.join(__dirname, "../operator/messages.js"), "utf8"), sandbox);
+  return sandbox.HolidayRushMessages;
+})();
+const LOT_LANGUAGES = ["en", "pt-BR", "es", "zh-Hans"];
+const count = (text, part) => text.split(part).length - 1;
+const cardText = (page) => page.cedarPosts().map((call) => call.body.text).filter((text) => !/Incoming stock|Simulation result/.test(text) && /^AI-generated voice\./.test(text));
+const modalText = (page) => page.cedarPosts().map((call) => call.body.text).filter((text) => !/^AI-generated voice\./.test(text));
+const setLot = (page, failed) => {
+  if (failed) page.el["decision-section"].dataset.lotCheckFailed = "true";
+  else delete page.el["decision-section"].dataset.lotCheckFailed;
+  page.rerender();
+};
+
+function dialogParts(page) {
+  const tree = (node) => [node, ...(node.children || []).filter((child) => child && typeof child === "object").flatMap(tree)];
+  const panel = page.document.body.children.find((node) => node.tagName === "DIALOG");
+  const nodes = panel ? tree(panel) : [];
+  return {
+    panel,
+    source: nodes.find((node) => node.className.split(/\s+/).includes("triage-summary-voice-hint")),
+    listen: nodes.find((node) => node.tagName === "BUTTON" && node.textContent === "Listen to summary"),
+    trigger: tree(page.el["decision-top-row"]).find((node) => node.dataset?.triageSummary === "basket"),
+  };
+}
+
+test("lot lookup failure: step 1 badge says so, the card sentence stays, and the narration says it once", async () => {
+  const ok = setup();
+  const failed = setup({lot: true});
+  await flush();
+  assert.equal(ok.el["rp-brief-source"].textContent, "Verified rule", "success unchanged");
+  assert.equal(failed.el["rp-brief-source"].textContent, LOT_BADGE);
+  assert.equal(failed.el["rp-brief-text"].textContent, ok.el["rp-brief-text"].textContent, "no new text on the first screen");
+  for (const page of [ok, failed]) {
+    page.el["rp-brief-play"].click();
+    await flush();
+  }
+  const [good] = cardText(ok);
+  const [bad] = cardText(failed);
+  assert.equal(count(good, LOT_NOTE), 0, "success narration unchanged");
+  assert.equal(count(bad, LOT_NOTE), 1);
+  for (const kept of ["No, keep this basket on hold.", "Cause: The basket needs 1 unit.", "Suggested next step: Ask the supplier"]) {
+    assert.ok(bad.includes(kept), "hold, cause and next step kept: " + kept);
+  }
+});
+
+test("a late lot failure drops the old clip and pending answer, and success restores the old badge and narration", async () => {
+  const page = setup();
+  await flush();
+  const play = page.el["rp-brief-play"];
+  play.click();
+  await flush();
+  assert.equal(play.dataset.clip, "ready");
+  const plays = page.el["rp-brief-audio"].plays;
+
+  setLot(page, true);
+  await flush();
+  assert.equal(page.el["rp-brief-source"].textContent, LOT_BADGE);
+  assert.notEqual(play.dataset.clip, "ready", "the success clip is not replayed after the failure");
+  play.click();
+  await flush();
+  assert.equal(cardText(page).length, 2);
+  assert.equal(count(cardText(page)[1], LOT_NOTE), 1);
+  assert.equal(page.el["rp-brief-audio"].plays, plays + 1);
+
+  setLot(page, false); // A new lookup starts or succeeds: the flag is removed.
+  await flush();
+  assert.equal(page.el["rp-brief-source"].textContent, "Verified rule");
+  assert.equal(play.dataset.clip, "ready", "the cached success narration is back, without the lot note");
+  assert.equal(cardText(page).length, 2, "no new request on the way back");
+
+  const late = setup({cedar: "defer"});
+  await flush();
+  late.el["rp-brief-play"].click();
+  await flush();
+  setLot(late, true); // The failure arrives while the success narration is still being prepared.
+  await flush();
+  late.pending[0].resolve();
+  await flush();
+  assert.equal(late.el["rp-brief-audio"].plays, 0, "the old narration never plays");
+  assert.equal(late.el["rp-brief-source"].textContent, LOT_BADGE);
+});
+
+test("lot failure badge and narration in pt-BR, es and zh-Hans come from the existing catalog keys", async () => {
+  const page = setup({lot: true, beforeRun(ctx) {
+    const index = () => LOT_LANGUAGES.indexOf(ctx.HolidayRushLanguage.getLanguage()) - 1;
+    const base = ctx.HolidayRushLanguage.text;
+    ctx.HolidayRushLanguage.text = (source) => (index() >= 0 && LOT_CATALOG[source]?.[index()]) || base(source);
+    ctx.HolidayRushLanguage.message = (node, source) => { node.textContent = ctx.HolidayRushLanguage.text(source); };
+  }});
+  await flush();
+  for (const [index, language] of LOT_LANGUAGES.entries()) {
+    page.setLanguage(language);
+    await flush();
+    const badge = index ? LOT_CATALOG[LOT_BADGE][index - 1] : LOT_BADGE;
+    const note = index ? LOT_CATALOG[LOT_NOTE][index - 1] : LOT_NOTE;
+    assert.equal(page.el["rp-brief-source"].textContent, badge, language);
+    page.el["rp-brief-play"].click();
+    await flush();
+    assert.equal(count(page.cedarPosts().at(-1).body.text, note), 1, "narration note in " + language);
+  }
+  assert.deepEqual([...LOT_CATALOG[LOT_BADGE]], ["Falha ao conferir lote.", "Fallo al verificar lote.", "批次核查失败。"]);
+  assert.deepEqual([...LOT_CATALOG[LOT_NOTE]], ["Não foi possível verificar o lote no SCO.", "No se pudo verificar el lote en SCO.", "无法在 SCO 中核实批次。"]);
+});
+
+test("full analysis: on lot failure the source line names it, not the generic guidance, and its narration says it once", async () => {
+  const page = setup({modal: true});
+  await flush();
+  const dialog = dialogParts(page);
+  assert.ok(dialog.trigger && dialog.source, "dialog mounted");
+  dialog.trigger.click();
+  await flush();
+  assert.equal(dialog.panel.open, true);
+  assert.equal(dialog.source.textContent, "Showing guidance from the checked case.", "success unchanged");
+
+  setLot(page, true); // The failure arrives while the dialog is open.
+  await flush();
+  assert.equal(dialog.source.textContent, LOT_NOTE);
+  dialog.listen.click();
+  await flush();
+  const [text] = modalText(page);
+  assert.equal(count(text, LOT_NOTE), 1);
+  for (const kept of ["No, keep this basket on hold.", "The basket needs 1 unit.", "Ask the supplier to confirm"]) {
+    assert.ok(text.includes(kept), "dialog keeps " + kept);
+  }
+
+  setLot(page, false);
+  await flush();
+  assert.equal(dialog.source.textContent, "Showing guidance from the checked case.", "back to success");
+  dialog.listen.click();
+  await flush();
+  assert.equal(count(modalText(page).at(-1), LOT_NOTE), 0);
+
+  const opened = setup({modal: true, lot: true}); // Failure already known when the dialog opens.
+  await flush();
+  const second = dialogParts(opened);
+  second.trigger.click();
+  await flush();
+  assert.equal(second.source.textContent, LOT_NOTE);
+});
+
+test("only data-lot-check-failed=\"true\" counts, and both the card and the dialog watch that attribute", async () => {
+  for (const value of ["false", "", "1", "TRUE"]) {
+    const page = setup({modal: true});
+    page.el["decision-section"].dataset.lotCheckFailed = value;
+    page.rerender();
+    await flush();
+    assert.equal(page.el["rp-brief-source"].textContent, "Verified rule", JSON.stringify(value));
+    const dialog = dialogParts(page);
+    dialog.trigger.click();
+    await flush();
+    assert.equal(dialog.source.textContent, "Showing guidance from the checked case.", JSON.stringify(value));
+  }
+  const page = setup({modal: true});
+  await flush();
+  const watching = page.observed.filter(({node, options}) => node === page.el["decision-section"]
+    && options.attributes && (options.attributeFilter || []).includes("data-lot-check-failed"));
+  assert.equal(watching.length, 2, "card and dialog both react to the flag");
+});
+
+test("the step 2 dialog keeps its own source and narration when the lot flag is set", async () => {
+  const receiving = {state: "ready", dates: true, next: true, status: "Northwind Farms expects to deliver 117 units on Dec 11, 2026. Test how this receipt would affect the basket."};
+  const sources = [];
+  for (const lot of [false, true]) {
+    let trigger = null;
+    const page = setup({modal: true, lot, receiving, beforeRun(ctx) {
+      // The step 2 heading and its existing "Full analysis" button, as in triage.html.
+      trigger = ctx.document.createElement("button");
+      trigger.dataset.triageSummary = "receiving";
+      const heading = ctx.document.createElement("h1");
+      const byId = ctx.document.getElementById;
+      ctx.document.getElementById = (id) => (id === "guided-receiving-heading" ? heading : byId(id));
+      byId("guided-receiving").querySelector = (selector) =>
+        (selector === '[data-triage-summary="receiving"]' ? trigger : null);
+    }});
+    await flush();
+    const dialog = dialogParts(page);
+    trigger.click();
+    await flush();
+    sources.push(dialog.source.textContent);
+    if (dialog.listen && !dialog.listen.hidden) {
+      dialog.listen.click();
+      await flush();
+      assert.equal(modalText(page).filter((text) => text.includes(LOT_NOTE)).length, 0, "no lot note in step 2 dialog");
+    }
+  }
+  assert.ok(sources[0], "step 2 dialog opened");
+  assert.equal(sources[1], sources[0]);
+});
+test("a failed lot lookup offers the page retry as the primary dialog action and reuses its handler", async () => {
+  const page = setup({modal: true});
+  const retry = page.el["btn-open-lot-check"] = page.document.createElement("button");
+  retry.id = "btn-open-lot-check";
+  retry.classList.add("btn-primary");
+  let clicks = 0;
+  retry.addEventListener("click", () => { clicks += 1; });
+  const dialog = dialogParts(page);
+  dialog.trigger.click();
+  await flush();
+  setLot(page, true);
+  await flush();
+  const find = (node) => node?.textContent === "Open lot check" ? node : node?.children?.map(find).find(Boolean);
+  const action = find(dialog.panel);
+  assert.ok(action && !action.hidden && action.classList.contains("btn-primary"));
+  setLot(page, false);
+  await flush();
+  assert.equal(action.hidden, true, "retry disappears on recovery");
+  setLot(page, true);
+  await flush();
+  action.click();
+  assert.equal(clicks, 1);
+  assert.equal(dialog.panel.open, false);
+});
+
+test("the lot flag changes nothing in step 2 or step 3", async () => {
+  const receiving = {state: "ready", dates: true, next: true, status: "Northwind Farms expects to deliver 117 units on Dec 11, 2026. Test how this receipt would affect the basket."};
+  const recovery = {ready: true, plan: 131, fefo: 126, risk: -22, summary: "With the same stock snapshot and simulated receipt, the RushProof plan completes 131 orders including this basket. That is 5 more than the earliest-expiry plan (FEFO), which completes 126."};
+  const ok = setup({receiving, recovery});
+  const failed = setup({receiving, recovery, lot: true});
+  await flush();
+  for (const id of ["rp-brief-receiving-source", "rp-brief-receiving-text", "rp-brief-recovery-source", "rp-brief-recovery-text"]) {
+    assert.equal(failed.el[id].textContent, ok.el[id].textContent, id);
+  }
 });
 
 const stepTwoText = (page) => page.cedarPosts().map((call) => call.body.text).find((text) => /Incoming stock/.test(text)) || "";

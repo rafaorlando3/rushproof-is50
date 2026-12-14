@@ -904,15 +904,37 @@
       {warehouse: formatValue(data.warehouse), sku: formatValue(data.sku), date: formatValue(data.as_of)});
   }
 
+  let lotRequest = null;
+  let lotSeq = 0;
+
+  function cancelLotRequest() {
+    lotRequest?.abort();
+    lotRequest = null;
+    lotSeq += 1;
+  }
+
+  function syncLotCheckState() {
+    if (!els.decisionSection) return;
+    if (state.lotError) {
+      els.decisionSection.dataset.lotCheckFailed = "true";
+    } else {
+      delete els.decisionSection.dataset.lotCheckFailed;
+    }
+  }
+
   async function runLotQuery(sku, warehouse, asOf, seq) {
+    cancelLotRequest();
+    const thisLotSeq = lotSeq;
     state.lotResult = null;
     state.lotError = null;
+    syncLotCheckState();
     renderLotResult(null, null);
     renderLotComparison();
     renderCaseStatus();
     els.checkLotBtn.disabled = false;
     els.checkLotBtn.setAttribute("aria-disabled", "true");
     const request = new AbortController();
+    lotRequest = request;
     const timeout = setTimeout(() => request.abort(), 15000);
     try {
       const params = new URLSearchParams({
@@ -921,18 +943,22 @@
         as_of: String(asOf || "").trim(),
       });
       const data = await fetchJson("/api/lot?" + params.toString(), { method: "GET", signal: request.signal });
-      if (seq !== undefined && seq !== state.requestSeq) return;
+      if ((seq !== undefined && seq !== state.requestSeq) || thisLotSeq !== lotSeq) return;
       compareLotEvidence(state.activeScenario.frozen_lot_check, data, params);
       state.lotResult = data;
+      state.lotError = null;
+      syncLotCheckState();
       renderLotComparison();
       renderLotResult(data, null);
     } catch (err) {
-      if (seq !== undefined && seq !== state.requestSeq) return;
+      if ((seq !== undefined && seq !== state.requestSeq) || thisLotSeq !== lotSeq) return;
       state.lotError = request.signal.aborted ? "The SCO lot check timed out." : err.message;
+      syncLotCheckState();
       renderLotResult(null, state.lotError);
     } finally {
       clearTimeout(timeout);
-      if (seq === state.requestSeq) {
+      if (lotRequest === request) lotRequest = null;
+      if (seq === state.requestSeq && thisLotSeq === lotSeq) {
         els.checkLotBtn.removeAttribute("aria-disabled");
         renderPrimaryDecisionCard(state.deterministicResult, state.deterministicError);
         renderCaseStatus();
@@ -1001,9 +1027,11 @@
     state.deterministicResult = null;
     state.deterministicError = null;
     state.liveResult = null;
+    cancelLotRequest();
     state.lotResult = null;
     state.lotError = null;
     state.lotChange = null;
+    syncLotCheckState();
     renderLotComparison();
     state.selectedEvidenceId =
       scenario && Array.isArray(scenario.evidence) && scenario.evidence.length ? scenario.evidence[0].id : null;
@@ -1049,6 +1077,7 @@
       await Promise.all([detPromise, runLotQuery(lq.sku, lq.warehouse, lq.as_of, seq)]);
     } else {
       state.lotError = "Case did not include a complete lot query.";
+      syncLotCheckState();
       els.checkLotBtn.disabled = true;
       els.checkLotBtn.removeAttribute("aria-disabled");
       renderLotResult(null, state.lotError);
@@ -1074,8 +1103,13 @@
     showCopy(els.caseLoadErrorDetail, "");
     state.requestSeq += 1;
     cancelLiveRequest();
+    cancelLotRequest();
     state.activeScenario = null;
+    state.lotResult = null;
+    state.lotError = null;
+    state.lotChange = null;
     delete els.decisionSection.dataset.summaryCaseKey;
+    delete els.decisionSection.dataset.lotCheckFailed;
     state.scenarios = [];
     state.snapshot = null;
     els.runLiveAiBtn.disabled = true;
@@ -1260,8 +1294,13 @@
     caseRequest = null;
     state.requestSeq += 1;
     cancelLiveRequest();
+    cancelLotRequest();
     state.activeScenario = null;
+    state.lotResult = null;
+    state.lotError = null;
+    state.lotChange = null;
     delete els.decisionSection.dataset.summaryCaseKey;
+    delete els.decisionSection.dataset.lotCheckFailed;
     state.scenarios = [];
     els.refreshBtn.removeAttribute("aria-disabled");
     els.caseLoadError.hidden = true;

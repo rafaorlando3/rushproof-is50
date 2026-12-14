@@ -12,6 +12,14 @@
     else element.textContent = values ? source.replace("{name}", values.name) : source;
   }
 
+  // Step 1 lot check. The page sets decision-section data-lot-check-failed="true" only when the case lot
+  // lookup failed, and removes it when a lookup starts, changes or succeeds. Only that flag is read here,
+  // never classes or translated text. A failure does not cancel the allocation diagnosis or confirm a lot:
+  // hold, cause and next step stay, and the existing catalog sentences say what could not be checked.
+  const lotFailedNote = "SCO lot could not be verified.";
+  const lotCheckFailed = (decision) => decision?.dataset?.lotCheckFailed === "true";
+  const lotFailedText = () => translator()?.text(lotFailedNote) || lotFailedNote;
+
   function element(tag, className, label) {
     const node = page.createElement(tag);
     if (className) node.className = className;
@@ -441,8 +449,8 @@
       if (session !== request) return;
       if (stage === "basket") aiSuggestion = label;
       sourceStatus.dataset.helpSource = aiSuggestion ? "online" : "local";
-      const localSource = stage === "receiving" ? receivingLabel(receiving) : "Showing guidance from the checked case.";
-      say(sourceStatus, aiSuggestion ? "AI suggestion checked against case evidence." : localSource);
+      if (stage === "receiving") say(sourceStatus, aiSuggestion ? "AI suggestion checked against case evidence." : receivingLabel(receiving));
+      else sayBasketSource();
       configureVoices(available);
       refresh();
       say(loadingLabel, "Preparing audio…");
@@ -502,6 +510,12 @@
       }
     }
 
+    // Basket source line: on a failed lot lookup it names the failure, never the generic checked guidance.
+    function sayBasketSource() {
+      if (lotCheckFailed(decision)) say(sourceStatus, lotFailedNote);
+      else say(sourceStatus, aiSuggestion ? "AI suggestion checked against case evidence." : "Showing guidance from the checked case.");
+    }
+
     function refresh() {
       if (!panel.open) return;
       if (!visible(activeTrigger) || openedCaseKey !== decision.dataset.summaryCaseKey) {
@@ -537,9 +551,16 @@
         isReceiving ? "Continue to simulation" : "Check incoming stock");
       action(alternate, page.getElementById(isReceiving ? "guided-supplier-details" : "btn-show-why"),
         isReceiving ? "See supplier details" : "Review evidence");
-      action(returnAction, isReceiving ? page.getElementById("guided-back-to-basket") : null, "Back to the basket");
+      // Follow the same primary action as the basket. Keep incoming stock and evidence available.
+      const retryLot = lotCheckFailed(decision) ? page.getElementById("btn-open-lot-check") : null;
+      action(returnAction, isReceiving ? page.getElementById("guided-back-to-basket") : retryLot,
+        isReceiving ? "Back to the basket" : "Open lot check");
       setPrimaryAction(isReceiving);
+      const lotFailed = !isReceiving && lotCheckFailed(decision);
+      // An open dialog follows the flag once its sources are known (not while it is still preparing).
+      if (!isReceiving && sourceStatus.dataset.helpSource) sayBasketSource();
       const updatedSpeech = [miniHold,
+        lotFailed && lotFailedText(),
         reason.text && reason.caption.textContent + ": " + reason.text,
         advice && recommendation.caption.textContent + ": " + advice,
         !agreement.hidden && agreement.textContent,
@@ -763,13 +784,13 @@
         refresh();
       }
     });
-    for (const id of ["decision-section", "ship-answer", "plain-cause", "plain-next-action", "supplier-case-link", "btn-show-why",
+    for (const id of ["decision-section", "ship-answer", "plain-cause", "plain-next-action", "supplier-case-link", "btn-show-why", "btn-open-lot-check",
       "guided-receiving", "guided-receiving-status", "guided-receiving-dates", "guided-receiving-hold", "guided-to-simulation",
       "guided-supplier-details", "guided-back-to-basket"]) {
       const node = page.getElementById(id);
       if (node) watcher.observe(node, {
         attributes: true,
-        attributeFilter: ["hidden", "class", "href", "disabled", "aria-disabled", "data-summary-case-key"],
+        attributeFilter: ["hidden", "class", "href", "disabled", "aria-disabled", "data-summary-case-key", "data-lot-check-failed"],
         childList: id !== "decision-section" && id !== "guided-receiving",
         subtree: id !== "decision-section" && id !== "guided-receiving",
         characterData: id !== "decision-section" && id !== "guided-receiving",
@@ -1314,10 +1335,17 @@
         const clauses = full.split("，");
         return clauses.length > 1 ? clauses.at(-1) : full;
       },
-      parts: () => ({ decision: textOf(answer), reason: textOf(cause), step: textOf(nextAction) }),
+      // The lot note joins the decision, which the narration never trims, so it is said once with the hold.
+      // A late failure changes the narration, so a clip or a pending Cedar answer for the old text is dropped.
+      parts: () => ({
+        decision: [textOf(answer), lotCheckFailed(decision) ? lotFailedText() : ""].filter(Boolean).join(" "),
+        reason: textOf(cause),
+        step: textOf(nextAction),
+      }),
+      sourceLabel: () => (lotCheckFailed(decision) ? "Lot check failed." : "Verified rule"),
       caseKey: () => decision.dataset.summaryCaseKey || "",
       watch: [badge, cause, answer, nextAction],
-      watchAttributes: [[decision, ["data-summary-case-key"]]],
+      watchAttributes: [[decision, ["data-summary-case-key", "data-lot-check-failed"]]],
     });
   }
 
