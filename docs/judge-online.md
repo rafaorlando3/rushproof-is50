@@ -56,6 +56,30 @@ The first line identifies the strict paired plan and unconfirmed 117 units of PA
 
 If Python reports `No module named scripts.verify_paired_units`, check that the file exists in this checkout. Rebuild the matching service with `docker compose up --build` and wait for the Monday panel. If evidence is missing or rejected, check the local receipt and snapshot before trying again. Nothing ships during this check.
 
+### Replay five shipment scenarios
+
+**What changes if only 74 units arrive?** With the assumed January 13 expiry, 75 units of PART001 keep all 131 orders in the paired plan. At 74, one order drops out. FEFO covers 126 in both cases.
+
+The one-click installation requires only Docker. This optional audit also needs Python 3.10+ on your computer. Run it from this checkout with `tools` and `judge-demo`. The running container supplies only the stock snapshot.
+
+Wait for the Monday panel. Open a second terminal in the checkout root and check `docker context inspect`. Continue only if the Docker endpoint and any `DOCKER_HOST` override point to your local engine (Unix socket or Windows named pipe).
+
+**macOS or Linux**
+
+```sh
+docker compose exec -T rushproof cat /proof/runtime/snapshot.json | python3 -m tools.replay_shipment_stress - --summary
+```
+
+**Windows Command Prompt** (`cmd.exe`)
+
+```bat
+docker compose exec -T rushproof cat /proof/runtime/snapshot.json | py -3 -m tools.replay_shipment_stress - --summary
+```
+
+The pipe reads the SCO export without saving a copy. For an existing local export, use `python3 -m tools.replay_shipment_stress "snapshot.json" --summary` (replace `python3` with `py -3` on Windows). Omit `--summary` for the full JSON.
+
+Read **Held** first. **Conditional** includes orders that require other items to be available for reassignment. Each **FEFO** result uses that row's shipment and the same strict rule. All expiry dates are hypothetical. If verification fails, check the local service and use the matching checkout and export.
+
 ## Compare simple ordering rules
 
 Each comparison uses the same SCO snapshot, the same hypothetical 117 units of PART001 and the same 96 reserved orders. Within each policy, their lot allocations stay fixed. Changing the day-21 rule can change those allocations.

@@ -30,7 +30,7 @@ Video captions in English and Simplified Chinese. Localized audio and screens in
 
 The **v1.1.0 ZIP** shows the original plan. It also covers **131 complete orders**, keeps **121/126 FEFO promises** and leaves **22 fewer component units at risk** than FEFO. Both plans protect the same 96 existing reservations.
 
-To [replay the online plan](docs/judge-online.md#keep-131-and-restore-two-earlier-promises) with the same SCO snapshot, use a repository clone containing `judge-demo` and `tools`.
+To [replay the online plan](docs/judge-online.md#keep-131-and-restore-two-earlier-promises) with the same SCO snapshot, use a repository clone containing `judge-demo` and `tools`. [Replay five shipment scenarios, including 75 vs 74 units](docs/judge-online.md#replay-five-shipment-scenarios).
 
 **Recount the paired plan in Docker.** Use a running image built from this checkout with `scripts/verify_paired_units.py`. The v1.1.0 ZIP predates the verifier. From the project root, run this in a POSIX shell or Windows Command Prompt (`cmd.exe`). In PowerShell, open `cmd.exe` first for input redirection.
 

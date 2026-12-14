@@ -1,8 +1,18 @@
 """Rebuild the five read-only receipt scenarios from the same native SCO snapshot.
 
-Run python3 -m tools.replay_shipment_stress /proof/runtime/snapshot.json
-from the project root. All simulations retain the original strict reservations.
+Optional code audit with local Python 3.10+, from the root of this checkout, after the
+Docker start shows the LOCAL context and the panel is ready (POSIX shell or cmd.exe):
+
+    docker compose exec -T rushproof cat /proof/runtime/snapshot.json | python3 -m tools.replay_shipment_stress - --summary
+
+On cmd.exe use "py -3" in place of "python3". "-" reads the snapshot from stdin and
+writes nothing. With an existing local copy: python3 -m tools.replay_shipment_stress snapshot.json --summary
+Without --summary the full JSON is printed, unchanged. Success is printed only when the
+snapshot digest, both pinned receipts and judge-demo/stress.json all agree; otherwise the
+command prints one error line and exits non-zero. Simulation only: PART001 receipt with an
+unconfirmed expiry, strict rule, all original strict reservations retained.
 """
+import argparse
 import json
 import sys
 from collections import Counter
@@ -35,13 +45,13 @@ def _unique_keys(pairs):
     data = {}
     for key, value in pairs:
         if key in data:
-            raise ValueError(f"Duplicate JSON key {key!r}.")
+            raise ValueError("Repeated JSON key.")  # never echo key names
         data[key] = value
     return data
 
 
 def _reject_constant(name):
-    raise ValueError(f"Non-JSON constant {name}.")
+    raise ValueError("Non-JSON constant (NaN or Infinity).")
 
 
 def load_receipt(name):
@@ -203,8 +213,111 @@ def rebuild(snapshot):
     return {"cases": rows, "identities": changes}
 
 
+MAX_INPUT_BYTES = 2 * 1024 * 1024
+
+
+def _input_keys(pairs):
+    data = {}
+    for key, value in pairs:
+        if key in data:
+            raise ValueError("the snapshot repeats a JSON key")
+        data[key] = value
+    return data
+
+
+def _finite(text):
+    value = float(text)
+    if value != value or value in (float("inf"), float("-inf")):
+        raise ValueError("the snapshot has a non-finite number")
+    return value
+
+
+def read_snapshot(source):
+    """Read the snapshot from a path or "-" (stdin): UTF-8 JSON object, at most 2 MiB."""
+    try:
+        if source == "-":
+            raw = sys.stdin.buffer.read(MAX_INPUT_BYTES + 1)
+        else:
+            with open(source, "rb") as handle:
+                raw = handle.read(MAX_INPUT_BYTES + 1)
+    except OSError as exc:
+        raise ValueError(f"cannot read the snapshot file {source}: {exc.strerror or 'unreadable'}") from None
+    if len(raw) > MAX_INPUT_BYTES:
+        raise ValueError("the snapshot is larger than 2 MiB")
+    if not raw.strip():
+        raise ValueError("nothing was received on stdin" if source == "-" else "the snapshot file is empty")
+    try:
+        data = json.loads(raw.decode("utf-8"), object_pairs_hook=_input_keys,
+                          parse_constant=_reject_constant, parse_float=_finite)
+    except UnicodeDecodeError:
+        raise ValueError("the snapshot is not UTF-8 text") from None
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"the snapshot is not valid JSON (line {exc.lineno}, column {exc.colno}: {exc.msg})") from None
+    except RecursionError:
+        raise ValueError("the snapshot JSON is nested too deeply") from None
+    except ValueError as exc:
+        message = str(exc)
+        if not message.startswith(("the snapshot", "Non-JSON constant")):
+            message = "the snapshot is not plain JSON"
+        raise ValueError(message) from None
+    if not isinstance(data, dict):
+        raise ValueError("the snapshot must be a JSON object")
+    return data
+
+
+def summary(snapshot, data):
+    """A short fixed report: context lines up to 80 columns, then one aligned row per scenario."""
+    strict, published = load_receipt("strict.json"), load_receipt("paired-promises.json")
+    alt = published["alternative"]
+    row = "{:>8}  {:<10}  {:>4}  {:>11}  {:>4}"
+    lines = [
+        "RushProof shipment stress replay. Simulation only.",
+        f"Receipt {published['receipt']['sku']}, Strict > 21 days, hypothetical expiry, unconfirmed.",
+        "Results depend on availability. No release or dispatch promise.",
+        "Verified: snapshot digest, pinned receipts, judge-demo/stress.json.",
+        f"Orders {len(snapshot['orders'])}, protected {len(strict['protected_order_ids'])}. "
+        f"Paired {alt['orders']} vs FEFO {published['fefo_orders']}: "
+        f"{alt['kept_fefo']} in both, {published['fefo_orders'] - alt['kept_fefo']} out.",
+        "Held: paired-plan orders kept.",
+        "Conditional: Held plus orders that need other items available.",
+        "FEFO: same-input FEFO reference with the same shipment as the row.",
+        "",
+        row.format("Quantity", "Expiry", "Held", "Conditional", "FEFO"),
+    ]
+    for case in data["cases"]:
+        lines.append(row.format(case["quantity"], case["expiry"], case["kept"], case["conditional"], case["fefo"]))
+    return "\n".join(lines)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(
+        prog="python3 -m tools.replay_shipment_stress",
+        description="Rebuild the five strict shipment stress scenarios from the SCO planning snapshot "
+                    "and check them against the pinned receipts and judge-demo/stress.json.")
+    parser.add_argument("snapshot", help='snapshot JSON path, or "-" to read it from stdin')
+    parser.add_argument("--summary", action="store_true", help="print a short readable report instead of the JSON")
+    args = parser.parse_args(argv)
+    try:
+        snapshot = read_snapshot(args.snapshot)
+        data = rebuild(snapshot)
+        try:
+            expected = json.loads((ROOT / "stress.json").read_bytes().decode("utf-8"),
+                                  object_pairs_hook=_unique_keys, parse_constant=_reject_constant)
+        except (OSError, ValueError):
+            raise ValueError("judge-demo/stress.json is missing or unreadable") from None
+        # Canonical JSON, so true is not 1 and 117 is not 117.0.
+        if json_sha256(data) != json_sha256(expected):
+            raise ValueError("the rebuilt scenarios differ from judge-demo/stress.json")
+        report = summary(snapshot, data) if args.summary else json.dumps(data, indent=2)
+    except ValueError as exc:
+        print(f"replay_shipment_stress: error: {exc}", file=sys.stderr)
+        return 1
+    except (KeyError, TypeError, AttributeError, IndexError, RecursionError):
+        print("replay_shipment_stress: error: the input is not the verified snapshot for this build", file=sys.stderr)
+        return 1
+    print(report)
+    return 0
+
+
 if __name__ == "__main__":
-    data = rebuild(json.loads(Path(sys.argv[1]).read_text()))
-    if data != json.loads((ROOT / "stress.json").read_text()):
-        raise SystemExit("Receipt simulation mismatch.")
-    print(json.dumps(data, indent=2))
+    sys.exit(main())
