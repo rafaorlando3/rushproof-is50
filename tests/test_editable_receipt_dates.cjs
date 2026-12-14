@@ -37,7 +37,8 @@ function bootEditorModule(name, load, fetchHandler = busyResponse, sessionStorag
     return nodes.get(id);
   }
 
-  const recoveryQty = { summarizeRecovery: () => ({ targetStatus: "neither" }) };
+  // extras.summarizeRecovery lets a test use the real comparison from recovery-quantity.js.
+  const recoveryQty = { summarizeRecovery: extras.summarizeRecovery ?? (() => ({ targetStatus: "neither" })) };
   if (extras.matchesDigest !== undefined) {
     recoveryQty.matchesDigest = extras.matchesDigest;
   }
@@ -1317,4 +1318,209 @@ test("a recoverable receipt and a later edit keep their own sentences", async ()
   editor.field("expiry").value = "2027-01-12";
   editor.edit();
   assert.equal(editor.field("result").hidden, true);
+});
+
+// Recoverable trade by date in the first summary (IS50-TROCA-0233). Synthetic UUIDs only.
+const {summarizeRecovery: realSummary} = require("../operator/recovery-quantity.js");
+const TRADE = "{total} vs {fefo} FEFO (+{gain}). Proposal only · {added} on {addedDate}. FEFO only · {lost} on {lostDate}.";
+const uuid = (n) => "00000000-0000-4000-8000-" + n.toString(16).padStart(12, "0");
+const TARGET_UUID = uuid(0xabc);
+// Protected reservations are real UUIDs in production, so the trade fixtures use distinct synthetic UUIDs too.
+const PROTECTED_UUID = Array.from({length: 96}, (_, i) => uuid(0x10000 + i));
+
+// added and lost are [id, ship_by] pairs. targetRecovered puts the basket on the proposal side only.
+function recoverableTrade({total = 125, fefo = 123, added, lost, targetRecovered = true, change = () => {},
+  protectedIds = PROTECTED_UUID}) {
+  const rows = (pairs) => pairs.map(([order_id, ship_by]) => ({order_id, ship_by}))
+    .sort((a, b) => (a.ship_by + " " + a.order_id < b.ship_by + " " + b.order_id ? -1 : 1));
+  return (_route, options) => {
+    const payload = makeEditedPayload(JSON.parse(options.body));
+    const alternative = rows(added);
+    const fefoOnly = rows(lost);
+    Object.assign(payload.scenario.simulation, {
+      status: "recoverable", reason: "The basket can be completed in simulation while preserving prior coverage.",
+      after: {complete_orders: total, remaining_at_risk: 116131, target_complete: true},
+      same_input_fefo: {complete_orders: fefo, remaining_at_risk: 116159, target_complete: !targetRecovered},
+      covered_by_candidate_only: alternative.map((row) => row.order_id),
+      covered_by_same_input_fefo_only: fefoOnly.map((row) => row.order_id),
+      protected_order_ids: [...protectedIds], reference_plan_sha256: REFERENCE_PLAN, result_plan_sha256: "f".repeat(64),
+    });
+    Object.assign(payload.scenario, {dispatch_impact_sha256: "a".repeat(64), dispatch_impact: {
+      scenario_id: "operator_receipt", protected_count: 96, alternative_only: alternative, fefo_only: fefoOnly}});
+    change(payload.scenario.simulation, payload.scenario);
+    return {ok: true, json: async () => payload};
+  };
+}
+
+async function runTrade(handler, extras = {}, protectedIds = PROTECTED_UUID) {
+  const editor = bootEditor(null, {order_id: TARGET_UUID, ...protectedIdentity(protectedIds)}, handler,
+    {summarizeRecovery: realSummary, ...extras});
+  setFields(editor, "117", "2026-12-11", "2027-01-11");
+  editor.edit();
+  await editor.submit();
+  return editor;
+}
+
+const REAL_SHAPE = {added: [[TARGET_UUID, "2026-12-20"], [uuid(1), "2026-12-20"], [uuid(2), "2026-12-20"]],
+  lost: [[uuid(3), "2026-12-18"]]};
+
+test("a recoverable gain shows the trade by date in the first summary, with unbroken display days matching the ISO days of the details", async () => {
+  const editor = await runTrade(recoverableTrade(REAL_SHAPE));
+  assert.equal(editor.field("result").hidden, false);
+  assert.equal(editor.field("orders-summary").textContent,
+    "125 vs 123 FEFO (+2). Proposal only · 3 on 2026\u201112\u201120. FEFO only · 1 on 2026\u201112\u201118.");
+  // The details group the same orders under the same ISO days.
+  assert.equal(editor.sandbox.document.getElementById("editable-dispatch-alt-summary").textContent,
+    "3 orders. Earliest due 2026-12-20.");
+  assert.equal(editor.sandbox.document.getElementById("editable-dispatch-fefo-summary").textContent,
+    "1 order. Earliest due 2026-12-18.");
+  assert.equal(editor.field("risk-summary").textContent, "116131, which is 28 fewer than FEFO.");
+  assert.equal(editor.field("download").hidden, false);
+});
+
+test("the trade sentence follows other numbers and a basket that FEFO also covers", async () => {
+  const added = Array.from({length: 6}, (_, i) => [uuid(10 + i), "2026-12-31"]);
+  const lost = [[uuid(30), "2026-12-30"]];
+  // 140 - 6 = 134 orders in both plans hold the 96 reservations and the basket that FEFO also covers.
+  const editor = await runTrade(recoverableTrade({total: 140, fefo: 135, added, lost, targetRecovered: false}));
+  assert.equal(editor.field("orders-summary").textContent,
+    "140 vs 135 FEFO (+5). Proposal only · 6 on 2026\u201112\u201131. FEFO only · 1 on 2026\u201112\u201130.");
+
+  // 110 - 2 = 108 shared orders hold the 96 reservations. The basket is on the proposal side.
+  const year = await runTrade(recoverableTrade({total: 110, fefo: 109,
+    added: [[TARGET_UUID, "2027-01-02"], [uuid(41), "2027-01-02"]], lost: [[uuid(42), "2026-12-31"]]}));
+  assert.equal(year.field("orders-summary").textContent,
+    "110 vs 109 FEFO (+1). Proposal only · 2 on 2027\u201101\u201102. FEFO only · 1 on 2026\u201112\u201131.");
+});
+
+test("the sentence uses the exact message key with numbers and ISO days", async () => {
+  const calls = [];
+  const language = {message(element, source, values) {
+    calls.push({id: element.id, source, values: {...values}});
+    element.textContent = source;
+  }};
+  await runTrade(recoverableTrade(REAL_SHAPE), {language});
+  assert.deepEqual(calls.filter((call) => call.id === "editable-receipt-orders-summary").at(-1), {
+    id: "editable-receipt-orders-summary", source: TRADE,
+    values: {total: 125, fefo: 123, gain: 2, added: 3, addedDate: "2026\u201112\u201120", lost: 1, lostDate: "2026\u201112\u201118"}});
+});
+
+test("mixed or out-of-order dates, reserved or malformed ids and doubtful counts keep the previous summary", async () => {
+  const previous = "125, which is 2 more than FEFO.";
+  const cases = [
+    ["mixed proposal dates", {added: [[TARGET_UUID, "2026-12-20"], [uuid(1), "2026-12-19"], [uuid(2), "2026-12-20"]],
+      lost: REAL_SHAPE.lost}],
+    ["mixed FEFO dates", {added: [...REAL_SHAPE.added, [uuid(4), "2026-12-20"]],
+      lost: [[uuid(3), "2026-12-18"], [uuid(5), "2026-12-17"]]}],
+    ["same day", {added: REAL_SHAPE.added, lost: [[uuid(3), "2026-12-20"]]}],
+    ["FEFO later", {added: REAL_SHAPE.added, lost: [[uuid(3), "2026-12-21"]]}],
+    ["no FEFO-only order", {total: 125, fefo: 122, added: REAL_SHAPE.added, lost: []}, "125, which is 3 more than FEFO."],
+    // The same list on both sides passes inspect, but a reservation can never be a FEFO-only order.
+    ["reserved order among the exclusive", {...REAL_SHAPE, protectedIds: [uuid(3), ...PROTECTED_UUID.slice(1)]}],
+    ["id that is not a UUID", {added: [[TARGET_UUID, "2026-12-20"], ["x-1", "2026-12-20"], [uuid(2), "2026-12-20"]],
+      lost: REAL_SHAPE.lost}],
+    ["basket recovered but not on the proposal side", {added: [[uuid(7), "2026-12-20"], [uuid(1), "2026-12-20"],
+      [uuid(2), "2026-12-20"]], lost: REAL_SHAPE.lost}],
+    ["basket on the proposal side while FEFO also covers it", {...REAL_SHAPE, targetRecovered: false}],
+  ];
+  for (const [label, shape, expected = previous] of cases) {
+    const editor = await runTrade(recoverableTrade(shape), {}, shape.protectedIds);
+    assert.equal(editor.field("result").hidden, false, label);
+    assert.equal(editor.field("orders-summary").textContent, expected, label);
+  }
+  // Without the real comparison (no coverage delta) the gain is not proven either.
+  const stub = await runTrade(recoverableTrade(REAL_SHAPE), {summarizeRecovery: () => ({targetStatus: "recovered"})});
+  assert.doesNotMatch(stub.field("orders-summary").textContent, /Proposal only/);
+});
+
+test("a tie keeps its own sentence and a gain without exclusive orders keeps the delta", async () => {
+  const tie = await runTrade(recoverableTrade({total: 123, fefo: 123,
+    added: [[TARGET_UUID, "2026-12-20"]], lost: [[uuid(3), "2026-12-18"]]}));
+  assert.equal(tie.field("orders-summary").textContent, "123 each. 122 in common, 1 only in the proposal and 1 only in FEFO.");
+  const plain = await runTrade(recoverableTrade({total: 125, fefo: 123, added: [], lost: [],
+    change: (sim) => { sim.after.target_complete = true; }}));
+  assert.equal(plain.field("orders-summary").textContent, "125, which is 2 more than FEFO.");
+});
+
+test("one sentence replaces the other across reruns, edits and a blocked result", async () => {
+  const replies = [recoverableTrade(REAL_SHAPE),
+    recoverableTrade({added: [[TARGET_UUID, "2026-12-20"], [uuid(1), "2026-12-19"], [uuid(2), "2026-12-20"]], lost: REAL_SHAPE.lost}),
+    blockedWithFefo(() => {}, PROTECTED_UUID), recoverableTrade(REAL_SHAPE)];
+  const editor = bootEditor(null, {order_id: TARGET_UUID, ...protectedIdentity(PROTECTED_UUID)},
+    (route, options) => replies.shift()(route, options), {summarizeRecovery: realSummary});
+  setFields(editor, "117", "2026-12-11", "2027-01-11");
+  editor.edit();
+  await editor.submit();
+  assert.match(editor.field("orders-summary").textContent, /^125 vs 123 FEFO \(\+2\)/);
+  await editor.submit();
+  assert.equal(editor.field("orders-summary").textContent, "125, which is 2 more than FEFO.");
+  await editor.submit();
+  assert.equal(editor.field("orders-summary").textContent,
+    "Saved: 96. With this receipt, FEFO could cover 119 (+23 on other orders).");
+  editor.field("expiry").value = "2027-01-12";
+  editor.edit();
+  assert.equal(editor.field("result").hidden, true);
+  editor.field("expiry").value = "2027-01-11";
+  editor.edit();
+  await editor.submit();
+  assert.equal(editor.field("orders-summary").textContent,
+    "125 vs 123 FEFO (+2). Proposal only · 3 on 2026\u201112\u201120. FEFO only · 1 on 2026\u201112\u201118.");
+  assert.equal(editor.requests.length, 4);
+});
+
+test("reservations must be distinct UUIDs that fit in the orders both plans cover", async () => {
+  const previous = (total, fefo) => total + ", which is " + (total - fefo) + " more than FEFO.";
+  // Exclusive counts alone are plausible (3 - 1 = 2), but 98 - 3 = 95 shared orders cannot hold 96 reservations.
+  const tight = await runTrade(recoverableTrade({...REAL_SHAPE, total: 98, fefo: 96}));
+  assert.equal(tight.field("result").hidden, false);
+  assert.equal(tight.field("orders-summary").textContent, previous(98, 96));
+
+  // Exactly 96 shared orders: enough when the basket is proposal-only, one short when FEFO also covers it.
+  const exact = await runTrade(recoverableTrade({...REAL_SHAPE, total: 99, fefo: 97}));
+  assert.equal(exact.field("orders-summary").textContent,
+    "99 vs 97 FEFO (+2). Proposal only · 3 on 2026\u201112\u201120. FEFO only · 1 on 2026\u201112\u201118.");
+  const commonAdded = [[uuid(1), "2026-12-20"], [uuid(2), "2026-12-20"], [uuid(4), "2026-12-20"]];
+  const common = await runTrade(recoverableTrade({total: 99, fefo: 97, added: commonAdded, lost: REAL_SHAPE.lost,
+    targetRecovered: false}));
+  assert.equal(common.field("orders-summary").textContent, previous(99, 97), "basket shared with FEFO does not fit");
+  const commonRoom = await runTrade(recoverableTrade({total: 100, fefo: 98, added: commonAdded, lost: REAL_SHAPE.lost,
+    targetRecovered: false}));
+  assert.match(commonRoom.field("orders-summary").textContent, /^100 vs 98 FEFO \(\+2\)\. Proposal only/);
+
+  const cases = [
+    ["reservation id that is not a UUID", [...PROTECTED_UUID.slice(0, 95), "p-095"]],
+    ["duplicated reservation", [...PROTECTED_UUID.slice(0, 95), PROTECTED_UUID[0]]],
+    ["basket among the reservations", [...PROTECTED_UUID.slice(0, 95), TARGET_UUID]],
+  ];
+  for (const [label, protectedIds] of cases) {
+    const editor = await runTrade(recoverableTrade({...REAL_SHAPE, protectedIds}), {}, protectedIds);
+    assert.equal(editor.field("result").hidden, false, label);
+    assert.equal(editor.field("orders-summary").textContent, previous(125, 123), label);
+  }
+  // A basket covered by both plans is still never a prior reservation.
+  const reservedBasket = [...PROTECTED_UUID.slice(0, 95), TARGET_UUID];
+  const shared = await runTrade(recoverableTrade({total: 125, fefo: 123, added: commonAdded, lost: REAL_SHAPE.lost,
+    targetRecovered: false, protectedIds: reservedBasket}), {}, reservedBasket);
+  assert.equal(shared.field("result").hidden, false);
+  assert.equal(shared.field("orders-summary").textContent, previous(125, 123), "shared basket among the reservations");
+});
+
+test("keyboard focus on the draft reset clears a sticky header after the user reads the result", () => {
+  const editor = bootEditor(null);
+  const button = editor.field("draft-reset");
+  const moves = [];
+  editor.sandbox.window = {scrollBy: ({top, behavior}) => moves.push([top, behavior])};
+  const focus = button.events.get("focus");
+  function visit(visible, top, bottom) {
+    button.matches = (selector) => selector === ":focus-visible" && visible;
+    button.getBoundingClientRect = () => ({top});
+    editor.sandbox.document.querySelector = () => bottom ? {getBoundingClientRect: () => ({bottom})} : null;
+    focus();
+  }
+  visit(false, 5, 80);
+  visit(true, 5, 0);
+  visit(true, 88, 80);
+  assert.deepEqual(moves, []);
+  visit(true, 5, 80);
+  assert.deepEqual(moves, [[-83, "instant"]]);
 });

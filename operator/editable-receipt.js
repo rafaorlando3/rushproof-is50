@@ -478,6 +478,45 @@
     return count ? {total, shared: total - count, count} : null;
   }
 
+  // A recoverable gain over FEFO stated as one trade by date, from the verified exclusive sets (inspectImpact):
+  // each side's exclusive orders share one ship date and the FEFO-only date is strictly earlier. Every count is
+  // rechecked: totals, gain from the comparison, group sizes, ids, the basket on the proposal side only when it is
+  // recovered, and no protected reservation among the exclusive orders. Protected reservations are kept by both
+  // plans, so they must be distinct valid ids that fit in the orders both plans cover (total minus proposal-only),
+  // together with the basket when FEFO covers it too. Any doubt or mixed dates returns null and keeps the previous
+  // summary.
+  function tradeByDate(sim, comparison, impact) {
+    const total = sim.after?.complete_orders;
+    const fefo = sim.same_input_fefo?.complete_orders;
+    const added = impact?.alternative_only;
+    const lost = impact?.fefo_only;
+    if (sim.status !== "recoverable" || !Number.isSafeInteger(total) || !Number.isSafeInteger(fefo)
+      || fefo < 0 || total <= fefo || !Array.isArray(added) || !Array.isArray(lost)
+      || !added.length || !lost.length) return null;
+    const gain = total - fefo;
+    const rows = [...added, ...lost];
+    const ids = new Set(rows.map((row) => row?.order_id));
+    const protectedIds = sim.protected_order_ids;
+    if (!Array.isArray(protectedIds) || !protectedIds.every((id) => typeof id === "string" && uuidPattern.test(id))) {
+      return null;
+    }
+    const reserved = new Set(protectedIds);
+    const shared = total - added.length;
+    const sharedTarget = comparison?.targetStatus === "both" ? 1 : 0;
+    if (reserved.size !== protectedIds.length || reserved.has(sim.order_id)
+      || reserved.size + sharedTarget > shared) return null;
+    const addedDate = added[0].ship_by;
+    const lostDate = lost[0].ship_by;
+    if (comparison?.coverageDelta !== gain || added.length - lost.length !== gain || added.length > total
+      || lost.length > fefo || ids.size !== rows.length
+      || !rows.every((row) => uuidPattern.test(row?.order_id) && !reserved.has(row.order_id))
+      || !canonicalDate(addedDate) || !canonicalDate(lostDate) || lostDate >= addedDate
+      || !added.every((row) => row.ship_by === addedDate) || !lost.every((row) => row.ship_by === lostDate)
+      || lost.some((row) => row.order_id === sim.order_id)
+      || added.some((row) => row.order_id === sim.order_id) !== (comparison.targetStatus === "recovered")) return null;
+    return {total, fefo, gain, added: added.length, addedDate, lost: lost.length, lostDate};
+  }
+
   // A blocked receipt keeps the saved plan. FEFO with the same receipt may still complete more orders, but this is
   // only stated as a gain on other orders when the simulation itself proves it, with no order ids needed:
   // - the plan stayed the saved plan (after equals before, result plan hash equals reference plan hash),
@@ -516,8 +555,15 @@
       return;
     }
     const swap = tieSwap(sim, comparison, impact);
+    const trade = swap ? null : tradeByDate(sim, comparison, impact);
     if (swap) showCopy(element("orders-summary"), "{total} each. {shared} in common, {count} only in the proposal and {count} only in FEFO.", swap);
-    else showDelta(element("orders-summary"), comparison.coverageDelta, sim.after.complete_orders);
+    else if (trade) {
+      // Keep the day together at 200% text zoom. The proof and order details retain ASCII ISO dates.
+      const displayDay = (day) => day.replace(/-/g, "\u2011");
+      showCopy(element("orders-summary"),
+        "{total} vs {fefo} FEFO (+{gain}). Proposal only · {added} on {addedDate}. FEFO only · {lost} on {lostDate}.",
+        {...trade, addedDate: displayDay(trade.addedDate), lostDate: displayDay(trade.lostDate)});
+    } else showDelta(element("orders-summary"), comparison.coverageDelta, sim.after.complete_orders);
     showDelta(element("risk-summary"), comparison.riskDelta, sim.after.remaining_at_risk);
   }
 
@@ -713,6 +759,15 @@
   });
   // A language switch rewrites only the two civil dates, never the simulation or its result.
   document.addEventListener?.("holidayrush:languagechange", showCivilDates);
+  // After reading a tall summary, a partly visible reset button may remain behind the sticky header on Tab.
+  draftReset?.addEventListener("focus", () => {
+    if (!draftReset.matches(":focus-visible")) return;
+    const header = document.querySelector("header.topbar")?.getBoundingClientRect().bottom;
+    if (header > 0) {
+      const offset = draftReset.getBoundingClientRect().top - header - 8;
+      if (offset < 0) window.scrollBy({top: offset, behavior: "instant"});
+    }
+  });
   draftReset?.addEventListener("click", () => {
     if (!suggested) return;
     resetResult();

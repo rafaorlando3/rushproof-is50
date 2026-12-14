@@ -684,6 +684,7 @@ globalThis.HolidayRushMessages = Object.freeze({
   "Both plans cover this basket in the simulation.": ["Os dois planos completam esta cesta na simulação.", "Ambos planes completan esta cesta en la simulación.", "两种方案在模拟中都能配齐此礼篮。"],
   "Neither plan covers this basket.": ["Nenhum dos planos completa esta cesta.", "Ninguno de los dos planes completa esta cesta.", "两种方案都无法配齐此礼篮。"],
   "{total}, which is {count} more than FEFO.": ["{total}, {count} a mais que no FEFO.", "{total}, {count} más que con FEFO.", "{total}，比 FEFO 多 {count}。"],
+  "{total} vs {fefo} FEFO (+{gain}). Proposal only · {added} on {addedDate}. FEFO only · {lost} on {lostDate}.": ["{total} vs {fefo} FEFO (+{gain}). Só proposta · {added} em {addedDate}. Só FEFO · {lost} em {lostDate}.", "{total} vs {fefo} FEFO (+{gain}). Solo propuesta · {added} en {addedDate}. Solo FEFO · {lost} en {lostDate}.", "{total} 对比 FEFO {fefo}（+{gain}）。仅方案 · {addedDate} 有 {added}。仅 FEFO · {lostDate} 有 {lost}。"],
   "{total}, which is {count} fewer than FEFO.": ["{total}, {count} a menos que no FEFO.", "{total}, {count} menos que con FEFO.", "{total}，比 FEFO 少 {count}。"],
   "{total}, the same as FEFO.": ["{total}, igual ao FEFO.", "{total}, igual que con FEFO.", "{total}，与 FEFO 相同。"],
   "Saved plan: {saved}. FEFO with this receipt: {fefo}.": ["Plano mantido: {saved}. FEFO com esse recebimento: {fefo}.", "Plan conservado: {saved}. FEFO con esta recepción: {fefo}.", "保留方案：{saved}。按此批次收货的 FEFO 方案：{fefo}。"],
