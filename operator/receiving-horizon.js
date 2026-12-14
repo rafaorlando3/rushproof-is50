@@ -17,6 +17,7 @@
   // PART004 units). Simulation counts only, never a physical confirmation. Used only for the exact plan
   // (evidence_sha256), the exact full shipment id and the same "full" value. Otherwise nothing is shown.
   const STRICT_PLAN = "10175f6aa418f35c5e0484e17f5c0b38b6a61655193cb90e7ea336e459541b83";
+  const STRICT_SNAPSHOT = "c8b3f84a8cdf0557f59820021637b744f62cf765127c6f146865b2700dacc734";
   const STRICT_EXPIRY = "2027-02-16";
   const STRICT_WITHOUT = new Map([
     ["36e86923-ca13-47e2-ae82-f5d4acee8d44", [335, 335]],
@@ -31,33 +32,98 @@
     ["f9cf1253-8c6c-4b4b-9218-20d123d66fe0", [275, 275]],
   ]);
 
-  // Strict (>21 days at ship_by) extra units above listed minimums still needed alongside the named
-  // replacement shipments to reach 389 complete orders. Origin: local isolated simulation
-  // IS50-ALTERNATIVAS-1850 (qa/facts.json, qa/scenarios.json sha256 daec45fd...). Only the 3 shipments
-  // below need extras in strict mode; the other 7 reach 389 with the minimums and named replacements.
-  // Simulated expiry STRICT_EXPIRY applies only to these extra units and named replacements, never a
-  // physical confirmation. Guarded by the exact same STRICT_PLAN digest, full shipment id, full count
+  // Strict (>21 days at ship_by) extra units above listed minimums and minimum replacement-line checks
+  // still needed alongside the named replacement shipment to reach 389 complete orders.
+  // Origin: local isolated simulations IS50-ALTERNATIVAS-1850 (qa/facts.json) and IS50-LIMIARES-1920 /
+  // IS50-CONFERENCIA-1935 (qa/limits.json, qa/joint.json). Only the 3 shipments below need extras and
+  // the optional collapsed replacement check in strict mode; the other 7 keep the unchanged contract.
+  // Common simulated expiry STRICT_EXPIRY applies, never a physical confirmation. Guarded fail-closed
+  // by STRICT_PLAN digest, exact full shipment id, exact full replacement_shipments list, full count
   // and alternative target (389).
-  const STRICT_ALTERNATIVE_EXTRAS = new Map([
-    ["80ee1cef-aafa-48eb-8569-746203cf826f", [[34, "PART010", "807ac1b0-2006-4747-9a50-be6afa19d467"]]],
+  const STRICT_ALTERNATIVE_PLANS = new Map([
+    [
+      "80ee1cef-aafa-48eb-8569-746203cf826f",
+      {
+        replacements: ["70a70c59-a128-498b-b322-008e583038dc"],
+        extras: [[34, "PART010", "807ac1b0-2006-4747-9a50-be6afa19d467"]],
+        needed: [
+          [101, "PART015"],
+          [36, "PART006"],
+        ],
+        jointSku: null,
+      },
+    ],
     [
       "a4d7b9fc-95b6-4c94-b1f9-dbc8a34f44d0",
-      [
-        [180, "PART001", "81b8b7b9-c823-4381-a91b-d9d44fc91f95"],
-        [51, "PART011", "e1c0c46b-129c-417b-9ebd-78c1ff1ae020"],
-      ],
+      {
+        replacements: ["822ba292-11dc-4e01-a12c-ea9845c23082"],
+        extras: [
+          [180, "PART001", "81b8b7b9-c823-4381-a91b-d9d44fc91f95"],
+          [51, "PART011", "e1c0c46b-129c-417b-9ebd-78c1ff1ae020"],
+        ],
+        needed: [[250, "PART001"]],
+        jointSku: "PART001",
+      },
     ],
-    ["e1c0c46b-129c-417b-9ebd-78c1ff1ae020", [[67, "PART012", "be9cb7cb-6875-4cc7-b13c-61eb7257cbc2"]]],
+    [
+      "e1c0c46b-129c-417b-9ebd-78c1ff1ae020",
+      {
+        replacements: ["50777ba6-8964-49d1-9609-252fd06f8662"],
+        extras: [[67, "PART012", "be9cb7cb-6875-4cc7-b13c-61eb7257cbc2"]],
+        needed: [[42, "PART013"]],
+        jointSku: null,
+      },
+    ],
   ]);
+
+  function exactIdListMatch(actual, expected) {
+    if (!Array.isArray(actual) || actual.length !== expected.length) return false;
+    for (let i = 0; i < expected.length; i += 1) {
+      if (actual[i] !== expected[i]) return false;
+    }
+    return true;
+  }
 
   function strictContrast(data, shipment) {
     if (data.evidence_sha256 !== STRICT_PLAN || !STRICT_WITHOUT.has(shipment.shipment_id)) return null;
     const [minimum, full] = STRICT_WITHOUT.get(shipment.shipment_id);
     if (full !== shipment.without_orders || minimum > full || full > data.total_orders) return null;
-    const extras = shipment.alternative_orders === 389
-      ? STRICT_ALTERNATIVE_EXTRAS.get(shipment.shipment_id) || null
+    const sourceVerified =
+      data.snapshot_sha256 === STRICT_SNAPSHOT
+      && data.total_orders === 389
+      && data.verified_stock_orders === 96
+      && data.protected_orders === 96
+      && data.optimistic_fefo_orders === 389;
+    const plan = sourceVerified && shipment.alternative_orders === 389
+      ? STRICT_ALTERNATIVE_PLANS.get(shipment.shipment_id) || null
       : null;
-    return { minimum, full, extras };
+    const verifiedAlt = plan && exactIdListMatch(shipment.raw_replacement_shipments, plan.replacements)
+      ? plan
+      : null;
+    let jointQuantities = null;
+    if (verifiedAlt && verifiedAlt.jointSku) {
+      const repEntry = verifiedAlt.needed.find(([, sku]) => sku === verifiedAlt.jointSku);
+      const extEntry = verifiedAlt.extras.find(([, sku]) => sku === verifiedAlt.jointSku);
+      if (repEntry && extEntry) {
+        jointQuantities = {
+          sku: verifiedAlt.jointSku,
+          replacementQty: repEntry[0],
+          extraQty: extEntry[0],
+        };
+      }
+    }
+    return {
+      minimum,
+      full,
+      extras: verifiedAlt ? verifiedAlt.extras : null,
+      replacementCheck: verifiedAlt
+        ? {
+            shipment: shortCode(verifiedAlt.replacements[0]),
+            needed: verifiedAlt.needed,
+            joint: jointQuantities,
+          }
+        : null,
+    };
   }
 
   function shortCode(id) {
@@ -181,6 +247,7 @@
         // A plain supplier code, or null so the option keeps its earlier form. Never invented or rejected.
         supplier_id: typeof raw.supplier_id === "string" && SUPPLIER_RE.test(raw.supplier_id) ? raw.supplier_id : null,
         lines: cleanLines,
+        raw_replacement_shipments: Array.isArray(raw.replacement_shipments) ? raw.replacement_shipments.slice() : null,
         replacement_shipments: Array.isArray(raw.replacement_shipments)
           ? [...new Set(raw.replacement_shipments.filter(value => isNonEmptyString(value, 128) && value !== raw.shipment_id))]
           : [],
@@ -197,6 +264,7 @@
       optimistic_fefo_orders: data.optimistic_fefo_orders,
       protected_orders: data.protected_orders,
       shipments: cleanShipments,
+      snapshot_sha256: typeof data.snapshot_sha256 === "string" ? data.snapshot_sha256 : null,
       evidence_sha256: data.evidence_sha256,
     };
   }
@@ -592,6 +660,49 @@
         });
       }
       els.fallback.appendChild(replacement);
+      if (contrast && contrast.replacementCheck) {
+        const check = contrast.replacementCheck;
+        const details = document.createElement("details");
+        details.open = false;
+        const summary = document.createElement("summary");
+        showCopy(summary, "Check replacement items");
+        const itemsNote = document.createElement("p");
+        const itemsLead = document.createElement("span");
+        showCopy(itemsLead, "Minimum for {shipment}", { shipment: check.shipment });
+        itemsNote.appendChild(itemsLead);
+        for (const [qty, sku] of check.needed) {
+          const line = document.createElement("span");
+          line.textContent = `${qty} ${sku}`;
+          itemsNote.append(document.createElement("br"), " ", line);
+        }
+        const caution = document.createElement("p");
+        if (check.joint) {
+          showCopy(
+            caution,
+            "Check both {sku} quantities together ({replacementQty} + {extraQty}). Expiry is simulated, not confirmed. If a date differs, recalculate before counting on 389.",
+            check.joint
+          );
+        } else {
+          showCopy(
+            caution,
+            "Expiry is simulated, not confirmed. If a date differs, recalculate before counting on 389."
+          );
+        }
+        details.append(summary, itemsNote, caution);
+        // A fixed mobile bar can cover the entire answer after keyboard expansion.
+        // Reveal only the clipped portion, keeping the disclosure and its focus ring in view.
+        details.addEventListener("toggle", () => {
+          if (!details.open || !details.isConnected) return;
+          const rect = details.getBoundingClientRect();
+          const footer = document.querySelector(".rp-tabbar")?.getBoundingClientRect();
+          const end = footer?.height ? Math.min(innerHeight, footer.top) : innerHeight;
+          const top = stickyHeaderBottom() + 8;
+          if (rect.top < top || rect.top >= end) return;
+          const shift = Math.min(rect.bottom - end + 8, rect.top - top);
+          if (shift > 0) window.scrollBy({ top: Math.ceil(shift), behavior: "instant" });
+        });
+        els.fallback.appendChild(details);
+      }
     }
 
     if (announce) {

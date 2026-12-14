@@ -443,7 +443,8 @@ const STRICT = {
   'f9cf1253-8c6c-4b4b-9218-20d123d66fe0': [275, 275],
 };
 const TAIL = 'More than 21 days left at shipping. Expiry simulated as 2027-02-16.';
-const paragraphs = (h) => h.byId.get('receiving-horizon-fallback').children;
+const paragraphs = (h) => h.byId.get('receiving-horizon-fallback').children.filter((c) => c.tagName === 'P');
+const fallbackDetails = (h) => h.byId.get('receiving-horizon-fallback').children.filter((c) => c.tagName === 'DETAILS');
 const countOf = (text, n) => (text.match(new RegExp(`(?<!\\d)${n}(?!\\d)`, 'g')) || []).length;
 const shortCodes = (s) => s.replacement_shipments.map((id) => id.slice(0, 8)).join(', ');
 
@@ -675,6 +676,140 @@ test('IS50-ALTERNATIVAS-1850 contraprova: digest, full count, id, or target mism
     const action = p2.fullText();
     assert.equal(action, `To try for ${target.alternative_orders}, check ${shortCodes(target)}.`, `${name}: falls back cleanly without extras`);
     assert.equal(p2.children.filter((c) => c.tagName === 'BR').length, 0, `${name}: no line breaks`);
-    assert.doesNotMatch(action, /\+180|\+51|extras above the minimums/, `${name}: no stale extras`);
+    assert.equal(fallbackDetails(h).length, 0, `${name}: no details`);
+    assert.doesNotMatch(action, /\+180|\+51|extras above the minimums|units above the minimums/, `${name}: no stale extras`);
   }
+});
+
+// IS50-CONFERENCIA-1935. Optional collapsed <details>/<summary> after the extras for the 3 verified
+// strict cases only: shows short replacement code, only the 4 strictly required SKU quantities (no
+// dispensable lines), common simulated expiry note (no new dates), joint PART001 warning on a4d7b9fc,
+// all 4 languages via catalog, fail-closed on replacement_shipments/digest/id/full/target mismatch.
+const STRICT_CHECK_ITEMS = {
+  '80ee1cef-aafa-48eb-8569-746203cf826f': { code: '70a70c59', items: ['101 PART015', '36 PART006'], joint: false },
+  'a4d7b9fc-95b6-4c94-b1f9-dbc8a34f44d0': { code: '822ba292', items: ['250 PART001'], joint: true },
+  'e1c0c46b-129c-417b-9ebd-78c1ff1ae020': { code: '50777ba6', items: ['42 PART013'], joint: false },
+};
+
+test('IS50-CONFERENCIA-1935: collapsed details on 3 strict cases only, 4 required lines, no new dates, 7 others unchanged', async () => {
+  const horizon = loadHorizon();
+  const h = await renderWith(horizon);
+  let totalLines = 0;
+  for (const s of horizon.shipments) {
+    pick(h, s.shipment_id);
+    const dets = fallbackDetails(h);
+    const spec = STRICT_CHECK_ITEMS[s.shipment_id];
+    const all = h.byId.get('receiving-horizon-fallback').fullText();
+    assert.equal((all.match(/2027-02-16/g) || []).length, 1, `${s.shipment_id}: 2027-02-16 once`);
+    assert.doesNotMatch(all, /2027-01-(18|22|23)|2027-02-15/, `${s.shipment_id}: no separate threshold date in UI`);
+    assert.ok(!/[—–;]/.test(all), `${s.shipment_id}: no dash or semicolon`);
+    if (!spec) {
+      assert.equal(dets.length, 0, `${s.shipment_id}: no details on other 7 shipments`);
+      continue;
+    }
+    assert.equal(dets.length, 1, `${s.shipment_id}: single native details`);
+    const det = dets[0];
+    assert.equal(det.open, false, `${s.shipment_id}: collapsed by default`);
+    assert.equal(det.children[0].tagName, 'SUMMARY');
+    assert.equal(det.children[0].textContent, 'Check replacement items');
+    const itemsP = det.children[1];
+    const spans = itemsP.children.filter((c) => c.tagName === 'SPAN');
+    assert.equal(spans[0].textContent, `Minimum for ${spec.code}`);
+    assert.ok(!spans[0].textContent.endsWith(':'), `${s.shipment_id}: no trailing colon on lead`);
+    assert.deepEqual(spans.slice(1).map((x) => x.textContent), spec.items);
+    assert.equal(itemsP.children.filter((c) => c.tagName === 'BR').length, spec.items.length);
+    totalLines += spec.items.length;
+    const note = det.children[2].fullText();
+    assert.match(note, /Expiry is simulated, not confirmed\. If a date differs, recalculate before counting on 389\./);
+    if (spec.joint) {
+      assert.match(note, /^Check both PART001 quantities together \(250 \+ 180\)\./);
+    } else {
+      assert.doesNotMatch(note, /PART001/);
+    }
+  }
+  assert.equal(totalLines, 4, 'only 4 strictly required replacement lines across the 3 cases');
+});
+
+test('IS50-CONFERENCIA-1935: four languages translate summary, lead, and caution via catalog', async () => {
+  const messageContext = {};
+  vm.runInNewContext(fs.readFileSync(STRINGS_PATH, 'utf8'), messageContext);
+  const catalog = messageContext.HolidayRushMessages;
+  const expectedSummaries = [
+    'Check replacement items',
+    'Peças da substituta',
+    'Piezas del reemplazo',
+    '核查替代货运明细',
+  ];
+  const expectedLeadsA = [
+    'Minimum for 822ba292',
+    'Mínimo na 822ba292',
+    'Mínimo en 822ba292',
+    '822ba292 最低要求',
+  ];
+  const seenJoint = new Set();
+  const seenPlain = new Set();
+  for (const [n, index] of [null, 0, 1, 2].entries()) {
+    const used = new Set();
+    const languageImpl = index === null ? undefined : {
+      message(el, source, values = {}) {
+        used.add(source);
+        const text = catalog[source]?.[index] || source;
+        el.textContent = text.replace(/\{([A-Za-z_]+)\}/g, (t, k) => (Object.hasOwn(values, k) ? String(values[k]) : t));
+      },
+    };
+    const h = await renderWith(loadHorizon(), languageImpl);
+    pick(h, 'a4d7b9fc-95b6-4c94-b1f9-dbc8a34f44d0');
+    const detA = fallbackDetails(h)[0];
+    assert.equal(detA.children[0].textContent, expectedSummaries[n], `lang ${index}: summary`);
+    const spansA = detA.children[1].children.filter((c) => c.tagName === 'SPAN');
+    assert.equal(spansA[0].textContent, expectedLeadsA[n], `lang ${index}: lead without colon`);
+    assert.deepEqual(spansA.slice(1).map((x) => x.textContent), ['250 PART001']);
+    const jointNote = detA.children[2].fullText();
+    assert.match(jointNote, /PART001/);
+    assert.match(jointNote, /250 \+ 180/);
+    assert.ok(!/[—–;]/.test(detA.fullText()), `lang ${index}: no dash or semicolon`);
+    seenJoint.add(jointNote);
+
+    pick(h, '80ee1cef-aafa-48eb-8569-746203cf826f');
+    const detB = fallbackDetails(h)[0];
+    assert.deepEqual(detB.children[1].children.filter((c) => c.tagName === 'SPAN').slice(1).map((x) => x.textContent), ['101 PART015', '36 PART006']);
+    seenPlain.add(detB.children[2].fullText());
+    for (const source of used) if (source) assert.ok(Object.hasOwn(catalog, source), `lang ${index}: catalog has ${source}`);
+  }
+  assert.equal(seenJoint.size, 4, 'four distinct joint-caution translations');
+  assert.equal(seenPlain.size, 4, 'four distinct plain-caution translations');
+});
+
+test('IS50-CONFERENCIA-1935 fail-closed: raw replacement_shipments, snapshot_sha256, and baseline count mutations suppress extras and details', async () => {
+  const payloadMutations = [
+    ['swapped replacement', (p, s) => { s.replacement_shipments = ['10596417-dd97-4670-b28b-33cf6ec09863']; }],
+    ['extra replacement appended', (p, s) => { s.replacement_shipments = [...s.replacement_shipments, '10596417-dd97-4670-b28b-33cf6ec09863']; }],
+    ['duplicate raw replacement', (p, s) => { s.replacement_shipments = [s.replacement_shipments[0], s.replacement_shipments[0]]; }],
+    ['raw replacement with false', (p, s) => { s.replacement_shipments = [s.replacement_shipments[0], false]; }],
+    ['raw replacement with own shipment_id', (p, s) => { s.replacement_shipments = [s.replacement_shipments[0], s.shipment_id]; }],
+    ['uppercase replacement', (p, s) => { s.replacement_shipments = [s.replacement_shipments[0].toUpperCase()]; }],
+    ['same prefix different tail', (p, s) => { s.replacement_shipments = ['822ba292-11dc-4e01-a12c-ea9845c23083']; }],
+    ['protected_orders decremented', (p) => { p.protected_orders -= 1; }],
+    ['snapshot_sha256 altered', (p) => { p.snapshot_sha256 = 'a'.repeat(64); }],
+    ['verified_stock_orders altered', (p) => { p.verified_stock_orders = 97; }],
+    ['optimistic_fefo_orders altered', (p) => { p.optimistic_fefo_orders = 388; }],
+  ];
+  for (const [name, mutate] of payloadMutations) {
+    const payload = loadHorizon();
+    const target = payload.shipments.find((s) => s.shipment_id === 'a4d7b9fc-95b6-4c94-b1f9-dbc8a34f44d0');
+    mutate(payload, target);
+    const h = await renderWith(payload);
+    assert.equal(h.ok, true, `${name}: generic panel still accepted`);
+    pick(h, target.shipment_id);
+    const p2 = paragraphs(h)[2];
+    assert.equal(p2.children.filter((c) => c.tagName === 'BR').length, 0, `${name}: no extras`);
+    assert.equal(fallbackDetails(h).length, 0, `${name}: details suppressed`);
+    assert.doesNotMatch(p2.fullText(), /\+180|\+51|units above the minimums/, `${name}: no unverified quantities`);
+  }
+});
+
+test('IS50-CONFERENCIA-1935 CSS: local summary rule enforces >=44px touch target, native marker, and focus-visible', () => {
+  const css = fs.readFileSync(path.join(__dirname, '..', 'operator', 'recovery.css'), 'utf8');
+  assert.match(css, /#receiving-horizon-fallback > details > summary\s*\{[^}]*display:\s*list-item;[^}]*min-height:\s*44px;/s);
+  assert.match(css, /#receiving-horizon-fallback > details > summary:focus-visible\s*\{[^}]*outline:/s);
 });
