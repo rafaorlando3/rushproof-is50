@@ -8,6 +8,12 @@ is changed. Any mismatch raises ValueError, so a caller can omit the detail inst
 
 The result is a simulation: announced lots carry an assumed expiry (ETA + 60 days) that receiving has not confirmed.
 It never says a basket can be recovered or how many units to buy.
+
+Optional ``exposure`` (IS50-DEPENDENCIA-0834): only under the strict rule (min_shelf_life_days 21), when the guarded
+plan and an unprotected chronological FEFO pass over stock plus announced lots serve exactly the same baskets, no
+stock-covered (original) basket is lost and the FEFO pass makes more originals depend on announced lots than the
+guarded plan (which by policy uses none). Announced lots are recognised only by the exact set of their IDs. Counts
+only, never IDs. If any condition fails the key is omitted and the rest of the detail is unchanged.
 """
 
 from __future__ import annotations
@@ -19,8 +25,10 @@ import re
 from rushproof import monday
 from rushproof.baseline import allocate
 from rushproof.projection_reasons import explain
+from rushproof.report import plan_summary
 from rushproof.reviewer_build import snapshot_identity
 
+STRICT_SHELF_LIFE_DAYS = 21
 _HEX = re.compile(r"^[0-9a-f]{64}$")
 _PROJECTION_FLAGS = {
     "basis": "guarded_atomic_fefo",
@@ -127,10 +135,61 @@ def _build(snapshot, forecast, inbound, expected_binding):
     if explained["mode"] != "simulation" or explained["release_allowed"] is not False:
         raise ValueError("the explanation is not a read-only simulation")
 
-    return {
+    out = {
         **explained,
         "snapshot_sha256": identity,
         "as_of": snapshot["as_of"],
         "assumed_life_days": life,
         "expiry_unconfirmed": True,
     }
+    exposure = _exposure(snapshot, extra, protected_lines, additional, protected_ids, guarded, reference)
+    if (exposure is not None and reality.get("basis") == "atomic_fefo_on_hand"
+            and type(reality.get("protected_baskets")) is int and reality["protected_baskets"] == len(protected_ids)
+            and type(projection.get("protected_baskets")) is int and projection["protected_baskets"] == len(protected_ids)
+            and type(projection.get("reference_baskets_on_time")) is int
+            and projection["reference_baskets_on_time"] == len(reference)
+            and projection.get("reference_gained_order_ids") == sorted(recovered)
+            and projection.get("reference_lost_order_ids") == []):
+        out["exposure"] = exposure
+    return out
+
+
+def _exposure(snapshot, extra, protected_lines, additional, protected_ids, guarded, reference):
+    """Counts of originals that each plan makes depend on announced lots, or None when not provable."""
+    try:
+        shelf = snapshot["min_shelf_life_days"]
+        if type(shelf) is not int or shelf != STRICT_SHELF_LIFE_DAYS:
+            return None
+        announced = {lot["id"] for lot in extra}
+        stock_ids = {lot["id"] for lot in snapshot["lots"]}
+        if len(announced) != len(extra) or announced & stock_ids:
+            return None
+        projected = {**snapshot, "lots": [*snapshot["lots"], *extra]}
+        reference_lines = allocate(projected)  # chronological FEFO without protection, one pass
+        guarded_lines = [*protected_lines, *additional]
+        reference_ids = {line["order_id"] for line in reference_lines}
+        guarded_ids = {line["order_id"] for line in guarded_lines}
+        if set(plan_summary(projected, reference_lines)["accepted_order_ids"]) != reference_ids:
+            return None
+        if set(plan_summary(projected, guarded_lines)["accepted_order_ids"]) != guarded_ids:
+            return None
+        if not (reference_ids == reference == guarded_ids == guarded and protected_ids <= guarded_ids):
+            return None
+
+        def dependent(lines):
+            return {line["order_id"] for line in lines
+                    if line["order_id"] in protected_ids and line["lot_id"] in announced}
+
+        reference_dependent = len(dependent(reference_lines))
+        guarded_dependent = len(dependent(guarded_lines))
+        if guarded_dependent != 0 or reference_dependent <= guarded_dependent:
+            return None
+        return {
+            "min_shelf_life_days": STRICT_SHELF_LIFE_DAYS,
+            "original": len(protected_ids),
+            "served": len(guarded_ids),
+            "reference_dependent": reference_dependent,
+            "guarded_dependent": 0,
+        }
+    except (KeyError, TypeError, ValueError, AttributeError, OverflowError, RuntimeError):
+        return None

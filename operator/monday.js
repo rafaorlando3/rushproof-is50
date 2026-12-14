@@ -91,6 +91,7 @@
       projGroupSupply: "Not enough eligible supply: {skus}",
       projGroupProtected: "Used by earlier stock holds: {skus}",
       projGroupCompetition: "Lost to other simulated orders: {skus}",
+      projExposure: "Same {served} projected orders. Of the {original} already covered by stock, {ref} depend on arriving shipments in joint FEFO and {guarded} with stock holds kept. Hypothetical {days}-day expiry. Dependence does not mean delay.",
       provSummary: "Data sources",
       provNote: "See where the data comes from and how RushProof calculates the results.",
       provCoverageTerm: "Coverage & expiry",
@@ -185,6 +186,7 @@
       projGroupSupply: "Sem oferta elegível suficiente: {skus}",
       projGroupProtected: "Consumido por reservas de estoque: {skus}",
       projGroupCompetition: "Disputado por outros pedidos na simulação: {skus}",
+      projExposure: "Mesmos {served} pedidos projetados. Dos {original} já cobertos pelo estoque, {ref} passam a depender de chegadas no FEFO conjunto e {guarded} com reservas mantidas. Validade hipotética de {days} dias. Dependência não significa atraso.",
       provSummary: "Fontes de dados",
       provNote: "Veja quais dados vieram do SCO e como o RushProof calculou os resultados.",
       provCoverageTerm: "Cobertura e validade",
@@ -279,6 +281,7 @@
       projGroupSupply: "Sin oferta elegible suficiente: {skus}",
       projGroupProtected: "Consumido por reservas de existencias: {skus}",
       projGroupCompetition: "Disputado por otros pedidos en la simulación: {skus}",
+      projExposure: "Mismos {served} pedidos proyectados. De los {original} ya cubiertos por existencias, {ref} pasan a depender de llegadas en FEFO conjunto y {guarded} con reservas mantenidas. Caducidad hipotética de {days} días. Dependencia no significa retraso.",
       provSummary: "Fuentes de datos",
       provNote: "Consulta qué datos vienen de SCO y cómo RushProof calcula los resultados.",
       provCoverageTerm: "Cobertura y caducidad",
@@ -370,6 +373,7 @@
       projGroupSupply: "合格供应不足：{skus}",
       projGroupProtected: "已被既有库存预留占用：{skus}",
       projGroupCompetition: "被模拟中其他订单占用：{skus}",
+      projExposure: "模拟覆盖相同的 {served} 笔订单。在已有库存即可满足的 {original} 笔中，联合 FEFO 有 {ref} 笔依赖在途来货，保留库存预留后为 {guarded} 笔。按 {days} 天假设保质期推演。依赖不代表延误。",
       provSummary: "数据来源",
       provNote: "了解哪些数据来自 SCO，以及 RushProof 如何计算结果。",
       provCoverageTerm: "覆盖与保质期",
@@ -637,6 +641,7 @@
   let customersKey = null;
   let customersRows = [];
   let customersPager = null;
+  let exposureNote = null;
 
   // Explicit return from a guided case opened from this card (contract rp.monday.risk.v1, sessionStorage only).
   // Leaving: a plain click on a case link records {phase:"out", id, index, snapshot, at}. The shell turns it into
@@ -793,6 +798,7 @@
 
   function setStatusView(kind) {
     viewState = kind;
+    dropExposureNote();
     applyStaticCopy();
     if (els.content) els.content.hidden = true;
     if (els.simPill) els.simPill.hidden = true;
@@ -1342,6 +1348,69 @@
     return details;
   }
 
+  function dropExposureNote() {
+    if (exposureNote && exposureNote.parentNode) exposureNote.remove();
+    exposureNote = null;
+  }
+
+  function validExposure(payload, projIndex) {
+    if (!projIndex) return null;
+    const pr = payload?.projection_reasons;
+    const exp = pr?.exposure;
+    if (!exp || typeof exp !== "object") return null;
+    if (exp.min_shelf_life_days !== 21) return null;
+    if (exp.guarded_dependent !== 0) return null;
+    const { original, served, reference_dependent: refDep, guarded_dependent: guardedDep } = exp;
+    if (![original, served, refDep, guardedDep].every((n) => Number.isInteger(n) && n >= 0)) return null;
+    if (original <= 0 || served < original || refDep <= guardedDep || refDep > original) return null;
+    if (Object.keys(exp).length !== 5) return null;
+    const { projection: p, reality, waterfall: wf } = payload;
+    const stock = reality.protected_order_ids;
+    const added = p.recovered_order_ids;
+    if (reality.basis !== "atomic_fefo_on_hand" || original !== stock.length
+        || original !== reality.served_baskets || original !== reality.protected_baskets
+        || original !== p.protected_baskets || original !== wf?.served_today
+        || served !== original + added.length || added.length !== p.recovered_baskets
+        || added.length !== wf.recoverable_inbound || served !== wf.net_on_time
+        || served !== p.guarded_baskets_on_time || served !== p.reference_baskets_on_time
+        || served + pr.rows.length !== wf.total || projIndex.byOrder.size !== pr.rows.length) return null;
+    // Equal counts can conceal a different set of orders.
+    function sameOrders(ids, expected) {
+      const unique = new Set(expected);
+      return Array.isArray(ids) && ids.length === expected.length && unique.size === expected.length
+        && ids.every((id) => typeof id === "string" && id.trim() && unique.delete(id));
+    }
+    if (!sameOrders(p.reference_order_ids, [...stock, ...added])
+        || !sameOrders(p.reference_gained_order_ids, added)
+        || !sameOrders(p.reference_lost_order_ids, [])) return null;
+    return { original, served, refDep, guardedDep, days: projIndex.days };
+  }
+
+  function syncExposureNote(payload, projIndex) {
+    const exp = validExposure(payload, projIndex);
+    const list = els.customersList;
+    const parent = list && list.parentNode;
+    if (!exp || !parent) {
+      dropExposureNote();
+      return;
+    }
+    if (!exposureNote) {
+      exposureNote = el("p", "mp-exposure");
+    }
+    exposureNote.textContent = msg("projExposure", {
+      served: formatNum(exp.served),
+      original: formatNum(exp.original),
+      ref: formatNum(exp.refDep),
+      guarded: formatNum(exp.guardedDep),
+      days: formatNum(exp.days),
+    });
+    const pagerMount = page.getElementById("monday-customers-pages");
+    const anchor = pagerMount && pagerMount.parentNode === parent ? pagerMount : list;
+    if (exposureNote.parentNode !== parent || exposureNote.nextSibling !== anchor) {
+      parent.insertBefore(exposureNote, anchor);
+    }
+  }
+
   function drawCustomersPage() {
     const causeLabel = (cause) => {
       if (cause === "expiry") return msg("causeExpiry");
@@ -1439,6 +1508,7 @@
       customersRows = [];
       customersPageIndex = 0;
       customersKey = null;
+      dropExposureNote();
       dropCustomersPager();
       els.customersCard.hidden = true;
       return;
@@ -1458,6 +1528,7 @@
       count: formatNum(customers.length),
     });
     drawCustomersPage();
+    syncExposureNote(payload, indexProjectionReasons(payload));
   }
 
   function syncDefaultFoldOpen(preserveUserState) {

@@ -987,6 +987,25 @@ html[data-rp-theme="night"] .mp-proj-line {
   color: var(--text, #f5f2ed);
 }
 
+.mp-exposure {
+  margin: 10px 0 4px;
+  padding: 8px 10px;
+  border-left: 2px solid var(--border, #e3ded6);
+  background: var(--rp-surface-2, #f5f2ed);
+  border-radius: 0 8px 8px 0;
+  color: var(--muted, #57534e);
+  font-size: 0.82rem;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+html[data-rp-theme="night"] .mp-exposure {
+  background: var(--rp-surface-2, #1f2421);
+  border-left-color: var(--border, #2f3834);
+  color: var(--muted, #c9c3b8);
+}
+
 #monday-customers-pages .btn.mp-proj-jump {
   flex-basis: 100%;
   min-width: 0;
