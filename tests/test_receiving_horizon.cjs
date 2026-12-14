@@ -76,7 +76,7 @@ class MockElement {
   }
 }
 
-function createHarness({ fetchImpl, languageImpl } = {}) {
+function createHarness({ fetchImpl, languageImpl, viewport } = {}) {
   const byId = new Map([
     ['receiving-horizon', new MockElement('details', 'receiving-horizon')],
     ['receiving-horizon-toggle', new MockElement('summary', 'receiving-horizon-toggle')],
@@ -93,6 +93,9 @@ function createHarness({ fetchImpl, languageImpl } = {}) {
     getElementById: (id) => byId.get(id) || null,
     createElement: (tag) => new MockElement(tag),
   };
+  if (viewport) {
+    document.querySelector = (selector) => viewport.querySelector(selector);
+  }
 
   const sandbox = {
     document,
@@ -101,6 +104,13 @@ function createHarness({ fetchImpl, languageImpl } = {}) {
     crypto: require('node:crypto').webcrypto,
     TextEncoder: require('node:util').TextEncoder,
   };
+  if (viewport) {
+    sandbox.innerHeight = viewport.innerHeight;
+    sandbox.getComputedStyle = (el) => ({ position: el?.position || 'sticky' });
+    sandbox.window = {
+      scrollBy: (opts) => viewport.scrollCalls.push({ top: opts.top, behavior: opts.behavior }),
+    };
+  }
   sandbox.globalThis = sandbox;
   vm.runInNewContext(SCRIPT_SOURCE, sandbox, { filename: 'receiving-horizon.js' });
   return { byId, api: sandbox.ReceivingHorizon };
@@ -812,4 +822,85 @@ test('IS50-CONFERENCIA-1935 CSS: local summary rule enforces >=44px touch target
   const css = fs.readFileSync(path.join(__dirname, '..', 'operator', 'recovery.css'), 'utf8');
   assert.match(css, /#receiving-horizon-fallback > details > summary\s*\{[^}]*display:\s*list-item;[^}]*min-height:\s*44px;/s);
   assert.match(css, /#receiving-horizon-fallback > details > summary:focus-visible\s*\{[^}]*outline:/s);
+});
+
+// IS50-OCURUSH-1950: verify the existing toggle visibility guard on the replacement details disclosure
+// with simulated bounding rectangles (clipped -> minimal scroll, capped by sticky header +8, unclipped
+// or closed -> no scroll, summary already under top/bottom bar -> no scroll).
+test('IS50-OCURUSH-1950: toggle visibility guard handles clipped, header+8 cap, unclipped/closed, and under-bar cases', async () => {
+  const scrollCalls = [];
+  const topbar = { position: 'sticky', getBoundingClientRect: () => ({ top: 0, bottom: 56, height: 56 }) };
+  const tabbar = { getBoundingClientRect: () => ({ top: 580, bottom: 640, height: 60 }) };
+  const viewport = {
+    innerHeight: 640,
+    scrollCalls,
+    querySelector: (selector) => {
+      if (selector === '.topbar') return topbar;
+      if (selector === '.rp-tabbar') return tabbar;
+      return null;
+    },
+  };
+  const payload = loadHorizon();
+  const h = createHarness({
+    fetchImpl: async () => ({ ok: true, status: 200, json: async () => payload }),
+    viewport,
+  });
+  assert.equal(await h.api.init(), true);
+  const select = h.byId.get('receiving-horizon-shipment');
+  select.value = 'a4d7b9fc-95b6-4c94-b1f9-dbc8a34f44d0';
+  select.dispatch('change');
+  const det = fallbackDetails(h)[0];
+  assert.ok(det, 'replacement details present on a4d7b9fc');
+
+  let currentRect = { top: 430, bottom: 635.3 };
+  det.getBoundingClientRect = () => currentRect;
+  det.isConnected = true;
+
+  // 1) Clipped by footer bar: scrolls only the minimum needed (ceil(635.3 - 580 + 8) = 64)
+  det.open = true;
+  det.dispatch('toggle');
+  assert.deepEqual(scrollCalls, [{ top: 64, behavior: 'instant' }], 'clipped scrolls minimum needed');
+
+  // 2) Tall expansion capped by sticky header + 8 (90 - (56 + 8) = 26 < 700 - 580 + 8 = 128)
+  scrollCalls.length = 0;
+  currentRect = { top: 90, bottom: 700 };
+  det.open = true;
+  det.dispatch('toggle');
+  assert.deepEqual(scrollCalls, [{ top: 26, behavior: 'instant' }], 'scroll capped by sticky header + 8');
+
+  // 3a) Unclipped: no scroll
+  scrollCalls.length = 0;
+  currentRect = { top: 200, bottom: 500 };
+  det.open = true;
+  det.dispatch('toggle');
+  assert.equal(scrollCalls.length, 0, 'unclipped does not scroll');
+
+  // 3b) Closed even if clipped: no scroll
+  scrollCalls.length = 0;
+  currentRect = { top: 430, bottom: 650 };
+  det.open = false;
+  det.dispatch('toggle');
+  assert.equal(scrollCalls.length, 0, 'closed details does not scroll');
+
+  // 3c) Disconnected: no scroll
+  scrollCalls.length = 0;
+  det.open = true;
+  det.isConnected = false;
+  det.dispatch('toggle');
+  assert.equal(scrollCalls.length, 0, 'disconnected details does not scroll');
+  det.isConnected = true;
+
+  // 4a) Summary already under sticky topbar (top 50 < 56 + 8): no scroll
+  scrollCalls.length = 0;
+  currentRect = { top: 50, bottom: 650 };
+  det.open = true;
+  det.dispatch('toggle');
+  assert.equal(scrollCalls.length, 0, 'under sticky topbar does not scroll');
+
+  // 4b) Summary already under bottom tabbar (top 580 >= end 580): no scroll
+  scrollCalls.length = 0;
+  currentRect = { top: 580, bottom: 720 };
+  det.open = true;
+  det.dispatch('toggle');
+  assert.equal(scrollCalls.length, 0, 'under bottom tabbar does not scroll');
 });
