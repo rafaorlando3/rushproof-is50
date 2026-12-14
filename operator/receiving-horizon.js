@@ -325,7 +325,16 @@
         return false;
       }
       if (!(await verifiedPickLock(raw)) || token !== pickLockToken) return false;
+      // A slow proof may arrive while the operator is already choosing a shipment.
+      // Keep the active control in place without changing focus or its value.
+      const active = document.activeElement;
+      const keepPosition = active?.closest?.("#receiving-horizon-body");
+      const top = keepPosition && active.getBoundingClientRect().top;
       renderPickLock(pickEls, proof, totalOrders);
+      if (keepPosition && document.activeElement === active) {
+        const shift = active.getBoundingClientRect().top - top;
+        if (Math.abs(shift) >= 1) globalThis.scrollBy?.({ top: shift, behavior: "instant" });
+      }
       return true;
     } catch {
       if (token === pickLockToken) hidePickLock(pickEls);
@@ -506,7 +515,9 @@
     els.panel.hidden = false;
     if (globalThis.location?.hash === "#receiving-horizon") {
       els.panel.open = true;
-      els.toggle.focus?.();
+      // Leave the shipment controls in view below the sticky header.
+      els.toggle.focus?.({ preventScroll: true });
+      els.toggle.scrollIntoView?.({ block: "start", behavior: "instant" });
     }
     return true;
   }

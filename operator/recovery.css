@@ -1802,6 +1802,7 @@ html[data-rp-theme="night"] .editable-receipt-scope {
 }
 
 #receiving-horizon > summary {
+  scroll-margin-block-start: max(90px, 5rem);
   cursor: pointer;
   font-weight: 650;
   min-height: 44px;

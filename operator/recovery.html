@@ -798,12 +798,6 @@
       <summary id="receiving-horizon-toggle" data-i18n>Check receiving for all orders</summary>
       <div id="receiving-horizon-body" class="receiving-horizon-body">
         <p id="receiving-horizon-status" role="status" aria-live="polite"></p>
-        <label for="receiving-horizon-shipment" data-i18n>Choose a shipment to check</label>
-        <select id="receiving-horizon-shipment" class="receiving-horizon-select"></select>
-        <ul id="receiving-horizon-lines"></ul>
-        <div id="receiving-horizon-fallback" class="notice-box notice-warn" aria-live="polite"></div>
-        <a id="receiving-horizon-download" class="btn btn-secondary" href="/api/receiving-horizon"
-          download="receiving-plan.json" data-i18n>Download receiving proof</a>
         <details id="pick-lock" class="pick-lock" hidden>
           <summary id="pick-lock-toggle" data-i18n>One more PART001 unit. Which basket changes?</summary>
           <div id="pick-lock-body" class="pick-lock-body">
@@ -815,6 +809,12 @@
               download="pick-lock-proof.json" hidden data-i18n>Download comparison</a>
           </div>
         </details>
+        <label for="receiving-horizon-shipment" data-i18n>Choose a shipment to check</label>
+        <select id="receiving-horizon-shipment" class="receiving-horizon-select"></select>
+        <ul id="receiving-horizon-lines"></ul>
+        <div id="receiving-horizon-fallback" class="notice-box notice-warn" aria-live="polite"></div>
+        <a id="receiving-horizon-download" class="btn btn-secondary" href="/api/receiving-horizon"
+          download="receiving-plan.json" data-i18n>Download receiving proof</a>
         <div id="arrival-example" hidden></div>
         <div id="lot-rule" hidden></div>
       </div>
