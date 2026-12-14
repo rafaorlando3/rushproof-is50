@@ -488,3 +488,25 @@ test("the step 2 AI suggestion names only a verified, loaded shipment", async ()
     assert.equal(await context.RushProofReceivingSuggestion(), null, JSON.stringify(forged));
   }
 });
+
+test("the visible deadline in the receipt timeline is exclusive, just like the spoken warning", async () => {
+  const {context, element} = mount();
+  const makeNode = () => ({
+    children: [], setAttribute() {},
+    append(...items) { this.children.push(...items); },
+    appendChild(item) { this.append(item); return item; },
+    get firstChild() { return this.children[0]; },
+  });
+  context.document.createElement = context.document.createElementNS = makeNode;
+  const timeline = element("guided-timeline");
+  timeline.children = [];
+  timeline.appendChild = item => { timeline.children.push(item); return item; };
+  element("supplier-case-link").click();
+  await flush();
+  const facts = timeline.children.find(node => node.className === "rp-tl-facts");
+  assert.ok(facts, "the chart rendered its labels");
+  const [, label, date] = facts.children[2].children;
+  assert.equal(label.textContent, "Must expire after");
+  assert.equal(date.textContent, "Jan 12");
+  assert.match(timeline.getAttribute("data-summary"), /must expire after Jan 12/);
+});

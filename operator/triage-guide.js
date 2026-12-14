@@ -20,6 +20,17 @@
   const shipment = document.getElementById("guided-lead-shipment");
   const purchase = document.getElementById("guided-lead-purchase");
   const timeline = document.getElementById("guided-timeline");
+  // The keyboard may open this optional example just above the fixed mobile bar.
+  // Keep its heading and first lines together, without taking focus from the reader.
+  const example = document.getElementById("pick-lock");
+  example?.addEventListener("toggle", () => {
+    if (example.hidden || !example.open || panel.hidden) return;
+    const bar = document.querySelector(".rp-tabbar");
+    const bottom = bar?.getBoundingClientRect().top || window.innerHeight;
+    if (example.getBoundingClientRect().top + 180 > bottom) {
+      example.querySelector("summary")?.scrollIntoView({block: "start", behavior: "instant"});
+    }
+  });
   const svgNs = "http://www.w3.org/2000/svg";
   const stepHash = "#guided-receiving";
   const basketHash = "#triage-main";
@@ -242,7 +253,7 @@
     for (const [swatch, key, value] of [
       ["lead", "Expected", shortDay(lead.eta) + " · " + t("{quantity} units", {quantity: lead.quantity})],
       ["ship", "Ship by", shortDay(basket.ship_by)],
-      ["zone", "Minimum expiry", shortDay(basket.expiry_cutoff_exclusive)],
+      ["zone", "Must expire after", shortDay(basket.expiry_cutoff_exclusive)],
     ]) {
       const item = element("li", "rp-tl-fact");
       item.append(element("span", "rp-tl-swatch rp-tl-swatch-" + swatch), element("span", "rp-tl-k", t(key)),

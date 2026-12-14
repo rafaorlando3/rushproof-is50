@@ -333,7 +333,7 @@
       // A slow proof may arrive while the operator is already choosing a shipment.
       // Keep the active control in place without changing focus or its value.
       const active = document.activeElement;
-      const keepPosition = active?.closest?.("#receiving-horizon-body");
+      const keepPosition = active?.closest?.("#receiving-horizon-body, #guided-receiving");
       const top = keepPosition && active.getBoundingClientRect().top;
       renderPickLock(pickEls, proof, totalOrders);
       if (keepPosition && document.activeElement === active) {
@@ -345,6 +345,50 @@
       if (token === pickLockToken) hidePickLock(pickEls);
       return false;
     }
+  }
+
+  // Triage step 2 offers the same pinned example on demand. The proof is requested only once the
+  // shipment check for the held basket is ready, against the receiving plan the page already fetched
+  // for its menu link. Leaving, failing or changing basket hides and collapses it, and a late proof
+  // for an earlier state is dropped. The example never opens itself and never takes focus.
+  const guided = { panel: null, fetcher: null, plan: null, key: null, observer: null };
+
+  function guidedKey() {
+    const panel = guided.panel;
+    if (!panel || panel.hidden || panel.getAttribute("data-coverage") !== "ready") return null;
+    const next = document.getElementById("guided-to-simulation");
+    const href = next?.getAttribute("href");
+    return next && !next.hidden && href ? href : null;
+  }
+
+  async function syncGuidedPickLock() {
+    const key = guidedKey();
+    if (key === guided.key) return false;
+    guided.key = key;
+    const pickEls = getPickLockElements();
+    ++pickLockToken;
+    hidePickLock(pickEls);
+    if (!key || !pickEls || pickEls.panel.closest?.("#guided-receiving") !== guided.panel) return false;
+    const token = pickLockToken;
+    const plan = await guided.plan;
+    if (!plan || token !== pickLockToken || guided.key !== key) return false;
+    return loadPickLock(guided.fetcher, plan.evidence_sha256, plan.total_orders);
+  }
+
+  function watchGuidedStep(panel, fetcher) {
+    let settle;
+    guided.plan = new Promise((resolve) => { settle = resolve; });
+    guided.panel = panel;
+    guided.fetcher = fetcher;
+    guided.key = null;
+    guided.observer?.disconnect?.();
+    guided.observer = null;
+    if (typeof MutationObserver === "function") {
+      guided.observer = new MutationObserver(() => { syncGuidedPickLock(); });
+      guided.observer.observe(panel, { attributes: true, attributeFilter: ["hidden", "data-coverage"] });
+    }
+    syncGuidedPickLock();
+    return settle;
   }
 
   function hidePanel(els) {
@@ -530,11 +574,14 @@
   async function init(fetchImpl) {
     const els = getElements();
     const link = document.getElementById("receiving-horizon-link");
-    if (!els && !link) return false;
+    const guidedPanel = els ? null : document.getElementById("guided-receiving");
+    if (!els && !link && !guidedPanel) return false;
     if (els) hidePanel(els);
     if (link) link.hidden = true;
     const fetcher = typeof fetchImpl === "function" ? fetchImpl : globalThis.fetch;
     if (typeof fetcher !== "function") return false;
+    // Step 2 reuses this entry request. It adds no request of its own until the step is ready.
+    const settlePlan = guidedPanel ? watchGuidedStep(guidedPanel, fetcher) : null;
     try {
       const response = await fetcher(ENDPOINT, {
         method: "GET",
@@ -549,12 +596,15 @@
         }
         return rendered;
       }
-      const available = validatePayload(data) !== null;
-      link.hidden = !available;
-      return available;
+      const plan = validatePayload(data);
+      if (link) link.hidden = plan === null;
+      settlePlan?.(plan);
+      return plan !== null;
     } catch {
       if (els) hidePanel(els);
       return false;
+    } finally {
+      settlePlan?.(null);
     }
   }
 

@@ -227,6 +227,18 @@
         <button id="guided-retry-receiving" class="btn btn-secondary" type="button" hidden data-i18n>Retry shipment check</button>
         <button id="guided-back-to-basket" class="btn btn-secondary" type="button" data-i18n>Back to the basket</button>
       </div>
+      <details id="pick-lock" class="workflow-detail pick-lock" hidden>
+        <summary id="pick-lock-toggle" data-i18n>Separate example: +1 PART001 before or after picking</summary>
+        <div id="pick-lock-body" class="pick-lock-body">
+          <p id="pick-lock-scope" class="pick-lock-scope" data-i18n>Separate historical example. Does not change this basket.</p>
+          <p id="pick-lock-note" class="pick-lock-note"></p>
+          <div id="pick-lock-compare" class="pick-lock-compare"></div>
+          <div id="pick-lock-rules" class="pick-lock-rules"></div>
+          <p id="pick-lock-caveat" class="pick-lock-caveat"></p>
+          <a id="pick-lock-download" class="btn btn-secondary" href="/api/pick-lock"
+            download="pick-lock-proof.json" hidden data-i18n>Download comparison</a>
+        </div>
+      </details>
       <details id="guided-receiving-tools" class="workflow-detail receiving-tools" hidden>
         <summary data-i18n>More shipment details</summary>
         <div class="receiving-detail-content">
