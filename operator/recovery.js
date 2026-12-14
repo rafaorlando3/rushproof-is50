@@ -1209,6 +1209,76 @@
     // follow an operator who has already scrolled elsewhere.
     let anchor = null;
     let anchorTop = 0;
+    let userScrolledUp = false;
+    let tabbing = false;
+    let reanchoredByTab = false;
+    let touchStartY = null;
+    let touchStartX = null;
+    const watchingIntent = window.location.hash === "#receiving-horizon"
+      && typeof window.addEventListener === "function"
+      && typeof document.addEventListener === "function";
+    const upwardKeys = new Set(["Home", "PageUp", "ArrowUp"]);
+    const markUpwardIntent = () => {
+      userScrolledUp = true;
+      reanchoredByTab = false;
+      tabbing = false;
+    };
+    const onIntentWheel = (ev) => {
+      if (ev.ctrlKey) return;
+      const dy = Number(ev.deltaY) || 0;
+      const dx = Number(ev.deltaX) || 0;
+      if (dy < 0 && Math.abs(dy) >= Math.abs(dx)) {
+        markUpwardIntent();
+      }
+    };
+    const onIntentTouchStart = (ev) => {
+      const t = ev.touches?.[0];
+      touchStartY = t ? t.clientY : null;
+      touchStartX = t ? t.clientX : null;
+    };
+    const onIntentTouchMove = (ev) => {
+      const t = ev.touches?.[0];
+      if (!t || touchStartY === null || touchStartX === null) return;
+      const dy = t.clientY - touchStartY;
+      const dx = t.clientX - touchStartX;
+      if (dy > 4 && Math.abs(dy) >= Math.abs(dx)) {
+        markUpwardIntent();
+      }
+    };
+    const onIntentKeyDown = (ev) => {
+      if (ev.key === "Tab") {
+        tabbing = true;
+        return;
+      }
+      if (ev.altKey || ev.ctrlKey || ev.metaKey) return;
+      const isUpKey = upwardKeys.has(ev.key) || (ev.key === " " && ev.shiftKey);
+      if (!isUpKey) return;
+      const tag = ev.target?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      markUpwardIntent();
+    };
+    const onIntentFocusIn = (ev) => {
+      if (tabbing && ev.target?.closest?.("#receiving-horizon[open]")) {
+        userScrolledUp = false;
+        reanchoredByTab = true;
+      }
+      tabbing = false;
+    };
+    if (watchingIntent) {
+      window.addEventListener("wheel", onIntentWheel, { passive: true });
+      window.addEventListener("touchstart", onIntentTouchStart, { passive: true });
+      window.addEventListener("touchmove", onIntentTouchMove, { passive: true });
+      document.addEventListener("keydown", onIntentKeyDown, true);
+      document.addEventListener("focusin", onIntentFocusIn, true);
+    }
+    const stopWatchingIntent = () => {
+      if (!watchingIntent) return;
+      window.removeEventListener?.("wheel", onIntentWheel);
+      window.removeEventListener?.("touchstart", onIntentTouchStart);
+      window.removeEventListener?.("touchmove", onIntentTouchMove);
+      document.removeEventListener?.("keydown", onIntentKeyDown, true);
+      document.removeEventListener?.("focusin", onIntentFocusIn, true);
+    };
     const timeout = setTimeout(() => request.abort(), 10000);
     try {
       const response = await fetch(endpoint, { cache: "no-store", signal: request.signal });
@@ -1325,7 +1395,8 @@
       }
 
       const active = document.activeElement;
-      if (window.scrollY > 0 && window.location.hash === "#receiving-horizon"
+      if (!userScrolledUp && (window.scrollY > 0 || reanchoredByTab)
+          && window.location.hash === "#receiving-horizon"
           && active?.closest?.("#receiving-horizon[open]")) {
         const rect = active.getBoundingClientRect();
         const topbar = document.querySelector?.(".topbar");
@@ -1426,6 +1497,7 @@
       `${endpoint} · ${detail}`);
     } finally {
       clearTimeout(timeout);
+      stopWatchingIntent();
       if (anchor && anchor === document.activeElement && anchor.isConnected) {
         const offset = anchor.getBoundingClientRect().top - anchorTop;
         if (Math.abs(offset) > 1) window.scrollBy({ top: offset, behavior: "instant" });
