@@ -184,5 +184,161 @@ class ReviewTests(unittest.TestCase):
                 self.assertIsNone(out)
                 self.assertIn(word, str(ctx.exception))
 
+
+# ---------------------------------------------------------------------------------------------------------------
+# impact(): Monday customer impact from the verified installed receipts. Synthetic tests patch the receipt call and
+# read no file outside the package. Two optional checks run only when their inputs exist: the original snapshot
+# (IS50_JUDGE_SNAPSHOT) and the pinned salesOrders.csv (IS50_DATASET).
+import csv  # noqa: E402
+import hashlib  # noqa: E402
+import io  # noqa: E402
+import json  # noqa: E402
+import os  # noqa: E402
+from pathlib import Path  # noqa: E402
+import re  # noqa: E402
+from unittest import mock  # noqa: E402
+
+import rushproof.customer_impact as ci  # noqa: E402
+
+PACKAGE = Path(ci.__file__).resolve().parent
+PROTECTED = sorted(json.loads((PACKAGE / "inspection_inputs.json").read_text("utf-8"))["protected_order_ids"])
+UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
+SNAPSHOT = Path(os.getenv("IS50_JUDGE_SNAPSHOT", ""))
+SALES = Path(os.getenv("IS50_DATASET", "")) / "salesOrders.csv" if os.getenv("IS50_DATASET") else Path("")
+EXPECTED = {
+    "schema": "customer-impact-v1", "simulation": True, "release_allowed": False, "physical_expiry_confirmed": False,
+    "snapshot_sha256": "c8b3f84a8cdf0557f59820021637b744f62cf765127c6f146865b2700dacc734", "protected_count": 96,
+    "plans": {"inclusive-FEFO": {"protect": [112, 90, 5, 2], "volume": [125, 82, 8, 3]},
+              "inclusive-RushProof": {"protect": [112, 90, 5, 2], "volume": [125, 83, 8, 3]},
+              "strict-FEFO": {"protect": [102, 86, 8, 2], "volume": [108, 82, 8, 3]},
+              "strict-RushProof": {"protect": [102, 86, 8, 2], "volume": [113, 79, 9, 3]}}}
+
+
+def receipt(policy, portfolio, protect_out=(3, 6, 7), volume_out=(0, 1, 2, 3)):
+    def plan(out, complete):
+        gone = [PROTECTED[k] for k in out]
+        return {"complete": complete, "kept": [i for i in PROTECTED if i not in gone], "displaced": gone}
+    return {"schema": "inspection-v1", "simulation": True, "release_allowed": False,
+            "physical_expiry_confirmed": False, "policy": policy, "portfolio": portfolio, "protected_count": 96,
+            "protect": plan(protect_out, 100), "volume": plan(volume_out, 110)}
+
+
+def fake(changes=None):
+    def checked(snapshot, policy, portfolio, read_json):
+        r = receipt(policy, portfolio)
+        if changes:
+            changes(r, policy, portfolio)
+        return r
+    return checked
+
+
+class ImpactSynthetic(unittest.TestCase):
+    def run_impact(self, changes=None):
+        with mock.patch.object(ci, "_checked_receipt", side_effect=fake(changes)) as m:
+            result = ci.impact({"orders": [], "source": {"private": "/Users/x"}}, read_json=lambda p: {})
+        return result, m
+
+    def test_counts_from_anonymous_classes(self):
+        result, m = self.run_impact()
+        self.assertEqual(m.call_count, 4)
+        self.assertEqual([c.args[1:3] for c in m.call_args_list], [tuple(s) for s in ci.IMPACT_SCENARIOS])
+        # Positions 3, 6, 7 share class 3: one customer with three deferrals. Positions 0-3: four customers.
+        self.assertEqual(ci.CUSTOMER_CLASSES[3] + ci.CUSTOMER_CLASSES[6] + ci.CUSTOMER_CLASSES[7], "333")
+        for row in result["plans"].values():
+            self.assertEqual(row, {"protect": [100, 93, 1, 3], "volume": [110, 92, 4, 1]})
+
+    def test_exact_shape_without_ids(self):
+        result, _ = self.run_impact()
+        self.assertEqual(list(result), list(EXPECTED))
+        self.assertEqual(list(result["plans"]), list(EXPECTED["plans"]))
+        self.assertIs(result["simulation"], True)
+        self.assertIs(result["release_allowed"], False)
+        self.assertIs(result["physical_expiry_confirmed"], False)
+        text = json.dumps(result)
+        self.assertIsNone(UUID.search(text))
+        self.assertNotIn("CUST", text)
+        self.assertNotIn("/Users", text)
+        self.assertEqual(result["snapshot_sha256"], hashlib.sha256(b'{"orders":[]}').hexdigest())
+
+    def test_no_file_access_at_runtime(self):
+        with mock.patch("builtins.open", side_effect=AssertionError("no file reads")):
+            self.run_impact()
+
+    def test_drift_and_bad_receipts_are_refused(self):
+        def foreign(r, *_):
+            r["volume"]["displaced"][0] = "00000000-0000-4000-8000-000000000000"
+        def repeated(r, *_):
+            r["protect"]["kept"].append(r["protect"]["displaced"][0])
+        def dropped(r, *_):
+            r["protect"]["kept"].pop()
+        def released(r, *_):
+            r["release_allowed"] = True
+        def other_count(r, *_):
+            r["protected_count"] = 95
+        def swapped(r, policy, portfolio):
+            r["portfolio"] = "FEFO" if portfolio == "RushProof" else "RushProof"
+        def bool_complete(r, *_):
+            r["volume"]["complete"] = True
+        def missing(r, *_):
+            del r["protect"]
+        for change in (foreign, repeated, dropped, released, other_count, swapped, bool_complete, missing):
+            with self.subTest(change.__name__), self.assertRaises(ValueError):
+                self.run_impact(change)
+
+    def test_damaged_classes_and_snapshot_type(self):
+        with mock.patch.object(ci, "CUSTOMER_CLASSES", ci.CUSTOMER_CLASSES[:-1] + "9"), self.assertRaises(ValueError):
+            self.run_impact()
+        with self.assertRaises(ValueError):
+            ci.impact([], read_json=lambda p: {})
+
+    def test_class_vector_is_consistent(self):
+        self.assertEqual(len(ci.CUSTOMER_CLASSES), 96)
+        self.assertEqual(hashlib.sha256(ci.CUSTOMER_CLASSES.encode()).hexdigest(), ci.CUSTOMER_CLASSES_SHA256)
+        self.assertEqual(ci._protected_digest(PROTECTED), ci.PROTECTED_SHA256)
+        firsts = [ci.CUSTOMER_CLASSES.index(c) for c in sorted(set(ci.CUSTOMER_CLASSES))]
+        self.assertEqual(firsts, sorted(firsts))          # labels follow first appearance, nothing else
+
+
+@unittest.skipUnless(SNAPSHOT.is_file(), "original snapshot not available here")
+class ImpactOriginalSnapshot(unittest.TestCase):
+    def test_matches_contract(self):
+        from scripts.verify_inspection import read_json
+        result = ci.impact(read_json(SNAPSHOT))
+        self.assertEqual(result, EXPECTED)
+
+    def test_other_snapshot_is_refused(self):
+        from scripts.verify_inspection import read_json
+        snapshot = copy.deepcopy(read_json(SNAPSHOT))
+        snapshot["orders"] = snapshot["orders"][1:]
+        with self.assertRaises(ValueError):
+            ci.impact(snapshot)
+
+
+@unittest.skipUnless(SALES.is_file(), "pinned salesOrders.csv not available here")
+class ImpactPinnedSalesOrders(unittest.TestCase):
+    def test_classes_and_mapping_digest(self):
+        raw = SALES.read_bytes()
+        self.assertEqual(hashlib.sha256(raw).hexdigest(), ci.SALES_ORDERS_SHA256)
+        owner = {row["ID"]: row["CustomerId"] for row in csv.DictReader(io.StringIO(raw.decode("utf-8-sig")))}
+        pairs = [[i, owner[i]] for i in PROTECTED]
+        self.assertEqual(ci.mapping_digest(pairs), ci.MAPPING_SHA256)
+        label = {}
+        vector = "".join(str(label.setdefault(owner[i], len(label))) for i in PROTECTED)
+        self.assertEqual(vector, ci.CUSTOMER_CLASSES)
+
+
+class ImpactInstalledFlag(unittest.TestCase):
+    def test_receipts_use_the_installed_route(self):
+        seen = []
+
+        def checked(snapshot, policy, portfolio, read_json, *, installed=False):
+            seen.append(installed)
+            raise ValueError("stop")
+        with mock.patch("rushproof.inspection_case.checked_receipt", side_effect=checked), \
+                self.assertRaises(ValueError):
+            ci.impact({"orders": []}, read_json=lambda p: {})
+        self.assertEqual(seen, [True])
+
+
 if __name__ == "__main__":
     unittest.main()

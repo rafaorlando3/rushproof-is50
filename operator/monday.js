@@ -1127,6 +1127,11 @@
 
     renderSupplierDrafts(payload);
     renderCustomers(payload.customers_at_risk);
+    const impact = page.getElementById("monday-impact");
+    if (impact && globalThis.RushProofImpact) {
+      globalThis.RushProofImpact.render(impact, currentLocale(), payload.snapshot_sha256);
+      impact.hidden = false;
+    }
   }
 
   function cancelPending() {

@@ -27,7 +27,7 @@ Review helpers, never approvals:
 import re
 from datetime import date
 
-__all__ = ["compare", "assess_target", "ImpactRefused", "CLASSES"]
+__all__ = ["compare", "assess_target", "ImpactRefused", "CLASSES", "impact", "IMPACT_SCENARIOS"]
 CLASSES = ("lost", "gained", "lot_only", "unchanged", "waiting")
 _DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
 
@@ -199,3 +199,103 @@ def assess_target(report, order_id):
             "later_losses": pick(lambda d: d > day),
             "prior_lost_units": sum(x["units"] for x in prior),
             "internal_review": bool(prior), "contact_decided": False}
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Monday impact (GET /api/monday/impact). Protect the 96 original commitments or favor volume, per policy and
+# portfolio. Simulation only: the hypothetical PART001 receipt (117 packs on 2026-12-11, expiry 2027-01-13) is not
+# confirmed and nothing is released. The four numbers of each plan are recomputed from the verified installed
+# receipts: [complete orders, commitments kept out of 96, customers with a deferred commitment, most commitments
+# deferred for one customer].
+#
+# Customers are linked without carrying any customer ID. CUSTOMER_CLASSES holds one anonymous class per original
+# commitment, in the order of the sorted 96 order IDs; equal digits mean the same customer. It was derived once,
+# offline, from the pinned salesOrders.csv (SALES_ORDERS_SHA256). MAPPING_SHA256 is the digest of the sorted
+# [order ID, CustomerId] pairs, so the correspondence can be audited against that file. No CSV is read here.
+# Drift protection: the 96 IDs found in every receipt must hash to PROTECTED_SHA256. The receipt machinery is
+# imported only when impact() runs, so importing this module stays pure.
+# ---------------------------------------------------------------------------------------------------------------
+IMPACT_SCHEMA = "customer-impact-v1"
+IMPACT_SCENARIOS = (("inclusive", "FEFO"), ("inclusive", "RushProof"), ("strict", "FEFO"), ("strict", "RushProof"))
+PROTECTED_COUNT = 96
+SALES_ORDERS_SHA256 = "c69f348703a51cf5eddb7a8397734d513f77bf786a12e9806473c65badaad0f1"
+MAPPING_SHA256 = "c1167c05d7cc319420234dde82045fb4eec211114f730b1e0f7e90be99599fbe"
+PROTECTED_SHA256 = "1acdde8b54530742189782039431e3a8a0f3f55c24830d0f6acb2fac9acc08da"
+CUSTOMER_CLASSES = ("0123403305167058501813726339035822426116740670779006199639103526817388137902989205345985"
+                    "69032687")
+CUSTOMER_CLASSES_SHA256 = "6c65b4a7bd8ff179b0553fd880609e68338f1601833408fcc48f266c6957f87c"
+
+
+def _sha256(text):
+    from hashlib import sha256
+    return sha256(text.encode("utf-8")).hexdigest()
+
+
+def _protected_digest(ids):
+    return _sha256("\n".join(ids) + "\n")
+
+
+def mapping_digest(pairs):
+    """Digest of sorted [order ID, CustomerId] pairs, the form MAPPING_SHA256 was computed from (audit helper)."""
+    import json
+    return _sha256(json.dumps(sorted([list(p) for p in pairs]), separators=(",", ":")))
+
+
+def _customer_classes():
+    vector = CUSTOMER_CLASSES
+    if len(vector) != PROTECTED_COUNT or not vector.isdigit() or _sha256(vector) != CUSTOMER_CLASSES_SHA256:
+        raise ImpactRefused("Customer classes are damaged")
+    return vector
+
+
+def _checked_receipt(snapshot, policy, portfolio, read_json):
+    from rushproof.inspection_case import checked_receipt
+    return checked_receipt(snapshot, policy, portfolio, read_json, installed=True)
+
+
+def _plan_counts(receipt, policy, portfolio, classes):
+    header = {"schema": "inspection-v1", "simulation": True, "release_allowed": False,
+              "physical_expiry_confirmed": False, "policy": policy, "portfolio": portfolio,
+              "protected_count": PROTECTED_COUNT}
+    if type(receipt) is not dict or any(type(receipt.get(k)) is not type(v) or receipt.get(k) != v
+                                        for k, v in header.items()):
+        raise ImpactRefused(f"Unexpected receipt header for {policy}-{portfolio}")
+    out = {}
+    for mode in ("protect", "volume"):
+        plan = receipt.get(mode)
+        if type(plan) is not dict:
+            raise ImpactRefused(f"{policy}-{portfolio}: missing {mode}")
+        complete, kept, displaced = plan.get("complete"), plan.get("kept"), plan.get("displaced")
+        if (type(complete) is not int or complete < 0 or type(kept) is not list or type(displaced) is not list
+                or any(type(i) is not str for i in kept + displaced)):
+            raise ImpactRefused(f"{policy}-{portfolio} {mode}: malformed plan")
+        both = sorted(kept + displaced)
+        if len(set(both)) != len(both) or _protected_digest(both) != PROTECTED_SHA256:
+            raise ImpactRefused(f"{policy}-{portfolio} {mode}: original commitments differ from the pinned 96")
+        position = {order: k for k, order in enumerate(both)}
+        per_customer = {}
+        for order in displaced:
+            label = classes[position[order]]
+            per_customer[label] = per_customer.get(label, 0) + 1
+        out[mode] = [complete, len(kept), len(per_customer), max(per_customer.values(), default=0)]
+    return out
+
+
+def impact(snapshot, read_json=None):
+    """Recompute the customer impact from the four verified installed receipts. ImpactRefused (a ValueError) if
+    the snapshot, a receipt or the pinned customer classes differ."""
+    if type(snapshot) is not dict:
+        raise ImpactRefused("Snapshot must be a JSON object")
+    if read_json is None:
+        from scripts.verify_inspection import read_json      # same strict decoder as the CLI
+    from rushproof.triage import json_sha256
+    classes = _customer_classes()
+    plans = {}
+    for policy, portfolio in IMPACT_SCENARIOS:
+        receipt = _checked_receipt(snapshot, policy, portfolio, read_json)
+        plans[f"{policy}-{portfolio}"] = _plan_counts(receipt, policy, portfolio, classes)
+    return {
+        "schema": IMPACT_SCHEMA, "simulation": True, "release_allowed": False, "physical_expiry_confirmed": False,
+        "snapshot_sha256": json_sha256({k: v for k, v in snapshot.items() if k != "source"}),
+        "protected_count": PROTECTED_COUNT, "plans": plans,
+    }

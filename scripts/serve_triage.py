@@ -107,6 +107,7 @@ ASSETS = {
     "/queue.css": ("queue.css", "text/css; charset=utf-8"),
     "/queue.js": ("queue.js", "text/javascript; charset=utf-8"),
     "/monday.html": ("monday.html", "text/html; charset=utf-8"),
+    "/monday-impact.js": ("monday-impact.js", "text/javascript; charset=utf-8"),
     "/monday.js": ("monday.js", "text/javascript; charset=utf-8"),
     "/monday.css": ("monday.css", "text/css; charset=utf-8"),
     "/monday-page.css": ("monday-page.css", "text/css; charset=utf-8"),
@@ -229,6 +230,28 @@ def handler_for(catalog, assets, model_command=None, lot_command=None, live_budg
     queue = workqueue["queue"] if workqueue is not None else None
     receiving_status, receiving_view = receiving_horizon_for(workqueue, stock_snapshot)
     monday_status, monday_view = monday_forecast_for(workqueue, stock_snapshot)
+    # Rebuild only on request. One successful result per immutable server snapshot.
+    impact_lock = Lock()
+    impact_view = None
+
+    def verified_impact():
+        nonlocal impact_view
+        if monday_status != 200 or monday_view.get("snapshot_sha256") != ARRIVAL_SNAPSHOT:
+            return None
+        with impact_lock:
+            if impact_view is None:
+                try:
+                    from rushproof.customer_impact import impact
+                    result = impact(stock_snapshot)
+                    if (result["snapshot_sha256"] != ARRIVAL_SNAPSHOT or result["simulation"] is not True
+                            or result["release_allowed"] is not False or result["physical_expiry_confirmed"] is not False):
+                        return None
+                except (ImportError, OSError, ValueError, TypeError, KeyError, RuntimeError, RecursionError):
+                    LOGGER.warning("Could not verify the customer impact example")
+                    return None
+                impact_view = result
+            return impact_view
+
     group_input = (workqueue or {}).get("monday_group_input")
     group_status, group_view = 404, {"status": "monday_groups_not_configured"}
     group_inbound = None
@@ -505,6 +528,15 @@ def handler_for(catalog, assets, model_command=None, lot_command=None, live_budg
                     self.send_json(400, {"status": "invalid_monday_query"})
                 else:
                     self.send_json(monday_status, monday_view)
+            elif url.path == "/api/monday/impact":
+                if url.query:
+                    self.send_json(400, {"status": "invalid_impact_query"})
+                    return
+                result = verified_impact()
+                if result is None:
+                    self.send_json(409, {"status": "customer_impact_unverified"})
+                else:
+                    self.send_json(200, result)
             elif url.path == "/api/monday/groups":
                 if url.query:
                     self.send_json(400, {"status": "invalid_monday_groups_query"})

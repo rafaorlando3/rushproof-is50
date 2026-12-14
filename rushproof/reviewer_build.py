@@ -10,6 +10,7 @@ MANIFEST_SCHEMA = 1
 # Data a served page reads through the API, outside the static route map. Selected whenever the route is served,
 # so a changed or missing file changes the startup identity. A package without the route is unaffected.
 ROUTE_DATA = {
+    "/monday-impact.js": ("rushproof/inspection_inputs.json", "rushproof/inspection_selection.json"),
     "/arrival-example.js": (
         "operator/arrival-example.json", "operator/dock-example.json", "operator/dock-identity.json",
     ),

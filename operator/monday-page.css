@@ -654,3 +654,176 @@ html[data-rp-theme="night"] .mp-card .btn-primary:hover {
 @media (prefers-reduced-motion: reduce) {
   .mp-fold-summary::after { transition: none; }
 }
+
+/* Simulated lot-hold customer impact comparison (#monday-impact) */
+#monday-impact {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border, #e3ded6);
+  background: var(--rp-surface-2, #f5f2ed);
+}
+
+html[data-rp-theme="night"] #monday-impact {
+  background: var(--rp-surface-2, #1f2421);
+  border-color: var(--border, #2f3834);
+}
+
+#monday-impact > summary {
+  scroll-margin-block: 10rem;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 0.9rem;
+  line-height: 1.35;
+  color: var(--text, #1c1917);
+  overflow-wrap: anywhere;
+}
+
+#monday-impact > summary:focus-visible {
+  outline: 3px solid var(--accent, #2c5e4f);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+#monday-impact [data-impact-body] {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+  min-width: 0;
+}
+
+#monday-impact .mp-impact-controls {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+#monday-impact .mp-impact-field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+#monday-impact .mp-impact-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted, #57534e);
+}
+
+#monday-impact .mp-impact-select {
+  scroll-margin-block: 10rem;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border, #e3ded6);
+  background: var(--surface, #ffffff);
+  color: var(--text, #1c1917);
+  font-size: 0.88rem;
+}
+
+#monday-impact .mp-impact-select:focus-visible,
+#monday-impact .mp-impact-retry:focus-visible {
+  outline: 3px solid var(--accent, #2c5e4f);
+  outline-offset: 2px;
+}
+
+#monday-impact > summary {
+  gap: 0.5rem;
+}
+
+#monday-impact > summary::before {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  flex: none;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(-45deg);
+}
+
+#monday-impact[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+#monday-impact .mp-impact-table {
+  table-layout: fixed;
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+#monday-impact .mp-impact-table :is(td, th) {
+  text-align: center;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+
+#monday-impact .mp-impact-table tr > :first-child {
+  width: 44%;
+  font-weight: 500;
+  text-align: left;
+}
+
+#monday-impact .mp-impact-table tbody td {
+  font-weight: 700;
+}
+
+#monday-impact .mp-impact-result {
+  margin: 0;
+  padding: 0.6rem;
+  background: var(--surface);
+  border-inline-start: 3px solid var(--accent);
+  border-radius: 4px;
+  font-size: 0.92rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+#monday-impact .mp-impact-status,
+#monday-impact .mp-impact-note {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--muted, #57534e);
+  overflow-wrap: anywhere;
+}
+
+#monday-impact .mp-impact-error {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+#monday-impact .mp-impact-retry {
+  min-height: 44px;
+}
+
+@media (min-width: 520px) {
+  #monday-impact .mp-impact-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+#monday-impact .mp-impact-table-slot {
+  min-width: 0;
+  container-type: inline-size;
+}
+
+@container (max-width: 13em) {
+  #monday-impact .mp-impact-table :is(th, td) {
+    font-size: 0.78rem;
+    padding-inline: 0.08rem;
+  }
+
+  #monday-impact .mp-impact-table tr > :first-child {
+    width: 46%;
+  }
+}
