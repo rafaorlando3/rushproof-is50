@@ -26,7 +26,7 @@ Video captions in English and Simplified Chinese. Localized audio and screens in
 
 ### Local guided case · Original plan
 
-[Start RushProof](#start-rushproof) with Docker. In the Monday panel, choose **Guided case** → **Start guided case**. Check incoming stock, test the receipt and choose **Inspect alternative** → **Download this scenario's proof**.
+[Start RushProof](https://github.com/rafaorlando3/rushproof-is50#start-rushproof) with Docker. In the Monday panel, choose **Guided case** → **Start guided case**. Check incoming stock, test the receipt and choose **Inspect alternative** → **Download this scenario's proof**.
 
 The **v1.1.0 ZIP** shows the original plan. It also covers **131 complete orders**, keeps **121/126 FEFO promises** and leaves **22 fewer component units at risk** than FEFO. Both plans protect the same 96 existing reservations.
 
@@ -46,7 +46,7 @@ See [the expected checksum and troubleshooting](docs/judge-online.md#recount-ord
 
 [**Open demo (no login)**](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=2d58769#paired-plan)
 
-[See the three steps](#verify-the-result-in-three-steps).
+[See the three steps](https://github.com/rafaorlando3/rushproof-is50#verify-the-result-in-three-steps).
 
 Extract the archive and open the extracted **RushProof** folder. In Windows Explorer, right-click the ZIP and choose **Extract All**. Start Docker with Compose v2.
 
@@ -339,7 +339,7 @@ The launcher waits for the pinned image's Docker health check before importing i
 
 If `snapshot.json` already exists, choose an unused filename for `--snapshot-out`. You can also use `--snapshot-dir review-proofs` to give each launch its own folder. When the macOS shortcut opens the demo, it defaults to `--snapshot-dir review-proofs` and saves `snapshot.json` in a new folder. Keep it with the proof from the same launch.
 
-If the inventory download stops, run the same command again. The launcher validates the CSV files before starting a fresh SCO container. To use a local copy, pass `--dataset /path/to/contest-data/dataset`. The [native SCO instructions](#native-sco-run) show how to obtain the pinned copy.
+If the inventory download stops, run the same command again. The launcher validates the CSV files before starting a fresh SCO container. To use a local copy, pass `--dataset /path/to/contest-data/dataset`. The [native SCO instructions](https://github.com/rafaorlando3/rushproof-is50#native-sco-run) show how to obtain the pinned copy.
 
 ### Run without dependency downloads (`--offline`)
 
