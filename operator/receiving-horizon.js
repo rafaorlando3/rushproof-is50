@@ -393,6 +393,7 @@
 
   function hidePanel(els) {
     ++pickLockToken;
+    releaseHeaderWatch();
     els.panel.hidden = true;
     els.panel.open = false;
     els.select.replaceChildren();
@@ -540,7 +541,111 @@
     toggle.addEventListener("focus", () => {
       if (document.activeElement !== toggle) return;
       keepToggleBelowSticky(toggle, false);
+      watchHeaderWhileReading(toggle);
     });
+  }
+
+  // A late text-spacing style or zoom can grow the sticky header, or the focused title and the content
+  // above it, after the title took focus. While the operator is still on that title, keep it where it was
+  // read and never under the header's real edge. Leaving ends the watch at once: a vertical wheel or
+  // drag, a scroll key, Tab, a mouse or pen press outside the title (scrollbar included) or any focus
+  // change. Without ResizeObserver nothing is watched and the page behaves as before.
+  let headerWatch = null;
+
+  function releaseHeaderWatch() {
+    const stop = headerWatch;
+    headerWatch = null;
+    if (stop) stop();
+  }
+
+  const SCROLL_KEYS = new Set(["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " ", "Spacebar"]);
+
+  function editableTarget(target) {
+    const tag = String(target?.tagName || "").toUpperCase();
+    return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable === true;
+  }
+
+  function watchHeaderWhileReading(toggle) {
+    releaseHeaderWatch();
+    const Observer = globalThis.ResizeObserver;
+    const topbar = document.querySelector?.(".topbar");
+    const on = globalThis.addEventListener;
+    const off = globalThis.removeEventListener;
+    const readTop = toggle?.getBoundingClientRect?.()?.top;
+    if (typeof Observer !== "function" || !topbar || typeof on !== "function" || typeof off !== "function"
+        || typeof readTop !== "number" || !Number.isFinite(readTop)) return;
+    let start = null;
+    const opts = { capture: true, passive: true };
+
+    // Called after layout whenever the header or the title changes size. Same geometry, same answer.
+    const keepReading = () => {
+      if (document.activeElement !== toggle || toggle.isConnected === false) {
+        releaseHeaderWatch();
+        return;
+      }
+      const rect = toggle.getBoundingClientRect?.();
+      if (!rect || !Number.isFinite(rect.top)) return;
+      const edge = stickyHeaderBottom();
+      const target = edge > 0 ? Math.max(readTop, edge + 8) : readTop;
+      if (Math.abs(rect.top - target) <= 1) return;
+      if (edge > 0 && toggle.style) {
+        toggle.style.scrollMarginBlockStart = "max(90px, 5rem, " + (Math.ceil(edge) + 8) + "px)";
+      }
+      globalThis.scrollBy?.({ top: rect.top - target, behavior: "instant" });
+    };
+    const onWheel = (event) => {
+      if (event.ctrlKey) return;
+      if (Math.abs(event.deltaY || 0) > Math.abs(event.deltaX || 0)) releaseHeaderWatch();
+    };
+    const onTouchStart = (event) => {
+      const t = event.touches;
+      start = t && t.length === 1 ? { x: t[0].clientX, y: t[0].clientY } : null;
+    };
+    const onTouchMove = (event) => {
+      const t = event.touches;
+      if (!start || !t || t.length !== 1) return;
+      const dx = t[0].clientX - start.x;
+      const dy = t[0].clientY - start.y;
+      if (Math.abs(dy) > 6 && Math.abs(dy) > Math.abs(dx)) releaseHeaderWatch();
+    };
+    const onKey = (event) => {
+      if (event.key === "Tab") return releaseHeaderWatch();
+      if (!SCROLL_KEYS.has(event.key) || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (editableTarget(event.target)) return;
+      if ((event.key === " " || event.key === "Spacebar") && event.target === toggle) return;
+      releaseHeaderWatch();
+    };
+    const onPointer = (event) => {
+      if (event.pointerType === "touch") return;
+      const inside = event.target === toggle || (typeof toggle.contains === "function" && toggle.contains(event.target));
+      if (!inside) releaseHeaderWatch();
+    };
+    const onLeave = () => releaseHeaderWatch();
+
+    let observer;
+    try {
+      observer = new Observer(keepReading);
+      observer.observe(topbar);
+      observer.observe(toggle);
+    } catch {
+      observer?.disconnect?.();
+      return;
+    }
+    on.call(globalThis, "wheel", onWheel, opts);
+    on.call(globalThis, "touchstart", onTouchStart, opts);
+    on.call(globalThis, "touchmove", onTouchMove, opts);
+    on.call(globalThis, "keydown", onKey, opts);
+    on.call(globalThis, "pointerdown", onPointer, opts);
+    toggle.addEventListener("blur", onLeave);
+    headerWatch = () => {
+      observer.disconnect?.();
+      off.call(globalThis, "wheel", onWheel, opts);
+      off.call(globalThis, "touchstart", onTouchStart, opts);
+      off.call(globalThis, "touchmove", onTouchMove, opts);
+      off.call(globalThis, "keydown", onKey, opts);
+      off.call(globalThis, "pointerdown", onPointer, opts);
+      toggle.removeEventListener?.("blur", onLeave);
+    };
   }
 
   function render(data) {
@@ -608,6 +713,8 @@
       // Leave the shipment controls in view below the sticky header.
       els.toggle.focus?.({ preventScroll: true });
       keepToggleBelowSticky(els.toggle, true);
+      // Measure the reading position after the deep link settled the title, not before.
+      if (document.activeElement === els.toggle) watchHeaderWhileReading(els.toggle);
     }
     return true;
   }

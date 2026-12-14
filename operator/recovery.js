@@ -1311,8 +1311,12 @@
     let userScrolledUp = false;
     let tabbing = false;
     let reanchoredByTab = false;
-    let touchStartY = null;
-    let touchStartX = null;
+    let touchAnchorY = null;
+    let touchAnchorX = null;
+    let touchId = null;
+    let touchDir = 0;
+    let returningByTouch = false;
+    const TOUCH_STEP = 6;
     const anchorGuard = createAnchorSuppressor();
     const watchingIntent = window.location.hash === "#receiving-horizon"
       && typeof window.addEventListener === "function"
@@ -1320,12 +1324,14 @@
     const upwardKeys = new Set(["Home", "PageUp", "ArrowUp"]);
     const downwardKeys = new Set(["End", "PageDown", "ArrowDown"]);
     const markUpwardIntent = () => {
+      returningByTouch = false;
       anchorGuard.suppress();
       userScrolledUp = true;
       reanchoredByTab = false;
       tabbing = false;
     };
-    const markDownwardIntent = () => {
+    const markDownwardIntent = (touch = false) => {
+      returningByTouch = touch && userScrolledUp;
       anchorGuard.restore();
       userScrolledUp = false;
       tabbing = false;
@@ -1338,21 +1344,86 @@
       if (dy < 0) markUpwardIntent();
       else markDownwardIntent();
     };
+    const resetTouch = () => {
+      touchAnchorY = null;
+      touchAnchorX = null;
+      touchId = null;
+      touchDir = 0;
+    };
     const onIntentTouchStart = (ev) => {
-      const t = ev.touches?.[0];
-      touchStartY = t ? t.clientY : null;
-      touchStartX = t ? t.clientX : null;
+      if (!ev.touches || ev.touches.length !== 1) {
+        resetTouch();
+        return;
+      }
+      const t = ev.touches[0];
+      touchAnchorY = t.clientY;
+      touchAnchorX = t.clientX;
+      touchId = t.identifier ?? null;
+      touchDir = 0;
     };
     const onIntentTouchMove = (ev) => {
-      const t = ev.touches?.[0];
-      if (!t || touchStartY === null || touchStartX === null) return;
-      const dy = t.clientY - touchStartY;
-      const dx = t.clientX - touchStartX;
-      if (Math.abs(dy) < Math.abs(dx)) return;
-      if (dy > 4) markUpwardIntent();
-      else if (dy < -4) markDownwardIntent();
+      if (!ev.touches || ev.touches.length !== 1 || touchAnchorY === null || touchAnchorX === null) {
+        resetTouch();
+        return;
+      }
+      const t = ev.touches[0];
+      if (touchId !== null && t.identifier !== undefined && t.identifier !== touchId) {
+        resetTouch();
+        return;
+      }
+      const dy = t.clientY - touchAnchorY;
+      const dx = t.clientX - touchAnchorX;
+      if (touchDir === 0) {
+        if (Math.abs(dy) <= TOUCH_STEP && Math.abs(dx) <= TOUCH_STEP) return;
+        if (Math.abs(dy) < Math.abs(dx)) {
+          touchAnchorY = t.clientY;
+          touchAnchorX = t.clientX;
+          return;
+        }
+        if (dy > TOUCH_STEP) {
+          touchDir = 1;
+          touchAnchorY = t.clientY;
+          touchAnchorX = t.clientX;
+          markUpwardIntent();
+        } else if (dy < -TOUCH_STEP) {
+          touchDir = -1;
+          touchAnchorY = t.clientY;
+          touchAnchorX = t.clientX;
+          markDownwardIntent(true);
+        }
+        return;
+      }
+      if (touchDir === 1) {
+        if (dy >= 0) {
+          touchAnchorY = t.clientY;
+          touchAnchorX = t.clientX;
+          return;
+        }
+        if (Math.abs(dy) > TOUCH_STEP && Math.abs(dy) >= Math.abs(dx)) {
+          touchDir = -1;
+          touchAnchorY = t.clientY;
+          touchAnchorX = t.clientX;
+          markDownwardIntent(true);
+        }
+        return;
+      }
+      if (dy <= 0) {
+        touchAnchorY = t.clientY;
+        touchAnchorX = t.clientX;
+        return;
+      }
+      if (Math.abs(dy) > TOUCH_STEP && Math.abs(dy) >= Math.abs(dx)) {
+        touchDir = 1;
+        touchAnchorY = t.clientY;
+        touchAnchorX = t.clientX;
+        markUpwardIntent();
+      }
+    };
+    const onIntentTouchEnd = (ev) => {
+      if (!ev.touches || ev.touches.length !== 1) resetTouch();
     };
     const onIntentKeyDown = (ev) => {
+      returningByTouch = false;
       if (ev.key === "Tab") {
         tabbing = true;
         return;
@@ -1378,6 +1449,8 @@
       window.addEventListener("wheel", onIntentWheel, { passive: true });
       window.addEventListener("touchstart", onIntentTouchStart, { passive: true });
       window.addEventListener("touchmove", onIntentTouchMove, { passive: true });
+      window.addEventListener("touchend", onIntentTouchEnd, { passive: true });
+      window.addEventListener("touchcancel", onIntentTouchEnd, { passive: true });
       document.addEventListener("keydown", onIntentKeyDown, true);
       document.addEventListener("focusin", onIntentFocusIn, true);
     }
@@ -1386,6 +1459,8 @@
       window.removeEventListener?.("wheel", onIntentWheel);
       window.removeEventListener?.("touchstart", onIntentTouchStart);
       window.removeEventListener?.("touchmove", onIntentTouchMove);
+      window.removeEventListener?.("touchend", onIntentTouchEnd);
+      window.removeEventListener?.("touchcancel", onIntentTouchEnd);
       document.removeEventListener?.("keydown", onIntentKeyDown, true);
       document.removeEventListener?.("focusin", onIntentFocusIn, true);
     };
@@ -1527,7 +1602,10 @@
         if (bottomLimit > topLimit && rect.height > 0 && rect.bottom > topLimit && rect.top < bottomLimit) {
           const minTop = topLimit > 0 && topLimit + 8 < bottomLimit ? topLimit + 8 : topLimit;
           anchor = active;
-          anchorTop = Math.max(rect.top, minTop);
+          // On a touch return the user positioned the content, not the focused title.
+          // Keep that offset through the repaint. Keyboard navigation still clears the bar.
+          anchorTop = returningByTouch && active.id === "receiving-horizon-toggle"
+            ? rect.top : Math.max(rect.top, minTop);
         }
       }
       const alternative = state.inboundContext ? globalThis.RecoveryQuantity?.verifiedAlternative?.(payload) : null;
