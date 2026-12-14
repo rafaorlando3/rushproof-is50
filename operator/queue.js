@@ -34,6 +34,10 @@
 
   const language = globalThis.HolidayRushLanguage;
   const actionLabels = new WeakMap();
+  // Same sources as the column headers in queue.html, in the same order. In the compact layout each value is shown
+  // with its column name. The header cells stay in the table for assistive technology, so this copy is hidden from
+  // it and nothing is read twice. language.message keeps the label translated without rebuilding the row.
+  const COLUMN_LABELS = Object.freeze(["Order ID", "Due", "Cause", "Short items", "Inbound supply"]);
 
   function text(source, values) {
     return language?.text(source, values) ?? (values
@@ -55,6 +59,19 @@
     while (el.firstChild) {
       el.removeChild(el.firstChild);
     }
+  }
+
+  function queueCell(column, className) {
+    const td = document.createElement("td");
+    // Explicit roles keep the cell and its column header announced when a compact layout changes the display.
+    td.setAttribute("role", "cell");
+    if (className) td.className = className;
+    const label = document.createElement("span");
+    label.className = "queue-cell-label";
+    label.setAttribute("aria-hidden", "true");
+    message(label, COLUMN_LABELS[column]);
+    td.appendChild(label);
+    return td;
   }
 
   function setBanner(el, source, kind, values) {
@@ -162,11 +179,11 @@
     }
     for (const row of orders) {
       const tr = document.createElement("tr");
+      tr.setAttribute("role", "row");
       const orderId = String(row.order_id || "");
       const encodedId = encodeURIComponent(orderId);
 
-      const tdId = document.createElement("td");
-      tdId.className = "mono";
+      const tdId = queueCell(0, "mono");
       const triageLink = document.createElement("a");
       triageLink.className = "queue-order-link";
       triageLink.href = "/?case=" + encodedId;
@@ -177,10 +194,10 @@
       labelAction(triageLink, "Open order {order} in triage", orderId);
       tdId.appendChild(triageLink);
 
-      const tdShip = document.createElement("td");
-      tdShip.textContent = formatVal(row.ship_by);
+      const tdShip = queueCell(1);
+      tdShip.appendChild(document.createTextNode(formatVal(row.ship_by)));
 
-      const tdCause = document.createElement("td");
+      const tdCause = queueCell(2);
       const badge = document.createElement("span");
       badge.className = causeBadgeClass(row.cause);
       message(badge, humanCause(row.cause));
@@ -198,11 +215,10 @@
         if (note) els.tableWrap.before(note);
       }
 
-      const tdSkus = document.createElement("td");
-      tdSkus.className = "num";
-      tdSkus.textContent = formatVal(row.shortfall_sku_count);
+      const tdSkus = queueCell(3, "num");
+      tdSkus.appendChild(document.createTextNode(formatVal(row.shortfall_sku_count)));
 
-      const tdActions = document.createElement("td");
+      const tdActions = queueCell(4);
       const actionsWrap = document.createElement("div");
       actionsWrap.className = "action-links";
 

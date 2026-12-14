@@ -185,8 +185,17 @@ main:focus-visible {
   font-size: 0.82rem;
 }
 
+#queue-table-wrap {
+  container-type: inline-size;
+  container-name: queue-table;
+}
+
 #queue-table-wrap .data-table {
   min-width: 0;
+}
+
+#queue-table-wrap .queue-cell-label {
+  display: none;
 }
 
 .queue-order-link {
@@ -243,7 +252,10 @@ main:focus-visible {
     padding: 0.85rem 0.9rem;
   }
   .container {
-    padding: 0 0.85rem;
+    padding: 0 min(0.85rem, 14px);
+  }
+  #queue-results {
+    padding-inline: min(1.1rem, 12px);
   }
   #queue-table-wrap .data-table td,
   #queue-table-wrap .data-table th {
@@ -268,4 +280,147 @@ main:focus-visible {
   .queue-order-link {
     transition: none;
   }
+}
+
+/* Keep all five columns together on tablets. Allow descriptions to wrap
+   before changing to one order per card on smaller screens. */
+@container queue-table (min-width: 34em) and (max-width: 48em) {
+  #queue-table-wrap .data-table th,
+  #queue-table-wrap .data-table td {
+    white-space: normal;
+    padding-inline: 0.35rem;
+    overflow-wrap: anywhere;
+  }
+
+  #queue-table-wrap .data-table td:nth-child(2) {
+    white-space: nowrap;
+  }
+
+  #queue-table-wrap .badge,
+  #queue-table-wrap .action-links .btn {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    max-width: 100%;
+  }
+}
+
+@container queue-table (width < 34em) {
+  #queue-table-wrap .data-table {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    border-collapse: separate;
+  }
+
+  /* Keep thead accessible to screen readers without display:none */
+  #queue-table-wrap .data-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  #queue-table-wrap .data-table tbody {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+    width: 100%;
+  }
+
+  #queue-table-wrap .data-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: min(0.35rem, 6px);
+    padding: min(0.75rem, 12px);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  #queue-table-wrap .data-table tbody td {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem 0.65rem;
+    padding: min(0.2rem, 4px) 0;
+    border: 0;
+    text-align: start;
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  #queue-table-wrap .queue-cell-label {
+    display: inline-block;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--muted);
+    margin-inline-end: auto;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  #queue-table-wrap .data-table tbody td:first-child {
+    align-items: center;
+    padding-bottom: 0.45rem;
+    margin-bottom: 0.1rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  #queue-table-wrap .queue-order-link {
+    min-inline-size: min(9rem, 100%);
+    padding: 0.25rem 0.35rem;
+    justify-content: flex-end;
+  }
+
+  #queue-table-wrap .data-table tbody td:nth-child(3) {
+    align-items: flex-start;
+  }
+
+  #queue-table-wrap .data-table tbody td:nth-child(3) .badge {
+    white-space: normal;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    text-align: start;
+  }
+
+  #queue-table-wrap .data-table tbody td.num {
+    text-align: start;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+  }
+
+  #queue-table-wrap .data-table tbody td:nth-child(5) {
+    align-items: center;
+    padding-top: 0.45rem;
+    margin-top: 0.1rem;
+    border-top: 1px solid var(--border);
+  }
+
+  #queue-table-wrap .action-links {
+    width: 100%;
+    min-width: 0;
+  }
+
+  #queue-table-wrap .action-links .btn {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+}
+
+html[data-rp-theme="night"] #queue-table-wrap .queue-order-link:hover {
+  background: var(--rp-surface-2, #1f2421);
 }

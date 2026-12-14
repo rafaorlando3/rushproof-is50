@@ -118,17 +118,17 @@
         <div id="queue-empty-box" class="banner banner-warn hidden" role="status" aria-live="polite"></div>
 
         <div id="queue-table-wrap" class="table-wrap" role="region" aria-label="Order results table" tabindex="0" data-i18n-aria-label>
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th scope="col" data-i18n>Order ID</th>
-                <th scope="col" data-i18n>Due</th>
-                <th scope="col" data-i18n>Cause</th>
-                <th scope="col" class="num" data-i18n>Short items</th>
-                <th scope="col" data-i18n>Inbound supply</th>
+          <table class="data-table" role="table">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th scope="col" role="columnheader" data-i18n>Order ID</th>
+                <th scope="col" role="columnheader" data-i18n>Due</th>
+                <th scope="col" role="columnheader" data-i18n>Cause</th>
+                <th scope="col" role="columnheader" class="num" data-i18n>Short items</th>
+                <th scope="col" role="columnheader" data-i18n>Inbound supply</th>
               </tr>
             </thead>
-            <tbody id="queue-body"></tbody>
+            <tbody id="queue-body" role="rowgroup"></tbody>
           </table>
         </div>
         <button id="btn-show-more-queue" type="button" class="btn btn-secondary queue-more" hidden data-i18n>Show more orders</button>
