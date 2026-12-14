@@ -1,9 +1,10 @@
 """Monday only serves a checked forecast for the current stock snapshot."""
 
+import copy
 from http.server import ThreadingHTTPServer
 import json
 from pathlib import Path
-from threading import Event, Thread
+from threading import Barrier, Event, Thread
 from subprocess import CompletedProcess
 import unittest
 from unittest.mock import patch
@@ -13,6 +14,7 @@ from urllib.request import Request, urlopen
 from rushproof.group_actions import build as build_groups
 from rushproof.monday_oracle import recompute
 from rushproof.reviewer_build import snapshot_identity
+from scripts import serve_triage
 from scripts.serve_triage import handler_for
 
 
@@ -138,6 +140,69 @@ class MondayHTTPTests(unittest.TestCase):
         self.fetch(self.serve(FORECAST) + "/groups", 404)
         mismatch = {"snapshot_sha256": "0" * 64, "inbound": []}
         self.fetch(self.serve(FORECAST, group_input=mismatch) + "/groups", 409)
+
+    def test_concurrent_opposite_previews_of_one_snapshot_stay_separate(self):
+        # Two operators or judges simulate the same photo at the same time with opposite choices: one keeps
+        # held-one, the other excludes it. Both requests are held inside the simulation until both arrived (a
+        # barrier, no sleep), so they really overlap. Each must get exactly its sequential answer, the inputs
+        # must not change and nothing may be released. A broken barrier (one request never arrives, for example
+        # because previews were serialized) ends as a failed request within its timeout, never as a hang.
+        inbound = [{"shipment_line_id": "sl1", "shipment_id": "s1", "supplier_id": "vendor",
+                    "sku": "PART001", "eta": "2026-12-12", "quantity": 1}]
+        sha = FORECAST["snapshot_sha256"]
+        snapshot_before, inbound_before = copy.deepcopy(SNAPSHOT), copy.deepcopy(inbound)
+        base = self.serve(FORECAST, group_input={"snapshot_sha256": sha, "inbound": inbound}) + "/groups"
+        keep = {"snapshot_sha256": sha, "life_days": 60, "selected_order_ids": ["held-one"], "excluded_order_ids": []}
+        drop = {**keep, "excluded_order_ids": ["held-one"]}
+        headers = {"Content-Type": "application/json"}
+
+        def preview(body):
+            return self.fetch(base + "/preview", 200, json.dumps(body).encode(), headers)
+
+        real = serve_triage.preview_monday_groups
+        expected = {name: {**real(copy.deepcopy(SNAPSHOT), copy.deepcopy(inbound), 60, body["selected_order_ids"],
+                                  body["excluded_order_ids"]), "snapshot_sha256": sha}
+                    for name, body in (("keep", keep), ("drop", drop))}
+        self.assertEqual((expected["keep"]["checked"], expected["drop"]["checked"]), (1, 0))
+        self.assertEqual(expected["drop"]["excluded_order_ids"], ["held-one"])
+        self.assertNotEqual(expected["keep"], expected["drop"])
+        groups_before = self.fetch(base)
+        sequential = {"keep": preview(keep), "drop": preview(drop)}
+        self.assertEqual(sequential, expected)
+
+        gate = Barrier(2, timeout=5)
+        entered, results, errors = [], {}, []
+
+        def overlapping(snapshot, group_inbound, life, selected, excluded):
+            entered.append(tuple(excluded))
+            gate.wait()
+            return real(snapshot, group_inbound, life, selected, excluded)
+
+        def client(name, body):
+            try:
+                results[name] = preview(body)
+            except BaseException as error:  # reported below, a thread cannot fail the test by itself
+                errors.append((name, repr(error)))
+
+        with patch("scripts.serve_triage.preview_monday_groups", side_effect=overlapping):
+            threads = [Thread(target=client, args=item, daemon=True) for item in (("keep", keep), ("drop", drop))]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join(10)
+        self.assertFalse(any(thread.is_alive() for thread in threads), "a concurrent preview did not finish")
+        self.assertEqual(errors, [])
+        self.assertFalse(gate.broken, "the two previews did not overlap")
+        self.assertEqual(sorted(entered), [(), ("held-one",)])
+        self.assertEqual(results, expected)
+        for result in results.values():
+            self.assertEqual(result["mode"], "simulation")
+            self.assertIs(result["release_allowed"], False)
+        self.assertEqual(SNAPSHOT, snapshot_before)
+        self.assertEqual(inbound, inbound_before)
+        self.assertEqual(self.fetch(base), groups_before)
+        self.assertEqual({"keep": preview(keep), "drop": preview(drop)}, expected)
+        self.assertIs(self.fetch(base.removesuffix("/groups"))["release_allowed"], False)
 
     def group_summary_clients(self, *, budget, inbound=()):
         sha = FORECAST["snapshot_sha256"]
