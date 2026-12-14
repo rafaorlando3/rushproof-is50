@@ -47,7 +47,12 @@
   }
 
   // "See as table": a native disclosure with a real table, so the data is reachable without the chart.
-  function tableAlternative(caption, headers, rows) {
+  // A data table behind a native disclosure, summary first. Options, used only by the critical part curves:
+  // rowHeader makes the first cell of each row a row header (th scope=row), and region puts the table in one
+  // keyboard focusable scroll container (role=region), so a wide daily table scrolls inside itself and never
+  // the page or a cell (WCAG 2.2 Reflow). Every other table is built exactly as before.
+  function tableAlternative(caption, headers, rows, options) {
+    const opts = options && typeof options === "object" ? options : {};
     const details = el("details", "mc-alt");
     details.append(el("summary", "", t("See as table")));
     const table = el("table", "mc-table");
@@ -63,11 +68,29 @@
     const tbody = el("tbody");
     for (const row of rows) {
       const line = el("tr");
-      row.forEach((value, index) => line.append(el("td", index ? "mc-num" : "", value)));
+      row.forEach((value, index) => {
+        if (index === 0 && opts.rowHeader) {
+          const cell = el("th", "", value);
+          cell.scope = "row";
+          line.append(cell);
+        } else {
+          line.append(el("td", index ? "mc-num" : "", value));
+        }
+      });
       tbody.append(line);
     }
     table.append(thead, tbody);
-    details.append(table);
+    if (opts.region) {
+      if (opts.region.hint) details.append(el("p", "mc-curve-hint", opts.region.hint));
+      const scroll = el("div", "mc-curve-scroll");
+      scroll.setAttribute("role", "region");
+      scroll.setAttribute("tabindex", "0");
+      scroll.setAttribute("aria-label", opts.region.label);
+      scroll.append(table);
+      details.append(scroll);
+    } else {
+      details.append(table);
+    }
     return details;
   }
 
@@ -320,6 +343,8 @@
       colProjSupply: "Projected supply",
       colProjStock: "Projected stock",
       colProjInbound: "Projected inbound",
+      curveTableLabel: "Daily table for {sku}",
+      curveTableHint: "Scroll the table to see all dates and columns.",
     }),
     "pt-BR": Object.freeze({
       projSupplyKey: "Oferta projetada (remessa anunciada)",
@@ -332,6 +357,8 @@
       colProjSupply: "Oferta projetada",
       colProjStock: "Estoque projetado",
       colProjInbound: "Remessa projetada",
+      curveTableLabel: "Tabela diária de {sku}",
+      curveTableHint: "Role a tabela para ver todas as datas e colunas.",
     }),
     es: Object.freeze({
       projSupplyKey: "Oferta proyectada (envío anunciado)",
@@ -344,6 +371,8 @@
       colProjSupply: "Oferta proyectada",
       colProjStock: "Stock proyectado",
       colProjInbound: "Envío proyectado",
+      curveTableLabel: "Tabla diaria de {sku}",
+      curveTableHint: "Desplázate por la tabla para ver todas las fechas y columnas.",
     }),
     "zh-Hans": Object.freeze({
       projSupplyKey: "预测供应（含在途来货）",
@@ -356,6 +385,8 @@
       colProjSupply: "预测供应",
       colProjStock: "预测库存覆盖",
       colProjInbound: "预测来货覆盖",
+      curveTableLabel: "{sku} 每日数据表",
+      curveTableHint: "滚动表格可查看所有日期和列。",
     }),
   });
 
@@ -371,6 +402,15 @@
     }
     const text = PROJ_COPY[lang][key] || PROJ_COPY.en[key] || key;
     return values ? String(text).replace(/\{(\w+)\}/g, (token, k) => (k in values ? String(values[k]) : token)) : text;
+  }
+
+  // The daily table of a critical part, with or without projection: dates as row headers, one scroll region.
+  // The scroll hint is only added to the wider projected table (more than three columns), where it is needed.
+  function curveTable(sku, headers, rows) {
+    return tableAlternative(sku, headers, rows, {
+      rowHeader: true,
+      region: { label: tp("curveTableLabel", { sku }), hint: headers.length > 3 ? tp("curveTableHint") : "" },
+    });
   }
 
   // 4. Critical part: cumulative demand versus cumulative covered units; optional projected series.
@@ -505,9 +545,9 @@
         if (inbCov) row.push(num(inbCov[i].units));
         return row;
       });
-      children.push(tableAlternative(part.sku, headers, rows));
+      children.push(curveTable(part.sku, headers, rows));
     } else {
-      children.push(tableAlternative(part.sku, [t("Date"), t("Demand"), t("Covered")],
+      children.push(curveTable(part.sku, [t("Date"), t("Demand"), t("Covered")],
         part.demand_cum.map((p, i) => [day(p.date), num(p.units), num(part.supply_cum[i].units)])));
     }
 

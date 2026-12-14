@@ -404,3 +404,160 @@ html[data-rp-theme="night"] .mc-key-proj-short::before { border-top-color: #f4c7
 .mc-big { display: flex; align-items: baseline; gap: 8px; margin: 6px 0 0; }
 .mc-big strong { font-size: 2rem; line-height: 1; font-variant-numeric: tabular-nums; }
 .mc-big span { color: var(--muted, #57534e); font-size: 0.85rem; }
+
+/* Scrollable sticky table scoped strictly to renderCurve (.mc-curve-scroll). */
+.mc-curve-scroll {
+  max-width: 100%;
+  /* The shell can cover both edges. A rem minimum can hide whole rows at 200% text. */
+  max-height: min(65vh, 32rem);
+  max-height: min(65dvh, max(142px, 100dvh - 180px), 32rem);
+  scroll-margin-block: 90px;
+  margin-top: 6px;
+  overflow: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--border, #e3ded6);
+  border-radius: 8px;
+  background: var(--surface, #fff);
+}
+
+.mc-curve-scroll:focus-visible {
+  outline: 3px solid var(--accent, #2c5e4f);
+  outline-offset: 2px;
+}
+
+.mc-curve-scroll .mc-table {
+  width: 100%;
+  margin-top: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.mc-curve-scroll .mc-table caption {
+  padding: 8px 10px 6px;
+  background: var(--surface, #fff);
+  color: var(--muted, #57534e);
+  text-align: left;
+  white-space: normal;
+  word-break: normal;
+  overflow-wrap: normal;
+}
+
+.mc-curve-scroll .mc-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 8px 6px;
+  background: var(--surface, #fff);
+  color: var(--text, #1c1917);
+  font-weight: 700;
+  vertical-align: bottom;
+  border-bottom: 2px solid var(--border, #e3ded6);
+  white-space: normal;
+  word-break: normal;
+  overflow-wrap: normal;
+  hyphens: none;
+}
+
+.mc-curve-scroll .mc-table thead th.mc-num {
+  min-width: 5em;
+}
+
+.mc-curve-scroll .mc-table thead th:first-child {
+  left: 0;
+  z-index: 3;
+  white-space: nowrap;
+  border-right: 1px solid var(--border, #e3ded6);
+}
+
+.mc-curve-scroll .mc-table tbody th[scope="row"] {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  padding: 7px 6px;
+  background: var(--surface, #fff);
+  color: var(--text, #1c1917);
+  font-weight: 600;
+  white-space: nowrap;
+  word-break: keep-all;
+  overflow-wrap: normal;
+  border-right: 1px solid var(--border, #e3ded6);
+}
+
+.mc-curve-scroll .mc-table tbody td {
+  padding: 7px 6px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-rp-theme="night"] .mc-curve-scroll:focus-visible {
+  outline-color: #8ee0c5;
+}
+
+/* At rest, keep whole numeric columns beside the date. Losing the leading
+   digits of a clipped value could change a stock decision. */
+@media screen {
+  .mc-curve-scroll {
+    container: daily / inline-size;
+    scroll-snap-type: x mandatory;
+  }
+
+  @container daily (width < 32em) {
+    .mc-curve-scroll .mc-table {
+      --day-width: 6.25em;
+      --measure: calc((100cqi - var(--day-width)) / 2);
+      --fields: 2;
+      table-layout: fixed;
+      width: calc(var(--day-width) + var(--fields) * var(--measure));
+    }
+
+    .mc-curve-scroll .mc-table:has(thead th:nth-child(4)) { --fields: 3; }
+    .mc-curve-scroll .mc-table:has(thead th:nth-child(5)) { --fields: 4; }
+    .mc-curve-scroll .mc-table thead th:first-child { width: var(--day-width); }
+
+    .mc-curve-scroll .mc-table thead th.mc-num {
+      scroll-snap-align: none start;
+      scroll-margin-inline-start: var(--day-width);
+    }
+  }
+
+  /* With enlarged type, show one complete measure at a time. The short
+     Spanish date leaves more room for the longer column names. */
+  @container daily (width < 18.75em) {
+    .mc-curve-scroll .mc-table {
+      --day-width: 4.75em;
+      --measure: calc(100cqi - var(--day-width));
+    }
+
+    .mc-curve-scroll .mc-table:lang(es) { --day-width: 3.75em; }
+
+    .mc-curve-scroll .mc-table :is(thead th, tbody th[scope="row"], tbody td) {
+      padding-inline: 2px;
+    }
+  }
+}
+
+@media screen and (max-width: 600px) {
+  .mc-curve-scroll {
+    max-height: min(63dvh, max(176px, 100dvh - 9rem), 32rem);
+    scroll-margin-block: max(90px, 4.5rem);
+  }
+}
+
+@media print {
+  .mc-curve-scroll {
+    max-height: none;
+    overflow: visible;
+    border: 0;
+  }
+
+  .mc-curve-scroll .mc-table {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .mc-curve-scroll .mc-table thead th,
+  .mc-curve-scroll .mc-table tbody th[scope="row"] {
+    position: static;
+  }
+}
