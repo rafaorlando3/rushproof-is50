@@ -46,6 +46,18 @@
     return node;
   }
 
+  // Decorative SKU above the date header (aria-hidden: the caption and the region already name the part, and the
+  // column header keeps its own name). Its own line, and the only allowed break sits between letters and digits,
+  // so a narrow date column shows "PART" over "003" instead of pushing into the numeric column.
+  function skuMark(sku) {
+    const mark = el("span", "mc-curve-sku");
+    mark.setAttribute("aria-hidden", "true");
+    const parts = /^([A-Za-z]+)(\d.*)$/.exec(String(sku));
+    if (parts) mark.append(parts[1], el("wbr"), parts[2]);
+    else mark.textContent = String(sku);
+    return mark;
+  }
+
   // "See as table": a native disclosure with a real table, so the data is reachable without the chart.
   // A data table behind a native disclosure, summary first. Options, used only by the critical part curves:
   // rowHeader makes the first cell of each row a row header (th scope=row), and region puts the table in one
@@ -56,10 +68,14 @@
     const details = el("details", "mc-alt");
     details.append(el("summary", "", t("See as table")));
     const table = el("table", "mc-table");
-    table.append(el("caption", "", caption));
+    // In the scroll region the caption stays for assistive technology but is not shown twice: the SKU is
+    // drawn in the fixed top left corner instead, so it is still visible after End scrolls to the last column.
+    table.append(el("caption", opts.region ? "mp-sr-only" : "", caption));
     const head = el("tr");
     headers.forEach((label, index) => {
-      const cell = el("th", index ? "mc-num" : "", label);
+      const corner = index === 0 && opts.region && opts.region.sku;
+      const cell = el("th", index ? "mc-num" : "", corner ? undefined : label);
+      if (corner) cell.append(skuMark(opts.region.sku), label);
       cell.scope = "col";
       head.append(cell);
     });
@@ -409,7 +425,7 @@
   function curveTable(sku, headers, rows) {
     return tableAlternative(sku, headers, rows, {
       rowHeader: true,
-      region: { label: tp("curveTableLabel", { sku }), hint: headers.length > 3 ? tp("curveTableHint") : "" },
+      region: { sku, label: tp("curveTableLabel", { sku }), hint: headers.length > 3 ? tp("curveTableHint") : "" },
     });
   }
 

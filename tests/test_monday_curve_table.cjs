@@ -49,6 +49,8 @@ function text(value) { const n = new Node("#text"); n._text = value; return n; }
 const all = (root, pred) => { const out = []; root.walk((n) => { if (pred(n)) out.push(n); }); return out; };
 const hasClass = (cls) => (n) => (" " + n.className + " ").includes(" " + cls + " ");
 const tag = (name) => (n) => n.tagName === name;
+// Text that assistive technology reads: subtrees marked aria-hidden="true" are skipped.
+const accessibleText = (n) => (n.getAttribute && n.getAttribute("aria-hidden") === "true" ? "" : n._text + n.children.map(accessibleText).join(""));
 
 function boot(lang) {
   const document = {
@@ -118,11 +120,35 @@ function checkCurveContract(env, lang, p, projection) {
   assert.equal(all(root, tag("TABLE")).length, 1);
   const caption = table.children.find((c) => c.tagName === "CAPTION");
   assert.equal(caption.textContent, p.sku);
+  assert.equal(caption.className, "mp-sr-only", "caption kept for assistive technology, not shown twice");
+  assert.equal(all(table, tag("CAPTION")).length, 1);
 
   const head = all(table.children.find((c) => c.tagName === "THEAD"), tag("TH"));
   assert.equal(head.length, projection ? 5 : 3);
   for (const th of head) { assert.equal(th.scope, "col"); assert.ok(th.textContent.length > 0); }
-  assert.equal(head[0].textContent, env.t("Date"));
+  // The column header keeps its original accessible name. The SKU above it is decorative.
+  assert.equal(accessibleText(head[0]), env.t("Date"));
+  for (const th of head.slice(1)) assert.equal(accessibleText(th), th.textContent);
+  const marks = all(root, hasClass("mc-curve-sku"));
+  assert.equal(marks.length, 1, "one SKU mark");
+  const mark = marks[0];
+  assert.equal(mark.tagName, "SPAN");
+  assert.equal(mark.parentNode, head[0], "in the fixed top left corner");
+  assert.equal(head[0].children[0], mark, "before the date label");
+  assert.equal(mark.getAttribute("aria-hidden"), "true");
+  assert.equal(mark.textContent, p.sku, "literal SKU");
+  // Line layout belongs in monday.css. The integrated browser check verifies the computed style.
+  assert.ok(!mark.style.display && !mark.style.whiteSpace, "layout stays in the stylesheet");
+  // No break inside the letters or the digits: no inline rule that would allow it.
+  assert.ok(!mark.style.wordBreak && !mark.style.overflowWrap && !mark.style.hyphens, "no break inside PART or the digits");
+  assert.equal(head[0].textContent, p.sku + env.t("Date"));
+  const split = /^([A-Za-z]+)(\d.*)$/.exec(p.sku);
+  if (split) {
+    assert.deepEqual(mark.children.map((c) => c.tagName), ["#TEXT", "WBR", "#TEXT"], "the only break is between letters and digits");
+    assert.deepEqual([mark.children[0]._text, mark.children[2]._text], [split[1], split[2]]);
+  } else {
+    assert.equal(all(mark, tag("WBR")).length, 0);
+  }
 
   const rows = table.children.find((c) => c.tagName === "TBODY").children;
   const source = projection ? p.projected_demand_cum : p.demand_cum;
@@ -197,7 +223,22 @@ test("no other Monday table changes: waterfall, inbound, cliff and what if keep 
       assert.equal(all(root, hasClass("mc-curve-hint")).length, 0);
       assert.equal(all(root, (n) => n.getAttribute("role") === "region").length, 0);
       assert.equal(all(root, (n) => n.tagName === "TH" && n.scope === "row").length, 0);
+      assert.equal(all(root, hasClass("mc-curve-sku")).length, 0, "no SKU mark outside the part tables");
+      for (const caption of all(root, tag("CAPTION"))) assert.equal(caption.className, "", "other captions stay visible");
     }
+  }
+});
+
+test("SKU mark is literal text, also for unusual SKUs, and never adds a Tab stop", () => {
+  const env = boot("es");
+  for (const sku of ["GIFT-BOX", "<img src=x onerror=alert(1)>", "PART003", "abc12x"]) {
+    const p = { ...part(true), sku };
+    const root = curveTable(env, p);
+    const mark = all(root, hasClass("mc-curve-sku"))[0];
+    assert.equal(mark.textContent, sku);
+    assert.ok(mark.children.every((c) => c.tagName === "#TEXT" || c.tagName === "WBR"), "no element built from the SKU");
+    assert.equal(all(mark, tag("IMG")).length, 0);
+    assert.equal(all(root, (n) => n.getAttribute("tabindex") !== null).length, 1);
   }
 });
 

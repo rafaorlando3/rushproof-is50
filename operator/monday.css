@@ -407,6 +407,7 @@ html[data-rp-theme="night"] .mc-key-proj-short::before { border-top-color: #f4c7
 
 /* Scrollable sticky table scoped strictly to renderCurve (.mc-curve-scroll). */
 .mc-curve-scroll {
+  position: relative;
   max-width: 100%;
   /* The shell can cover both edges. A rem minimum can hide whole rows at 200% text. */
   max-height: min(65vh, 32rem);
@@ -433,7 +434,7 @@ html[data-rp-theme="night"] .mc-key-proj-short::before { border-top-color: #f4c7
   border-spacing: 0;
 }
 
-.mc-curve-scroll .mc-table caption {
+.mc-curve-scroll .mc-table caption:not(.mp-sr-only) {
   padding: 8px 10px 6px;
   background: var(--surface, #fff);
   color: var(--muted, #57534e);
@@ -441,6 +442,19 @@ html[data-rp-theme="night"] .mc-key-proj-short::before { border-top-color: #f4c7
   white-space: normal;
   word-break: normal;
   overflow-wrap: normal;
+}
+
+.mc-curve-scroll .mc-table .mc-curve-sku {
+  display: block;
+  max-width: 100%;
+  margin-bottom: 2px;
+  color: var(--accent, #2c5e4f);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  white-space: normal;
+  overflow-wrap: normal;
+  word-break: normal;
 }
 
 .mc-curve-scroll .mc-table thead th {
@@ -492,6 +506,10 @@ html[data-rp-theme="night"] .mc-key-proj-short::before { border-top-color: #f4c7
 
 html[data-rp-theme="night"] .mc-curve-scroll:focus-visible {
   outline-color: #8ee0c5;
+}
+
+html[data-rp-theme="night"] .mc-curve-scroll .mc-table .mc-curve-sku {
+  color: #8ee0c5;
 }
 
 /* At rest, keep whole numeric columns beside the date. Losing the leading
