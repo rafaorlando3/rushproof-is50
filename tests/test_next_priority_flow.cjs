@@ -125,6 +125,8 @@ function monday(overrides = {}) {
 function rehearsal(request, status = "recoverable") {
   return {
     order_id: FIRST, evidence_sha256: EVIDENCE, snapshot_sha256: SNAPSHOT,
+    as_of: "2026-12-11", sku: "PART001", ship_by: "2026-12-17", expiry_cutoff_exclusive: "2027-01-07",
+    native_lead: {quantity: 117, shipment_id: SHIPMENT},
     scenario: {
       id: "operator_receipt", origin: "hypothetical_receipt", inputs_sha256: "1".repeat(64),
       inputs: {quantity: request.quantity, arrival: request.arrival, expiry: request.expiry},

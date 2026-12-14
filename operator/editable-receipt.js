@@ -322,11 +322,23 @@
   const validCounts = (numbers) =>
     numbers.every((value) => Number.isSafeInteger(value) && value >= 0);
 
+  // The purchase context the server fingerprints (inbound_recovery.CONTEXT_FIELDS). An edited simulation must repeat
+  // the context that was verified when the page loaded: same fields present, same values, key order aside. Only
+  // scenario.inputs may differ, and those are checked against the request below.
+  const contextFields = ["order_id", "sku", "ship_by", "expiry_cutoff_exclusive", "as_of", "snapshot_sha256",
+    "deficit_units", "native_lead"];
+
+  function sameContext(data, source) {
+    return Boolean(data) && typeof data === "object" && contextFields.every((key) =>
+      Object.hasOwn(source, key) === Object.hasOwn(data, key)
+      && (!Object.hasOwn(source, key) || sameData(source[key], data[key])));
+  }
+
   function inspect(data, request, source) {
     const scenario = data?.scenario;
     const sim = scenario?.simulation;
     const expected = source.scenarios.find((item) => item.id === "minimum_receipt").simulation;
-    if (data?.order_id !== request.order_id || data.evidence_sha256 !== source.evidence_sha256
+    if (data?.order_id !== request.order_id || !sameContext(data, source) || data.evidence_sha256 !== source.evidence_sha256
       || data.snapshot_sha256 !== source.snapshot_sha256 || scenario?.id !== "operator_receipt"
       || scenario.origin !== "hypothetical_receipt" || !digest.test(scenario.inputs_sha256)
       || ["quantity", "arrival", "expiry"].some((field) => request[field] !== scenario.inputs?.[field])
@@ -584,12 +596,12 @@
     expiry.focus();
   });
   // A user who stayed on Submit should see the result without losing the control behind a sticky header.
-  function revealSummary(startY) {
+  function revealSummary(startY, end = element("risk-summary")) {
     if (startY == null || document.activeElement !== submit || window.scrollY !== startY) return;
     const header = document.querySelector("header.topbar")?.getBoundingClientRect().bottom || 0;
     const footer = document.querySelector(".rp-tabbar")?.getBoundingClientRect().height || 0;
     const room = submit.getBoundingClientRect().top - header - 8;
-    const hidden = element("risk-summary").getBoundingClientRect().bottom - window.innerHeight + footer + 12;
+    const hidden = end.getBoundingClientRect().bottom - window.innerHeight + footer + 12;
     // Leave room below for a next-basket offer that may arrive later, without a second scroll.
     if (room > 0 && hidden > 0) window.scrollBy({top: room, behavior: "instant"});
   }
@@ -686,6 +698,7 @@
         const message = error instanceof TypeError || error instanceof SyntaxError
           ? "This simulation is unavailable. Try again." : error.message;
         showCopy(status, "Keep this basket on hold. " + message);
+        revealSummary(startY, status);
       }
     } finally {
       if (controller === pending) {

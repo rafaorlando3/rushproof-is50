@@ -57,17 +57,36 @@ function bootEditorModule(name, load, fetchHandler = busyResponse, sessionStorag
   };
 }
 
+const ORIGIN_CONTEXT = {
+  order_id: "order-a",
+  sku: "PART001",
+  as_of: "2026-12-11",
+  ship_by: "2026-12-22",
+  expiry_cutoff_exclusive: "2027-01-12",
+  deficit_units: 4,
+  native_lead: {
+    shipment_id: "ship-a",
+    purchase_order_id: "po-a",
+    supplier_id: "SUP-A",
+    supplier_name: "Supplier A",
+    eta: "2026-12-11",
+    quantity: 60,
+    shelf_life_verified: false,
+  },
+  snapshot_sha256: "a".repeat(64),
+  evidence_sha256: "b".repeat(64),
+};
+
 function bootEditor(storage, identity = {}, fetchHandler = busyResponse) {
   return bootEditorModule("editable-receipt", (sandbox) => {
     sandbox.EditableReceipt.load({
-      editable_receipt_available: true, order_id: "order-a", as_of: "2026-12-11",
-      ship_by: "2026-12-22", expiry_cutoff_exclusive: "2027-01-12",
-      native_lead: { quantity: 60 },
+      editable_receipt_available: true,
+      ...ORIGIN_CONTEXT,
+      native_lead: { ...ORIGIN_CONTEXT.native_lead, ...(identity.native_lead || {}) },
       scenarios: [{ id: "minimum_receipt", simulation: {
         proposal: { lot: { quantity: 1, available_on: "2026-12-11", expires_on: "2027-01-13" } },
         protected_order_ids: [],
       } }],
-      snapshot_sha256: "a".repeat(64), evidence_sha256: "b".repeat(64),
       ...identity,
     });
   }, fetchHandler, storage);
@@ -138,12 +157,14 @@ test("using the suggested values clears the scope and returns focus to quantity"
   assert.equal(bootEditor(storage).field("quantity").value, 1);
 });
 
-function blockedReceipt(_route, options) {
-  const request = JSON.parse(options.body);
+function makeEditedPayload(request, overrides = {}) {
   const inputs = {quantity: request.quantity, arrival: request.arrival, expiry: request.expiry};
   const plan = {target_complete: false, complete_orders: 96, remaining_at_risk: 12};
-  return {ok: true, json: async () => ({
-    order_id: request.order_id, snapshot_sha256: "a".repeat(64), evidence_sha256: "b".repeat(64),
+  return {
+    ...ORIGIN_CONTEXT,
+    native_lead: { ...ORIGIN_CONTEXT.native_lead },
+    order_id: request.order_id,
+    ...overrides,
     scenario: {
       id: "operator_receipt", origin: "hypothetical_receipt", inputs, inputs_sha256: "c".repeat(64),
       simulation: {
@@ -152,7 +173,12 @@ function blockedReceipt(_route, options) {
         after: plan, same_input_fefo: plan, protected_order_ids: [],
       },
     },
-  })};
+  };
+}
+
+function blockedReceipt(_route, options) {
+  const request = JSON.parse(options.body);
+  return {ok: true, json: async () => makeEditedPayload(request)};
 }
 
 test("an expiry cutoff fills only expiry, requires a second submission and invalidates the old proof", async () => {
@@ -421,4 +447,63 @@ test("an inconsistent shortage exposes neither the expiry hint nor the receipt",
   assert.match(editor.field("status-detail").textContent, /result could not be verified/);
   assert.equal(editor.field("expiry-recovery").hidden, true);
   assert.equal(editor.field("download").hidden, true);
+});
+
+test("rehearse-receipt accepts a matching purchase context with reordered object keys", async () => {
+  const reordered = (_route, options) => {
+    const request = JSON.parse(options.body);
+    const base = makeEditedPayload(request);
+    const reversedLead = Object.fromEntries(Object.entries(base.native_lead).reverse());
+    const reversedRoot = Object.fromEntries(
+      Object.entries({ ...base, native_lead: reversedLead }).reverse(),
+    );
+    return { ok: true, json: async () => reversedRoot };
+  };
+  const editor = bootEditor(null, {}, reordered);
+  editor.field("quantity").value = "4";
+  editor.field("arrival").value = "2026-12-12";
+  editor.field("expiry").value = "2027-01-13";
+  await editor.submit();
+  assert.equal(editor.field("result").hidden, false);
+  assert.equal(editor.field("download").hidden, false);
+});
+
+test("rehearse-receipt rejects divergent purchase context and clears any prior download on retry", async () => {
+  const mutations = [
+    ["supplier_name_changed", (p) => { p.native_lead.supplier_name = "Wrong Supplier"; }],
+    ["supplier_id_changed", (p) => { p.native_lead.supplier_id = "SUP-WRONG"; }],
+    ["shelf_life_verified_true", (p) => { p.native_lead.shelf_life_verified = true; }],
+    ["expiry_cutoff_changed", (p) => { p.expiry_cutoff_exclusive = "2027-01-13"; }],
+    ["announced_quantity_changed", (p) => { p.native_lead.quantity = 61; }],
+    ["native_lead_missing", (p) => { delete p.native_lead; }],
+    ["deficit_units_changed", (p) => { p.deficit_units = 5; }],
+    ["ship_by_changed", (p) => { p.ship_by = "2026-12-23"; }],
+    ["as_of_changed", (p) => { p.as_of = "2026-12-12"; }],
+    ["lead_eta_changed", (p) => { p.native_lead.eta = "2026-12-12"; }],
+  ];
+
+  for (const [label, mutate] of mutations) {
+    let call = 0;
+    const editor = bootEditor(null, {}, (_route, options) => {
+      call += 1;
+      const request = JSON.parse(options.body);
+      const payload = makeEditedPayload(request);
+      if (call === 2) mutate(payload);
+      return { ok: true, json: async () => payload };
+    });
+
+    // 1. Legitimate response establishes a downloadable receipt.
+    editor.field("quantity").value = "4";
+    editor.field("arrival").value = "2026-12-12";
+    editor.field("expiry").value = "2027-01-13";
+    await editor.submit();
+    assert.equal(editor.field("result").hidden, false, `${label}: initial load should succeed`);
+    assert.equal(editor.field("download").hidden, false, `${label}: initial download should show`);
+
+    // 2. Retry returns a response whose purchase context diverges from the verified origin.
+    editor.field("quantity").value = "5";
+    await editor.submit();
+    assert.equal(editor.field("result").hidden, true, `${label}: divergent response must hide result`);
+    assert.equal(editor.field("download").hidden, true, `${label}: divergent response must clear prior download`);
+  }
 });

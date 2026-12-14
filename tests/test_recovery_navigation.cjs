@@ -785,22 +785,124 @@ test("the brief names only the supplier and shipment bound to the compared simul
   }
 });
 
-test("a late digest cannot restore the shipment after a reload", async () => {
+test("a pending digest blocks display, export, and duplicate reload until proof completes", async () => {
   let finish;
   const crypto = {subtle: {digest: (...args) => new Promise(resolve => {
     finish = () => resolve(testCrypto.subtle.digest(...args));
   })}};
-  const {element, actions} = boot("?order_id=" + quantityOrder,
+  const {element, actions, requests, downloads} = boot("?order_id=" + quantityOrder,
     () => inboundResponse(sealedReceipt()), {crypto});
   await new Promise(setImmediate);
   const first = finish;
+  assert.equal(typeof first, "function");
+
+  // Before the digest resolves, nothing is displayed or exportable and reload is ignored by the mutex.
+  assert.equal(element("recovery-workspace").classList.contains("hidden"), true);
+  assert.equal(element("rp-brief-recovery-shipment").hidden, true);
+  assert.equal(element("btn-download-recovery").disabled, true);
+  assert.equal(element("download-coverage-repair").disabled, true);
+  actions.get("btn-download-recovery:click")();
+  actions.get("download-coverage-repair:click")();
+  assert.equal(downloads.length, 0);
+
+  assert.equal(element("btn-reload-recovery").getAttribute("aria-disabled"), "true");
   actions.get("btn-reload-recovery:click")();
   await new Promise(setImmediate);
-  assert.notEqual(first, finish);
+  assert.equal(requests.length, 1);
+  assert.equal(finish, first);
+
   first();
   await new Promise(setImmediate);
-  assert.equal(element("rp-brief-recovery-shipment").hidden, true);
+  assert.equal(element("recovery-workspace").classList.contains("hidden"), false);
+  assert.equal(element("rp-brief-recovery-shipment").hidden, false);
+  assert.equal(element("btn-download-recovery").disabled, false);
+  assert.equal(element("btn-reload-recovery").getAttribute("aria-disabled"), null);
+});
+
+test("divergent hash or supplier swap blocks workspace and download until a valid retry", async () => {
+  const variants = [
+    ["supplier_swap", (p) => { p.native_lead.supplier_name = "Wrong Mill"; }],
+    ["divergent_hash", (p) => { p.evidence_sha256 = "0".repeat(64); }],
+  ];
+  for (const [label, tamper] of variants) {
+    const tampered = sealedReceipt();
+    tamper(tampered);
+    const valid = sealedReceipt();
+    const responses = [tampered, valid];
+    const {element, actions, downloads, requests} = boot(
+      "?order_id=" + quantityOrder,
+      () => inboundResponse(responses.shift()),
+      {crypto: testCrypto},
+    );
+    await new Promise(setImmediate);
+
+    assert.equal(element("recovery-workspace").classList.contains("hidden"), true, label);
+    assert.equal(element("rp-brief-recovery-shipment").hidden, true, label);
+    assert.equal(element("rp-brief-recovery-shipment").textContent, "", label);
+    assert.equal(element("btn-download-recovery").disabled, true, label);
+    assert.equal(element("download-coverage-repair").disabled, true, label);
+    actions.get("btn-download-recovery:click")();
+    actions.get("download-coverage-repair:click")();
+    assert.equal(downloads.length, 0, label);
+    assert.equal(element("btn-retry-recovery").hidden, false, label);
+
+    actions.get("btn-retry-recovery:click")();
+    await new Promise(setImmediate);
+    assert.equal(requests.length, 2, label);
+    assert.equal(element("recovery-workspace").classList.contains("hidden"), false, label);
+    assert.equal(element("rp-brief-recovery-shipment").hidden, false, label);
+    assert.equal(
+      element("rp-brief-recovery-shipment").textContent,
+      "Shipment SHIP-1 · West Mill · Expiry to confirm",
+      label,
+    );
+    assert.equal(element("btn-download-recovery").disabled, false, label);
+    actions.get("btn-download-recovery:click")();
+    assert.equal(downloads.length, 1, label);
+  }
+});
+
+test("an unresolved context digest times out and cannot interfere with a successful retry", async () => {
+  let abort, finish;
+  const crypto = {subtle: {digest(...args) {
+    if (finish) return testCrypto.subtle.digest(...args);
+    return new Promise(resolve => { finish = () => resolve(new Uint8Array(32)); });
+  }}};
+  const {element, actions, requests} = boot("?order_id=" + quantityOrder,
+    () => inboundResponse(sealedReceipt()), {
+      crypto,
+      setTimeout: (fn, delay) => { if (delay === 10000) abort = fn; },
+    });
+  await new Promise(setImmediate);
+  assert.equal(typeof finish, "function");
+  abort();
+  await new Promise(setImmediate);
+  assert.equal(element("btn-retry-recovery").hidden, false);
+  assert.equal(element("btn-download-recovery").disabled, true);
+  assert.match(element("recovery-banner").textContent, /Keep the basket on hold.*took too long/);
+  actions.get("btn-retry-recovery:click")();
+  await new Promise(setImmediate);
+  assert.equal(requests.length, 2);
+  assert.equal(element("rp-brief-recovery-shipment").hidden, false);
   finish();
   await new Promise(setImmediate);
-  assert.equal(element("rp-brief-recovery-shipment").hidden, false);
+  assert.equal(element("recovery-workspace").classList.contains("hidden"), false);
+  assert.equal(element("btn-download-recovery").disabled, false);
+  assert.equal(element("btn-retry-recovery").hidden, true);
+});
+
+test("without Web Crypto the brief remains unverified and malformed hash types are rejected", async () => {
+  const receipt = sealedReceipt();
+  const {element} = boot("?order_id=" + quantityOrder, inboundResponse(receipt));
+  await new Promise(setImmediate);
+  assert.equal(element("recovery-workspace").classList.contains("hidden"), false);
+  assert.equal(element("rp-brief-recovery-shipment").hidden, true);
+  for (const key of ["evidence_sha256", "snapshot_sha256"]) {
+    const invalid = sealedReceipt();
+    invalid[key] = [invalid[key]];
+    const retry = boot("?order_id=" + quantityOrder, inboundResponse(invalid));
+    await new Promise(setImmediate);
+    assert.equal(retry.element("btn-retry-recovery").hidden, false);
+    assert.equal(retry.element("btn-download-recovery").disabled, true);
+  }
 });

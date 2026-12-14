@@ -1934,3 +1934,25 @@ html[data-rp-theme="night"] #rp-brief-recovery-shipment {
     padding: 0.28rem 0.55rem;
   }
 }
+
+/* Keep the open receipt inside the viewport even when controls have a large intrinsic width. */
+#recovery-main:has(> #editable-receipt[open]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.editable-receipt-actions .btn {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 360px) {
+  #editable-receipt[open] {
+    padding-inline: 10px;
+  }
+
+  #editable-receipt .editable-receipt-actions .btn {
+    padding-inline: 6px;
+  }
+}

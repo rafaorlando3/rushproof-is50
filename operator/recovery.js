@@ -47,6 +47,7 @@
     dispatchExpiryBoundary: null,
     dispatchPartialReceipt: null,
     dualReceiptAvailable: false,
+    evidenceVerified: false,
     scenarios: [],
     activeId: null,
     proofOpen: false,
@@ -360,8 +361,10 @@
   }
 
   // Reproduce inbound_recovery.py's canonical JSON. This checks consistency, not authenticity.
+  // true: the digest matches. false: it does not, or it could not be computed. null: no Web Crypto here
+  // (old browsers, plain HTTP on a non-local host, Node test sandboxes), so nothing can be checked.
   async function evidenceMatches(context) {
-    if (!globalThis.crypto?.subtle || typeof TextEncoder !== "function") return false;
+    if (!globalThis.crypto?.subtle || typeof TextEncoder !== "function") return null;
     try {
       const {evidence_sha256, ...facts} = context;
       const json = JSON.stringify(facts, (_, value) => {
@@ -375,14 +378,13 @@
     }
   }
 
-  async function renderShipmentLine(payload, comparison) {
-    const context = state.inboundContext;
+  // Uses the verdict taken once per load, before the context was used. Without a confirmed digest the line stays empty.
+  function renderShipmentLine(payload, comparison) {
     const values = shipmentLine(payload, comparison);
-    if (!values || !els.briefShipment) {
+    if (!values || !els.briefShipment || !state.inboundContext || state.evidenceVerified !== true) {
       clearShipmentLine();
       return;
     }
-    if (!context || !await evidenceMatches(context) || state.inboundContext !== context) return;
     showCopy(els.briefShipment, SHIPMENT_LINE, values);
     els.briefShipment.hidden = false;
   }
@@ -1132,6 +1134,15 @@
     setBanner(els.banner, message, kind);
     els.errorDetail.textContent = detail;
     els.errorDetails.hidden = false;
+    // At large text sizes the new retry button can land behind the bottom navigation.
+    if (document.activeElement === els.retryBtn && els.retryBtn.getBoundingClientRect) {
+      window.requestAnimationFrame(() => {
+        if (document.activeElement !== els.retryBtn || els.retryBtn.hidden) return;
+        const footer = document.querySelector(".rp-tabbar")?.getBoundingClientRect().height || 0;
+        const hidden = els.retryBtn.getBoundingClientRect().bottom + footer + 12 - window.innerHeight;
+        if (hidden > 0) window.scrollBy({top: hidden, behavior: "instant"});
+      });
+    }
   }
 
   function showRecoveryRetry(visible) {
@@ -1161,6 +1172,7 @@
     els.workspace.classList.add("hidden");
     state.scenarios = [];
     state.inboundContext = null;
+    state.evidenceVerified = false;
     state.dispatchImpact = null;
     renderDispatchTiming(null);
     state.dispatchConstraint = null;
@@ -1209,14 +1221,6 @@
     try {
       const response = await fetch(endpoint, { cache: "no-store", signal: request.signal });
       const raw = await response.text();
-      const active = document.activeElement;
-      if (window.location.hash === "#receiving-horizon" && active?.closest?.("#receiving-horizon[open]")) {
-        const rect = active.getBoundingClientRect();
-        if (rect.bottom > 0 && rect.top < window.innerHeight) {
-          anchor = active;
-          anchorTop = rect.top;
-        }
-      }
       let payload = null;
       if (raw) {
         try {
@@ -1263,7 +1267,9 @@
         ) {
           throw new Error("Inbound envelope is missing native_lead or violates shelf_life_verified=false.");
         }
-        if (!/^[a-f0-9]{64}$/.test(payload.evidence_sha256) || !/^[a-f0-9]{64}$/.test(payload.snapshot_sha256)) {
+        if (![payload.evidence_sha256, payload.snapshot_sha256].every(
+          value => typeof value === "string" && /^[a-f0-9]{64}$/.test(value)
+        )) {
           throw new Error("The purchase evidence or snapshot fingerprint is missing.");
         }
         const badScenario = payload.scenarios.some(
@@ -1277,13 +1283,7 @@
         if (badScenario) {
           throw new Error("A simulation refers to a different order or snapshot.");
         }
-        state.dispatchImpact = payload.dispatch_impact ?? null;
-        state.dispatchConstraint = payload.dispatch_constraint ?? null;
-        state.dispatchReplenishment = payload.dispatch_replenishment ?? null;
-        state.dispatchExpiryBoundary = payload.dispatch_expiry_boundary ?? null;
-        state.dispatchPartialReceipt = payload.dispatch_partial_receipt ?? null;
-        state.dualReceiptAvailable = payload.dual_receipt_available === true;
-        state.inboundContext = {
+        const context = {
           order_id: payload.order_id,
           sku: payload.sku,
           ship_by: payload.ship_by,
@@ -1294,8 +1294,36 @@
           deficit_units: payload.deficit_units,
           evidence_sha256: payload.evidence_sha256,
         };
+        // Once per load and before any part of the context reaches the page: detail, editing, download, return.
+        // The reload and retry buttons stay aria-disabled until finally, so a second load cannot start meanwhile.
+        // Web Crypto cannot be cancelled. A stalled digest must not hold the retry lock indefinitely.
+        const aborted = new Promise(resolve => {
+          if (request.signal.aborted) resolve(false);
+          else request.signal.addEventListener("abort", () => resolve(false), {once: true});
+        });
+        const verdict = await Promise.race([evidenceMatches(context), aborted]);
+        if (request.signal.aborted) throw new Error("Request timed out after 10 seconds.");
+        if (verdict === false) {
+          throw new Error("The purchase evidence does not match its fingerprint.");
+        }
+        state.dispatchImpact = payload.dispatch_impact ?? null;
+        state.dispatchConstraint = payload.dispatch_constraint ?? null;
+        state.dispatchReplenishment = payload.dispatch_replenishment ?? null;
+        state.dispatchExpiryBoundary = payload.dispatch_expiry_boundary ?? null;
+        state.dispatchPartialReceipt = payload.dispatch_partial_receipt ?? null;
+        state.dualReceiptAvailable = payload.dual_receipt_available === true;
+        state.inboundContext = context;
+        state.evidenceVerified = verdict === true;
       }
 
+      const active = document.activeElement;
+      if (window.location.hash === "#receiving-horizon" && active?.closest?.("#receiving-horizon[open]")) {
+        const rect = active.getBoundingClientRect();
+        if (rect.bottom > 0 && rect.top < window.innerHeight) {
+          anchor = active;
+          anchorTop = rect.top;
+        }
+      }
       const alternative = state.inboundContext ? globalThis.RecoveryQuantity?.verifiedAlternative?.(payload) : null;
       state.scenarios = state.inboundContext && !alternative
         ? payload.scenarios.filter(entry => entry.id !== "coverage_repair")
@@ -1322,7 +1350,7 @@
         try {
           const comparison = globalThis.RecoveryQuantity?.compare?.(payload);
           renderQuantityComparison(comparison, alternative);
-          void renderShipmentLine(payload, els.quantityComparison?.hidden ? null : comparison);
+          renderShipmentLine(payload, els.quantityComparison?.hidden ? null : comparison);
         } catch {
           renderQuantityComparison(null);
         }
@@ -1351,6 +1379,7 @@
     } catch (err) {
       els.moduleStatus.hidden = true;
       state.inboundContext = null;
+      state.evidenceVerified = false;
       state.dispatchImpact = null;
       renderDispatchTiming(null);
       state.dispatchConstraint = null;
