@@ -8,6 +8,36 @@
   const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const SUPPLIER_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 
+  // Strict (>21 days of shelf life at ship_by) totals of complete orders without each shipment.
+  // Origin: local isolated simulation IS50-MINIMOS-1835 (qa/cases.json, sha256 e64a2f99...), same input as
+  // qa/input.json (760162cd...), 389 orders with 96 locked. "minimum" keeps only the minimum quantities and
+  // dates of the listed lines of the other nine shipments. "full" keeps the other shipments complete, extra
+  // unlisted lines included, with expiry simulated as STRICT_EXPIRY. "full" equals the plan's own
+  // without_orders. 99571a54 minimum also matches an earlier independent check (264 minus 50 unlisted
+  // PART004 units). Simulation counts only, never a physical confirmation. Used only for the exact plan
+  // (evidence_sha256), the exact full shipment id and the same "full" value. Otherwise nothing is shown.
+  const STRICT_PLAN = "10175f6aa418f35c5e0484e17f5c0b38b6a61655193cb90e7ea336e459541b83";
+  const STRICT_EXPIRY = "2027-02-16";
+  const STRICT_WITHOUT = new Map([
+    ["36e86923-ca13-47e2-ae82-f5d4acee8d44", [335, 335]],
+    ["807ac1b0-2006-4747-9a50-be6afa19d467", [310, 310]],
+    ["80ee1cef-aafa-48eb-8569-746203cf826f", [294, 308]],
+    ["81b8b7b9-c823-4381-a91b-d9d44fc91f95", [375, 383]],
+    ["99571a54-2447-4517-bc51-04cd31d803c3", [214, 264]],
+    ["a4d7b9fc-95b6-4c94-b1f9-dbc8a34f44d0", [172, 332]],
+    ["be9cb7cb-6875-4cc7-b13c-61eb7257cbc2", [306, 306]],
+    ["deb80f67-33ec-4ed7-ad3d-f3abb1e9ebde", [254, 319]],
+    ["e1c0c46b-129c-417b-9ebd-78c1ff1ae020", [317, 352]],
+    ["f9cf1253-8c6c-4b4b-9218-20d123d66fe0", [275, 275]],
+  ]);
+
+  function strictContrast(data, shipment) {
+    if (data.evidence_sha256 !== STRICT_PLAN || !STRICT_WITHOUT.has(shipment.shipment_id)) return null;
+    const [minimum, full] = STRICT_WITHOUT.get(shipment.shipment_id);
+    if (full !== shipment.without_orders || minimum > full || full > data.total_orders) return null;
+    return { minimum, full };
+  }
+
   function shortCode(id) {
     const text = String(id);
     return UUID_RE.test(text) ? text.slice(0, 8) : text;
@@ -472,51 +502,54 @@
       }
     );
 
+    // Impact paragraph: what happens without this shipment. On the verified plan it contrasts the listed
+    // minimums with the other shipments complete (strict rule, one number on a tie). On any other plan it
+    // states the single simulated total with the other shipments complete, never as a minimums figure.
+    // The conditional action is written once: on its own line when replacement codes exist, else in place.
     const impactNote = document.createElement("p");
-    const hasBetterAlternative =
-      shipment.alternative_orders !== null && shipment.alternative_orders > shipment.without_orders;
-    if (hasBetterAlternative && shipment.alternative_orders >= data.total_orders) {
+    const situation = document.createElement("span");
+    const contrast = strictContrast(data, shipment);
+    if (contrast && contrast.minimum === contrast.full) {
       showCopy(
-        impactNote,
-        "Without this shipment, the checklist covers {without} of {total} orders. Verify the replacement shipments to reach {alternative} in the simulation.",
-        {
-          shipment: shipment.shipment_id,
-          without: shipment.without_orders,
-          alternative: shipment.alternative_orders,
-          total: data.total_orders,
-        }
+        situation,
+        "Without this shipment, {count} orders with the minimums or with the other shipments complete. More than 21 days left at shipping. Expiry simulated as {expiry}.",
+        { count: contrast.full, expiry: STRICT_EXPIRY }
       );
-    } else if (hasBetterAlternative) {
+    } else if (contrast) {
       showCopy(
-        impactNote,
-        "Without this shipment, the checklist covers {without} of {total} orders. The alternative could cover {alternative} after receiving verification.",
-        {
-          shipment: shipment.shipment_id,
-          without: shipment.without_orders,
-          alternative: shipment.alternative_orders,
-          total: data.total_orders,
-        }
+        situation,
+        "Without this shipment, {minimum} orders with the minimums or {full} with the other shipments complete. More than 21 days left at shipping. Expiry simulated as {expiry}.",
+        { minimum: contrast.minimum, full: contrast.full, expiry: STRICT_EXPIRY }
       );
     } else {
       showCopy(
-        impactNote,
-        "Without this shipment, coverage remains {without} of {total} orders. Keep the remaining orders on hold.",
-        {
-          shipment: shipment.shipment_id,
-          without: shipment.without_orders,
-          total: data.total_orders,
-        }
+        situation,
+        "Without this shipment, {without} orders in a simulation with the other shipments complete and simulated expiry.",
+        { without: shipment.without_orders }
       );
     }
-
+    impactNote.appendChild(situation);
+    const hasBetterAlternative =
+      shipment.alternative_orders !== null && shipment.alternative_orders > shipment.without_orders;
+    const codes = hasBetterAlternative
+      // Record UUIDs read as noise; show their short delivery code, other codes as they are.
+      ? shipment.replacement_shipments.map((id) => (UUID_RE.test(String(id)) ? String(id).slice(0, 8) : String(id)))
+      : [];
+    if (!hasBetterAlternative || codes.length === 0) {
+      const action = document.createElement("span");
+      if (hasBetterAlternative) {
+        showCopy(action, "To try for {alternative}, check the replacement shipments.", { alternative: shipment.alternative_orders });
+      } else {
+        showCopy(action, "Keep the remaining orders on hold.");
+      }
+      impactNote.append(" ", action);
+    }
     els.fallback.append(baselineNote, impactNote);
-    if (hasBetterAlternative && shipment.replacement_shipments.length > 0) {
+    if (codes.length > 0) {
       const replacement = document.createElement("p");
-      showCopy(replacement, "Check these replacement shipments: {shipments}.", {
-        // Record UUIDs read as noise; show their short delivery code, other codes as they are.
-        shipments: shipment.replacement_shipments
-          .map((id) => (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(id)) ? String(id).slice(0, 8) : String(id)))
-          .join(", "),
+      showCopy(replacement, "To try for {alternative}, check {shipments}.", {
+        alternative: shipment.alternative_orders,
+        shipments: codes.join(", "),
       });
       els.fallback.appendChild(replacement);
     }

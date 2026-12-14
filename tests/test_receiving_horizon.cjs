@@ -193,8 +193,9 @@ test('valid 200 payload reveals panel, updates on select change, and sets GET JS
 
   const fallback = byId.get('receiving-horizon-fallback');
   assert.match(fallback.fullText(), /Verified stock/i);
-  assert.match(fallback.fullText(), /360 of 389/);
-  assert.match(fallback.fullText(), /replacement shipments to reach 389/i);
+  assert.match(fallback.fullText(), /Without this shipment, 360 orders in a simulation with the other shipments complete and simulated expiry\./);
+  assert.match(fallback.fullText(), /To try for 389, check SHIPMENT-REPLACEMENT\./);
+  assert.doesNotMatch(fallback.fullText(), /checklist covers|with the minimums/);
   assert.equal(fallback.fullText().match(/SHIPMENT-REPLACEMENT/g)?.length, 1);
   assert.doesNotMatch(fallback.fullText(), /36e86923-ca13-47e2-ae82-f5d4acee8d44|false/);
 
@@ -209,8 +210,8 @@ test('valid 200 payload reveals panel, updates on select change, and sets GET JS
   assert.equal(lines.children.length, 2);
   assert.match(lines.fullText(), /PART015/);
   assert.match(lines.fullText(), /PART010/);
-  assert.match(fallback.fullText(), /340 of 389/);
-  assert.match(fallback.fullText(), /Keep the remaining orders on hold/i);
+  assert.match(fallback.fullText(), /Without this shipment, 340 orders in a simulation with the other shipments complete and simulated expiry\. Keep the remaining orders on hold\./);
+  assert.doesNotMatch(fallback.fullText(), /checklist covers|coverage remains|with the minimums|To try/);
   assert.match(byId.get('receiving-horizon-status').textContent, /80ee1cef-aafa-48eb-8569-746203cf826f/);
 });
 
@@ -347,11 +348,11 @@ test('selecting a shipment lists every SKU and date of its lines, and independen
   const fallback = () => h.byId.get('receiving-horizon-fallback').fullText();
   const many = pick(h, '80ee1cef-aafa-48eb-8569-746203cf826f');
   for (const sku of ['PART015', 'PART010', 'PART006']) assert.match(many, new RegExp(`${sku}.*?2026-12-12.*?2027-02-16`), sku);
-  assert.match(fallback(), /308 of 389/);
+  assert.match(fallback(), /294 orders with the minimums or 308 with/);
   assert.doesNotMatch(fallback(), /264|572|180/, '80ee1cef does not carry the 99571a54 shortfall');
   const one = pick(h, '99571a54-2447-4517-bc51-04cd31d803c3');
   assert.match(one, /PART004.*2026-12-15.*371.*2027-02-16/);
-  assert.match(fallback(), /264 of 389/);
+  assert.match(fallback(), /214 orders with the minimums or 264 with/);
   assert.doesNotMatch(fallback(), /308/, '99571a54 does not carry the 80ee1cef shortfall');
   assert.match(h.byId.get('receiving-horizon-status').textContent, /99571a54-2447-4517-bc51-04cd31d803c3/, 'status keeps the full id');
 });
@@ -423,4 +424,153 @@ test('negative: an absent or invalid supplier keeps the earlier option text and 
     assert.ok(!first.textContent.includes('SUP'), `${JSON.stringify(bad)}: no supplier invented`);
     assert.equal(second.textContent, 'PART009' + SEP + 'SUP-0001' + SEP + '807ac1b0', 'neighbour with a valid supplier still shortened');
   }
+});
+
+// IS50-MINIMOS-1835 R3. On the verified plan the impact paragraph is a short strict contrast: listed minimums
+// or the other shipments complete (expiry simulated 2027-02-16), one number on a tie. The conditional action
+// is written once, on its own line with the replacement codes. Any other plan states one simulated total with
+// the other shipments complete. Never "the checklist covers", never full as a minimums figure, no new paragraph.
+const STRICT = {
+  '36e86923-ca13-47e2-ae82-f5d4acee8d44': [335, 335],
+  '807ac1b0-2006-4747-9a50-be6afa19d467': [310, 310],
+  '80ee1cef-aafa-48eb-8569-746203cf826f': [294, 308],
+  '81b8b7b9-c823-4381-a91b-d9d44fc91f95': [375, 383],
+  '99571a54-2447-4517-bc51-04cd31d803c3': [214, 264],
+  'a4d7b9fc-95b6-4c94-b1f9-dbc8a34f44d0': [172, 332],
+  'be9cb7cb-6875-4cc7-b13c-61eb7257cbc2': [306, 306],
+  'deb80f67-33ec-4ed7-ad3d-f3abb1e9ebde': [254, 319],
+  'e1c0c46b-129c-417b-9ebd-78c1ff1ae020': [317, 352],
+  'f9cf1253-8c6c-4b4b-9218-20d123d66fe0': [275, 275],
+};
+const TAIL = 'More than 21 days left at shipping. Expiry simulated as 2027-02-16.';
+const paragraphs = (h) => h.byId.get('receiving-horizon-fallback').children;
+const countOf = (text, n) => (text.match(new RegExp(`(?<!\\d)${n}(?!\\d)`, 'g')) || []).length;
+const shortCodes = (s) => s.replacement_shipments.map((id) => id.slice(0, 8)).join(', ');
+
+test('R3 verified plan: short contrast, action once on its own line with the codes, same three paragraphs', async () => {
+  const horizon = loadHorizon();
+  const h = await renderWith(horizon);
+  for (const s of horizon.shipments) {
+    pick(h, s.shipment_id);
+    const [min, full] = STRICT[s.shipment_id];
+    assert.equal(full, s.without_orders, `${s.shipment_id}: full equals the plan value`);
+    const head = min === full
+      ? `Without this shipment, ${full} orders with the minimums or with the other shipments complete. ${TAIL}`
+      : `Without this shipment, ${min} orders with the minimums or ${full} with the other shipments complete. ${TAIL}`;
+    const p = paragraphs(h);
+    assert.equal(p.length, 3, `${s.shipment_id}: baseline, impact, action`);
+    assert.equal(p[1].fullText(), head, `${s.shipment_id}: impact`);
+    assert.equal(p[2].fullText(), `To try for 389, check ${shortCodes(s)}.`, `${s.shipment_id}: action with codes`);
+    const all = h.byId.get('receiving-horizon-fallback').fullText();
+    assert.equal((all.match(/To try|check the replacement/g) || []).length, 1, `${s.shipment_id}: action once`);
+    assert.doesNotMatch(all, /checklist covers|coverage remains/, `${s.shipment_id}: old attribution gone`);
+    assert.equal(countOf(all, full), 1, `${s.shipment_id}: ${full} once`);
+    assert.ok(!/[—–;]/.test(all), `${s.shipment_id}: no dash or semicolon`);
+  }
+});
+
+test('R3 99571a54 reads 214 with the minimums and keeps 264 only for complete shipments', async () => {
+  const h = await renderWith(loadHorizon());
+  pick(h, '99571a54-2447-4517-bc51-04cd31d803c3');
+  const text = paragraphs(h)[1].fullText();
+  assert.match(text, /^Without this shipment, 214 orders with the minimums or 264 with the other shipments complete\./);
+  assert.doesNotMatch(text, /covers 264|264 of 389|264 orders with the minimums/);
+  assert.equal(paragraphs(h)[2].fullText(), 'To try for 389, check 10596417, e9fc26e0.');
+  pick(h, 'a4d7b9fc-95b6-4c94-b1f9-dbc8a34f44d0');
+  assert.match(paragraphs(h)[1].fullText(), /172 orders with the minimums or 332 with/);
+  assert.equal(paragraphs(h)[2].fullText(), 'To try for 389, check 822ba292.');
+});
+
+test('R3 tie writes the count once', async () => {
+  const h = await renderWith(loadHorizon());
+  for (const id of ['36e86923-ca13-47e2-ae82-f5d4acee8d44', '807ac1b0-2006-4747-9a50-be6afa19d467', 'be9cb7cb-6875-4cc7-b13c-61eb7257cbc2', 'f9cf1253-8c6c-4b4b-9218-20d123d66fe0']) {
+    pick(h, id);
+    const [, full] = STRICT[id];
+    const text = paragraphs(h)[1].fullText();
+    assert.equal(countOf(text, full), 1, `${id}: once`);
+    assert.match(text, /orders with the minimums or with the other shipments complete/, id);
+  }
+});
+
+test('R3 four languages keep absence, rule at shipping and simulated expiry, action once, catalog keys only', async () => {
+  const messageContext = {};
+  vm.runInNewContext(fs.readFileSync(STRINGS_PATH, 'utf8'), messageContext);
+  const catalog = messageContext.HolidayRushMessages;
+  const marks = [
+    [/^Without this shipment/, /More than 21 days left at shipping/, /Expiry simulated as 2027-02-16/, /^To try for 389, check 10596417, e9fc26e0\.$/],
+    [/^Sem esta remessa/, /Mais de 21 dias no envio/, /Validade simulada em 2027-02-16/, /^Para tentar 389, confira 10596417, e9fc26e0\.$/],
+    [/^Sin este envío/, /Más de 21 días al enviar/, /Vencimiento simulado el 2027-02-16/, /^Para intentar 389, verifica 10596417, e9fc26e0\.$/],
+    [/^移除该货运批次后/, /发货时剩余保质期须超过 21 天/, /模拟到期日 2027-02-16/, /^如需争取 389 个订单，请核实 10596417, e9fc26e0。$/],
+  ];
+  const seen = new Set();
+  for (const [n, index] of [null, 0, 1, 2].entries()) {
+    const used = new Set();
+    const languageImpl = index === null ? undefined : {
+      message(el, source, values = {}) {
+        used.add(source);
+        const text = catalog[source]?.[index] || source;
+        el.textContent = text.replace(/\{([A-Za-z_]+)\}/g, (t, k) => (Object.hasOwn(values, k) ? String(values[k]) : t));
+      },
+    };
+    const h = await renderWith(loadHorizon(), languageImpl);
+    pick(h, '99571a54-2447-4517-bc51-04cd31d803c3');
+    const [, impact, action] = paragraphs(h).map((x) => x.fullText());
+    for (const re of marks[n].slice(0, 3)) assert.match(impact, re, `language ${index}: ${re}`);
+    assert.match(action, marks[n][3], `language ${index}: action`);
+    assert.equal(countOf(impact, 214), 1, `language ${index}: 214 once`);
+    assert.equal(countOf(impact, 264), 1, `language ${index}: 264 once`);
+    assert.ok(!/[—–;]/.test(impact + action), `language ${index}: no dash or semicolon`);
+    seen.add(impact);
+    pick(h, 'f9cf1253-8c6c-4b4b-9218-20d123d66fe0');
+    assert.equal(countOf(paragraphs(h)[1].fullText(), 275), 1, `language ${index}: tie once`);
+    for (const source of used) if (source) assert.ok(Object.hasOwn(catalog, source), `language ${index}: catalog has ${source}`);
+  }
+  assert.equal(seen.size, 4, 'four distinct translations');
+});
+
+test('R3 other plans: one simulated total with complete shipments, alternative with codes kept, never a minimums figure', async () => {
+  const cases = [
+    ['other digest', (p) => { p.evidence_sha256 = 'b'.repeat(64); }, null],
+    ['full value changed', (p) => { p.shipments.find((s) => s.shipment_id.startsWith('99571a54')).without_orders = 263; }, '99571a54-2447-4517-bc51-04cd31d803c3'],
+    ['same prefix, other id', (p) => { p.shipments.find((s) => s.shipment_id.startsWith('99571a54')).shipment_id = '99571a54-2447-4517-bc51-04cd31d803c4'; }, '99571a54-2447-4517-bc51-04cd31d803c4'],
+    ['upper case id', (p) => { p.shipments.find((s) => s.shipment_id.startsWith('a4d7b9fc')).shipment_id = 'A4D7B9FC-95B6-4C94-B1F9-DBC8A34F44D0'; }, 'A4D7B9FC-95B6-4C94-B1F9-DBC8A34F44D0'],
+  ];
+  for (const [name, mutate, target] of cases) {
+    const payload = loadHorizon();
+    mutate(payload);
+    const h = await renderWith(payload);
+    assert.equal(h.ok, true, `${name}: payload accepted`);
+    const ids = target ? [target] : payload.shipments.map((s) => s.shipment_id);
+    for (const id of ids) {
+      pick(h, id);
+      const s = payload.shipments.find((x) => x.shipment_id === id);
+      const p = paragraphs(h);
+      assert.equal(p.length, 3, `${name}: same paragraph count`);
+      assert.equal(p[1].fullText(), `Without this shipment, ${s.without_orders} orders in a simulation with the other shipments complete and simulated expiry.`, `${name}: ${id}`);
+      assert.equal(p[2].fullText(), `To try for 389, check ${shortCodes(s)}.`, `${name}: codes kept`);
+      assert.doesNotMatch(h.byId.get('receiving-horizon-fallback').fullText(), /with the minimums|checklist covers/, `${name}: no minimums figure`);
+    }
+    if (target) {
+      const other = payload.shipments.find((s) => s.shipment_id !== target && STRICT[s.shipment_id]);
+      pick(h, other.shipment_id);
+      assert.match(paragraphs(h)[1].fullText(), /with the minimums/, `${name}: untouched shipment keeps its contrast`);
+    }
+  }
+});
+
+test('R3 alternative without codes stays in place, partial alternative keeps its own number, no alternative holds', async () => {
+  const payload = loadHorizon();
+  payload.evidence_sha256 = 'd'.repeat(64);
+  payload.shipments[0].alternative_orders = 360;
+  payload.shipments[1].replacement_shipments = [];
+  payload.shipments[2].alternative_orders = null;
+  const h = await renderWith(payload);
+  pick(h, payload.shipments[0].shipment_id);
+  assert.equal(paragraphs(h)[2].fullText(), `To try for 360, check ${shortCodes(payload.shipments[0])}.`);
+  pick(h, payload.shipments[1].shipment_id);
+  assert.equal(paragraphs(h).length, 2, 'no codes: no action line');
+  assert.match(paragraphs(h)[1].fullText(), /simulated expiry\. To try for 389, check the replacement shipments\.$/);
+  pick(h, payload.shipments[2].shipment_id);
+  assert.equal(paragraphs(h).length, 2);
+  assert.match(paragraphs(h)[1].fullText(), /simulated expiry\. Keep the remaining orders on hold\.$/);
 });
