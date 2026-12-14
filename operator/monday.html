@@ -98,6 +98,22 @@
         <div id="monday-kpis"></div>
       </section>
 
+      <!-- Customers at risk (optional) -->
+      <section id="monday-customers-card" class="mp-card mp-area-customers" aria-labelledby="monday-customers-heading" hidden>
+        <details id="monday-fold-customers" class="mp-fold">
+          <summary class="mp-fold-summary">
+            <span id="monday-customers-heading" class="mp-fold-title">Customers at risk</span>
+            <span id="monday-customers-brief" class="mp-fold-brief"></span>
+          </summary>
+          <details id="monday-impact" hidden>
+            <summary></summary>
+            <div data-impact-body></div>
+          </details>
+          <div id="monday-customers-pages"></div>
+          <ul id="monday-customers-list" class="mp-customer-list"></ul>
+        </details>
+      </section>
+
       <!-- Waterfall -->
       <section id="monday-waterfall-card" class="mp-card mp-area-waterfall" aria-labelledby="monday-waterfall-heading">
         <details id="monday-fold-waterfall" class="mp-fold">
@@ -184,21 +200,6 @@
       <!-- Group simulation (Item 7, single mount point; labels translated dynamically via groups.js) -->
       <section id="monday-groups-card" class="mp-card mp-area-groups" aria-labelledby="rpg-title">
         <div data-rushproof-groups></div>
-      </section>
-
-      <!-- Customers at risk (optional) -->
-      <section id="monday-customers-card" class="mp-card mp-area-customers" aria-labelledby="monday-customers-heading" hidden>
-        <details id="monday-fold-customers" class="mp-fold">
-          <summary class="mp-fold-summary">
-            <span id="monday-customers-heading" class="mp-fold-title">Customers at risk</span>
-            <span id="monday-customers-brief" class="mp-fold-brief"></span>
-          </summary>
-          <details id="monday-impact" hidden>
-            <summary></summary>
-            <div data-impact-body></div>
-          </details>
-          <ul id="monday-customers-list" class="mp-customer-list"></ul>
-        </details>
       </section>
     </div>
   </main>

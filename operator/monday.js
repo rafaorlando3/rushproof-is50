@@ -74,7 +74,12 @@
       whatifDelayCaption: "baskets on time with {value} {unit} delay (simulation)",
       unitDays: "days",
       customersHeading: "Customers at risk",
-      customersBrief: "{count} orders listed",
+      customersBrief: "{count} orders at risk",
+      customersBriefCompare: "{count} orders at risk · simulate protecting promises",
+      customersPrev: "Previous",
+      customersNext: "Next",
+      customersRange: "Orders {from} to {to} of {total}",
+      customersPagesLabel: "Pages of orders at risk",
       customerDue: "Due {date}",
       causeExpiry: "Held by expiry",
       causeNoStock: "Held by insufficient stock",
@@ -154,7 +159,12 @@
       whatifDelayCaption: "cestas no prazo com {value} {unit} de atraso (simulação)",
       unitDays: "dias",
       customersHeading: "Clientes em risco",
-      customersBrief: "{count} pedidos listados",
+      customersBrief: "{count} pedidos em risco",
+      customersBriefCompare: "{count} pedidos em risco · simule proteger promessas",
+      customersPrev: "Anterior",
+      customersNext: "Próxima",
+      customersRange: "Pedidos {from} a {to} de {total}",
+      customersPagesLabel: "Páginas de pedidos em risco",
       customerDue: "Envio até {date}",
       causeExpiry: "Retida por validade",
       causeNoStock: "Retida por falta de estoque",
@@ -234,7 +244,12 @@
       whatifDelayCaption: "cestas a tiempo con {value} {unit} de retraso (simulación)",
       unitDays: "días",
       customersHeading: "Clientes en riesgo",
-      customersBrief: "{count} pedidos listados",
+      customersBrief: "{count} pedidos en riesgo",
+      customersBriefCompare: "{count} pedidos en riesgo · simula proteger compromisos",
+      customersPrev: "Anterior",
+      customersNext: "Siguiente",
+      customersRange: "Pedidos {from} a {to} de {total}",
+      customersPagesLabel: "Páginas de pedidos en riesgo",
       customerDue: "Envío hasta {date}",
       causeExpiry: "Retenida por caducidad",
       causeNoStock: "Retenida por falta de existencias",
@@ -314,7 +329,12 @@
       whatifDelayCaption: "个礼篮按期完成（延迟 {value} {unit}，模拟）",
       unitDays: "天",
       customersHeading: "风险客户订单",
-      customersBrief: "共 {count} 笔订单",
+      customersBrief: "{count} 笔订单有风险",
+      customersBriefCompare: "{count} 笔订单有风险 · 模拟优先保障承诺",
+      customersPrev: "上一页",
+      customersNext: "下一页",
+      customersRange: "第 {from} 至 {to} 笔，共 {total} 笔",
+      customersPagesLabel: "风险订单分页",
       customerDue: "最晚发货 {date}",
       causeExpiry: "因保质期暂扣",
       causeNoStock: "因库存不足暂扣",
@@ -582,6 +602,11 @@
   let requestSeq = 0;
   let activeController = null;
   let activeTimer = null;
+  const CUSTOMERS_PAGE_SIZE = 12;
+  let customersPageIndex = 0;
+  let customersKey = null;
+  let customersRows = [];
+  let customersPager = null;
 
   function isDesktop() {
     return (globalThis.innerWidth || 1280) >= DESKTOP_BREAKPOINT_PX;
@@ -969,20 +994,62 @@
     renderSelectedDraft(current, payload, drafts);
   }
 
-  function renderCustomers(customers) {
-    if (!Array.isArray(customers) || !customers.length) {
-      els.customersCard.hidden = true;
-      return;
+  // Local pages of 12 orders over customers_at_risk only. No extra request. The controls exist once and keep
+  // their single click handler. At either end a button is aria-disabled, never disabled, so focus stays put.
+  function ensureCustomersPager() {
+    if (!customersPager) {
+      const box = page.getElementById("monday-customers-pages") || el("div", "mp-customer-pages");
+      box.id = "monday-customers-pages";
+      box.setAttribute("role", "group");
+      const prev = el("button", "btn btn-secondary");
+      const status = el("span", "mp-customer-pages-status");
+      const next = el("button", "btn btn-secondary");
+      prev.type = "button";
+      next.type = "button";
+      prev.dataset.pageStep = "prev";
+      next.dataset.pageStep = "next";
+      status.setAttribute("role", "status");
+      status.setAttribute("aria-live", "polite");
+      for (const btn of [prev, next]) {
+        btn.setAttribute("aria-controls", "monday-customers-list");
+        btn.addEventListener("click", () => stepCustomers(btn.dataset.pageStep === "next" ? 1 : -1));
+      }
+      box.append(prev, status, next);
+      customersPager = { box, prev, status, next };
     }
-    els.customersCard.hidden = false;
-    els.customersBrief.textContent = msg("customersBrief", { count: formatNum(customers.length) });
+    const list = els.customersList;
+    if (list && list.parentNode && customersPager.box.parentNode !== list.parentNode) {
+      list.parentNode.insertBefore(customersPager.box, list);
+    }
+    return customersPager;
+  }
+
+  function dropCustomersPager() {
+    if (customersPager && customersPager.box.parentNode) customersPager.box.remove();
+  }
+
+  function customersPageCount() {
+    return Math.ceil(customersRows.length / CUSTOMERS_PAGE_SIZE);
+  }
+
+  function stepCustomers(delta) {
+    const target = customersPageIndex + delta;
+    if (target < 0 || target >= customersPageCount()) return;
+    customersPageIndex = target;
+    drawCustomersPage();
+  }
+
+  function drawCustomersPage() {
     const causeLabel = (cause) => {
       if (cause === "expiry") return msg("causeExpiry");
       if (cause === "no_stock") return msg("causeNoStock");
       if (cause === "competition") return msg("causeCompetition");
       return msg("causeLateInbound");
     };
-    const rows = customers.slice(0, 12).map((row) => {
+    const total = customersRows.length;
+    const first = customersPageIndex * CUSTOMERS_PAGE_SIZE;
+    const shown = customersRows.slice(first, first + CUSTOMERS_PAGE_SIZE);
+    const rows = shown.map((row) => {
       const li = el("li", "mp-customer-item");
       const text = el("div", "mp-action-item-text");
       const code = String(row.order_id || "").slice(0, 8);
@@ -999,6 +1066,48 @@
       return li;
     });
     els.customersList.replaceChildren(...rows);
+    if (total <= CUSTOMERS_PAGE_SIZE) {
+      dropCustomersPager();
+      return;
+    }
+    const pager = ensureCustomersPager();
+    const last = customersPageCount() - 1;
+    pager.box.setAttribute("aria-label", msg("customersPagesLabel"));
+    pager.prev.textContent = msg("customersPrev");
+    pager.next.textContent = msg("customersNext");
+    pager.prev.setAttribute("aria-disabled", String(customersPageIndex === 0));
+    pager.next.setAttribute("aria-disabled", String(customersPageIndex === last));
+    pager.status.textContent = msg("customersRange", {
+      from: formatNum(first + 1),
+      to: formatNum(first + shown.length),
+      total: formatNum(total),
+    });
+  }
+
+  function renderCustomers(customers, payload) {
+    if (!Array.isArray(customers) || !customers.length) {
+      customersRows = [];
+      customersPageIndex = 0;
+      customersKey = null;
+      dropCustomersPager();
+      els.customersCard.hidden = true;
+      return;
+    }
+    // A new base restarts at the first page. A language change re-renders the same base and keeps the page.
+    const key = JSON.stringify([payload?.snapshot_sha256 || "", payload?.as_of || "", customers.length]);
+    if (key !== customersKey) {
+      customersKey = key;
+      customersPageIndex = 0;
+    }
+    customersRows = customers;
+    customersPageIndex = Math.min(customersPageIndex, customersPageCount() - 1);
+    els.customersCard.hidden = false;
+    // Offer the delay comparison only when the impact view is really on this page.
+    const comparable = Boolean(globalThis.RushProofImpact && page.getElementById("monday-impact"));
+    els.customersBrief.textContent = msg(comparable ? "customersBriefCompare" : "customersBrief", {
+      count: formatNum(customers.length),
+    });
+    drawCustomersPage();
   }
 
   function isValidWaterfall(wf) {
@@ -1126,7 +1235,7 @@
     }
 
     renderSupplierDrafts(payload);
-    renderCustomers(payload.customers_at_risk);
+    renderCustomers(payload.customers_at_risk, payload);
     const impact = page.getElementById("monday-impact");
     if (impact && globalThis.RushProofImpact) {
       globalThis.RushProofImpact.render(impact, currentLocale(), payload.snapshot_sha256);

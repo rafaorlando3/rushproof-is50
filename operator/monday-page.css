@@ -533,11 +533,11 @@ html[data-rp-theme="night"] .mp-copy-status {
     grid-template-areas:
       "kpis kpis"
       "actions waterfall"
+      "customers customers"
       "inbound parts"
       "cliff whatif"
       "drafts drafts"
-      "groups groups"
-      "customers customers";
+      "groups groups";
     gap: 14px;
   }
 
@@ -825,5 +825,84 @@ html[data-rp-theme="night"] #monday-impact {
 
   #monday-impact .mp-impact-table tr > :first-child {
     width: 46%;
+  }
+}
+
+/* Pagination controls inside Customers at risk (#monday-customers-pages) */
+#monday-customers-pages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 10px 0 6px;
+  min-width: 0;
+}
+
+#monday-customers-pages:empty {
+  display: none;
+}
+
+#monday-customers-pages .btn.btn-secondary {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 8px 12px;
+  flex: 0 1 auto;
+}
+
+#monday-customers-pages .btn.btn-secondary:focus-visible {
+  outline: 3px solid var(--accent, #2c5e4f);
+  outline-offset: 2px;
+}
+
+#monday-customers-pages .btn.btn-secondary[aria-disabled="true"] {
+  border-style: dashed;
+  opacity: 0.75;
+  cursor: not-allowed;
+}
+
+#monday-customers-pages [role="status"] {
+  flex: 1 1 120px;
+  min-width: 0;
+  text-align: center;
+  font-size: 0.84rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted, #57534e);
+  overflow-wrap: anywhere;
+}
+
+html[data-rp-theme="night"] #monday-customers-pages [role="status"] {
+  color: var(--muted, #c9c3b8);
+}
+
+html[data-rp-theme="night"] #monday-customers-pages .btn.btn-secondary {
+  background: var(--surface, #161a18);
+  border-color: var(--border, #2f3834);
+  color: var(--text, #f5f2ed);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #monday-customers-pages .btn.btn-secondary {
+    transition: none;
+  }
+}
+
+/* Leave room for the fixed navigation when tabbing through risk pages. */
+#monday-customers-card :is(summary, button, a) {
+  scroll-margin-block: clamp(100px, 6rem, 25vh);
+}
+
+/* Preserve whole KPI values when text is enlarged on a narrow screen. */
+@media (max-width: 520px) {
+  #monday-kpis .mc-kpis {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(8rem, 50% - 4px)), 1fr));
+  }
+  #monday-customers-pages [role="status"] {
+    order: -1;
+    flex-basis: 100%;
+  }
+  #monday-customers-pages .btn.btn-secondary {
+    flex: 1 1 6rem;
   }
 }
