@@ -107,7 +107,105 @@
     return {targetStatus, coverageDelta: plan.orders - fefo.orders, riskDelta: plan.risk - fefo.risk};
   }
 
-  const api = {compare, verifiedAlternative, summarizeRecovery};
+  // Python's sort_keys orders by code point. Plain sort() would order by UTF-16 unit.
+  function byCodePoint(first, second) {
+    const a = Array.from(first, c => c.codePointAt(0));
+    const b = Array.from(second, c => c.codePointAt(0));
+    for (let i = 0; i < Math.min(a.length, b.length); i += 1) if (a[i] !== b[i]) return a[i] - b[i];
+    return a.length - b.length;
+  }
+
+  // Same text as rushproof.triage.json_sha256 hashes: sorted keys, compact separators, ASCII escaped.
+  function canonicalJson(value) {
+    return JSON.stringify(value, (_, item) => {
+      if (!item || typeof item !== "object" || Array.isArray(item)) return item;
+      return Object.fromEntries(Object.keys(item).sort(byCodePoint).map(key => [key, item[key]]));
+    }).replace(/[\u007f-\uffff]/g, c => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"));
+  }
+
+  // Consistency, never authenticity. body arrives without its hash field. cryptoProvider is the
+  // caller's globalThis.crypto, never this module's own. true: match. false: divergent, malformed or
+  // failed. null: the caller has no Web Crypto, so nothing could be checked.
+  async function matchesDigest(body, expectedHex, cryptoProvider) {
+    let subtle;
+    try {
+      subtle = cryptoProvider?.subtle;
+    } catch {
+      return null;
+    }
+    if (!subtle || typeof subtle.digest !== "function" || typeof TextEncoder !== "function") return null;
+    try {
+      if (!body || typeof body !== "object" || Array.isArray(body) ||
+          typeof expectedHex !== "string" || !/^[a-f0-9]{64}$/.test(expectedHex)) return false;
+      const digest = await subtle.digest("SHA-256", new TextEncoder().encode(canonicalJson(body)));
+      return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("") === expectedHex;
+    } catch {
+      return false;
+    }
+  }
+
+  const scenarioIds = ["minimum_receipt", "expiry_boundary", "late_receipt", "no_receipt", "full_quantity", "coverage_repair"];
+  const nextDay = day => new Date(Date.parse(day + "T00:00:00Z") + 86400000).toISOString().slice(0, 10);
+  const isIdentity = value => typeof value === "string" && value.trim().length > 0;
+
+  // Mirrors rushproof/inbound_recovery.py scenario_proposal: the one proposal each GET scenario may carry.
+  // null when the scenario is unknown or its proposal cannot be rebuilt from this context.
+  function expectedProposal(context, scenarioId) {
+    if (!scenarioIds.includes(scenarioId)) return null;
+    if (scenarioId === "no_receipt") return {kind: "reallocate"};
+    const lead = context?.native_lead;
+    if (!lead || typeof lead !== "object" || lead.shelf_life_verified !== false) return null;
+    const quantity = lead.quantity;
+    const deficit = context.deficit_units;
+    if (!Number.isSafeInteger(quantity) || !Number.isSafeInteger(deficit) || deficit < 1 || deficit > quantity ||
+        ![lead.eta, context.ship_by, context.expiry_cutoff_exclusive].every(isDay) ||
+        ![lead.shipment_id, lead.purchase_order_id].every(isIdentity) ||
+        typeof context.order_id !== "string" || typeof context.sku !== "string") return null;
+    let arrival = lead.eta;
+    let expiry = nextDay(context.expiry_cutoff_exclusive);
+    let units = deficit;
+    if (scenarioId === "expiry_boundary") expiry = context.expiry_cutoff_exclusive;
+    else if (scenarioId === "late_receipt") arrival = nextDay(context.ship_by);
+    else if (scenarioId === "full_quantity" || scenarioId === "coverage_repair") {
+      if (quantity === deficit) return null;
+      units = quantity;
+    }
+    const lotScenario = scenarioId === "coverage_repair" ? "full_quantity" : scenarioId;
+    return {
+      kind: "confirmed_receipt",
+      evidence_ref: `hypothetical:${lead.shipment_id}:${lead.purchase_order_id}:${scenarioId}`,
+      lot: {id: `hypothetical:${context.order_id}:${lotScenario}`, sku: context.sku,
+        quantity: units, available_on: arrival, expires_on: expiry},
+    };
+  }
+
+  // Exact structural equality, independent of key order, without stringifying.
+  function sameValue(first, second) {
+    if (first === second) return true;
+    if (!first || !second || typeof first !== "object" || typeof second !== "object" ||
+        Array.isArray(first) !== Array.isArray(second)) return false;
+    const keys = Object.keys(first);
+    return keys.length === Object.keys(second).length &&
+      keys.every(key => Object.hasOwn(second, key) && sameValue(first[key], second[key]));
+  }
+
+  // Consistency, never authenticity: a simulation with an intact hash still has to carry the proposal its
+  // scenario id allows for this order, SKU, quantity, ETA and expiry. Ids must be unique in the deck.
+  function bindsScenarios(context, scenarios) {
+    if (!Array.isArray(scenarios)) return false;
+    const seen = new Set();
+    return scenarios.every(entry => {
+      const expected = expectedProposal(context, entry?.id);
+      const sim = entry?.simulation;
+      if (!expected || seen.has(entry.id) || !sim || typeof sim !== "object") return false;
+      seen.add(entry.id);
+      return sim.proposal_kind === expected.kind &&
+        entry.origin === (expected.kind === "reallocate" ? "snapshot_only" : "hypothetical_receipt") &&
+        sameValue(sim.proposal, expected);
+    });
+  }
+
+  const api = {compare, verifiedAlternative, summarizeRecovery, matchesDigest, expectedProposal, bindsScenarios};
   if (typeof module === "object" && module.exports) module.exports = api;
   else globalThis.RecoveryQuantity = api;
 })();

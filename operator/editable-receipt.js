@@ -334,10 +334,31 @@
       && (!Object.hasOwn(source, key) || sameData(source[key], data[key])));
   }
 
+  function expectedProposal(request, source) {
+    if (request.quantity === 0) return {kind: "reallocate"};
+    const lead = source?.native_lead;
+    if (!lead || typeof lead.shipment_id !== "string" || !lead.shipment_id
+      || typeof lead.purchase_order_id !== "string" || !lead.purchase_order_id
+      || typeof source.order_id !== "string" || !source.order_id
+      || typeof source.sku !== "string" || !source.sku) return null;
+    return {
+      kind: "confirmed_receipt",
+      evidence_ref: `hypothetical:${lead.shipment_id}:${lead.purchase_order_id}:operator_receipt`,
+      lot: {
+        id: `hypothetical:${source.order_id}:operator_receipt`,
+        sku: source.sku,
+        quantity: request.quantity,
+        available_on: request.arrival,
+        expires_on: request.expiry,
+      },
+    };
+  }
+
   function inspect(data, request, source) {
     const scenario = data?.scenario;
     const sim = scenario?.simulation;
     const expected = source.scenarios.find((item) => item.id === "minimum_receipt").simulation;
+    const proposal = expectedProposal(request, source);
     if (data?.order_id !== request.order_id || !sameContext(data, source) || data.evidence_sha256 !== source.evidence_sha256
       || data.snapshot_sha256 !== source.snapshot_sha256 || scenario?.id !== "operator_receipt"
       || scenario.origin !== "hypothetical_receipt" || !digest.test(scenario.inputs_sha256)
@@ -345,6 +366,7 @@
       || sim?.mode !== "simulation" || sim.order_id !== request.order_id
       || sim.snapshot_sha256 !== data.snapshot_sha256
       || sim.reference_plan_sha256 !== expected.reference_plan_sha256 || !digest.test(sim.simulation_sha256)
+      || !proposal || !sameData(sim.proposal, proposal)
       || !Array.isArray(sim.violations) || sim.violations.length
       || !["recoverable", "blocked"].includes(sim.status)
       || typeof sim.reason !== "string" || sim.after?.target_complete !== (sim.status === "recoverable")
@@ -650,6 +672,29 @@
         throw new Error("This simulation is unavailable. Try again.");
       }
       const sim = inspect(data, request, source);
+      const hasWebCrypto = Boolean(globalThis.crypto?.subtle);
+      const matchesDigest = globalThis.RecoveryQuantity?.matchesDigest;
+      if (hasWebCrypto && typeof matchesDigest !== "function") {
+        throw new Error("The simulation could not be verified for this order and input.");
+      }
+      if (typeof matchesDigest === "function") {
+        const {simulation_sha256: simHash, ...simBody} = sim;
+        const simOk = await matchesDigest(simBody, simHash, globalThis.crypto);
+        if (controller !== pending) return;
+        if (simOk === false || (hasWebCrypto && simOk !== true)) {
+          throw new Error("The simulation could not be verified for this order and input.");
+        }
+        const inputsBody = {
+          order_id: data.order_id,
+          evidence_sha256: data.evidence_sha256,
+          inputs: data.scenario.inputs,
+        };
+        const inputsOk = await matchesDigest(inputsBody, data.scenario.inputs_sha256, globalThis.crypto);
+        if (controller !== pending) return;
+        if (inputsOk === false || (hasWebCrypto && inputsOk !== true)) {
+          throw new Error("The simulation could not be verified for this order and input.");
+        }
+      }
       const comparison = globalThis.RecoveryQuantity?.summarizeRecovery(sim);
       if (!comparison) throw new Error("The simulation could not be verified for this order and input.");
       const impact = inspectImpact(data.scenario, sim);

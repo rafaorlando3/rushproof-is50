@@ -126,13 +126,18 @@ function rehearsal(request, status = "recoverable") {
   return {
     order_id: FIRST, evidence_sha256: EVIDENCE, snapshot_sha256: SNAPSHOT,
     as_of: "2026-12-11", sku: "PART001", ship_by: "2026-12-17", expiry_cutoff_exclusive: "2027-01-07",
-    native_lead: {quantity: 117, shipment_id: SHIPMENT},
+    native_lead: {quantity: 117, shipment_id: SHIPMENT, purchase_order_id: "po"},
     scenario: {
       id: "operator_receipt", origin: "hypothetical_receipt", inputs_sha256: "1".repeat(64),
       inputs: {quantity: request.quantity, arrival: request.arrival, expiry: request.expiry},
       simulation: {
         mode: "simulation", order_id: FIRST, snapshot_sha256: SNAPSHOT, reference_plan_sha256: PLAN,
         simulation_sha256: "0fdb0be1c1fd88368be079d2bc43e811db53e9d8ad711eef471123e438b4753c",
+        proposal: request.quantity === 0 ? {kind: "reallocate"} : {
+          kind: "confirmed_receipt", evidence_ref: "hypothetical:" + SHIPMENT + ":po:operator_receipt",
+          lot: {id: "hypothetical:" + FIRST + ":operator_receipt", sku: "PART001", quantity: request.quantity,
+            available_on: request.arrival, expires_on: request.expiry},
+        },
         violations: [], status, reason: "Synthetic reason.", after: {target_complete: status === "recoverable",
           complete_orders: 131, remaining_at_risk: 1}, same_input_fefo: {complete_orders: 126, remaining_at_risk: 2},
         protected_order_ids: [], covered_by_candidate_only: [], covered_by_same_input_fefo_only: [],
@@ -195,7 +200,7 @@ function editor({origin = "monday", mondayReplies = [() => ({ok: true, status: 2
   const base = {
     editable_receipt_available: true, order_id: FIRST, as_of: "2026-12-11", sku: "PART001",
     ship_by: "2026-12-17", expiry_cutoff_exclusive: "2027-01-07",
-    native_lead: {quantity: 117, shipment_id: SHIPMENT},
+    native_lead: {quantity: 117, shipment_id: SHIPMENT, purchase_order_id: "po"},
     scenarios: [{id: "minimum_receipt", simulation: {reference_plan_sha256: PLAN, protected_order_ids: [],
       proposal: {lot: {quantity: 117, available_on: "2026-12-11", expires_on: "2027-01-13"}}}}],
     snapshot_sha256: SNAPSHOT, evidence_sha256: EVIDENCE, ...payload,

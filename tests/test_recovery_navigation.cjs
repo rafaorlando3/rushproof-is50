@@ -92,7 +92,8 @@ function boot(search, fetchResponse = new Promise(() => {}), controls = {}) {
       body: element("body"),
       get activeElement() { return focusedNode ?? element("body"); },
     },
-    RecoveryQuantity,
+    RecoveryQuantity: "quantity" in controls ? controls.quantity : RecoveryQuantity,
+    EditableReceipt: controls.editable,
     crypto: controls.crypto, TextEncoder,
     HolidayRushLanguage: controls.language,
     Blob,
@@ -230,7 +231,8 @@ function quantityEnvelope() {
       proposal: {
         kind: "confirmed_receipt",
         evidence_ref: "hypothetical:SHIP-1:PO-1:" + id,
-        lot: {id: "hypothetical:" + quantityOrder + ":full_quantity",
+        // The server names the lot after its scenario. coverage_repair reuses the full_quantity lot.
+        lot: {id: "hypothetical:" + quantityOrder + ":" + (id === "coverage_repair" ? "full_quantity" : id),
           sku: "PART001", quantity: count, available_on: nativeLead.eta, expires_on: "2027-01-18"},
       },
       before,
@@ -252,6 +254,13 @@ function quantityEnvelope() {
         {complete_orders: 3, remaining_at_risk: 5, target_complete: true}, "e"),
     ],
   };
+}
+
+function noReceiptScenario(template) {
+  const entry = structuredClone(template);
+  Object.assign(entry, {id: "no_receipt", title: "no_receipt", origin: "snapshot_only"});
+  Object.assign(entry.simulation, {proposal_kind: "reallocate", proposal: {kind: "reallocate"}, status: "blocked"});
+  return entry;
 }
 
 function inboundResponse(payload) {
@@ -538,6 +547,8 @@ test("step 3 displays translated unavailable fields for invalid or absent civil 
   receipt.expiry_cutoff_exclusive = null;
   receipt.native_lead.eta = "2027-13-17";
   receipt.native_lead.quantity = null;
+  // No receipt proposal can be rebuilt from this context, so only the snapshot-only scenario binds.
+  receipt.scenarios = [noReceiptScenario(receipt.scenarios[0])];
   const {element, actions} = boot("?order_id=" + quantityOrder, inboundResponse(receipt), {language});
   await new Promise(setImmediate);
   assert.equal(element("ctx-ship-by").textContent, "Unavailable");
@@ -733,7 +744,8 @@ test("a failed lead hides the comparison and an unverified alternative restores 
   const failed = quantityEnvelope();
   failed.native_lead.shelf_life_verified = true;
   const standard = quantityEnvelope();
-  standard.scenarios[2].simulation.proposal.lot.quantity += 1;
+  // Unverified alternative without touching the proposal, which the scenario binding would reject.
+  standard.scenarios[2].simulation.reference_plan_sha256 = "0".repeat(64);
   const responses = [valid, failed, standard];
   const {element, actions} = boot("?order_id=" + quantityOrder, () => inboundResponse(responses.shift()));
   await new Promise(setImmediate);
@@ -760,7 +772,22 @@ function sealedReceipt() {
   const native_lead = Object.fromEntries(Object.entries(payload.native_lead).sort());
   const facts = {as_of, deficit_units, expiry_cutoff_exclusive, native_lead, order_id, ship_by, sku, snapshot_sha256};
   payload.evidence_sha256 = require("node:crypto").createHash("sha256").update(JSON.stringify(facts)).digest("hex");
+  for (const {simulation} of payload.scenarios) sealSimulation(simulation);
   return payload;
+}
+
+// Independent of the page code: the fixtures are ASCII, so sorted compact JSON is the Python text.
+function sortedJson(value) {
+  if (Array.isArray(value)) return "[" + value.map(sortedJson).join(",") + "]";
+  if (value && typeof value === "object") {
+    return "{" + Object.keys(value).sort().map(key => JSON.stringify(key) + ":" + sortedJson(value[key])).join(",") + "}";
+  }
+  return JSON.stringify(value);
+}
+
+function sealSimulation(simulation) {
+  delete simulation.simulation_sha256;
+  simulation.simulation_sha256 = require("node:crypto").createHash("sha256").update(sortedJson(simulation)).digest("hex");
 }
 
 const testCrypto = {subtle: {async digest(algorithm, bytes) {
@@ -786,15 +813,15 @@ test("the brief names only the supplier and shipment bound to the compared simul
 });
 
 test("a pending digest blocks display, export, and duplicate reload until proof completes", async () => {
-  let finish;
+  const pending = [];
   const crypto = {subtle: {digest: (...args) => new Promise(resolve => {
-    finish = () => resolve(testCrypto.subtle.digest(...args));
+    pending.push(() => resolve(testCrypto.subtle.digest(...args)));
   })}};
   const {element, actions, requests, downloads} = boot("?order_id=" + quantityOrder,
     () => inboundResponse(sealedReceipt()), {crypto});
   await new Promise(setImmediate);
-  const first = finish;
-  assert.equal(typeof first, "function");
+  // The purchase facts and the three simulations are digested once each in the same load.
+  assert.equal(pending.length, 4);
 
   // Before the digest resolves, nothing is displayed or exportable and reload is ignored by the mutex.
   assert.equal(element("recovery-workspace").classList.contains("hidden"), true);
@@ -809,9 +836,9 @@ test("a pending digest blocks display, export, and duplicate reload until proof 
   actions.get("btn-reload-recovery:click")();
   await new Promise(setImmediate);
   assert.equal(requests.length, 1);
-  assert.equal(finish, first);
+  assert.equal(pending.length, 4);
 
-  first();
+  for (const finish of pending) finish();
   await new Promise(setImmediate);
   assert.equal(element("recovery-workspace").classList.contains("hidden"), false);
   assert.equal(element("rp-brief-recovery-shipment").hidden, false);
@@ -904,5 +931,216 @@ test("without Web Crypto the brief remains unverified and malformed hash types a
     await new Promise(setImmediate);
     assert.equal(retry.element("btn-retry-recovery").hidden, false);
     assert.equal(retry.element("btn-download-recovery").disabled, true);
+  }
+});
+
+test("matchesDigest uses only the caller's Web Crypto and reproduces the Python canonical hash", async () => {
+  // rushproof.triage.json_sha256 of this body: code point key order, escaped non-ASCII, DEL and controls.
+  const body = {z: 1, a: [true, null, "caf\u00e9 \u007f \u0001\n\t \u{1F600}"], "\uff5e": 0, "\u{1F600}": 2,
+    m: {b: "\u5009", a: -3}};
+  const python = "1aba0a0df743f2b6187f900582a80ade3f8431ff2a985abcf4e92bce21face23";
+  const {matchesDigest} = RecoveryQuantity;
+  assert.equal(typeof globalThis.crypto?.subtle?.digest, "function", "this module realm has Web Crypto");
+  assert.equal(await matchesDigest(body, python, undefined), null);
+  assert.equal(await matchesDigest(body, python, {}), null);
+  assert.equal(await matchesDigest(body, python, globalThis.crypto), true);
+  assert.equal(await matchesDigest(body, python, testCrypto), true);
+  const reordered = Object.fromEntries(Object.entries(body).reverse());
+  assert.equal(await matchesDigest(reordered, python, testCrypto), true);
+  assert.equal(await matchesDigest({...body, z: 2}, python, testCrypto), false);
+  for (const hex of [python.toUpperCase(), python.slice(1), [python], undefined]) {
+    assert.equal(await matchesDigest(body, hex, testCrypto), false);
+  }
+  assert.equal(await matchesDigest([body], python, testCrypto), false);
+  assert.equal(await matchesDigest(body, python, {subtle: {digest() { throw new Error("blocked"); }}}), false);
+});
+
+test("a changed simulation body under its old fingerprint never reaches display, editing or download", async () => {
+  const mutations = [
+    ["fefo", p => { p.scenarios[2].simulation.same_input_fefo.complete_orders += 1; }],
+    ["counts", p => { p.scenarios[0].simulation.after.complete_orders += 1; }],
+    ["risk", p => { p.scenarios[1].simulation.after.remaining_at_risk -= 1; }],
+    ["expiry", p => { p.scenarios[1].simulation.proposal.lot.expires_on = "2027-02-18"; }],
+    ["added_field", p => { p.scenarios[0].simulation.note = "late edit"; }],
+  ];
+  for (const [label, change] of mutations) {
+    // A changed proposal now fails the scenario binding first. The other bodies fail their fingerprint.
+    const detail = label === "expiry" ? /does not match the receipt its scenario allows/
+      : /A simulation does not match its fingerprint/;
+    const tampered = sealedReceipt();
+    change(tampered);
+    tampered.editable_receipt_available = true;
+    const valid = sealedReceipt();
+    valid.editable_receipt_available = true;
+    const responses = [tampered, valid];
+    const loads = [];
+    const {element, actions, downloads, requests} = boot("?order_id=" + quantityOrder,
+      () => inboundResponse(responses.shift()), {crypto: testCrypto, editable: {load: data => loads.push(data)}});
+    await new Promise(setImmediate);
+
+    assert.equal(element("recovery-workspace").classList.contains("hidden"), true, label);
+    assert.equal(element("quantity-comparison").hidden, true, label);
+    assert.equal(element("rp-brief-recovery-shipment").hidden, true, label);
+    assert.deepEqual(loads, [null], label);
+    assert.match(element("recovery-error-detail").textContent, detail, label);
+    actions.get("btn-download-recovery:click")();
+    actions.get("download-coverage-repair:click")();
+    assert.equal(downloads.length, 0, label);
+    assert.equal(element("btn-retry-recovery").hidden, false, label);
+
+    actions.get("btn-retry-recovery:click")();
+    await new Promise(setImmediate);
+    assert.equal(requests.length, 2, label);
+    assert.equal(element("recovery-workspace").classList.contains("hidden"), false, label);
+    assert.equal(element("rp-brief-recovery-shipment").hidden, false, label);
+    assert.equal(loads.length, 3, label);
+    assert.equal(loads[2].scenarios.length, 3, label);
+    actions.get("btn-download-recovery:click")();
+    assert.equal(downloads.length, 1, label);
+  }
+});
+
+test("without Web Crypto a changed body stays unconfirmed, and a missing helper never skips the check", async () => {
+  const altered = sealedReceipt();
+  altered.scenarios[0].simulation.after.complete_orders += 1;
+  const legacy = boot("?order_id=" + quantityOrder, inboundResponse(altered));
+  await new Promise(setImmediate);
+  assert.equal(legacy.element("recovery-workspace").classList.contains("hidden"), false);
+  assert.equal(legacy.element("rp-brief-recovery-shipment").hidden, true);
+
+  const {matchesDigest, ...withoutHelper} = RecoveryQuantity;
+  assert.equal(typeof matchesDigest, "function");
+  const closed = boot("?order_id=" + quantityOrder, inboundResponse(sealedReceipt()),
+    {crypto: testCrypto, quantity: withoutHelper});
+  await new Promise(setImmediate);
+  assert.equal(closed.element("recovery-workspace").classList.contains("hidden"), true);
+  assert.equal(closed.element("btn-retry-recovery").hidden, false);
+  assert.equal(closed.element("btn-download-recovery").disabled, true);
+
+  // Without the helper the scenario binding cannot be shown either, so the load holds even without Web Crypto.
+  const absent = boot("?order_id=" + quantityOrder, inboundResponse(sealedReceipt()), {quantity: undefined});
+  await new Promise(setImmediate);
+  assert.equal(absent.element("recovery-workspace").classList.contains("hidden"), true);
+  assert.equal(absent.element("btn-retry-recovery").hidden, false);
+  assert.match(absent.element("recovery-error-detail").textContent, /does not match the receipt its scenario allows/);
+});
+
+// Written out by hand from rushproof/inbound_recovery.py scenario_proposal for the fixture context:
+// deficit 4, quantity 12, ETA 2026-12-18, ship by 2026-12-27, cutoff 2027-01-17.
+function receiptProposal(slot, lotSlot, units, arrival, expiry) {
+  return {kind: "confirmed_receipt", evidence_ref: "hypothetical:SHIP-1:PO-1:" + slot,
+    lot: {id: "hypothetical:" + quantityOrder + ":" + lotSlot, sku: "PART001", quantity: units,
+      available_on: arrival, expires_on: expiry}};
+}
+
+function sealedEntry(template, id, proposal, status) {
+  const entry = structuredClone(template);
+  Object.assign(entry, {id, title: id, origin: proposal.kind === "reallocate" ? "snapshot_only" : "hypothetical_receipt"});
+  Object.assign(entry.simulation, {proposal, proposal_kind: proposal.kind, status});
+  sealSimulation(entry.simulation);
+  return entry;
+}
+
+function sixScenarioReceipt() {
+  const receipt = sealedReceipt();
+  const [minimum, full, repair] = receipt.scenarios;
+  receipt.scenarios = [
+    minimum,
+    sealedEntry(minimum, "expiry_boundary", receiptProposal("expiry_boundary", "expiry_boundary", 4, "2026-12-18", "2027-01-17"), "blocked"),
+    sealedEntry(minimum, "late_receipt", receiptProposal("late_receipt", "late_receipt", 4, "2026-12-28", "2027-01-18"), "blocked"),
+    sealedEntry(minimum, "no_receipt", {kind: "reallocate"}, "blocked"),
+    full, repair,
+  ];
+  return receipt;
+}
+
+test("every GET scenario binds to the one proposal the server builds for it, with coverage_repair on the full lot", async () => {
+  const receipt = sixScenarioReceipt();
+  assert.equal(RecoveryQuantity.bindsScenarios(receipt, receipt.scenarios), true);
+  for (const entry of receipt.scenarios) {
+    assert.deepEqual(RecoveryQuantity.expectedProposal(receipt, entry.id), entry.simulation.proposal, entry.id);
+  }
+  assert.equal(RecoveryQuantity.expectedProposal(receipt, "operator_receipt"), null);
+  const equal = sealedReceipt();
+  equal.native_lead.quantity = equal.deficit_units;
+  assert.equal(RecoveryQuantity.expectedProposal(equal, "full_quantity"), null);
+  assert.equal(RecoveryQuantity.expectedProposal(equal, "coverage_repair"), null);
+  const reordered = structuredClone(receipt);
+  reordered.scenarios[0].simulation.proposal = Object.fromEntries(
+    Object.entries(reordered.scenarios[0].simulation.proposal).reverse());
+  assert.equal(RecoveryQuantity.bindsScenarios(reordered, reordered.scenarios), true);
+
+  const {element, actions, downloads} = boot("?order_id=" + quantityOrder, inboundResponse(receipt), {crypto: testCrypto});
+  await new Promise(setImmediate);
+  assert.equal(element("recovery-workspace").classList.contains("hidden"), false);
+  assert.equal(element("rp-brief-recovery-shipment").hidden, false);
+  actions.get("btn-download-recovery:click")();
+  assert.equal(downloads.length, 1);
+});
+
+test("an intact simulation from another scenario or test cannot fill a slot, with or without Web Crypto", async () => {
+  const swaps = [
+    // Order 24 pilot: expiry_boundary took minimum_receipt's place with the same units and another expiry.
+    ["boundary_as_minimum", p => {
+      p.scenarios[0] = sealedEntry(p.scenarios[0], "expiry_boundary",
+        receiptProposal("expiry_boundary", "expiry_boundary", 4, "2026-12-18", "2027-01-17"), "blocked");
+      p.scenarios[0].id = "minimum_receipt";
+    }],
+    // Order 26 pilot: another test's intact receipt (all announced units) replaced the alternative.
+    ["operator_as_repair", p => {
+      p.scenarios[2] = sealedEntry(p.scenarios[2], "coverage_repair",
+        receiptProposal("operator_receipt", "operator_receipt", 12, "2026-12-18", "2027-01-18"), "recoverable");
+    }],
+    ["repair_as_full", p => { p.scenarios[1].simulation = structuredClone(p.scenarios[2].simulation); }],
+    ["minimum_full_swap", p => {
+      [p.scenarios[0].simulation, p.scenarios[1].simulation] = [p.scenarios[1].simulation, p.scenarios[0].simulation];
+    }],
+    ["duplicate_id", p => { p.scenarios.push(structuredClone(p.scenarios[0])); }],
+    ["late_relabeled", p => {
+      const late = structuredClone(p.scenarios[0]);
+      Object.assign(late, {id: "late_receipt", title: "late_receipt"});
+      p.scenarios.push(late);
+    }],
+    ["origin_flip", p => { p.scenarios[0].origin = "snapshot_only"; }],
+  ];
+  for (const withCrypto of [true, false]) {
+    for (const [label, swap] of swaps) {
+      const name = label + (withCrypto ? " with crypto" : " without crypto");
+      const swapped = sealedReceipt();
+      swap(swapped);
+      swapped.editable_receipt_available = true;
+      for (const {simulation} of swapped.scenarios) {
+        const {simulation_sha256, ...body} = simulation;
+        assert.equal(await RecoveryQuantity.matchesDigest(body, simulation_sha256, testCrypto), true, name + " keeps intact hashes");
+      }
+      const valid = sealedReceipt();
+      valid.editable_receipt_available = true;
+      const responses = [swapped, valid];
+      const loads = [];
+      const {element, actions, downloads, requests} = boot("?order_id=" + quantityOrder,
+        () => inboundResponse(responses.shift()),
+        {crypto: withCrypto ? testCrypto : undefined, editable: {load: data => loads.push(data)}});
+      await new Promise(setImmediate);
+
+      assert.equal(element("recovery-workspace").classList.contains("hidden"), true, name);
+      assert.equal(element("quantity-comparison").hidden, true, name);
+      assert.equal(element("rp-brief-recovery-shipment").hidden, true, name);
+      assert.deepEqual(loads, [null], name);
+      assert.match(element("recovery-error-detail").textContent, /does not match the receipt its scenario allows/, name);
+      actions.get("btn-download-recovery:click")();
+      actions.get("download-coverage-repair:click")();
+      assert.equal(downloads.length, 0, name);
+      assert.equal(element("btn-retry-recovery").hidden, false, name);
+      assert.equal(element("btn-reload-recovery").getAttribute("aria-disabled"), null, name);
+
+      actions.get("btn-retry-recovery:click")();
+      await new Promise(setImmediate);
+      assert.equal(requests.length, 2, name);
+      assert.equal(element("recovery-workspace").classList.contains("hidden"), false, name);
+      assert.equal(element("rp-brief-recovery-shipment").hidden, !withCrypto, name);
+      assert.equal(loads.length, 3, name);
+      actions.get("btn-download-recovery:click")();
+      assert.equal(downloads.length, 1, name);
+    }
   }
 });

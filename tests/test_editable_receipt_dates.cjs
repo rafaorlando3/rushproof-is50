@@ -8,7 +8,7 @@ const vm = require("node:vm");
 
 const busyResponse = () => ({ ok: false, status: 503, json: async () => ({ status: "receipt_simulation_busy" }) });
 
-function bootEditorModule(name, load, fetchHandler = busyResponse, sessionStorage) {
+function bootEditorModule(name, load, fetchHandler = busyResponse, sessionStorage, extras = {}) {
   const script = fs.readFileSync(path.join(__dirname, "../operator", name + ".js"), "utf8");
   const nodes = new Map();
   const requests = [];
@@ -36,6 +36,10 @@ function bootEditorModule(name, load, fetchHandler = busyResponse, sessionStorag
     return nodes.get(id);
   }
 
+  const recoveryQty = { summarizeRecovery: () => ({ targetStatus: "neither" }) };
+  if (extras.matchesDigest !== undefined) {
+    recoveryQty.matchesDigest = extras.matchesDigest;
+  }
   const sandbox = {
     document: { getElementById: element, createElement: () => ({}) },
     fetch: async (route, options) => {
@@ -44,7 +48,8 @@ function bootEditorModule(name, load, fetchHandler = busyResponse, sessionStorag
     },
     AbortController,
     sessionStorage,
-    RecoveryQuantity: {summarizeRecovery: () => ({targetStatus: "neither"})},
+    RecoveryQuantity: recoveryQty,
+    ...(extras.crypto !== undefined ? { crypto: extras.crypto } : {}),
   };
   vm.runInNewContext(script, sandbox);
   load(sandbox);
@@ -77,7 +82,7 @@ const ORIGIN_CONTEXT = {
   evidence_sha256: "b".repeat(64),
 };
 
-function bootEditor(storage, identity = {}, fetchHandler = busyResponse) {
+function bootEditor(storage, identity = {}, fetchHandler = busyResponse, extras = {}) {
   return bootEditorModule("editable-receipt", (sandbox) => {
     sandbox.EditableReceipt.load({
       editable_receipt_available: true,
@@ -89,7 +94,7 @@ function bootEditor(storage, identity = {}, fetchHandler = busyResponse) {
       } }],
       ...identity,
     });
-  }, fetchHandler, storage);
+  }, fetchHandler, storage, extras);
 }
 
 function storageFixture() {
@@ -160,16 +165,31 @@ test("using the suggested values clears the scope and returns focus to quantity"
 function makeEditedPayload(request, overrides = {}) {
   const inputs = {quantity: request.quantity, arrival: request.arrival, expiry: request.expiry};
   const plan = {target_complete: false, complete_orders: 96, remaining_at_risk: 12};
+  const lead = { ...ORIGIN_CONTEXT.native_lead, ...(overrides.native_lead || {}) };
+  const sku = overrides.sku ?? ORIGIN_CONTEXT.sku;
+  const proposal = request.quantity === 0
+    ? { kind: "reallocate" }
+    : {
+      kind: "confirmed_receipt",
+      evidence_ref: `hypothetical:${lead.shipment_id}:${lead.purchase_order_id}:operator_receipt`,
+      lot: {
+        id: `hypothetical:${request.order_id}:operator_receipt`,
+        sku,
+        quantity: request.quantity,
+        available_on: request.arrival,
+        expires_on: request.expiry,
+      },
+    };
   return {
     ...ORIGIN_CONTEXT,
-    native_lead: { ...ORIGIN_CONTEXT.native_lead },
+    native_lead: lead,
     order_id: request.order_id,
     ...overrides,
     scenario: {
       id: "operator_receipt", origin: "hypothetical_receipt", inputs, inputs_sha256: "c".repeat(64),
       simulation: {
         mode: "simulation", order_id: request.order_id, snapshot_sha256: "a".repeat(64),
-        simulation_sha256: "d".repeat(64), violations: [], status: "blocked", reason: "Insufficient supply.",
+        simulation_sha256: "d".repeat(64), proposal, violations: [], status: "blocked", reason: "Insufficient supply.",
         after: plan, same_input_fefo: plan, protected_order_ids: [],
       },
     },
@@ -505,5 +525,183 @@ test("rehearse-receipt rejects divergent purchase context and clears any prior d
     await editor.submit();
     assert.equal(editor.field("result").hidden, true, `${label}: divergent response must hide result`);
     assert.equal(editor.field("download").hidden, true, `${label}: divergent response must clear prior download`);
+  }
+});
+
+test("rehearse-receipt checks simulation body without hash and inputs_sha256 using caller crypto", async () => {
+  const fakeCrypto = { subtle: { digest: async () => new ArrayBuffer(32) } };
+  const calls = [];
+  const editor = bootEditor(null, {}, blockedReceipt, {
+    crypto: fakeCrypto,
+    matchesDigest: async (body, expectedHex, cryptoProvider) => {
+      calls.push({ body, expectedHex, cryptoProvider });
+      return true;
+    },
+  });
+
+  editor.field("quantity").value = "4";
+  editor.field("arrival").value = "2026-12-12";
+  editor.field("expiry").value = "2027-01-13";
+  await editor.submit();
+
+  assert.equal(calls.length, 2);
+  assert.equal("simulation_sha256" in calls[0].body, false, "simulation body must exclude simulation_sha256");
+  assert.equal(calls[0].expectedHex, "d".repeat(64));
+  assert.equal(calls[0].cryptoProvider, fakeCrypto);
+
+  assert.deepEqual(JSON.parse(JSON.stringify(calls[1].body)), {
+    order_id: "order-a",
+    evidence_sha256: "b".repeat(64),
+    inputs: { quantity: 4, arrival: "2026-12-12", expiry: "2027-01-13" },
+  });
+  assert.equal(calls[1].expectedHex, "c".repeat(64));
+  assert.equal(calls[1].cryptoProvider, fakeCrypto);
+  assert.equal(editor.field("result").hidden, false);
+  assert.equal(editor.field("download").hidden, false);
+});
+
+test("rehearse-receipt blocks digest mismatch, helper error, or missing helper when Web Crypto is available", async () => {
+  const fakeCrypto = { subtle: { digest: async () => new ArrayBuffer(32) } };
+  const cases = [
+    ["sim_digest_false", { crypto: fakeCrypto, matchesDigest: async () => false }],
+    ["inputs_digest_false", {
+      crypto: fakeCrypto,
+      matchesDigest: (() => { let n = 0; return async () => (++n === 1); })(),
+    }],
+    ["helper_null_with_webcrypto", { crypto: fakeCrypto, matchesDigest: async () => null }],
+    ["helper_throws", { crypto: fakeCrypto, matchesDigest: async () => { throw new Error("digest_err"); } }],
+    ["helper_missing_with_webcrypto", { crypto: fakeCrypto }],
+  ];
+
+  for (const [label, extras] of cases) {
+    const editor = bootEditor(null, {}, blockedReceipt, extras);
+    editor.field("quantity").value = "4";
+    editor.field("arrival").value = "2026-12-12";
+    editor.field("expiry").value = "2027-01-13";
+    await editor.submit();
+
+    assert.equal(editor.field("result").hidden, true, `${label}: result must stay hidden`);
+    assert.equal(editor.field("download").hidden, true, `${label}: download must stay hidden`);
+    assert.match(editor.field("status").textContent, /Keep this basket on hold/, label);
+  }
+});
+
+test("editing while matchesDigest is pending drops late digest result and allows a clean retry", async () => {
+  const fakeCrypto = { subtle: { digest: async () => new ArrayBuffer(32) } };
+  let releaseFirst;
+  let callNum = 0;
+  const editor = bootEditor(null, {}, blockedReceipt, {
+    crypto: fakeCrypto,
+    matchesDigest: () => {
+      callNum += 1;
+      if (callNum === 1) {
+        return new Promise((resolve) => { releaseFirst = () => resolve(true); });
+      }
+      return Promise.resolve(true);
+    },
+  });
+
+  editor.field("quantity").value = "4";
+  editor.field("arrival").value = "2026-12-12";
+  editor.field("expiry").value = "2027-01-13";
+  const firstRun = editor.submit();
+  await new Promise(setImmediate);
+  assert.equal(typeof releaseFirst, "function");
+  assert.equal(editor.field("result").hidden, true);
+  assert.equal(editor.field("download").hidden, true);
+
+  // User edits while digest is still pending: late digest resolution must be dropped.
+  editor.field("quantity").value = "5";
+  editor.edit();
+  releaseFirst();
+  await firstRun;
+  assert.equal(editor.field("result").hidden, true);
+  assert.equal(editor.field("download").hidden, true);
+
+  // Fresh retry succeeds cleanly.
+  await editor.submit();
+  assert.equal(editor.requests.length, 2);
+  assert.equal(editor.field("result").hidden, false);
+  assert.equal(editor.field("download").hidden, false);
+});
+
+test("without Web Crypto, matchesDigest returning null preserves compatibility", async () => {
+  const calls = [];
+  const editor = bootEditor(null, {}, blockedReceipt, {
+    matchesDigest: async (_body, _hex, cryptoProvider) => {
+      calls.push(cryptoProvider);
+      return null;
+    },
+  });
+  editor.field("quantity").value = "4";
+  editor.field("arrival").value = "2026-12-12";
+  editor.field("expiry").value = "2027-01-13";
+  await editor.submit();
+  assert.deepEqual(calls, [undefined, undefined]);
+  assert.equal(editor.field("result").hidden, false);
+  assert.equal(editor.field("download").hidden, false);
+});
+
+test("rehearse-receipt accepts zero quantity reallocate proposal with and without Web Crypto", async () => {
+  const fakeCrypto = { subtle: { digest: async () => new ArrayBuffer(32) } };
+  for (const extras of [{ crypto: fakeCrypto, matchesDigest: async () => true }, {}]) {
+    const editor = bootEditor(null, {}, blockedReceipt, extras);
+    editor.field("quantity").value = "0";
+    editor.field("arrival").value = "2026-12-12";
+    editor.field("expiry").value = "2027-01-13";
+    await editor.submit();
+    assert.equal(editor.field("result").hidden, false);
+    assert.equal(editor.field("download").hidden, false);
+  }
+});
+
+test("rehearse-receipt rejects swapped or altered sim.proposal even when matchesDigest returns true", async () => {
+  const fakeCrypto = { subtle: { digest: async () => new ArrayBuffer(32) } };
+  const swaps = [
+    ["swapped_quantity_117", "4", (sim) => { sim.proposal.lot.quantity = 117; }],
+    ["swapped_expiry_boundary", "4", (sim) => { sim.proposal.lot.expires_on = "2027-01-20"; }],
+    ["swapped_arrival", "4", (sim) => { sim.proposal.lot.available_on = "2026-12-15"; }],
+    ["swapped_sku", "4", (sim) => { sim.proposal.lot.sku = "PART999"; }],
+    ["swapped_lot_id_scenario", "4", (sim) => { sim.proposal.lot.id = "hypothetical:order-a:minimum_receipt"; }],
+    ["swapped_evidence_ref_shipment", "4", (sim) => { sim.proposal.evidence_ref = "hypothetical:ship-other:po-a:operator_receipt"; }],
+    ["swapped_evidence_ref_po", "4", (sim) => { sim.proposal.evidence_ref = "hypothetical:ship-a:po-other:operator_receipt"; }],
+    ["swapped_evidence_ref_scenario", "4", (sim) => { sim.proposal.evidence_ref = "hypothetical:ship-a:po-a:expiry_boundary"; }],
+    ["reallocate_for_positive_qty", "4", (sim) => { sim.proposal = { kind: "reallocate" }; }],
+    ["confirmed_receipt_for_zero_qty", "0", (sim) => {
+      sim.proposal = {
+        kind: "confirmed_receipt",
+        evidence_ref: "hypothetical:ship-a:po-a:operator_receipt",
+        lot: { id: "hypothetical:order-a:operator_receipt", sku: "PART001", quantity: 0, available_on: "2026-12-12", expires_on: "2027-01-13" },
+      };
+    }],
+    ["extra_field_on_proposal", "4", (sim) => { sim.proposal.extra = true; }],
+    ["extra_field_on_lot", "4", (sim) => { sim.proposal.lot.extra = 1; }],
+    ["missing_proposal", "4", (sim) => { delete sim.proposal; }],
+  ];
+
+  for (const [label, qty, mutateSim] of swaps) {
+    let call = 0;
+    const editor = bootEditor(null, {}, (_route, options) => {
+      call += 1;
+      const request = JSON.parse(options.body);
+      const payload = makeEditedPayload(request);
+      if (call === 2) mutateSim(payload.scenario.simulation);
+      return { ok: true, json: async () => payload };
+    }, { crypto: fakeCrypto, matchesDigest: async () => true });
+
+    // 1. Valid response establishes a downloadable receipt.
+    editor.field("quantity").value = "4";
+    editor.field("arrival").value = "2026-12-12";
+    editor.field("expiry").value = "2027-01-13";
+    await editor.submit();
+    assert.equal(editor.field("result").hidden, false, `${label}: initial submit should succeed`);
+    assert.equal(editor.field("download").hidden, false, `${label}: initial download should show`);
+
+    // 2. Retry with a swapped proposal (even with valid digest) must block and clear prior download.
+    editor.field("quantity").value = qty;
+    await editor.submit();
+    assert.equal(editor.field("result").hidden, true, `${label}: swapped proposal must hide result`);
+    assert.equal(editor.field("download").hidden, true, `${label}: swapped proposal must clear prior download`);
+    assert.match(editor.field("status").textContent, /Keep this basket on hold/, `${label}: must keep hold`);
   }
 });

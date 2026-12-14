@@ -360,22 +360,14 @@
     return {shipment: id.length > 12 ? id.slice(0, 8) : id, supplier};
   }
 
-  // Reproduce inbound_recovery.py's canonical JSON. This checks consistency, not authenticity.
-  // true: the digest matches. false: it does not, or it could not be computed. null: no Web Crypto here
-  // (old browsers, plain HTTP on a non-local host, Node test sandboxes), so nothing can be checked.
-  async function evidenceMatches(context) {
-    if (!globalThis.crypto?.subtle || typeof TextEncoder !== "function") return null;
-    try {
-      const {evidence_sha256, ...facts} = context;
-      const json = JSON.stringify(facts, (_, value) => {
-        if (!value || typeof value !== "object" || Array.isArray(value)) return value;
-        return Object.fromEntries(Object.keys(value).sort().map(key => [key, value[key]]));
-      }).replace(/[\u007f-\uffff]/g, c => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"));
-      const digest = await globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(json));
-      return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("") === evidence_sha256;
-    } catch {
-      return false;
-    }
+  // Canonical JSON and SHA-256 live in RecoveryQuantity.matchesDigest. This checks consistency, not
+  // authenticity. It always hands over this page's own Web Crypto. true: the digest matches. false: it does
+  // not, or it could not be computed. null: no Web Crypto here (old browsers, plain HTTP on a non-local host,
+  // Node test sandboxes), so nothing can be checked. A missing helper with Web Crypto present fails closed.
+  function digestMatches(body, expectedHex) {
+    const check = globalThis.RecoveryQuantity?.matchesDigest;
+    if (typeof check === "function") return check(body, expectedHex, globalThis.crypto);
+    return Promise.resolve(globalThis.crypto?.subtle ? false : null);
   }
 
   // Uses the verdict taken once per load, before the context was used. Without a confirmed digest the line stays empty.
@@ -1283,6 +1275,12 @@
         if (badScenario) {
           throw new Error("A simulation refers to a different order or snapshot.");
         }
+        // An intact simulation from another scenario or test must not fill this slot. Without the helper
+        // the binding cannot be shown, so the load fails closed.
+        const binds = globalThis.RecoveryQuantity?.bindsScenarios;
+        if (typeof binds !== "function" || !binds(payload, payload.scenarios)) {
+          throw new Error("A simulation does not match the receipt its scenario allows.");
+        }
         const context = {
           order_id: payload.order_id,
           sku: payload.sku,
@@ -1301,10 +1299,20 @@
           if (request.signal.aborted) resolve(false);
           else request.signal.addEventListener("abort", () => resolve(false), {once: true});
         });
-        const verdict = await Promise.race([evidenceMatches(context), aborted]);
+        // The purchase facts and every simulation body (FEFO, counts, lot expiry) are checked together
+        // against their own fingerprints before any state is set.
+        const {evidence_sha256: evidenceHex, ...facts} = context;
+        const checks = [digestMatches(facts, evidenceHex), ...payload.scenarios.map(entry => {
+          const {simulation_sha256: simulationHex, ...body} = entry.simulation;
+          return digestMatches(body, simulationHex);
+        })];
+        const verdicts = await Promise.race([Promise.all(checks), aborted]);
         if (request.signal.aborted) throw new Error("Request timed out after 10 seconds.");
-        if (verdict === false) {
+        if (verdicts[0] === false) {
           throw new Error("The purchase evidence does not match its fingerprint.");
+        }
+        if (verdicts.includes(false)) {
+          throw new Error("A simulation does not match its fingerprint.");
         }
         state.dispatchImpact = payload.dispatch_impact ?? null;
         state.dispatchConstraint = payload.dispatch_constraint ?? null;
@@ -1313,7 +1321,7 @@
         state.dispatchPartialReceipt = payload.dispatch_partial_receipt ?? null;
         state.dualReceiptAvailable = payload.dual_receipt_available === true;
         state.inboundContext = context;
-        state.evidenceVerified = verdict === true;
+        state.evidenceVerified = verdicts.every(verdict => verdict === true);
       }
 
       const active = document.activeElement;
