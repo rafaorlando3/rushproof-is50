@@ -157,7 +157,9 @@
 
     function render() {
       btn.textContent = running ? t("btnBusy") : t("btnIdle");
-      btn.disabled = running;
+      // Native disabled drops keyboard focus. runCheck blocks duplicate activations.
+      if (running) btn.setAttribute("aria-disabled", "true");
+      else btn.removeAttribute("aria-disabled");
       btn.setAttribute("aria-busy", running ? "true" : "false");
 
       if (state.kind === "idle") {
@@ -280,8 +282,23 @@
         };
       } finally {
         clearTimeout(timer);
+        // Results grow above the next link. Only follow keyboard focus that was
+        // already visible, never reclaim focus or undo a deliberate scroll away.
+        const link = document.getElementById("prov-jump");
+        let follow = false;
+        if (link && document.activeElement === link) {
+          const rect = link.getBoundingClientRect();
+          try {
+            follow = link.matches(":focus-visible") && rect.top >= 0 && rect.bottom <= window.innerHeight;
+          } catch {
+            // Older engines can reject :focus-visible. Verification still finishes.
+          }
+        }
         running = false;
         render();
+        if (follow && link.getBoundingClientRect().bottom > window.innerHeight) {
+          link.scrollIntoView({ block: "nearest", behavior: "instant" });
+        }
       }
     }
 

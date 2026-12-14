@@ -7,14 +7,21 @@
   color: var(--text, #1c1917);
 }
 
-.btn-secondary:hover:not(:disabled) {
+.btn-secondary:hover:not(:disabled):not([aria-disabled="true"]) {
   border-color: var(--accent, #1d5b4c);
   color: var(--accent, #1d5b4c);
 }
 
-.btn-secondary:disabled {
+.btn-secondary:disabled,
+.btn-secondary[aria-disabled="true"] {
   opacity: 0.65;
   cursor: wait;
+}
+
+#verify-evidence-btn,
+.ve-summary,
+#prov-jump {
+  scroll-margin-block: 8px;
 }
 
 .ve-panel {
