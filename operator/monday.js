@@ -957,6 +957,53 @@
     els.moreActionsWrap.hidden = false;
   }
 
+  // Critical part tabs follow the WAI-ARIA tabs pattern with automatic activation: one Tab stop (the selected
+  // tab), Left and Right cycle, Home and End jump, and every move selects the part and redraws its summary and
+  // table. Buttons are reused while the list of parts is the same, so a selection or a language change never
+  // tears down the focused button. Focus only moves when the user presses a key on a tab, never on load.
+  // Keys with Alt, Ctrl, Meta or Shift are left to the browser and assistive technology.
+  const PART_TAB_ID = "monday-part-tab-";
+  let partTabs = { key: "", buttons: [] };
+  let partsState = { parts: [], curveOpts: null };
+
+  function selectPart(index, moveFocus) {
+    const count = partsState.parts.length;
+    if (!count) return;
+    selectedPartIndex = ((index % count) + count) % count;
+    renderCriticalParts(partsState.parts, partsState.curveOpts);
+    const btn = partTabs.buttons[selectedPartIndex];
+    if (moveFocus && btn && typeof btn.focus === "function") btn.focus();
+  }
+
+  function onPartTabKey(event, index) {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const last = partsState.parts.length - 1;
+    const next = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: last }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    selectPart(next, true);
+  }
+
+  function partTabButtons(parts) {
+    const key = parts.map((part) => String(part.sku)).join("\u0000");
+    const reusable = partTabs.key === key && partTabs.buttons.length === parts.length &&
+      partTabs.buttons.every((btn) => btn.parentNode === els.partsTabs);
+    if (reusable) return partTabs.buttons;
+    const buttons = parts.map((part, idx) => {
+      const btn = el("button", "mp-part-tab", part.sku);
+      btn.type = "button";
+      btn.id = PART_TAB_ID + idx;
+      btn.setAttribute("role", "tab");
+      btn.setAttribute("aria-controls", els.curve.id);
+      btn.addEventListener("click", () => selectPart(idx, false));
+      btn.addEventListener("keydown", (event) => onPartTabKey(event, idx));
+      return btn;
+    });
+    els.partsTabs.replaceChildren(...buttons);
+    partTabs = { key, buttons };
+    return buttons;
+  }
+
   function renderCriticalParts(parts, curveOpts) {
     const charts = globalThis.RushProofMondayCharts;
     if (!Array.isArray(parts) || !parts.length || !charts) {
@@ -964,6 +1011,7 @@
       return;
     }
     if (selectedPartIndex >= parts.length) selectedPartIndex = 0;
+    partsState = { parts, curveOpts };
     const active = parts[selectedPartIndex];
     els.partsCard.hidden = false;
     els.partsBrief.textContent = active.shortage_from
@@ -971,22 +1019,24 @@
       : msg("partsBriefCovered", { sku: active.sku });
 
     if (parts.length > 1) {
-      const buttons = parts.map((part, idx) => {
-        const btn = el("button", "mp-part-tab", part.sku);
-        btn.type = "button";
-        btn.setAttribute("role", "tab");
-        btn.setAttribute("aria-selected", idx === selectedPartIndex ? "true" : "false");
-        btn.addEventListener("click", () => {
-          selectedPartIndex = idx;
-          renderCriticalParts(parts, curveOpts);
-        });
-        return btn;
+      const buttons = partTabButtons(parts);
+      buttons.forEach((btn, idx) => {
+        const on = idx === selectedPartIndex;
+        btn.setAttribute("aria-selected", on ? "true" : "false");
+        btn.setAttribute("tabindex", on ? "0" : "-1");
       });
-      els.partsTabs.replaceChildren(...buttons);
+      els.partsTabs.setAttribute("aria-labelledby", els.partsHeading.id);
       els.partsTabs.hidden = false;
+      els.curve.setAttribute("role", "tabpanel");
+      els.curve.setAttribute("aria-labelledby", buttons[selectedPartIndex].id);
     } else {
+      // A single part is not a choice: no tabs, and no tab or panel attributes pointing at missing tabs.
       els.partsTabs.replaceChildren();
+      els.partsTabs.removeAttribute("aria-labelledby");
       els.partsTabs.hidden = true;
+      els.curve.removeAttribute("role");
+      els.curve.removeAttribute("aria-labelledby");
+      partTabs = { key: "", buttons: [] };
     }
     charts.renderCurve(els.curve, active, curveOpts);
   }
