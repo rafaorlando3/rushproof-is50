@@ -10,15 +10,15 @@
 
 ## Verify the result in three steps
 
-1. English → **Strict** → **Compare paired plan · 131 baskets** (131 orders).
-2. Inside, **Download the paired-plan receipt (JSON)**.
-3. **Verify published evidence** → **6 of 6** files.
+1. Choose **English** → **Strict** → **Compare paired plan · 131**.
+2. Inside, select **Download the paired-plan receipt (JSON)**.
+3. Select **Verify published evidence** → **6 of 6** files.
 
 Look for `rushproof-paired-promises.json`. Verification checks file integrity only.
 
 **RushProof vs FEFO under Strict** · Of the same 389 open orders, eight are covered only by the paired plan and three only by FEFO. The paired plan leaves 48 fewer component units at risk than FEFO.
 
-The live demo labels 131 complete orders as “131 baskets”. In **physical baskets**, that’s 261 vs 251 with FEFO (+10) out of 787. Nothing is dispatched. Confirm expiry in SCO before acting.
+The live demo (`v=2d58769`) says `131 baskets`. This checkout says `131 orders`. Both count **131 complete orders**. In **physical baskets**, that’s **261 vs 251** with FEFO (**+10**) out of **787**. Nothing is dispatched. Confirm expiry in SCO before acting.
 
 [Two earlier promises return](docs/judge-online.md#keep-131-and-restore-two-earlier-promises) · Compared with the original plan, Dec 18 and 19 replace Dec 20 and 21. [Separate risk alternative](docs/judge-online.md#alternative-with-74-fewer-units-at-risk) · [Technical article](https://community.intersystems.com/post/same-131-baskets-two-more-fefo-promises-kept)
 
