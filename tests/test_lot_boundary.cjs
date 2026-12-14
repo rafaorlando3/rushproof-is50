@@ -1,0 +1,228 @@
+'use strict';
+// IS50-LIMIAR-1505 (Claude). Contract of the PART004 boundary detail inside the existing #lot-rule-free fold.
+// The real operator/lot-rule.js runs in memory on a small fake DOM and loads the real pinned
+// operator/lot-rule.json. After a valid load: #lot-rule-boundary is a closed <details> under #lot-rule-free,
+// its title shows 93 and its body shows 140, 233, 16:46 and 7c6c1fec in en, pt-BR, es and zh-Hans.
+// Earlier content stays as it was and 93 is never added to the free stock. A tampered file renders nothing.
+// No phrase or internal key is imposed. No external path, no dependency, no network.
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const ROOT = path.join(__dirname, '..');
+const SCRIPT = fs.readFileSync(path.join(ROOT, 'operator', 'lot-rule.js'), 'utf8');
+const DATA = fs.readFileSync(path.join(ROOT, 'operator', 'lot-rule.json'));
+const LANGUAGES = ['en', 'pt-BR', 'es', 'zh-Hans'];
+
+class El {
+  constructor(tag, doc) {
+    this.tagName = tag.toUpperCase();
+    this.ownerDocument = doc;
+    this.children = [];
+    this.parentNode = null;
+    this.attrs = new Map();
+    this.listeners = new Map();
+    this.style = {};
+    this.id = '';
+    this.className = '';
+    this.hidden = false;
+    this.open = false;
+    this._text = '';
+  }
+  get textContent() { return this.children.length ? this.children.map((c) => c.textContent).join(' ') : this._text; }
+  set textContent(value) { this.children = []; this._text = String(value); }
+  appendChild(child) { child.parentNode = this; this.children.push(child); return child; }
+  append(...nodes) { for (const node of nodes) this.appendChild(node); }
+  replaceChildren(...nodes) { this.children = []; this.append(...nodes); }
+  remove() { if (this.parentNode) this.parentNode.children = this.parentNode.children.filter((c) => c !== this); this.parentNode = null; }
+  after(node) {
+    const list = this.parentNode.children;
+    node.remove();
+    node.parentNode = this.parentNode;
+    list.splice(list.indexOf(this) + 1, 0, node);
+  }
+  get firstElementChild() { return this.children[0] || null; }
+  get nextElementSibling() { const list = this.parentNode?.children || []; return list[list.indexOf(this) + 1] || null; }
+  get isConnected() { let node = this; while (node.parentNode) node = node.parentNode; return node === this.ownerDocument.root; }
+  setAttribute(name, value) { this.attrs.set(name, String(value)); }
+  getAttribute(name) { return this.attrs.has(name) ? this.attrs.get(name) : null; }
+  addEventListener(type, fn) { if (!this.listeners.has(type)) this.listeners.set(type, []); this.listeners.get(type).push(fn); }
+  removeEventListener() {}
+  dispatch(type) { for (const fn of this.listeners.get(type) || []) fn({ type, target: this }); }
+  descendants() { return this.children.flatMap((c) => [c, ...c.descendants()]); }
+  matchesSelector(sel) {
+    if (sel.startsWith('#')) return this.id === sel.slice(1);
+    if (sel.startsWith('.')) return this.className.split(/\s+/).includes(sel.slice(1));
+    return this.tagName === sel.toUpperCase();
+  }
+  querySelector(sel) { return this.descendants().find((n) => n.matchesSelector(sel)) || null; }
+  querySelectorAll(sel) { return this.descendants().filter((n) => n.matchesSelector(sel)); }
+  matches() { return false; }
+  getBoundingClientRect() { return { top: 0, bottom: 0, height: 0 }; }
+  focus() { this.ownerDocument.activeElement = this; }
+  scrollIntoView() {}
+}
+
+function makeDocument() {
+  const doc = { readyState: 'loading', activeElement: null, listeners: new Map() };
+  doc.createElement = (tag) => new El(tag, doc);
+  doc.root = new El('html', doc);
+  doc.body = doc.root.appendChild(new El('body', doc));
+  doc.getElementById = (id) => doc.root.querySelector('#' + id);
+  doc.querySelector = (sel) => doc.root.querySelector(sel);
+  doc.addEventListener = (type, fn) => { if (!doc.listeners.has(type)) doc.listeners.set(type, []); doc.listeners.get(type).push(fn); };
+  doc.removeEventListener = () => {};
+  for (const id of ['receiving-horizon', 'lot-rule']) {
+    const node = doc.body.appendChild(new El('div', doc));
+    node.id = id;
+  }
+  return doc;
+}
+
+async function mountExample(bytes = DATA) {
+  const doc = makeDocument();
+  let language = 'en';
+  const sandbox = {
+    document: doc,
+    crypto: require('node:crypto').webcrypto,
+    TextDecoder,
+    HolidayRushLanguage: { getLanguage: () => language },
+    addEventListener() {},
+    removeEventListener() {},
+    scrollBy() {},
+  };
+  sandbox.globalThis = sandbox;
+  vm.runInNewContext(SCRIPT, sandbox, { filename: 'lot-rule.js' });
+  const fetcher = async () => ({ ok: true, arrayBuffer: async () => Uint8Array.from(bytes).buffer });
+  const api = sandbox.LotRuleExample.mount(doc, fetcher);
+  assert.ok(api, 'example mounted');
+  api.details.open = true;
+  api.details.dispatch('toggle');
+  await api.ready();
+  const setLanguage = (next) => {
+    language = next;
+    for (const fn of doc.listeners.get('holidayrush:languagechange') || []) fn({});
+  };
+  return { doc, api, setLanguage };
+}
+
+// A whole number: no digit around it, and not part of a decimal or thousands group (a final period is fine).
+const has = (text, number) => new RegExp(`(?<!\\d|\\d[.,])${number}(?!\\d|[.,]\\d)`).test(text);
+
+function boundaryParts(doc) {
+  const box = doc.getElementById('lot-rule-boundary');
+  if (!box) return null;
+  const summary = box.children.find((c) => c.tagName === 'SUMMARY');
+  const body = box.children.filter((c) => c.tagName !== 'SUMMARY').map((c) => c.textContent).join(' ');
+  return { box, title: summary ? summary.textContent : '', body };
+}
+
+test('valid example: #lot-rule-boundary is a closed details inside #lot-rule-free', async () => {
+  const { doc } = await mountExample();
+  const free = doc.getElementById('lot-rule-free');
+  assert.ok(free, '#lot-rule-free exists');
+  const parts = boundaryParts(doc);
+  assert.ok(parts, '#lot-rule-boundary exists');
+  assert.equal(parts.box.tagName, 'DETAILS');
+  assert.ok(free.descendants().includes(parts.box), 'under #lot-rule-free');
+  assert.equal(parts.box.open, false, 'closed by default');
+  free.open = true;
+  free.dispatch('toggle');
+  assert.equal(parts.box.open, false, 'opening the parent does not open it');
+});
+
+test('title shows 93 and body shows 140, 233, 16:46 and 7c6c1fec in four languages', async () => {
+  const { doc, setLanguage } = await mountExample();
+  const titles = new Set();
+  for (const language of LANGUAGES) {
+    setLanguage(language);
+    const parts = boundaryParts(doc);
+    assert.ok(parts, `boundary in ${language}`);
+    assert.ok(has(parts.title, 93), `${language}: 93 in the title`);
+    for (const number of [140, 233]) assert.ok(has(parts.body, number), `${language}: ${number} in the body`);
+    assert.ok(parts.body.includes('16:46'), `${language}: 16:46 in the body`);
+    assert.ok(parts.body.includes('7c6c1fec'), `${language}: lot 7c6c1fec in the body`);
+    assert.ok(!/[\u2014\u2013;]/.test(parts.title + parts.body), `${language}: no dash or semicolon`);
+    titles.add(parts.title);
+  }
+  assert.equal(titles.size, 4, 'the title is translated in each language');
+});
+
+test('earlier content and actions are preserved, and 93 is never added to the free stock', async () => {
+  const { doc, api, setLanguage } = await mountExample();
+  const content = api.content;
+  assert.ok(doc.getElementById('lot-rule-choice'), 'main example kept');
+  assert.equal(content.querySelectorAll('.lot-rule-sub').length, 3, 'the three earlier sub-details keep their count');
+  assert.ok(doc.getElementById('lot-rule-capacity'), 'capacity fold kept');
+  const advice = content.querySelector('.lot-rule-advice');
+  assert.ok(advice && advice.textContent.includes('PART004') && advice.textContent.includes('PART007'), 'strict advice kept');
+  for (const language of LANGUAGES) {
+    setLanguage(language);
+    const free = doc.getElementById('lot-rule-free');
+    const boundary = doc.getElementById('lot-rule-boundary');
+    const own = free.descendants().filter((n) => n.tagName === 'P' && !(boundary && boundary.descendants().includes(n)))
+      .map((n) => n.textContent).join(' ');
+    assert.ok(own.includes('dc6f93ce'), `${language}: free lot still named`);
+    assert.ok(has(own, 26) && has(own, 16), `${language}: 26 free and 16 planned still stated`);
+    const all = free.textContent;
+    for (const wrong of [119, 109, 166, 249]) assert.ok(!has(all, wrong), `${language}: 93 or 233 added to free stock (${wrong})`);
+  }
+});
+
+test('a tampered example renders nothing, boundary included', async () => {
+  const tampered = Buffer.from(DATA);
+  tampered[tampered.length - 2] ^= 1;
+  const { doc, api } = await mountExample(tampered);
+  assert.equal(doc.getElementById('lot-rule-boundary'), null);
+  assert.equal(doc.getElementById('lot-rule-free'), null);
+  assert.equal(api.content.children.length, 0);
+  assert.ok(api.status.textContent.trim(), 'status explains it is not shown');
+});
+
+// IS50-LIMIAR-1505-TRILHA. #lot-rule-trace: the 9 orders that held the 16 units of lot 7c6c1fec on Dec 11 to 13.
+// Checked independently against the contest CSV (tests/test_lot_rule.py rebuild of the 96 strict reservations).
+// Under strict on Dec 14 the lot leaves, 114 stay reserved, 26 are free in dc6f93ce, refilling 16 leaves 10.
+// Text may sit in collapsed descendants. No phrase, style or internal key is imposed.
+const TRACE = [
+  ['dc6720f5', 1], ['6f495144', 1], ['0832d2ad', 1], ['d94f87ad', 1], ['7e794f03', 1],
+  ['5cb194c5', 4], ['904abcb7', 3], ['d83a06f7', 3], ['e590e6e6', 1],
+];
+
+test('trail: #lot-rule-trace is closed inside #lot-rule-boundary with the 9 orders and their units', async () => {
+  const { doc, setLanguage } = await mountExample();
+  assert.equal(TRACE.reduce((sum, [, units]) => sum + units, 0), 16);
+  for (const language of LANGUAGES) {
+    setLanguage(language);
+    const boundary = doc.getElementById('lot-rule-boundary');
+    assert.ok(boundary, `${language}: boundary exists`);
+    const trace = doc.getElementById('lot-rule-trace');
+    assert.ok(trace, `${language}: #lot-rule-trace exists`);
+    assert.equal(trace.tagName, 'DETAILS');
+    assert.ok(boundary.descendants().includes(trace), `${language}: trace under the boundary`);
+    assert.equal(trace.open, false, `${language}: trace closed by default`);
+    const nodes = trace.descendants();
+    for (const [id, units] of TRACE) {
+      const holders = nodes.filter((n) => n.textContent.includes(id)).sort((a, b) => a.textContent.length - b.textContent.length);
+      assert.ok(holders.length, `${language}: order ${id} listed`);
+      const row = holders[0].textContent;
+      const rest = row.replace(id, ' ');
+      assert.ok(has(rest, units), `${language}: ${id} shown with ${units} unit(s)`);
+    }
+  }
+});
+
+test('trail: 114 reserved, 26 free, 16 refilled for 9 orders, 10 left, from 7c6c1fec to dc6f93ce, never adding 93', async () => {
+  const { doc, setLanguage } = await mountExample();
+  for (const language of LANGUAGES) {
+    setLanguage(language);
+    const boundary = doc.getElementById('lot-rule-boundary');
+    assert.ok(boundary, `${language}: boundary exists`);
+    const text = boundary.textContent;
+    for (const number of [114, 26, 16, 9, 10]) assert.ok(has(text, number), `${language}: ${number} stated`);
+    assert.ok(text.includes('7c6c1fec') && text.includes('dc6f93ce'), `${language}: origin and destination lots named`);
+    for (const wrong of [103, 119, 109, 166, 249]) assert.ok(!has(text, wrong), `${language}: 93 or 233 mixed into the balance (${wrong})`);
+  }
+});

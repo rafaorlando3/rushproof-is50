@@ -39,6 +39,14 @@
       freeSummary: "PART004 \u00b7 Which lot has stock left?",
       freeDelay: "Strict simulation (>21 days). No receipts or dispatches before Dec 14. Of 96 orders, 15 are late. Of those, 12 need new lots for 22 units across 3 items.",
       freePart004: "Lot dc6f93ce has 26 free units. The plan uses 16. The first two lots (50 and 60 units) are fully reserved.",
+      boundarySummary: "Why repick 16 and not 93?",
+      boundaryAction: "Keep reservations locked. Confirm cutoff rule and dispatch time.",
+      boundaryGross: "2026-12-14 before reservations: strict (>21 days) has 140, inclusive (\u226521 days) has 233. Never add 93 to free stock.",
+      boundaryFree: "Under strict, 114 reserved leave 26 free in dc6f93ce. Repicking 16 for 9 orders leaves 10.",
+      traceSummary: "When do the 93 count and which 9 orders?",
+      traceClock: "Lot 7c6c1fec (93 units) expires 2027-01-04 16:46:00, exactly 21 calendar days from 2026-12-14. By clock (>21 days on the same clock), it counts only before 16:46 on 2026-12-14 and drops at 16:46. Official CSVs have no timezone and actual dispatch time is unknown.",
+      traceListTitle: "9 orders from the 96 locked reservations moving 16 PART004 units from 7c6c1fec to dc6f93ce (simulation, no receipts or dispatches):",
+      traceRow: "{ship} \u00b7 {order} \u00b7 {qty}",
       caveat: "Example only. Use the confirmed pick list and check physical lots and expiry dates.",
     },
     "pt-BR": {
@@ -72,6 +80,14 @@
       freeSummary: "PART004 \u00b7 Qual lote tem saldo?",
       freeDelay: "Simula\u00e7\u00e3o estrita (>21 dias), sem entradas ou sa\u00eddas antes de 14/12. Dos 96 pedidos, 15 atrasam. Desses, 12 precisam trocar de lote para 22 unidades de 3 itens.",
       freePart004: "O lote dc6f93ce tem 26 unidades livres. O plano usa 16. Os dois primeiros lotes (50 e 60 unidades) j\u00e1 est\u00e3o reservados.",
+      boundarySummary: "Por que separar 16 e n\u00e3o 93?",
+      boundaryAction: "Preserve as reservas. Confirme a regra e o hor\u00e1rio.",
+      boundaryGross: "2026-12-14 antes das reservas: estrita (>21 dias) tem 140, inclusiva (\u226521 dias) tem 233. N\u00e3o some 93 ao saldo.",
+      boundaryFree: "Na estrita, 114 reservadas deixam 26 livres em dc6f93ce. Repor 16 para 9 pedidos deixa 10.",
+      traceSummary: "Quando as 93 contam e quais 9 pedidos?",
+      traceClock: "O lote 7c6c1fec (93 unidades) vence em 2027-01-04 16:46:00, exatos 21 dias por data em 2026-12-14. Por rel\u00f3gio (>21 dias no mesmo rel\u00f3gio), conta s\u00f3 antes de 16:46 em 2026-12-14 e sai \u00e0s 16:46. O CSV n\u00e3o tem fuso e a hora real de expedi\u00e7\u00e3o \u00e9 desconhecida.",
+      traceListTitle: "9 pedidos da fila original de 96 reservas que movem 16 PART004 de 7c6c1fec para dc6f93ce (simula\u00e7\u00e3o, sem entradas ou sa\u00eddas):",
+      traceRow: "{ship} \u00b7 {order} \u00b7 {qty}",
       caveat: "Exemplo. Use a lista de separa\u00e7\u00e3o confirmada e confira lotes e validades.",
     },
     es: {
@@ -105,6 +121,14 @@
       freeSummary: "PART004 \u00b7 \u00bfQu\u00e9 lote tiene saldo?",
       freeDelay: "Simulaci\u00f3n estricta (>21 d\u00edas), sin entradas ni salidas antes del 14/12. De 96 pedidos, 15 se retrasan. De estos, 12 requieren cambiar de lote para 22 unidades de 3 productos.",
       freePart004: "El lote dc6f93ce tiene 26 unidades libres. El plan usa 16. Los dos primeros lotes (50 y 60 unidades) ya est\u00e1n reservados.",
+      boundarySummary: "\u00bfPor qu\u00e9 reasignar 16 y no 93?",
+      boundaryAction: "Preserva las reservas. Confirma la regla y el horario.",
+      boundaryGross: "2026-12-14 antes de reservas: estricta (>21 d\u00edas) suma 140, inclusiva (\u226521 d\u00edas) suma 233. No sumes 93 al saldo.",
+      boundaryFree: "En estricta, 114 reservadas dejan 26 libres en dc6f93ce. Reasignar 16 para 9 pedidos deja 10.",
+      traceSummary: "\u00bfCu\u00e1ndo cuentan las 93 y qu\u00e9 9 pedidos?",
+      traceClock: "El lote 7c6c1fec (93 unidades) caduca el 2027-01-04 16:46:00, justo 21 d\u00edas por fecha en 2026-12-14. Por reloj (>21 d\u00edas en el mismo reloj), cuenta solo antes de las 16:46 del 2026-12-14 y sale a las 16:46. El CSV no trae zona horaria y la hora real de salida es desconocida.",
+      traceListTitle: "9 pedidos de las 96 reservas bloqueadas que mueven 16 PART004 de 7c6c1fec a dc6f93ce (simulaci\u00f3n, sin entradas ni salidas):",
+      traceRow: "{ship} \u00b7 {order} \u00b7 {qty}",
       caveat: "Ejemplo. Usa la lista de preparaci\u00f3n confirmada y verifica lotes y caducidades.",
     },
     "zh-Hans": {
@@ -138,6 +162,14 @@
       freeSummary: "PART004 \u00b7 \u54ea\u4e2a\u6279\u6b21\u8fd8\u6709\u53ef\u7528\u5e93\u5b58\uff1f",
       freeDelay: "\u4e25\u683c\u89c4\u5219\u6a21\u62df\uff08>21 \u5929\uff09\u300212 \u6708 14 \u65e5\u524d\u65e0\u6536\u53d1\u8d27\u300296 \u4e2a\u8ba2\u5355\u4e2d\u6709 15 \u4e2a\u5ef6\u8fdf\uff0c\u5176\u4e2d 12 \u4e2a\u8ba2\u5355\u9700\u4e3a 3 \u79cd\u5546\u54c1\u5171 22 \u4ef6\u66f4\u6362\u6279\u6b21\u3002",
       freePart004: "\u6279\u6b21 dc6f93ce \u6709 26 \u4ef6\u53ef\u7528\uff0c\u8ba1\u5212\u4f7f\u7528 16 \u4ef6\u3002\u524d\u4e24\u4e2a\u6279\u6b21\uff0850 \u4ef6\u548c 60 \u4ef6\uff09\u5df2\u5168\u90e8\u9884\u7559\u3002",
+      boundarySummary: "\u4e3a\u4f55\u6539\u62e3 16 \u4ef6\u800c\u975e 93 \u4ef6\uff1f",
+      boundaryAction: "\u8bf7\u4fdd\u7559\u5df2\u9501\u5b9a\u9884\u7559\uff0c\u5148\u786e\u8ba4\u622a\u6b62\u89c4\u5219\u548c\u53d1\u8d27\u65f6\u523b\u3002",
+      boundaryGross: "2026-12-14 \u9884\u7559\u524d\uff1a\u4e25\u683c\uff08>21\u5929\uff09140 \u4ef6\uff0c\u542b\u8fb9\u754c\uff08\u226521\u5929\uff09233 \u4ef6\u3002\u5207\u52ff\u5c06 93 \u4ef6\u8ba1\u5165\u4f59\u91cf\u3002",
+      boundaryFree: "\u4e25\u683c\u89c4\u5219\u4e0b 114 \u4ef6\u5df2\u9884\u7559\uff0cdc6f93ce \u5269 26 \u4ef6\u53ef\u7528\u3002\u4e3a 9 \u4e2a\u8ba2\u5355\u6539\u62e3 16 \u4ef6\u540e\u5269 10 \u4ef6\u3002",
+      traceSummary: "93 \u4ef6\u4f55\u65f6\u8ba1\u5165\uff0c\u6d89\u53ca\u54ea 9 \u4e2a\u8ba2\u5355\uff1f",
+      traceClock: "\u6279\u6b21 7c6c1fec\uff0893 \u4ef6\uff09\u4e8e 2027-01-04 16:46:00 \u5230\u671f\uff0c\u6309 2026-12-14 \u65e5\u671f\u6070\u4e3a 21 \u5929\u3002\u6309\u540c\u4e00\u65f6\u949f\u5c0f\u65f6\u5224\u5b9a\uff08>21\u5929\uff09\u4ec5\u5728 2026-12-14 16:46 \u524d\u8ba1\u5165\uff0c16:46 \u8d77\u6392\u9664\u3002CSV \u65e0\u65f6\u533a\u4e14\u5b9e\u9645\u51fa\u5e93\u65f6\u523b\u672a\u77e5\u3002",
+      traceListTitle: "96 \u4e2a\u5df2\u9501\u5b9a\u9884\u7559\u4e2d\u4ece 7c6c1fec \u8f6c\u5165 dc6f93ce \u5171 16 \u4ef6 PART004 \u7684 9 \u4e2a\u8ba2\u5355\uff08\u6a21\u62df\uff0c\u65e0\u6536\u53d1\u8d27\uff09\uff1a",
+      traceRow: "{ship} \u00b7 {order} \u00b7 {qty}",
       caveat: "\u4ec5\u4e3a\u793a\u4f8b\u3002\u8bf7\u6309\u5df2\u786e\u8ba4\u7684\u62e3\u8d27\u5355\u6838\u5bf9\u5b9e\u7269\u6279\u6b21\u548c\u6709\u6548\u671f\u3002",
     },
   };
@@ -400,16 +432,47 @@
     // Detail 5: Physical eligible vs free after reservations on Dec 14 delay (sibling of cap, closed by default).
     const free = makeFold(body, "lot-rule-free", "lot-rule-free", "freeSummary");
     // Closing a long answer after scrolling can leave keyboard focus under the sticky header.
-    free.box.addEventListener("toggle", () => {
-      if (free.box.open) return;
-      const trigger = free.box.querySelector("summary");
-      if (doc.activeElement !== trigger || !trigger.matches(":focus-visible")) return;
-      const top = doc.querySelector(".topbar")?.getBoundingClientRect().bottom || 0;
-      const offset = trigger.getBoundingClientRect().top - Math.max(0, top) - 8;
-      if (offset < 0) globalThis.scrollBy({ top: offset, behavior: "instant" });
-    });
+    const keepFocusVisibleOnClose = (box) => {
+      box.addEventListener("toggle", () => {
+        if (box.open) return;
+        const trigger = box.querySelector("summary");
+        if (doc.activeElement !== trigger || !trigger.matches(":focus-visible")) return;
+        const top = doc.querySelector(".topbar")?.getBoundingClientRect().bottom || 0;
+        const offset = trigger.getBoundingClientRect().top - Math.max(0, top) - 8;
+        if (offset < 0) globalThis.scrollBy({ top: offset, behavior: "instant" });
+      });
+    };
+    keepFocusVisibleOnClose(free.box);
     say(free.body.appendChild(el(doc, "p")), "freePart004");
     say(free.body.appendChild(el(doc, "p")), "freeDelay");
+
+    // Detail 5a: PART004 21-day boundary (compact action + gross vs free + on-demand clock & 9-order trace).
+    const boundary = makeFold(free.body, "lot-rule-boundary", "lot-rule-boundary", "boundarySummary");
+    keepFocusVisibleOnClose(boundary.box);
+    say(boundary.body.appendChild(el(doc, "p")), "boundaryAction");
+    say(boundary.body.appendChild(el(doc, "p")), "boundaryGross");
+    say(boundary.body.appendChild(el(doc, "p")), "boundaryFree");
+
+    const trace = makeFold(boundary.body, "lot-rule-trace", "lot-rule-trace", "traceSummary");
+    keepFocusVisibleOnClose(trace.box);
+    say(trace.body.appendChild(el(doc, "p")), "traceClock");
+    say(trace.body.appendChild(el(doc, "p", "lot-rule-caveat")), "traceListTitle");
+    const traceList = trace.body.appendChild(el(doc, "ul", "lot-rule-list"));
+    const traceRows = [
+      ["2026-12-11", "6f495144", 1],
+      ["2026-12-11", "dc6720f5", 1],
+      ["2026-12-12", "0832d2ad", 1],
+      ["2026-12-12", "7e794f03", 1],
+      ["2026-12-12", "d94f87ad", 1],
+      ["2026-12-13", "5cb194c5", 4],
+      ["2026-12-13", "904abcb7", 3],
+      ["2026-12-13", "d83a06f7", 3],
+      ["2026-12-13", "e590e6e6", 1],
+    ];
+    for (const [ship, order, qty] of traceRows) {
+      const li = traceList.appendChild(el(doc, "li", "lot-rule-item"));
+      say(li.appendChild(el(doc, "span", "lot-rule-line")), "traceRow", { ship, order, qty });
+    }
 
     say(body.appendChild(el(doc, "p", "lot-rule-caveat")), "caveat");
   }
