@@ -82,19 +82,55 @@
   // so any other base gets a generic explanation without a number that names both causes.
   const KNOWN_RULE_SNAPSHOT = "c8b3f84a8cdf0557f59820021637b744f62cf765127c6f146865b2700dacc734";
 
-  function dateHoldLabel(snapshotSha) {
-    return snapshotSha === KNOWN_RULE_SNAPSHOT ? "Held by expiry" : "Held by expiry or arrival";
+  function dateHoldLabel(knownRule) {
+    return knownRule ? "Held by expiry" : "Held by expiry or arrival";
   }
 
-  // 1. KPI strip: four counts with a share bar each.
+  // One reading of the waterfall for the KPI strip, the chart, its summary and the page brief. The engine
+  // guarantees served + missing stock + expiry + competition = total (monday.py), so a payload that breaks the
+  // sum is refused instead of drawn: no total, held count or share is ever derived from incoherent counts.
+  // A legacy payload without lost_no_stock is read as zero missing stock only when its other buckets close the
+  // total on their own. Recoverable baskets come out of the held ones, and on time is complete plus recoverable.
+  function waterfallCounts(wf) {
+    const count = (value) => Number.isSafeInteger(value) && value >= 0;
+    if (!wf || typeof wf !== "object") return null;
+    if (![wf.total, wf.served_today, wf.lost_expiry, wf.lost_competition].every(count)) return null;
+    const legacy = wf.lost_no_stock === undefined;
+    if (!legacy && !count(wf.lost_no_stock)) return null;
+    const noStock = legacy ? 0 : wf.lost_no_stock;
+    const held = noStock + wf.lost_expiry + wf.lost_competition;
+    if (wf.served_today + held !== wf.total) return null;
+    const counts = { total: wf.total, served: wf.served_today, noStock, expiry: wf.lost_expiry,
+      competition: wf.lost_competition, held, inbound: false };
+    if (wf.recoverable_inbound !== undefined || wf.net_on_time !== undefined) {
+      const recoverable = wf.recoverable_inbound;
+      if (!count(recoverable) || recoverable > held || wf.net_on_time !== wf.served_today + recoverable) return null;
+      Object.assign(counts, { inbound: true, recoverable, net: wf.net_on_time });
+    }
+    return Object.freeze(counts);
+  }
+
+  // The canonical snapshot has no basket held by missing stock, so the 21-day wording is kept only for it.
+  function isKnownRule(snapshotSha, counts) {
+    return snapshotSha === KNOWN_RULE_SNAPSHOT && counts.noStock === 0;
+  }
+
+  // 1. KPI strip: one count with a share bar per waterfall step, in the waterfall's order. Missing stock gets its
+  // own indicator only when some basket is held by it.
   function renderKpis(root, waterfall, snapshotSha) {
-    const total = waterfall.total || 1;
+    const counts = waterfallCounts(waterfall);
+    if (!counts) {
+      root.replaceChildren();
+      return false;
+    }
+    const total = counts.total || 1;
     const items = [
-      ["Open baskets", waterfall.total, "neutral"],
-      ["Complete today", waterfall.served_today, "ok"],
-      [dateHoldLabel(snapshotSha), waterfall.lost_expiry, "err"],
-      ["Held by competition", waterfall.lost_competition, "warn"],
+      ["Open baskets", counts.total, "neutral"],
+      ["Complete today", counts.served, "ok"],
     ];
+    if (counts.noStock > 0) items.push(["Held by missing stock", counts.noStock, "err"]);
+    items.push([dateHoldLabel(isKnownRule(snapshotSha, counts)), counts.expiry, "err"],
+      ["Held by competition", counts.competition, "warn"]);
     const list = el("ul", "mc-kpis");
     for (const [label, value, tone] of items) {
       const item = el("li", "mc-kpi mc-" + tone);
@@ -108,36 +144,42 @@
       list.append(item);
     }
     root.replaceChildren(list);
+    return true;
   }
 
   // 2. Basket waterfall: open → complete today → held (expiry, competition) → recoverable → on time.
   function renderWaterfall(root, wf, assumedLife, snapshotSha) {
-    const knownRule = snapshotSha === KNOWN_RULE_SNAPSHOT;
-    const total = wf.total || 1;
+    const c = waterfallCounts(wf);
+    if (!c) {
+      root.replaceChildren();
+      return false;
+    }
+    const knownRule = isKnownRule(snapshotSha, c);
+    const total = c.total || 1;
     const steps = [
-      { label: t("Open baskets"), hint: t("Every basket in the SCO snapshot."), value: wf.total, from: 0, to: wf.total, tone: "neutral" },
-      { label: t("Complete with eligible stock"), hint: t("Every part has a valid unit today."), value: wf.served_today, from: 0, to: wf.served_today, tone: "ok" },
+      { label: t("Open baskets"), hint: t("Every basket in the SCO snapshot."), value: c.total, from: 0, to: c.total, tone: "neutral" },
+      { label: t("Complete with eligible stock"), hint: t("Every part has a valid unit today."), value: c.served, from: 0, to: c.served, tone: "ok" },
     ];
     // No stock at all is a different problem from stock that loses eligibility by date: separate rows.
-    const noStock = Number.isInteger(wf.lost_no_stock) ? wf.lost_no_stock : 0;
-    let held = wf.served_today;
+    const noStock = c.noStock;
+    let held = c.served;
     if (noStock > 0) {
       steps.push({ label: t("Held by missing stock"), hint: t("Not enough units of a part in the warehouse."),
         value: -noStock, from: held, to: held + noStock, tone: "err" });
       held += noStock;
     }
-    steps.push({ label: t(dateHoldLabel(snapshotSha)),
+    steps.push({ label: t(dateHoldLabel(knownRule)),
       hint: t(knownRule ? "On the promised ship date, stock must be on hand with more than 21 days of shelf life."
         : "On the promised ship date, stock is not yet on hand or has too little shelf life."),
-      value: -wf.lost_expiry, from: held, to: held + wf.lost_expiry, tone: "err" });
-    held += wf.lost_expiry;
-    steps.push({ label: t("Held by competition"), hint: t("Eligible stock already used by earlier orders."), value: -wf.lost_competition, from: held, to: held + wf.lost_competition, tone: "warn" });
-    if (Number.isInteger(wf.recoverable_inbound)) {
+      value: -c.expiry, from: held, to: held + c.expiry, tone: "err" });
+    held += c.expiry;
+    steps.push({ label: t("Held by competition"), hint: t("Eligible stock already used by earlier orders."), value: -c.competition, from: held, to: held + c.competition, tone: "warn" });
+    if (c.inbound) {
       steps.push({ label: t("Recoverable with incoming shipments"),
         hint: t("If arriving lots have {days} days of shelf life. To confirm with the supplier.", { days: assumedLife }),
-        value: wf.recoverable_inbound, from: wf.served_today, to: wf.served_today + wf.recoverable_inbound, tone: "hatch" });
+        value: c.recoverable, from: c.served, to: c.served + c.recoverable, tone: "hatch" });
       steps.push({ label: t("On time in the simulation"), hint: t("Complete today plus recoverable, still pending confirmation."),
-        value: wf.net_on_time, from: 0, to: wf.net_on_time, tone: "soft" });
+        value: c.net, from: 0, to: c.net, tone: "soft" });
     }
     const list = el("ol", "mc-wf");
     for (const step of steps) {
@@ -154,10 +196,15 @@
       row.append(text, track, value);
       list.append(row);
     }
-    const counts = { total: num(wf.total), served: num(wf.served_today), expiry: num(wf.lost_expiry), competition: num(wf.lost_competition) };
+    const counts = { total: num(c.total), served: num(c.served), missing: num(c.noStock), expiry: num(c.expiry), competition: num(c.competition) };
     let sentence;
-    if (Number.isInteger(wf.recoverable_inbound)) {
-      Object.assign(counts, { recoverable: num(wf.recoverable_inbound), net: num(wf.net_on_time) });
+    if (c.inbound && noStock > 0) {
+      Object.assign(counts, { recoverable: num(c.recoverable), net: num(c.net) });
+      sentence = t("Open baskets total {total}. Eligible stock covers {served} today. Missing stock blocks {missing}, expiry or late arrival blocks {expiry} and competition blocks {competition}. Incoming shipments could recover {recoverable}, for {net} on time, if the lots arrive with enough shelf life.", counts);
+    } else if (noStock > 0) {
+      sentence = t("Open baskets total {total}. Eligible stock covers {served} today. Missing stock blocks {missing}, expiry or late arrival blocks {expiry} and competition blocks {competition}.", counts);
+    } else if (c.inbound) {
+      Object.assign(counts, { recoverable: num(c.recoverable), net: num(c.net) });
       sentence = t(knownRule
         ? "Of {total} open baskets, {served} can be completed with eligible stock today. {expiry} are held by expiry and {competition} by competition. Incoming shipments could recover {recoverable}, for {net} on time, if the lots arrive with enough shelf life."
         : "Of {total} open baskets, {served} can be completed with eligible stock today. {expiry} are held by expiry or late arrival and {competition} by competition. Incoming shipments could recover {recoverable}, for {net} on time, if the lots arrive with enough shelf life.", counts);
@@ -168,6 +215,7 @@
     }
     root.replaceChildren(list, summary(sentence),
       tableAlternative(t("Basket waterfall"), [t("Step"), t("Baskets")], steps.map((s) => [s.label, num(s.value)])));
+    return true;
   }
 
   // 3. Incoming shipments: ETA marker, likely arrival band (P50 to P90), ship date line, chance.
@@ -519,5 +567,5 @@
       tableAlternative(label, [label, t("Baskets on time")], series.map((s) => [s[key] + " " + unit, num(s.baskets_on_time)])));
   }
 
-  globalThis.RushProofMondayCharts = { renderKpis, renderWaterfall, renderInbound, renderCurve, renderCliff, renderWhatIf };
+  globalThis.RushProofMondayCharts = { waterfallCounts, renderKpis, renderWaterfall, renderInbound, renderCurve, renderCliff, renderWhatIf };
 })();

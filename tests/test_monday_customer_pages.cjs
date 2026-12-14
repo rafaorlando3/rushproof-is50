@@ -107,17 +107,20 @@ async function harness({ impact = true, payloads }) {
   let lang = "en";
   const fetches = [];
   const queue = [...payloads];
-  const charts = new Proxy({}, { get: () => () => {} });
   const ctx = {
     document: doc, console, Intl, Date, JSON, Math, Promise, URLSearchParams, Object, Array, String, Number, Boolean,
     setTimeout, clearTimeout, AbortController, innerWidth: 1280,
-    RushProofMondayCharts: charts,
     HolidayRushLanguage: { getLanguage: () => lang },
     fetch: async (url, opts) => { fetches.push([url, opts && opts.method]); const body = queue.shift(); return { ok: true, json: async () => body }; },
   };
   if (impact) ctx.RushProofImpact = { render() {} };
   ctx.globalThis = ctx;
   vm.createContext(ctx);
+  // Keep the real count validator. Only drawing is outside this test.
+  vm.runInContext(fs.readFileSync(path.join(path.dirname(SOURCE), "monday-charts.js"), "utf8"), ctx);
+  for (const key of Object.keys(ctx.RushProofMondayCharts)) {
+    if (key.startsWith("render")) ctx.RushProofMondayCharts[key] = () => {};
+  }
   vm.runInContext(CODE, ctx, { filename: "monday.js" });
   const flush = () => new Promise((r) => setTimeout(r, 0));
   await flush(); await flush();

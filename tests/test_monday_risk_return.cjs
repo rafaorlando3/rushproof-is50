@@ -100,7 +100,6 @@ async function harness({ record, referrer, storage, payloads, visibility = "visi
     Date: class extends Date { static now() { return now; } },
     location: { origin: ORIGIN, pathname: "/monday.html", href: ORIGIN + "/monday.html" },
     sessionStorage: store,
-    RushProofMondayCharts: new Proxy({}, { get: () => () => {} }),
     RushProofImpact: { render() {} },
     HolidayRushLanguage: { getLanguage: () => "en" },
     requestAnimationFrame: (fn) => setTimeout(fn, 0),
@@ -109,6 +108,11 @@ async function harness({ record, referrer, storage, payloads, visibility = "visi
   Object.defineProperty(ctx, "localStorage", { get() { throw new Error("localStorage must not be touched"); } });
   ctx.globalThis = ctx;
   vm.createContext(ctx);
+  // Keep the real count validator. Only drawing is outside this test.
+  vm.runInContext(fs.readFileSync(path.join(path.dirname(SOURCE), "monday-charts.js"), "utf8"), ctx);
+  for (const key of Object.keys(ctx.RushProofMondayCharts)) {
+    if (key.startsWith("render")) ctx.RushProofMondayCharts[key] = () => {};
+  }
   vm.runInContext(CODE, ctx, { filename: "monday.js" });
   const flush = async () => { for (let i = 0; i < 6; i++) await new Promise((r) => setTimeout(r, 0)); };
   await flush();

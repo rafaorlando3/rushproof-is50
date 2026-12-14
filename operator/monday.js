@@ -143,6 +143,9 @@
       actionBasketsSaved: "Simulação: até {count} cestas (depende de confirmação do fornecedor)",
       wfHeading: "Cascata de cestas",
       wfBrief: "{served} completas hoje · {blocked} retidas",
+      wfOneComplete: "{served} completa hoje · {blocked} retidas",
+      wfOneHeld: "{served} completas hoje · {blocked} retida",
+      wfOneEach: "{served} completa hoje · {blocked} retida",
       inboundHeading: "Remessas a caminho",
       inboundBrief: "{count} remessas acompanhadas",
       partsHeading: "Peças críticas",
@@ -228,6 +231,9 @@
       actionBasketsSaved: "Simulación: hasta {count} cestas (pendiente de confirmación del proveedor)",
       wfHeading: "Cascada de cestas",
       wfBrief: "{served} completas hoy · {blocked} retenidas",
+      wfOneComplete: "{served} completa hoy · {blocked} retenidas",
+      wfOneHeld: "{served} completas hoy · {blocked} retenida",
+      wfOneEach: "{served} completa hoy · {blocked} retenida",
       inboundHeading: "Envíos entrantes",
       inboundBrief: "{count} envíos seguidos",
       partsHeading: "Piezas críticas",
@@ -1249,17 +1255,6 @@
     drawCustomersPage();
   }
 
-  function isValidWaterfall(wf) {
-    return Boolean(
-      wf &&
-      typeof wf === "object" &&
-      Number.isInteger(wf.total) && wf.total >= 0 &&
-      Number.isInteger(wf.served_today) && wf.served_today >= 0 &&
-      Number.isInteger(wf.lost_expiry) && wf.lost_expiry >= 0 &&
-      Number.isInteger(wf.lost_competition) && wf.lost_competition >= 0
-    );
-  }
-
   function syncDefaultFoldOpen(preserveUserState) {
     if (preserveUserState) return;
     const desktop = isDesktop();
@@ -1275,12 +1270,13 @@
   function renderPayload(payload, preserveFoldState) {
     const charts = globalThis.RushProofMondayCharts;
     applyStaticCopy();
-    if (!payload || typeof payload !== "object" || !isValidWaterfall(payload.waterfall) || !charts) {
+    const counts = charts?.waterfallCounts?.(payload?.waterfall);
+    if (!counts) {
       setStatusView("error");
       return;
     }
     const wf = payload.waterfall;
-    if (wf.total === 0) {
+    if (counts.total === 0) {
       setStatusView("empty");
       return;
     }
@@ -1309,10 +1305,12 @@
     renderActions(payload);
     charts.renderKpis(els.kpis, wf, payload.snapshot_sha256);
 
-    const blocked = wf.lost_expiry + wf.lost_competition;
-    els.waterfallBrief.textContent = msg("wfBrief", {
-      served: formatNum(wf.served_today),
-      blocked: formatNum(blocked),
+    const briefKey = counts.served === 1
+      ? (counts.held === 1 ? "wfOneEach" : "wfOneComplete")
+      : (counts.held === 1 ? "wfOneHeld" : "wfBrief");
+    els.waterfallBrief.textContent = msg(LOCAL_COPY[currentLocale()]?.[briefKey] ? briefKey : "wfBrief", {
+      served: formatNum(counts.served),
+      blocked: formatNum(counts.held),
     });
     charts.renderWaterfall(els.waterfall, wf, assumedLife, payload.snapshot_sha256);
 

@@ -91,6 +91,15 @@ html[data-rp-theme="night"] .mp-state-card[data-state="error"] {
   margin-top: 12px;
 }
 
+/* Layout display rules must not expose inactive controls or stale data during error and retry. */
+.mp-layout[hidden],
+.mp-drafts-body[hidden],
+.mp-part-tabs[hidden],
+.mp-state-actions[hidden],
+#monday-retry-btn[hidden] {
+  display: none;
+}
+
 /* Mobile-first layout: Action FIRST, then KPIs, then collapsible charts */
 .mp-layout {
   display: grid;
