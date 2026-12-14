@@ -1224,7 +1224,8 @@ test("a blocked receipt states the saved plan and the FEFO gain on other orders 
   assert.equal(editor.field("orders-summary").textContent,
     "Saved: 96. With this receipt, FEFO could cover 119 (+23 on other orders).");
   // Risk, decision and hold are unchanged: nothing is applied or released.
-  assert.equal(editor.field("risk-summary").textContent, "Saved plan: 116453. FEFO with this receipt: 116216.");
+  // IS50-RISCO-0248: the retained plan now names the bases of the risk figures.
+  assert.equal(editor.field("risk-summary").textContent, "Without this receipt: 116453. FEFO with it: 116216.");
   assert.equal(editor.field("plan").textContent, "96 complete orders in the saved plan");
   assert.match(editor.field("status").textContent, /^Keep this basket on hold\./);
   assert.equal(editor.field("download").hidden, false);
@@ -1523,4 +1524,119 @@ test("keyboard focus on the draft reset clears a sticky header after the user re
   assert.deepEqual(moves, []);
   visit(true, 5, 80);
   assert.deepEqual(moves, [[-83, "instant"]]);
+});
+
+// Risk bases for a blocked receipt with the saved plan retained (IS50-RISCO-0248). Synthetic recut.
+const RISK_KEY = "Without this receipt: {saved}. FEFO with it: {fefo}.";
+const OLD_RISK_SUMMARY = "Saved plan: 116453. FEFO with this receipt: 116216.";
+const OLD_RISK_DETAIL = "116453 units at risk, compared with 116216 under FEFO";
+
+function riskTexts(editor) {
+  return [editor.field("risk-summary").textContent, editor.field("risk").textContent];
+}
+
+async function runRisk(change, qty = "117", extras = {}) {
+  const editor = bootEditor(null, protectedIdentity(), blockedWithFefo(change), extras);
+  setFields(editor, qty, "2026-12-11", "2027-01-10");
+  editor.edit();
+  await editor.submit();
+  assert.equal(editor.field("result").hidden, false);
+  return editor;
+}
+
+test("a retained blocked plan names both risk bases in the summary and the detail", async () => {
+  const editor = await runRisk();
+  const both = "Without this receipt: 116453. FEFO with it: 116216.";
+  assert.deepEqual(riskTexts(editor), [both, both]);
+  // Orders, decision, hold, controls and the proof stay as they were.
+  assert.equal(editor.field("orders-summary").textContent,
+    "Saved: 96. With this receipt, FEFO could cover 119 (+23 on other orders).");
+  assert.equal(editor.field("plan").textContent, "96 complete orders in the saved plan");
+  assert.match(editor.field("status").textContent, /^Keep this basket on hold\./);
+  assert.equal(editor.field("download").hidden, false);
+  assert.equal(editor.field("submit-button").getAttribute("aria-disabled"), null);
+  assert.equal(editor.requests.length, 1);
+});
+
+test("the risk key is exact, takes integers and computes no difference", async () => {
+  const calls = [];
+  const language = {message(element, source, values) {
+    calls.push({id: element.id, source, values: {...values}});
+    element.textContent = source;
+  }};
+  await runRisk(() => {}, "117", {language});
+  for (const id of ["editable-receipt-risk-summary", "editable-receipt-risk"]) {
+    assert.deepEqual(calls.filter((call) => call.id === id).at(-1),
+      {id, source: RISK_KEY, values: {saved: 116453, fefo: 116216}}, id);
+  }
+  assert.ok(!calls.some((call) => Object.values(call.values).includes(237)), "no 237 difference anywhere");
+});
+
+test("the risk bases do not depend on an order advantage, a lower FEFO risk or a tie", async () => {
+  const noGain = await runRisk((sim) => {
+    sim.same_input_fefo.complete_orders = 96;
+    sim.coverage_change_from_scenario = 0;
+  });
+  assert.deepEqual(riskTexts(noGain), Array(2).fill("Without this receipt: 116453. FEFO with it: 116216."));
+  assert.equal(noGain.field("orders-summary").textContent, "Saved plan: 96. FEFO with this receipt: 96.");
+
+  const higher = await runRisk((sim) => { sim.same_input_fefo.remaining_at_risk = 116500; });
+  assert.deepEqual(riskTexts(higher), Array(2).fill("Without this receipt: 116453. FEFO with it: 116500."));
+
+  const tie = await runRisk((sim) => { sim.same_input_fefo.remaining_at_risk = 116453; });
+  assert.deepEqual(riskTexts(tie), Array(2).fill("Without this receipt: 116453. FEFO with it: 116453."));
+
+  const one = await runRisk((sim) => {
+    sim.after.remaining_at_risk = 0;
+    sim.before.remaining_at_risk = 0;
+    sim.same_input_fefo.remaining_at_risk = 1;
+  }, "1");
+  assert.deepEqual(riskTexts(one), Array(2).fill("Without this receipt: 0. FEFO with it: 1."));
+});
+
+test("zero quantity or an unproven retained plan keeps the previous risk texts", async () => {
+  const cases = [
+    ["result plan differs", (sim) => { sim.result_plan_sha256 = "0".repeat(64); }],
+    ["result plan missing", (sim) => { delete sim.result_plan_sha256; }],
+    ["result plan in another case", (sim) => { sim.result_plan_sha256 = "E".repeat(64); }],
+    ["before differs", (sim) => { sim.before.complete_orders = 95; }],
+    ["before missing", (sim) => { delete sim.before; }],
+    ["displaced order", (sim) => { sim.displaced_order_ids = ["x"]; }],
+    ["compared against FEFO", (sim) => { sim.coverage_change_vs_same_input_fefo = 0; }],
+    ["risk as text", (sim) => { sim.after.remaining_at_risk = "116453"; sim.before.remaining_at_risk = "116453"; }],
+    ["fractional FEFO risk", (sim) => { sim.same_input_fefo.remaining_at_risk = 116216.5; }],
+    ["negative FEFO risk", (sim) => { sim.same_input_fefo.remaining_at_risk = -1; }],
+  ];
+  for (const [label, change] of cases) {
+    const editor = await runRisk(change);
+    const [summary, detail] = riskTexts(editor);
+    assert.doesNotMatch(summary, /Without this receipt/, label);
+    assert.doesNotMatch(detail, /Without this receipt/, label);
+  }
+  const plain = await runRisk((sim) => { sim.result_plan_sha256 = "0".repeat(64); });
+  assert.deepEqual(riskTexts(plain), [OLD_RISK_SUMMARY, OLD_RISK_DETAIL]);
+
+  // Zero units is a reallocation, not a receipt: no "without this receipt" base exists.
+  const zero = await runRisk(() => {}, "0");
+  assert.deepEqual(riskTexts(zero), [OLD_RISK_SUMMARY, OLD_RISK_DETAIL]);
+});
+
+test("risk texts follow edits and state changes without leaving an old label", async () => {
+  const replies = [blockedWithFefo(), blockedWithFefo((sim) => { sim.result_plan_sha256 = "0".repeat(64); }),
+    blockedWithFefo((sim) => { sim.same_input_fefo.remaining_at_risk = 116300; })];
+  const editor = bootEditor(null, protectedIdentity(), (route, options) => replies.shift()(route, options));
+  setFields(editor, "117", "2026-12-11", "2027-01-10");
+  editor.edit();
+  await editor.submit();
+  assert.deepEqual(riskTexts(editor), Array(2).fill("Without this receipt: 116453. FEFO with it: 116216."));
+
+  await editor.submit();
+  assert.deepEqual(riskTexts(editor), [OLD_RISK_SUMMARY, OLD_RISK_DETAIL], "unproven plan replaces the label");
+
+  editor.field("quantity").value = "116";
+  editor.edit();
+  assert.equal(editor.field("result").hidden, true, "edited inputs hide the old result");
+  await editor.submit();
+  assert.equal(editor.requests.at(-1).body.quantity, 116);
+  assert.deepEqual(riskTexts(editor), Array(2).fill("Without this receipt: 116453. FEFO with it: 116300."));
 });

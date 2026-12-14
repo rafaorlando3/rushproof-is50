@@ -539,6 +539,24 @@
     return {saved, fefo, extra: fefo - saved};
   }
 
+  // Units at risk of a blocked receipt, named by base. Only when the saved plan is provably retained (after equals
+  // before, result plan hash equals reference plan hash, basket incomplete, nothing displaced, no comparison
+  // against FEFO) and the receipt has a positive quantity: the saved figure is then the plan without this receipt
+  // and the FEFO figure uses it. No difference is computed and no order advantage is required.
+  function retainedRisk(sim) {
+    const saved = sim.after?.remaining_at_risk;
+    const fefo = sim.same_input_fefo?.remaining_at_risk;
+    const units = sim.proposal?.lot?.quantity;
+    if (sim.status !== "blocked" || sim.proposal?.kind !== "confirmed_receipt"
+      || !Number.isSafeInteger(units) || units <= 0
+      || !Number.isSafeInteger(saved) || saved < 0 || !Number.isSafeInteger(fefo) || fefo < 0
+      || !sim.before || !sameData(sim.before, sim.after) || sim.after.target_complete !== false
+      || !digest.test(sim.reference_plan_sha256) || sim.result_plan_sha256 !== sim.reference_plan_sha256
+      || sim.coverage_change_vs_same_input_fefo !== null
+      || !Array.isArray(sim.displaced_order_ids) || sim.displaced_order_ids.length) return null;
+    return {saved, fefo};
+  }
+
   function showComparison(sim, comparison, impact) {
     showCopy(element("target-summary"), targetMessages[comparison.targetStatus]);
     if (sim.status === "blocked") {
@@ -550,8 +568,12 @@
         showCopy(element("orders-summary"), "Saved plan: {saved}. FEFO with this receipt: {fefo}.",
           {saved: sim.after.complete_orders, fefo: sim.same_input_fefo.complete_orders});
       }
-      showCopy(element("risk-summary"), "Saved plan: {saved}. FEFO with this receipt: {fefo}.",
-        {saved: sim.after.remaining_at_risk, fefo: sim.same_input_fefo.remaining_at_risk});
+      const risk = retainedRisk(sim);
+      if (risk) showCopy(element("risk-summary"), "Without this receipt: {saved}. FEFO with it: {fefo}.", risk);
+      else {
+        showCopy(element("risk-summary"), "Saved plan: {saved}. FEFO with this receipt: {fefo}.",
+          {saved: sim.after.remaining_at_risk, fefo: sim.same_input_fefo.remaining_at_risk});
+      }
       return;
     }
     const swap = tieSwap(sim, comparison, impact);
@@ -892,10 +914,14 @@
         {count: sim.after.complete_orders});
       showCopy(element("fefo"), "{count} complete orders with the same receipt",
         {count: sim.same_input_fefo.complete_orders});
-      showCopy(element("risk"), "{count} units at risk, compared with {fefo} under FEFO", {
-        count: sim.after.remaining_at_risk,
-        fefo: sim.same_input_fefo.remaining_at_risk,
-      });
+      const retained = retainedRisk(sim);
+      if (retained) showCopy(element("risk"), "Without this receipt: {saved}. FEFO with it: {fefo}.", retained);
+      else {
+        showCopy(element("risk"), "{count} units at risk, compared with {fefo} under FEFO", {
+          count: sim.after.remaining_at_risk,
+          fefo: sim.same_input_fefo.remaining_at_risk,
+        });
+      }
       element("protected").textContent = String(sim.protected_order_ids.length);
       renderImpact(impact);
       renderConstraint(constraint);
