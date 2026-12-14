@@ -125,6 +125,7 @@ function bootVerifyEvidence(fetchImpl, lang = "en") {
     Set,
     Map,
     Uint8Array,
+    TextDecoder,
   };
 
   vm.runInNewContext(scriptSource, sandbox);
@@ -304,4 +305,42 @@ test("an unsupported focus-visible selector must not block verification or retry
   await btn.click();
   assert.equal(panel.getAttribute("data-state"), "verified");
   assert.equal(doc.activeElement, btn);
+});
+
+test("recounts strict promises from the six checked files without fetching more", async () => {
+  const calls = [];
+  const env = bootVerifyEvidence(async (url) => {
+    calls.push(String(url));
+    return readLocalAsset(url);
+  });
+  await env.btn.click();
+  const result = env.panel.children.find(el => el.getAttribute("data-reconcile"));
+  assert.equal(result.getAttribute("data-reconcile"), "ok");
+  assert.match(result.textContent, /Strict.*123.*8.*3.*FEFO/);
+  assert.equal(calls.length, 7); // manifest plus six files
+  assert.equal(new Set(calls).size, 7);
+});
+
+test("a new manifest cannot attach a different strict receipt to the displayed build", async () => {
+  const file = "receipts/paired-promises.json";
+  const receipt = await readLocalAsset(file).json();
+  receipt.alternative.kept_fefo -= 1;
+  const changed = Buffer.from(JSON.stringify(receipt));
+  const digest = require("node:crypto").createHash("sha256").update(changed).digest("hex");
+  const env = bootVerifyEvidence(async (url) => {
+    if (String(url).endsWith("verify-manifest.json")) {
+      const manifest = await readLocalAsset(url).json();
+      manifest.files[file] = digest;
+      return { ok: true, json: async () => manifest };
+    }
+    if (String(url).endsWith(file)) {
+      return { ok: true, arrayBuffer: async () => Uint8Array.from(changed).buffer };
+    }
+    return readLocalAsset(url);
+  });
+  await env.btn.click();
+  assert.equal(env.panel.getAttribute("data-state"), "verified");
+  const result = env.panel.children.find(el => el.getAttribute("data-reconcile"));
+  assert.equal(result.getAttribute("data-reconcile"), "inconclusive");
+  assert.doesNotMatch(result.textContent, /123/);
 });

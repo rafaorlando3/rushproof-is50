@@ -14,7 +14,7 @@
 2. Inside, select **Download the paired-plan receipt (JSON)**.
 3. Select **Verify published evidence** → **6 of 6** files.
 
-Look for `rushproof-paired-promises.json`. Verification checks file integrity only.
+Look for `rushproof-paired-promises.json`. The 6-of-6 result checks file integrity. This checkout also compares order IDs in the two strict receipts locally. Look for **123 in both plans, 8 only in the paired plan and 3 only in FEFO**. If that line is missing or inconclusive, the file count alone cannot establish the swap.
 
 **RushProof vs FEFO under Strict** · Of the same 389 open orders, eight are covered only by the paired plan and three only by FEFO. The paired plan leaves 48 fewer component units at risk than FEFO.
 

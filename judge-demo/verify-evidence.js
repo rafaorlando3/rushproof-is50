@@ -1,6 +1,7 @@
 /* RushProof Browser Integrity Check (Neon, IS50).
  * Verifies exact raw-byte SHA-256 of the fixed published JSON artifacts against
  * ./verify-manifest.json (schema: rushproof.judge-integrity.v1) on user click only.
+ * Reconciles published strict order IDs after integrity verification.
  * Never fetches paths from the manifest, never claims cryptographic signature,
  * live SCO execution, physical confirmation, or allocation recomputation. */
 (function () {
@@ -16,6 +17,12 @@
     "receipts/expiry-evidence.json",
     "receipts/paired-promises.json",
   ]);
+  // Receipt hashes are also pinned to this build. A consistent but stale
+  // manifest must never attach an unrelated comparison to this screen.
+  const STRICT_SHA = "096f5a22e416740a5c865a6578e468a814ff56b5d1b770e8c25506f166c24fd8";
+  const PAIRED_SHA = "36e5f21192a9b6f3f89777fba04232ea284f73bae25289e7537c8bfea3f04e18";
+  const STRICT_PATH = "receipts/strict.json";
+  const PAIRED_PATH = "receipts/paired-promises.json";
   const HEX64_RE = /^[0-9a-f]{64}$/;
   const TIMEOUT_MS = 8000;
 
@@ -27,7 +34,7 @@
       verifiedTitle: "Integrity verified: {count} of {count} published files match this version's manifest.",
       mismatchTitle: "Verification failed (inconclusive): file digest mismatch.",
       inconclusiveTitle: "Verification inconclusive: could not confirm all {count} files.",
-      scopeNote: "Local SHA-256 check against this version's manifest only. Not a signature, live SCO run, physical lot confirmation, or allocation recomputation. No operational effect.",
+      scopeNote: "Checks file hashes and compares order IDs locally. No signature, live SCO run, physical confirmation or recalculation of allocations. No orders change.",
       detailsSummary: "Inspect checked files and SHA-256 digests",
       reasonTimeout: "Timed out waiting for a published file.",
       reasonCrypto: "Browser Web Crypto SHA-256 is unavailable in this context.",
@@ -37,6 +44,8 @@
       fileMatch: "Match · {short}",
       fileMismatch: "Mismatch · got {short}",
       fileMissing: "Unavailable ({reason})",
+      reconcileOk: "Strict paired plan vs FEFO · {kept} orders in both, {added} only in the paired plan, {removed} only in FEFO.",
+      reconcileInconclusive: "Strict rule · Could not match the orders in the two receipts for this version.",
     }),
     "pt-BR": Object.freeze({
       btnIdle: "Verificar evidência publicada",
@@ -45,7 +54,7 @@
       verifiedTitle: "Integridade conferida: {count} de {count} arquivos publicados batem com o manifesto desta versão.",
       mismatchTitle: "Verificação falhou (inconclusiva): divergência de SHA-256.",
       inconclusiveTitle: "Verificação inconclusiva: não foi possível confirmar todos os {count} arquivos.",
-      scopeNote: "Checagem local de SHA-256 apenas contra o manifesto desta versão. Não é assinatura, execução do SCO, confirmação física nem recálculo de alocação. Sem efeito operacional.",
+      scopeNote: "Confere os hashes dos arquivos e compara IDs de pedidos localmente. Sem assinatura, execução no SCO, confirmação física ou recálculo da alocação. Nenhum pedido é alterado.",
       detailsSummary: "Inspecionar arquivos conferidos e digests SHA-256",
       reasonTimeout: "Tempo esgotado ao aguardar um arquivo publicado.",
       reasonCrypto: "Web Crypto SHA-256 indisponível neste contexto do navegador.",
@@ -55,6 +64,8 @@
       fileMatch: "Confere · {short}",
       fileMismatch: "Diverge · obtido {short}",
       fileMissing: "Indisponível ({reason})",
+      reconcileOk: "Pareado e FEFO na regra estrita · {kept} pedidos em comum, {added} só no pareado, {removed} só no FEFO.",
+      reconcileInconclusive: "Regra estrita · Não foi possível conferir os pedidos nos dois recibos desta versão.",
     }),
     es: Object.freeze({
       btnIdle: "Verificar evidencia publicada",
@@ -63,7 +74,7 @@
       verifiedTitle: "Integridad verificada: {count} de {count} archivos publicados coinciden con el manifiesto de esta versión.",
       mismatchTitle: "Verificación fallida (no concluyente): divergencia de SHA-256.",
       inconclusiveTitle: "Verificación no concluyente: no se pudieron confirmar los {count} archivos.",
-      scopeNote: "Comprobación local de SHA-256 solo frente al manifiesto de esta versión. No es firma, ejecución de SCO, confirmación física ni recálculo de asignación. Sin efecto operativo.",
+      scopeNote: "Comprueba los hashes y compara los ID de pedidos localmente. Sin firma, ejecución en SCO, confirmación física ni recálculo de asignaciones. Ningún pedido cambia.",
       detailsSummary: "Inspeccionar archivos verificados y resúmenes SHA-256",
       reasonTimeout: "Tiempo agotado al esperar un archivo publicado.",
       reasonCrypto: "Web Crypto SHA-256 no está disponible en este contexto del navegador.",
@@ -73,6 +84,8 @@
       fileMatch: "Coincide · {short}",
       fileMismatch: "Difiere · obtenido {short}",
       fileMissing: "No disponible ({reason})",
+      reconcileOk: "Plan emparejado y FEFO con regla estricta · {kept} pedidos en común, {added} solo en el emparejado, {removed} solo en FEFO.",
+      reconcileInconclusive: "Regla estricta · No se pudieron cotejar los pedidos de los dos comprobantes de esta versión.",
     }),
     "zh-Hans": Object.freeze({
       btnIdle: "核验已发布证据",
@@ -81,7 +94,7 @@
       verifiedTitle: "完整性已核验：全部 {count} 个已发布文件均与本版本清单一致。",
       mismatchTitle: "核验未通过（结果不确定）：文件 SHA-256 不一致。",
       inconclusiveTitle: "核验结果不确定：无法确认全部 {count} 个文件。",
-      scopeNote: "仅对照本版本清单做本地 SHA-256 核验，并非数字签名、SCO 实时运行、实物效期确认或分配重算，无任何业务变更。",
+      scopeNote: "在本地校验文件哈希并比对订单编号。无数字签名，不运行 SCO、不确认实物或重算分配，不会更改订单。",
       detailsSummary: "查看已核验文件与 SHA-256 摘要",
       reasonTimeout: "等待已发布文件响应超时。",
       reasonCrypto: "当前浏览器环境不可用 Web Crypto SHA-256。",
@@ -91,6 +104,8 @@
       fileMatch: "一致 · {short}",
       fileMismatch: "不符 · 实际 {short}",
       fileMissing: "不可用（{reason}）",
+      reconcileOk: "严格规则 · 两个方案共同满足 {kept} 个订单，仅配对方案满足 {added} 个，仅 FEFO 满足 {removed} 个。",
+      reconcileInconclusive: "严格规则 · 无法核对此版本两份凭证中的订单。",
     }),
   });
 
@@ -132,6 +147,174 @@
     return expected;
   }
 
+  // Recount orders by ID in the two strict receipts, independently of the displayed totals.
+  function reconcileStrictCheck(strict, paired) {
+    var fail = function (reason) { return { ok: false, reason: reason, result: null }; };
+    var isObj = function (x) { return x !== null && typeof x === "object" && !Array.isArray(x); };
+    var count = function (n) { return typeof n === "number" && Number.isInteger(n) && n >= 0; };
+    var canon = function (x) {
+      if (Array.isArray(x)) return "[" + x.map(canon).join(",") + "]";
+      if (x !== null && typeof x === "object") {
+        return "{" + Object.keys(x).sort().map(function (k) { return JSON.stringify(k) + ":" + canon(x[k]); }).join(",") + "}";
+      }
+      return JSON.stringify(x);
+    };
+    var same = function (a, b) { return a !== undefined && b !== undefined && canon(a) === canon(b); };
+    var ids = function (list, label) {
+      if (!Array.isArray(list)) throw label + " is not a list";
+      var s = new Set();
+      for (var i = 0; i < list.length; i++) {
+        var v = list[i];
+        if (typeof v !== "string" || !v) throw label + " has an invalid id";
+        if (s.has(v)) throw label + " repeats " + v;
+        s.add(v);
+      }
+      return s;
+    };
+    var objIds = function (list, label) {
+      if (!Array.isArray(list)) throw label + " is not a list";
+      return ids(list.map(function (x) { return isObj(x) ? x.id : null; }), label);
+    };
+    var minus = function (a, b) { var o = new Set(); a.forEach(function (v) { if (!b.has(v)) o.add(v); }); return o; };
+    var inter = function (a, b) { var o = new Set(); a.forEach(function (v) { if (b.has(v)) o.add(v); }); return o; };
+    var union = function (a, b) { var o = new Set(a); b.forEach(function (v) { o.add(v); }); return o; };
+    var subset = function (a, b) { var ok = true; a.forEach(function (v) { if (!b.has(v)) ok = false; }); return ok; };
+    var eqSet = function (a, b) { return a.size === b.size && subset(a, b); };
+
+    try {
+      if (!isObj(strict) || !isObj(paired)) return fail("receipts missing");
+      var sim = strict.simulation;
+      var alt = paired.alternative;
+      if (!isObj(sim) || !isObj(alt)) return fail("simulation or alternative missing");
+      if (strict.kind !== "rushproof_public_judge_receipt" || paired.kind !== "rushproof_paired_promise_receipt_v1") return fail("receipt kind");
+
+      // Scenario link: same case, snapshot, source and simulation in both receipts.
+      var caseId = strict.case_id;
+      if (typeof caseId !== "string" || !caseId) return fail("case id missing");
+      if (sim.order_id !== caseId || paired.case_id !== caseId) return fail("case id differs");
+      if (!strict.snapshot_sha256 || sim.snapshot_sha256 !== strict.snapshot_sha256 || paired.snapshot_sha256 !== strict.snapshot_sha256) return fail("snapshot differs");
+      if (!strict.source_commit || paired.source_commit !== strict.source_commit) return fail("source commit differs");
+      if (!strict.simulation_sha256 || sim.simulation_sha256 !== strict.simulation_sha256) return fail("simulation digest differs");
+      if (sim.mode !== "simulation" || !Array.isArray(sim.violations) || sim.violations.length) return fail("not a simulation");
+
+      // Strict policy in both.
+      var pol = strict.policy;
+      if (!isObj(pol) || pol.id !== "strict" || pol.accept_day_21 !== false || pol.minimum_days !== 21 || !same(pol, paired.policy)) return fail("policy is not the same strict rule");
+
+      // Hypothetical receipt, the same in both, never presented as physically confirmed.
+      var rec = strict.receipt;
+      if (!isObj(rec) || typeof rec.id !== "string" || rec.id.indexOf("hypothetical:" + caseId + ":") !== 0) return fail("receipt is not the hypothetical one for this case");
+      if (!count(rec.quantity) || rec.quantity === 0) return fail("receipt quantity");
+      if (!isObj(sim.proposal) || !same(sim.proposal.lot, rec) || !same(paired.receipt, rec)) return fail("receipt differs");
+      if (paired.physical_expiry_confirmed !== false) return fail("hypothetical receipt claimed as physical");
+
+      // Original promise set: protected plus recovered, disjoint, target recovered, nobody displaced.
+      var protectedIds = ids(sim.protected_order_ids, "protected");
+      if (!same(strict.protected_order_ids, sim.protected_order_ids)) return fail("protected list differs");
+      var recovered = ids(sim.recovered_order_ids, "recovered");
+      if (inter(protectedIds, recovered).size) return fail("an order is both protected and recovered");
+      if (!recovered.has(caseId)) return fail("target not recovered");
+      var displaced = union(ids(sim.displaced_order_ids, "displaced"), ids(sim.would_displace_order_ids, "would displace"));
+      if (inter(displaced, protectedIds).size) return fail("a protected order is displaced");
+      var original = union(protectedIds, recovered);
+
+      // FEFO set from the same input.
+      var candOnly = ids(sim.covered_by_candidate_only, "candidate only");
+      var fefoOnly = ids(sim.covered_by_same_input_fefo_only, "fefo only");
+      if (!subset(candOnly, original)) return fail("candidate-only order outside the original set");
+      if (inter(fefoOnly, original).size) return fail("fefo-only order inside the original set");
+      if (!eqSet(objIds(strict.rushproof_only, "rushproof_only"), candOnly)) return fail("rushproof_only differs from the simulation");
+      var fefoOnlyList = strict.fefo_only;
+      if (!eqSet(objIds(fefoOnlyList, "fefo_only"), fefoOnly)) return fail("fefo_only differs from the simulation");
+      var fefo = union(minus(original, candOnly), fefoOnly);
+
+      // Paired set from the allocations.
+      if (!Array.isArray(alt.allocations) || !alt.allocations.length) return fail("allocations missing");
+      var pair = new Set();
+      for (var i = 0; i < alt.allocations.length; i++) {
+        var a = alt.allocations[i];
+        if (!isObj(a) || typeof a.order_id !== "string" || !a.order_id || typeof a.lot_id !== "string" || !a.lot_id
+            || !count(a.quantity) || a.quantity === 0) return fail("allocation " + i + " invalid");
+        pair.add(a.order_id);
+      }
+      if (!subset(protectedIds, pair)) return fail("a protected promise is missing from the paired plan");
+      if (alt.target_complete !== pair.has(caseId)) return fail("target_complete disagrees with the allocations");
+
+      // Swaps between published and paired plans.
+      var restored = objIds(alt.restored_fefo, "restored_fefo");
+      var replaced = objIds(alt.replaced_from_published, "replaced_from_published");
+      if (!subset(restored, minus(inter(fefo, pair), original))) return fail("restored order is not a FEFO order outside the published plan");
+      if (!subset(replaced, minus(original, pair))) return fail("replaced order is not a published order outside the paired plan");
+      if (!eqSet(pair, union(minus(original, replaced), restored))) return fail("paired plan is not the published plan with the declared swaps");
+
+      // Stated totals against the sets.
+      var kept = inter(pair, fefo).size;
+      var added = minus(pair, fefo).size;
+      var removed = minus(fefo, pair).size;
+      var t = strict.totals;
+      var pub = paired.published_plan;
+      var checks = [
+        [isObj(t) && t.rushproof === original.size, "totals.rushproof"],
+        [isObj(t) && t.fefo === fefo.size, "totals.fefo"],
+        [isObj(t) && t.earlier_fefo_only === fefoOnly.size, "totals.earlier_fefo_only"],
+        [isObj(sim.after) && sim.after.complete_orders === original.size, "after.complete_orders"],
+        [isObj(sim.same_input_fefo) && sim.same_input_fefo.complete_orders === fefo.size, "same_input_fefo.complete_orders"],
+        [sim.coverage_change_vs_same_input_fefo === original.size - fefo.size, "coverage_change_vs_same_input_fefo"],
+        [paired.protected_count === protectedIds.size, "protected_count"],
+        [paired.fefo_orders === fefo.size, "fefo_orders"],
+        [isObj(pub) && pub.orders === original.size, "published_plan.orders"],
+        [isObj(pub) && pub.kept_fefo === inter(original, fefo).size, "published_plan.kept_fefo"],
+        [alt.orders === pair.size, "alternative.orders"],
+        [alt.kept_fefo === kept, "alternative.kept_fefo"],
+      ];
+      for (var c = 0; c < checks.length; c++) if (!checks[c][0]) return fail(checks[c][1] + " disagrees with the order sets");
+
+      // FEFO orders lost by the paired plan, by ship date when the dates are published.
+      var lost = alt.lost_fefo_by_date;
+      if (!isObj(lost)) return fail("lost_fefo_by_date missing");
+      var lostSum = 0;
+      for (var d in lost) { if (!count(lost[d])) return fail("lost_fefo_by_date invalid"); lostSum += lost[d]; }
+      if (lostSum !== removed) return fail("lost_fefo_by_date disagrees with removed orders");
+      var shipBy = {};
+      fefoOnlyList.forEach(function (x) { shipBy[x.id] = x.ship_by; });
+      var byDate = {};
+      var dated = true;
+      minus(fefo, pair).forEach(function (id) { if (!shipBy[id]) dated = false; else byDate[shipBy[id]] = (byDate[shipBy[id]] || 0) + 1; });
+      if (dated) {
+        var keys = Object.keys(lost).filter(function (k) { return lost[k] > 0; }).sort();
+        if (!same(keys, Object.keys(byDate).sort()) || keys.some(function (k) { return lost[k] !== byDate[k]; })) return fail("lost_fefo_by_date dates disagree");
+      }
+
+      return { ok: true, reason: "", result: { kept: kept, added: added, removed: removed } };
+    } catch (err) {
+      return fail(typeof err === "string" ? err : "malformed receipt");
+    }
+  }
+
+  function reconcileStrict(strict, paired) {
+    return reconcileStrictCheck(strict, paired).result;
+  }
+
+  function isValidReconcile(res) {
+    return Boolean(
+      res &&
+      typeof res === "object" &&
+      Number.isInteger(res.kept) && res.kept >= 0 &&
+      Number.isInteger(res.added) && res.added >= 0 &&
+      Number.isInteger(res.removed) && res.removed >= 0
+    );
+  }
+
+  function decodeJsonBytes(buf) {
+    if (!buf || typeof TextDecoder !== "function") return null;
+    try {
+      const text = new TextDecoder("utf-8", { fatal: true }).decode(buf);
+      return JSON.parse(text);
+    } catch {
+      return null;
+    }
+  }
+
   function el(tag, className, text) {
     const node = document.createElement(tag);
     if (className) node.className = className;
@@ -146,7 +329,7 @@
 
     let locale = readLocale();
     let running = false;
-    let state = { kind: "idle", reasonKey: "", items: [] };
+    let state = { kind: "idle", reasonKey: "", items: [], reconcile: null };
 
     function t(key, vars) {
       const dict = COPY[locale] || COPY.en;
@@ -183,6 +366,13 @@
       if (state.reasonKey) {
         panel.append(el("p", "ve-detail", t(state.reasonKey)));
       }
+      if (state.kind === "verified") {
+        const recEl = state.reconcile
+          ? el("p", "ve-reconcile", t("reconcileOk", state.reconcile))
+          : el("p", "ve-reconcile", t("reconcileInconclusive"));
+        recEl.setAttribute("data-reconcile", state.reconcile ? "ok" : "inconclusive");
+        panel.append(recEl);
+      }
       panel.append(el("p", "ve-scope", t("scopeNote")));
 
       if (state.items.length > 0) {
@@ -212,12 +402,12 @@
     async function runCheck() {
       if (running) return;
       running = true;
-      state = { kind: "pending", reasonKey: "", items: [] };
+      state = { kind: "pending", reasonKey: "", items: [], reconcile: null };
       render();
 
       if (!globalThis.crypto || !globalThis.crypto.subtle || typeof globalThis.crypto.subtle.digest !== "function") {
         running = false;
-        state = { kind: "inconclusive", reasonKey: "reasonCrypto", items: [] };
+        state = { kind: "inconclusive", reasonKey: "reasonCrypto", items: [], reconcile: null };
         render();
         return;
       }
@@ -239,17 +429,18 @@
 
         const manifestResp = await fetch(MANIFEST_URL, fetchOpts);
         if (!manifestResp.ok) {
-          state = { kind: "inconclusive", reasonKey: "reasonManifest", items: [] };
+          state = { kind: "inconclusive", reasonKey: "reasonManifest", items: [], reconcile: null };
           return;
         }
         const manifestJson = await manifestResp.json().catch(() => null);
         const expectedMap = parseManifest(manifestJson);
         if (!expectedMap) {
-          state = { kind: "inconclusive", reasonKey: "reasonManifest", items: [] };
+          state = { kind: "inconclusive", reasonKey: "reasonManifest", items: [], reconcile: null };
           return;
         }
 
         // One request per fixed hardcoded path; never fetch URLs from the manifest.
+        const verifiedBytes = Object.create(null);
         const items = await Promise.all(FIXED_PATHS.map(async (rel) => {
           try {
             const resp = await fetch(`./${rel}`, fetchOpts);
@@ -259,26 +450,56 @@
             const buf = await resp.arrayBuffer();
             const digestBuf = await globalThis.crypto.subtle.digest("SHA-256", buf);
             const computed = bytesToHex(digestBuf);
-            return { path: rel, ok: computed === expectedMap[rel], computed, error: "" };
+            const ok = computed === expectedMap[rel];
+            if (ok && (rel === STRICT_PATH || rel === PAIRED_PATH)) {
+              verifiedBytes[rel] = buf;
+            }
+            return { path: rel, ok, computed, error: "" };
           } catch (err) {
             return { path: rel, ok: false, computed: "", error: err && err.name === "AbortError" ? "timeout" : "fetch" };
           }
         }));
 
         if (timedOut) {
-          state = { kind: "inconclusive", reasonKey: "reasonTimeout", items };
+          state = { kind: "inconclusive", reasonKey: "reasonTimeout", items, reconcile: null };
         } else if (items.every((it) => it.ok) && items.length === FIXED_PATHS.length) {
-          state = { kind: "verified", reasonKey: "", items };
+          let reconcile = null;
+          const strictItem = items.find((it) => it.path === STRICT_PATH);
+          const pairedItem = items.find((it) => it.path === PAIRED_PATH);
+          if (
+            strictItem && strictItem.ok && strictItem.computed === STRICT_SHA &&
+            pairedItem && pairedItem.ok && pairedItem.computed === PAIRED_SHA &&
+            verifiedBytes[STRICT_PATH] && verifiedBytes[PAIRED_PATH]
+          ) {
+            const strictObj = decodeJsonBytes(verifiedBytes[STRICT_PATH]);
+            const pairedObj = decodeJsonBytes(verifiedBytes[PAIRED_PATH]);
+            if (strictObj && pairedObj) {
+              try {
+                const candidate = reconcileStrict(strictObj, pairedObj);
+                if (isValidReconcile(candidate)) {
+                  reconcile = {
+                    kept: candidate.kept,
+                    added: candidate.added,
+                    removed: candidate.removed,
+                  };
+                }
+              } catch {
+                reconcile = null;
+              }
+            }
+          }
+          state = { kind: "verified", reasonKey: "", items, reconcile };
         } else if (items.some((it) => !it.ok && it.computed)) {
-          state = { kind: "mismatch", reasonKey: "reasonMismatch", items };
+          state = { kind: "mismatch", reasonKey: "reasonMismatch", items, reconcile: null };
         } else {
-          state = { kind: "inconclusive", reasonKey: "reasonFetch", items };
+          state = { kind: "inconclusive", reasonKey: "reasonFetch", items, reconcile: null };
         }
       } catch (err) {
         state = {
           kind: "inconclusive",
           reasonKey: timedOut || (err && err.name === "AbortError") ? "reasonTimeout" : "reasonManifest",
           items: [],
+          reconcile: null,
         };
       } finally {
         clearTimeout(timer);

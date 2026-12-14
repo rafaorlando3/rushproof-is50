@@ -61,6 +61,19 @@
   font-size: 0.9rem;
 }
 
+.ve-reconcile {
+  margin: 0;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.ve-reconcile[data-reconcile="inconclusive"] {
+  padding: 0.5rem;
+  color: var(--warn-text);
+  background: var(--warn-bg);
+  border-inline-start: 3px solid var(--warn-border);
+}
+
 .ve-scope {
   margin: 0;
   font-size: 0.8rem;
