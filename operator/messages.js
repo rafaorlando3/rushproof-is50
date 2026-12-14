@@ -1111,4 +1111,5 @@ globalThis.HolidayRushMessages = Object.freeze({
   "Confirm {supplier} · {shipment} first. Best on-time rate ({rate}).": ["Confirmar primeiro {supplier} · {shipment}. Melhor pontualidade ({rate}).", "Confirmar primero {supplier} · {shipment}. Mejor puntualidad ({rate}).", "先确认 {supplier} · {shipment}。准时率最高（{rate}）。"],
   "Confirm {supplier} · {shipment} first. Earliest eligible ETA.": ["Confirmar primeiro {supplier} · {shipment}. Primeira previsão elegível.", "Confirmar primero {supplier} · {shipment}. Primera llegada prevista elegible.", "先确认 {supplier} · {shipment}。预计到货最早。"],
   "Simulate {supplier} · {shipment}. Earliest eligible ETA.": ["Simular {supplier} · {shipment}. Primeira previsão elegível.", "Simular {supplier} · {shipment}. Primera llegada prevista elegible.", "模拟 {supplier} · {shipment}。预计到货最早。"],
+  "Shipment {shipment} · {supplier} · Expiry to confirm": ["Remessa {shipment} · {supplier} · Validade a confirmar", "Envío {shipment} · {supplier} · Caducidad por confirmar", "货运 {shipment} · {supplier} · 有效期待确认"],
 });

@@ -1898,3 +1898,39 @@ main:focus-visible {
     scroll-margin-bottom: calc(var(--rp-tabbar-space, var(--rp-tabbar-h, 64px)) + env(safe-area-inset-bottom, 0px) + 1rem);
   }
 }
+
+/* Compact simulated-shipment identification line between hold notice and primary verify CTA */
+#rp-brief-recovery-shipment[hidden] {
+  display: none;
+}
+
+#rp-brief-recovery-shipment {
+  margin: 0.25rem 0 0.5rem;
+  padding: 0.35rem 0.6rem;
+  border-radius: 6px;
+  border: 1px solid var(--border, #e3ded6);
+  border-inline-start: 3px dashed var(--accent, #2c5e4f);
+  background: var(--rp-surface-2, #f5f2ed);
+  color: var(--text, #1c1917);
+  font-size: 0.84rem;
+  font-weight: 500;
+  line-height: 1.35;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+}
+
+html[data-rp-theme="night"] #rp-brief-recovery-shipment {
+  background: var(--rp-surface-2, #1f2421);
+  border-color: var(--border, #2f3834);
+  border-inline-start-color: #8ee0c5;
+  color: var(--text, #f5f2ed);
+}
+
+@media (max-height: 760px) {
+  #rp-brief-recovery-shipment {
+    margin: 0.2rem 0 0.4rem;
+    padding: 0.28rem 0.55rem;
+  }
+}

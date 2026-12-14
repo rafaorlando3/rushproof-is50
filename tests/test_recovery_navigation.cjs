@@ -93,6 +93,7 @@ function boot(search, fetchResponse = new Promise(() => {}), controls = {}) {
       get activeElement() { return focusedNode ?? element("body"); },
     },
     RecoveryQuantity,
+    crypto: controls.crypto, TextEncoder,
     HolidayRushLanguage: controls.language,
     Blob,
     URL: {
@@ -749,4 +750,57 @@ test("a failed lead hides the comparison and an unverified alternative restores 
   assert.equal(element("quantity-full-heading").textContent, "Full Announced Quantity");
   assert.equal(element("quantity-description").textContent,
     "Keep the basket on hold. The simulated minimum (4) fits this basket. The announced quantity (12) keeps the existing plan.");
+});
+
+function sealedReceipt() {
+  const payload = quantityEnvelope();
+  payload.as_of = "2026-12-01";
+  Object.assign(payload.native_lead, {supplier_id: "SUP1", supplier_name: "West Mill"});
+  const {as_of, deficit_units, expiry_cutoff_exclusive, order_id, ship_by, sku, snapshot_sha256} = payload;
+  const native_lead = Object.fromEntries(Object.entries(payload.native_lead).sort());
+  const facts = {as_of, deficit_units, expiry_cutoff_exclusive, native_lead, order_id, ship_by, sku, snapshot_sha256};
+  payload.evidence_sha256 = require("node:crypto").createHash("sha256").update(JSON.stringify(facts)).digest("hex");
+  return payload;
+}
+
+const testCrypto = {subtle: {async digest(algorithm, bytes) {
+  assert.equal(algorithm, "SHA-256");
+  return require("node:crypto").createHash("sha256").update(bytes).digest();
+}}};
+
+test("the brief names only the supplier and shipment bound to the compared simulations", async () => {
+  for (const [change, expected] of [
+    [() => {}, true],
+    [p => { p.native_lead.supplier_name = "Wrong Mill"; }, false],
+    [p => { p.evidence_sha256 = [p.evidence_sha256]; }, false],
+    [p => { p.scenarios[0].simulation.proposal.evidence_ref = "hypothetical:OTHER:PO-1:minimum_receipt"; }, false],
+  ]) {
+    const receipt = sealedReceipt();
+    change(receipt);
+    const {element} = boot("?order_id=" + quantityOrder, inboundResponse(receipt), {crypto: testCrypto});
+    await new Promise(setImmediate);
+    const line = element("rp-brief-recovery-shipment");
+    assert.equal(line.hidden, !expected);
+    assert.equal(line.textContent, expected ? "Shipment SHIP-1 · West Mill · Expiry to confirm" : "");
+  }
+});
+
+test("a late digest cannot restore the shipment after a reload", async () => {
+  let finish;
+  const crypto = {subtle: {digest: (...args) => new Promise(resolve => {
+    finish = () => resolve(testCrypto.subtle.digest(...args));
+  })}};
+  const {element, actions} = boot("?order_id=" + quantityOrder,
+    () => inboundResponse(sealedReceipt()), {crypto});
+  await new Promise(setImmediate);
+  const first = finish;
+  actions.get("btn-reload-recovery:click")();
+  await new Promise(setImmediate);
+  assert.notEqual(first, finish);
+  first();
+  await new Promise(setImmediate);
+  assert.equal(element("rp-brief-recovery-shipment").hidden, true);
+  finish();
+  await new Promise(setImmediate);
+  assert.equal(element("rp-brief-recovery-shipment").hidden, false);
 });

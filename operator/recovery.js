@@ -83,6 +83,7 @@
     quantityFull: document.getElementById("quantity-full"),
     quantityFullHeading: document.getElementById("quantity-full-heading"),
     quantityAlternative: document.getElementById("quantity-alternative"),
+    briefShipment: document.getElementById("rp-brief-recovery-shipment"),
     quantityAlternativeAction: document.getElementById("quantity-alternative-action"),
     quantityAlternativeSummary: document.getElementById("quantity-alternative-summary"),
     inspectCoverageRepair: document.getElementById("inspect-coverage-repair"),
@@ -328,7 +329,66 @@
     else els.quantityAlternative.removeAttribute?.("data-summary-state");
   }
 
+  // One line in the step 3 summary, between the hold and the action: the shipment the simulation uses, its supplier
+  // and the unconfirmed expiry. Shown only for the same payload whose two quantities were just verified, when the
+  // evidence references name the full shipment and purchase IDs, the supplier is a clean name, the fingerprints and
+  // dates are valid and the ETA falls between the snapshot and the ship date. Otherwise it is cleared and hidden.
+  // The text is a live message, so a language change re-renders the same facts and an empty line stays empty.
+  const SHIPMENT_LINE = "Shipment {shipment} · {supplier} · Expiry to confirm";
+
+  function clearShipmentLine() {
+    if (!els.briefShipment) return;
+    els.briefShipment.hidden = true;
+    showCopy(els.briefShipment, "");
+  }
+
+  function shipmentLine(payload, comparison) {
+    const lead = payload?.native_lead;
+    if (!comparison || !lead || typeof lead !== "object" || lead.shelf_life_verified !== false) return null;
+    const {shipment_id: id, purchase_order_id: purchase, supplier_name: supplier, eta} = lead;
+    const clean = (value) => typeof value === "string" && value.length > 0 && value === value.trim()
+      && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/.test(value);
+    if (!clean(lead.supplier_id) || !clean(id) || !clean(purchase) || !clean(supplier)) return null;
+    if (![payload.snapshot_sha256, payload.evidence_sha256].every((value) => typeof value === "string" && /^[a-f0-9]{64}$/.test(value))) return null;
+    if (![payload.as_of, payload.ship_by, eta].every(isCivilDate) || eta < payload.as_of || eta > payload.ship_by) return null;
+    for (const scenarioId of ["minimum_receipt", "full_quantity"]) {
+      const entries = Array.isArray(payload.scenarios) ? payload.scenarios.filter((entry) => entry?.id === scenarioId) : [];
+      if (entries.length !== 1 ||
+          entries[0].simulation?.proposal?.evidence_ref !== `hypothetical:${id}:${purchase}:${scenarioId}`) return null;
+    }
+    return {shipment: id.length > 12 ? id.slice(0, 8) : id, supplier};
+  }
+
+  // Reproduce inbound_recovery.py's canonical JSON. This checks consistency, not authenticity.
+  async function evidenceMatches(context) {
+    if (!globalThis.crypto?.subtle || typeof TextEncoder !== "function") return false;
+    try {
+      const {evidence_sha256, ...facts} = context;
+      const json = JSON.stringify(facts, (_, value) => {
+        if (!value || typeof value !== "object" || Array.isArray(value)) return value;
+        return Object.fromEntries(Object.keys(value).sort().map(key => [key, value[key]]));
+      }).replace(/[\u007f-\uffff]/g, c => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"));
+      const digest = await globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(json));
+      return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("") === evidence_sha256;
+    } catch {
+      return false;
+    }
+  }
+
+  async function renderShipmentLine(payload, comparison) {
+    const context = state.inboundContext;
+    const values = shipmentLine(payload, comparison);
+    if (!values || !els.briefShipment) {
+      clearShipmentLine();
+      return;
+    }
+    if (!context || !await evidenceMatches(context) || state.inboundContext !== context) return;
+    showCopy(els.briefShipment, SHIPMENT_LINE, values);
+    els.briefShipment.hidden = false;
+  }
+
   function renderQuantityComparison(comparison, alternative) {
+    if (!comparison) clearShipmentLine();
     if (!els.quantityComparison) return;
     els.quantityComparison.hidden = !comparison;
     els.quantityAlternative.hidden = true;
@@ -1065,6 +1125,7 @@
   }
 
   function showLoadError(message, detail, kind = "err") {
+    clearShipmentLine();
     setSummaryState("failed");
     setProofAvailability(false);
     els.errorReturn.hidden = els.backTriageLink.hidden;
@@ -1259,7 +1320,9 @@
       els.workspace.classList.remove("hidden");
       if (state.inboundContext) {
         try {
-          renderQuantityComparison(globalThis.RecoveryQuantity?.compare?.(payload), alternative);
+          const comparison = globalThis.RecoveryQuantity?.compare?.(payload);
+          renderQuantityComparison(comparison, alternative);
+          void renderShipmentLine(payload, els.quantityComparison?.hidden ? null : comparison);
         } catch {
           renderQuantityComparison(null);
         }
