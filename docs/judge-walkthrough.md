@@ -178,3 +178,15 @@ python3 -m scripts.check_judge_demo https://demo.example.org/ \
 ```
 
 This checks the public TLS certificate with system trust, compares the served assets and startup stock with the candidate, and verifies the three contest workflows. Keep the JSON report and the stock export from the same launch. `--ca-file PATH` is available for private rehearsals with a local test authority.
+
+### Optional offline replay of a short delivery
+
+What if the December 13 shipment contains 429 of the 430 planned PART001 units? In the full receiving simulation, the January 25 basket `f528eaa3` loses coverage. Check whether 28 of the 260 units announced for December 12 qualify instead of 27. This restores 389 of 389 under both policies **only under the simulated receiving assumptions**. Arrival and expiry remain unconfirmed. Each run uses the same FEFO rule within its policy. This is separate from the guided case.
+
+Use the December 11 startup snapshot and the official CSV directory from setup. Run from the source folder.
+
+```sh
+python3 -m tools.receiving_shortfall --snapshot snapshot.json --dataset PATH_TO_DATASET
+```
+
+Check the lot labels before acting. If all 28 share an expiry, the earliest that works is January 5, 2027 under strict (>21 days) or January 4 under inclusive (≥21 days). One day earlier leaves only 381 baskets covered. If the original 27 retain the assumed February 16 expiry, a separate extra unit can expire as early as January 3 or January 2, respectively. FEFO uses that unit early and preserves longer-dated stock for later baskets.
