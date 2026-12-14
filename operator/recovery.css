@@ -1824,6 +1824,14 @@ html[data-rp-theme="night"] .editable-receipt-scope {
   min-height: 44px;
 }
 
+@media (max-width: 400px) {
+  .receiving-horizon-select {
+    width: calc(100% + 1rem);
+    max-width: none;
+    margin-inline: -0.5rem;
+  }
+}
+
 .receiving-horizon-body a {
   display: inline-flex;
   align-items: center;

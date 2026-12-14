@@ -6,10 +6,41 @@
   const DIGEST_RE = /^[a-f0-9]{64}$/;
   const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
   const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const SUPPLIER_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 
   function shortCode(id) {
     const text = String(id);
     return UUID_RE.test(text) ? text.slice(0, 8) : text;
+  }
+
+  // Shortest UUID prefix, from 8 characters, that tells the listed shipments apart. Other ids stay whole.
+  // UUIDs share their hyphen positions, so a prefix never stops on a hyphen.
+  function shipmentCodes(ids) {
+    const uuids = ids.filter((id) => UUID_RE.test(String(id))).map((id) => String(id).toLowerCase());
+    const codes = new Map();
+    for (const id of ids) {
+      const text = String(id);
+      if (!UUID_RE.test(text)) {
+        codes.set(id, text);
+        continue;
+      }
+      const lower = text.toLowerCase();
+      let size = 8;
+      while (size < text.length && uuids.some((other) => other !== lower && other.slice(0, size) === lower.slice(0, size))) {
+        size += 1;
+      }
+      codes.set(id, text.slice(0, size));
+    }
+    return codes;
+  }
+
+  // One line per option, codes only (no words to translate): first SKU, +N other SKUs, supplier, code.
+  // Without a valid supplier the caller keeps the earlier option text.
+  function shipmentLabel(shipment, code) {
+    if (!shipment.supplier_id || !code) return null;
+    const skus = [...new Set(shipment.lines.map((line) => line.sku))];
+    const head = skus.length > 1 ? skus[0] + " +" + (skus.length - 1) : skus[0];
+    return [head, shipment.supplier_id, code].join(" \u00b7 ");
   }
 
   function daysBetween(startIso, endIso) {
@@ -95,6 +126,8 @@
 
       cleanShipments.push({
         shipment_id: raw.shipment_id,
+        // A plain supplier code, or null so the option keeps its earlier form. Never invented or rejected.
+        supplier_id: typeof raw.supplier_id === "string" && SUPPLIER_RE.test(raw.supplier_id) ? raw.supplier_id : null,
         lines: cleanLines,
         replacement_shipments: Array.isArray(raw.replacement_shipments)
           ? [...new Set(raw.replacement_shipments.filter(value => isNonEmptyString(value, 128) && value !== raw.shipment_id))]
@@ -675,21 +708,27 @@
     }
 
     const byId = new Map();
+    const codes = shipmentCodes(validated.shipments.map((shipment) => shipment.shipment_id));
     els.select.replaceChildren();
     for (const shipment of validated.shipments) {
       byId.set(shipment.shipment_id, shipment);
       const option = document.createElement("option");
       option.value = shipment.shipment_id;
-      showCopy(
-        option,
-        shipment.lines.length === 1
-          ? "{shipment} ({count} line)"
-          : "{shipment} ({count} lines)",
-        {
-          shipment: shipment.shipment_id,
-          count: shipment.lines.length,
-        }
-      );
+      const label = shipmentLabel(shipment, codes.get(shipment.shipment_id));
+      if (label) {
+        option.textContent = label;
+      } else {
+        showCopy(
+          option,
+          shipment.lines.length === 1
+            ? "{shipment} ({count} line)"
+            : "{shipment} ({count} lines)",
+          {
+            shipment: shipment.shipment_id,
+            count: shipment.lines.length,
+          }
+        );
+      }
       els.select.appendChild(option);
     }
 
