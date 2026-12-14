@@ -24,6 +24,10 @@
   const STRICT_PATH = "receipts/strict.json";
   const PAIRED_PATH = "receipts/paired-promises.json";
   const HEX64_RE = /^[0-9a-f]{64}$/;
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+  const ISO_DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+  // Above this many FEFO exceptions the counts stay, but no list is shown.
+  const MAX_EXCEPTIONS = 5;
   const TIMEOUT_MS = 8000;
 
   const COPY = Object.freeze({
@@ -46,6 +50,7 @@
       fileMissing: "Unavailable ({reason})",
       reconcileOk: "Strict paired plan vs FEFO · {kept} orders in both, {added} only in the paired plan, {removed} only in FEFO.",
       reconcileInconclusive: "Strict rule · Could not match the orders in the two receipts for this version.",
+      exceptionsLabel: "To review: FEFO promises outside the paired plan, with a hypothetical expiry of {expiry}, not confirmed.",
     }),
     "pt-BR": Object.freeze({
       btnIdle: "Verificar evidência publicada",
@@ -66,6 +71,7 @@
       fileMissing: "Indisponível ({reason})",
       reconcileOk: "Pareado e FEFO na regra estrita · {kept} pedidos em comum, {added} só no pareado, {removed} só no FEFO.",
       reconcileInconclusive: "Regra estrita · Não foi possível conferir os pedidos nos dois recibos desta versão.",
+      exceptionsLabel: "Para revisar: promessas FEFO fora do plano pareado, com validade hipotética de {expiry}, não confirmada.",
     }),
     es: Object.freeze({
       btnIdle: "Verificar evidencia publicada",
@@ -86,6 +92,7 @@
       fileMissing: "No disponible ({reason})",
       reconcileOk: "Plan emparejado y FEFO con regla estricta · {kept} pedidos en común, {added} solo en el emparejado, {removed} solo en FEFO.",
       reconcileInconclusive: "Regla estricta · No se pudieron cotejar los pedidos de los dos comprobantes de esta versión.",
+      exceptionsLabel: "Para revisar: promesas FEFO fuera del plan emparejado, con vencimiento hipotético del {expiry}, sin confirmar.",
     }),
     "zh-Hans": Object.freeze({
       btnIdle: "核验已发布证据",
@@ -106,6 +113,7 @@
       fileMissing: "不可用（{reason}）",
       reconcileOk: "严格规则 · 两个方案共同满足 {kept} 个订单，仅配对方案满足 {added} 个，仅 FEFO 满足 {removed} 个。",
       reconcileInconclusive: "严格规则 · 无法核对此版本两份凭证中的订单。",
+      exceptionsLabel: "待复核：配对方案未满足的 FEFO 承诺，到期日 {expiry} 为假设，未经确认。",
     }),
   });
 
@@ -285,7 +293,33 @@
         if (!same(keys, Object.keys(byDate).sort()) || keys.some(function (k) { return lost[k] !== byDate[k]; })) return fail("lost_fefo_by_date dates disagree");
       }
 
-      return { ok: true, reason: "", result: { kept: kept, added: added, removed: removed } };
+      // FEFO promises the paired plan does not keep, named only when both receipts prove them:
+      // dated in fefo_only, full lowercase UUIDs, canonical days and an 8-character code that is
+      // unique among every order of the published, FEFO and paired plans. Otherwise counts only.
+      var exceptions = null;
+      var isDay = function (v) {
+        if (typeof v !== "string" || !ISO_DAY_RE.test(v)) return false;
+        var dt = new Date(v + "T00:00:00Z");
+        return !isNaN(dt.getTime()) && dt.toISOString().slice(0, 10) === v;
+      };
+      var lostIds = minus(fefo, pair);
+      if (dated && lostIds.size > 0 && lostIds.size === removed && lostIds.size <= MAX_EXCEPTIONS && isDay(rec.expires_on)) {
+        var universe = union(union(original, fefo), pair);
+        var list = [];
+        var valid = true;
+        lostIds.forEach(function (id) {
+          var code = typeof id === "string" ? id.slice(0, 8) : "";
+          if (!UUID_RE.test(id) || !isDay(shipBy[id])) { valid = false; return; }
+          universe.forEach(function (other) { if (other !== id && String(other).slice(0, 8) === code) valid = false; });
+          list.push({ id: id, code: code, ship_by: shipBy[id] });
+        });
+        if (valid) {
+          list.sort(function (a, b) { return a.ship_by < b.ship_by ? -1 : a.ship_by > b.ship_by ? 1 : (a.id < b.id ? -1 : 1); });
+          exceptions = { expiry: rec.expires_on, items: list };
+        }
+      }
+
+      return { ok: true, reason: "", result: { kept: kept, added: added, removed: removed }, exceptions: exceptions };
     } catch (err) {
       return fail(typeof err === "string" ? err : "malformed receipt");
     }
@@ -329,13 +363,89 @@
 
     let locale = readLocale();
     let running = false;
-    let state = { kind: "idle", reasonKey: "", items: [], reconcile: null };
+    let state = { kind: "idle", reasonKey: "", items: [], reconcile: null, exceptions: null };
+    // Nodes of the FEFO exception list currently in the panel, so policy or scenario changes
+    // can add or remove only them, without rebuilding the panel, moving focus or closing details.
+    let recNode = null;
+    let exNodes = null;
 
     function t(key, vars) {
       const dict = COPY[locale] || COPY.en;
       const tpl = dict[key] || COPY.en[key] || key;
       const values = { count: FIXED_PATHS.length, ...vars };
       return tpl.replace(/\{(\w+)\}/g, (match, name) => Object.hasOwn(values, name) ? String(values[name]) : match);
+    }
+
+    // Exceptions belong to the strict rule and the default shipment scenario only.
+    function viewAllowsExceptions() {
+      const strictTab = document.getElementById("tab-strict");
+      if (strictTab) {
+        if (strictTab.getAttribute("aria-selected") !== "true") return false;
+      } else {
+        const other = document.getElementById("tab-inclusive");
+        if (other && other.getAttribute("aria-selected") === "true") return false;
+      }
+      const choice = document.getElementById("stress-choice");
+      if (choice && choice.value !== "0") return false;
+      return true;
+    }
+
+    function formatDay(iso, withYear) {
+      try {
+        return new Intl.DateTimeFormat(locale, {
+          day: "numeric", month: "short", ...(withYear ? { year: "numeric" } : {}), timeZone: "UTC",
+        }).format(new Date(iso + "T00:00:00Z"));
+      } catch {
+        return iso;
+      }
+    }
+
+    function buildExceptions() {
+      const ex = state.exceptions;
+      if (state.kind !== "verified" || !state.reconcile || !ex || !viewAllowsExceptions()) return null;
+      const label = el("p", "ve-exceptions-label", t("exceptionsLabel", { expiry: formatDay(ex.expiry, true) }));
+      const ul = el("ul", "ve-exceptions");
+      for (const item of ex.items) {
+        const li = el("li", "ve-exception");
+        const code = el("code", "", item.code);
+        code.title = item.id;
+        const time = el("time", "", formatDay(item.ship_by, false));
+        time.setAttribute("datetime", item.ship_by);
+        li.append(code, el("span", "", " · "), time);
+        ul.append(li);
+      }
+      return [label, ul];
+    }
+
+    // Add or remove only the exception nodes. Falls back to a full render where the
+    // engine cannot insert after a node.
+    function syncExceptions() {
+      if (state.kind !== "verified" || !recNode) return;
+      const want = Boolean(state.reconcile && state.exceptions && viewAllowsExceptions());
+      const have = Boolean(exNodes);
+      if (want === have) return;
+      if (want) {
+        const next = buildExceptions();
+        if (!next) return;
+        if (typeof recNode.after !== "function") { render(); return; }
+        recNode.after(next[0], next[1]);
+        exNodes = next;
+      } else {
+        if (typeof exNodes[0].remove !== "function") { render(); return; }
+        exNodes[0].remove();
+        exNodes[1].remove();
+        exNodes = null;
+      }
+    }
+
+    let syncQueued = false;
+    function queueSync() {
+      if (syncQueued) return;
+      syncQueued = true;
+      setTimeout(() => {
+        syncQueued = false;
+        syncExceptions();
+      }, 0);
     }
 
     function render() {
@@ -345,6 +455,8 @@
       else btn.removeAttribute("aria-disabled");
       btn.setAttribute("aria-busy", running ? "true" : "false");
 
+      recNode = null;
+      exNodes = null;
       if (state.kind === "idle") {
         panel.hidden = true;
         panel.replaceChildren();
@@ -354,6 +466,13 @@
       panel.hidden = false;
       panel.setAttribute("data-state", state.kind);
       panel.setAttribute("role", state.kind === "mismatch" || state.kind === "inconclusive" ? "alert" : "status");
+      let wasOpen = null;
+      if (Array.isArray(panel.children) || (panel.children && typeof panel.children.length === "number")) {
+        for (let i = 0; i < panel.children.length; i += 1) {
+          const child = panel.children[i];
+          if (child && child.className === "ve-details" && state.items.length > 0) wasOpen = Boolean(child.open);
+        }
+      }
       panel.replaceChildren();
 
       const titleKey = state.kind === "pending"
@@ -372,12 +491,16 @@
           : el("p", "ve-reconcile", t("reconcileInconclusive"));
         recEl.setAttribute("data-reconcile", state.reconcile ? "ok" : "inconclusive");
         panel.append(recEl);
+        recNode = recEl;
+        exNodes = buildExceptions();
+        if (exNodes) panel.append(exNodes[0], exNodes[1]);
       }
       panel.append(el("p", "ve-scope", t("scopeNote")));
 
       if (state.items.length > 0) {
         const details = el("details", "ve-details");
-        if (state.kind === "mismatch" || state.kind === "inconclusive") details.open = true;
+        if (wasOpen !== null) details.open = wasOpen;
+        else if (state.kind === "mismatch" || state.kind === "inconclusive") details.open = true;
         details.append(el("summary", "ve-summary", t("detailsSummary")));
         const ul = el("ul", "ve-list");
         for (const item of state.items) {
@@ -464,6 +587,7 @@
           state = { kind: "inconclusive", reasonKey: "reasonTimeout", items, reconcile: null };
         } else if (items.every((it) => it.ok) && items.length === FIXED_PATHS.length) {
           let reconcile = null;
+          let exceptions = null;
           const strictItem = items.find((it) => it.path === STRICT_PATH);
           const pairedItem = items.find((it) => it.path === PAIRED_PATH);
           if (
@@ -475,20 +599,25 @@
             const pairedObj = decodeJsonBytes(verifiedBytes[PAIRED_PATH]);
             if (strictObj && pairedObj) {
               try {
-                const candidate = reconcileStrict(strictObj, pairedObj);
+                const checked = reconcileStrictCheck(strictObj, pairedObj);
+                const candidate = checked.result;
                 if (isValidReconcile(candidate)) {
                   reconcile = {
                     kept: candidate.kept,
                     added: candidate.added,
                     removed: candidate.removed,
                   };
+                  if (checked.exceptions && checked.exceptions.items.length === candidate.removed) {
+                    exceptions = checked.exceptions;
+                  }
                 }
               } catch {
                 reconcile = null;
+                exceptions = null;
               }
             }
           }
-          state = { kind: "verified", reasonKey: "", items, reconcile };
+          state = { kind: "verified", reasonKey: "", items, reconcile, exceptions };
         } else if (items.some((it) => !it.ok && it.computed)) {
           state = { kind: "mismatch", reasonKey: "reasonMismatch", items, reconcile: null };
         } else {
@@ -524,6 +653,23 @@
     }
 
     btn.addEventListener("click", runCheck);
+
+    // Policy tabs and the shipment scenario: listen only where they live, never the whole page.
+    const tablist = document.getElementById("policy-tablist");
+    if (tablist && typeof tablist.addEventListener === "function") {
+      tablist.addEventListener("click", queueSync);
+      tablist.addEventListener("keydown", queueSync);
+      if (typeof MutationObserver === "function") {
+        new MutationObserver(queueSync).observe(tablist, {
+          subtree: true, childList: true, attributes: true, attributeFilter: ["aria-selected"],
+        });
+      }
+    }
+    if (typeof document.addEventListener === "function") {
+      document.addEventListener("change", (event) => {
+        if (event && event.target && event.target.id === "stress-choice") queueSync();
+      });
+    }
 
     const sel = document.getElementById("lang-select");
     if (sel) {

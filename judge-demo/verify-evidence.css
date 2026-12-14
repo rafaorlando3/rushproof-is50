@@ -74,6 +74,54 @@
   border-inline-start: 3px solid var(--warn-border);
 }
 
+.ve-panel .ve-exceptions-label {
+  margin: 2px 0 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text, #1c1917);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.ve-panel ul.ve-exceptions {
+  margin: 0;
+  padding: 0 0 0 12px;
+  list-style: none;
+  border-inline-start: 2px solid var(--accent, #1d5b4c);
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ve-panel ul.ve-exceptions li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  color: var(--text, #1c1917);
+  font-size: 0.82rem;
+  line-height: 1.4;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ve-panel ul.ve-exceptions code {
+  font-family: var(--mono, ui-monospace, monospace);
+  font-weight: 700;
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+
+.ve-panel ul.ve-exceptions time {
+  color: var(--muted, #57534e);
+  font-variant-numeric: tabular-nums;
+}
+
+.ve-panel[data-state="inconclusive"] ul.ve-exceptions time,
+.ve-panel[data-state="mismatch"] ul.ve-exceptions time {
+  color: inherit;
+}
+
 .ve-scope {
   margin: 0;
   font-size: 0.8rem;

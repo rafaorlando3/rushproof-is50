@@ -1,0 +1,419 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const { webcrypto } = require("node:crypto");
+const fs = require("node:fs");
+const path = require("node:path");
+const { test } = require("node:test");
+const vm = require("node:vm");
+
+const demoDir = path.join(__dirname, "../judge-demo");
+const scriptSource = fs.readFileSync(path.join(demoDir, "verify-evidence.js"), "utf8");
+const cssSource = fs.readFileSync(path.join(demoDir, "verify-evidence.css"), "utf8");
+
+const EXPECTED_LOST = [
+  { prefix: "5dd8951b", date: "2026-12-17" },
+  { prefix: "b6e91426", date: "2026-12-18" },
+  { prefix: "f43b0052", date: "2026-12-19" },
+];
+
+function readLocalAsset(url) {
+  const rel = String(url).replace(/^\.\//, "");
+  const full = path.join(demoDir, rel);
+  if (!fs.existsSync(full)) return { ok: false, status: 404 };
+  const buf = fs.readFileSync(full);
+  return {
+    ok: true,
+    status: 200,
+    async json() { return JSON.parse(buf.toString("utf8")); },
+    async arrayBuffer() {
+      return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
+    },
+  };
+}
+
+function bootVerifyEvidence(fetchImpl, { lang = "en", policy = "strict", includeStress = true, stressValue = "0" } = {}) {
+  const byId = new Map();
+  let activeElement = null;
+
+  function makeElement(tag, id = "") {
+    const attrs = new Map();
+    const listeners = new Map();
+    const children = [];
+    let disabled = false;
+
+    const el = {
+      tagName: tag.toUpperCase(),
+      id,
+      className: "",
+      textContent: "",
+      title: "",
+      value: "",
+      hidden: false,
+      open: false,
+      children,
+      parentNode: null,
+      get disabled() { return disabled; },
+      set disabled(val) {
+        const next = Boolean(val);
+        disabled = next;
+        if (next && activeElement === el) activeElement = body;
+      },
+      focus() {
+        if (!disabled) activeElement = el;
+      },
+      setAttribute(name, value) {
+        attrs.set(name, String(value));
+        if (name === "disabled") el.disabled = true;
+      },
+      getAttribute(name) { return attrs.has(name) ? attrs.get(name) : null; },
+      removeAttribute(name) {
+        attrs.delete(name);
+        if (name === "disabled") el.disabled = false;
+      },
+      addEventListener(type, fn) {
+        if (!listeners.has(type)) listeners.set(type, []);
+        listeners.get(type).push(fn);
+      },
+      dispatchEvent(ev) {
+        const type = typeof ev === "string" ? ev : ev.type;
+        const eventObj = typeof ev === "string" ? { type, target: el } : ev;
+        return Promise.all((listeners.get(type) || []).map((fn) => fn(eventObj)));
+      },
+      click() {
+        if (disabled) return;
+        return Promise.all((listeners.get("click") || []).map((fn) => fn({ type: "click", target: el })));
+      },
+      replaceChildren(...items) {
+        children.length = 0;
+        for (const item of items) {
+          if (item && typeof item === "object") item.parentNode = el;
+          children.push(item);
+        }
+      },
+      append(...items) {
+        for (const item of items) {
+          if (item && typeof item === "object") item.parentNode = el;
+          children.push(item);
+        }
+      },
+      appendChild(item) {
+        if (item && typeof item === "object") item.parentNode = el;
+        children.push(item);
+        return item;
+      },
+      remove() {
+        if (el.parentNode) {
+          const idx = el.parentNode.children.indexOf(el);
+          if (idx >= 0) el.parentNode.children.splice(idx, 1);
+          el.parentNode = null;
+        }
+      },
+      querySelector(selector) {
+        return findFirst(el, selector);
+      },
+      querySelectorAll(selector) {
+        const out = [];
+        collectAll(el, selector, out);
+        return out;
+      },
+    };
+    return el;
+  }
+
+  function matchesSimple(node, selector) {
+    if (!node || typeof node !== "object" || !node.tagName) return false;
+    const sel = selector.trim();
+    if (sel.startsWith("#")) return node.id === sel.slice(1);
+    if (sel.startsWith(".")) {
+      return String(node.className || "").split(/\s+/).includes(sel.slice(1));
+    }
+    const attrRole = /^\[role="([^"]+)"\]\[aria-selected="([^"]+)"\]$/.exec(sel);
+    if (attrRole) {
+      return node.getAttribute("role") === attrRole[1] && node.getAttribute("aria-selected") === attrRole[2];
+    }
+    const tagClass = /^([a-z]+)\.([a-z0-9_-]+)$/i.exec(sel);
+    if (tagClass) {
+      return node.tagName === tagClass[1].toUpperCase()
+        && String(node.className || "").split(/\s+/).includes(tagClass[2]);
+    }
+    const tagAttr = /^([a-z]+)\[([a-z0-9_-]+)\]$/i.exec(sel);
+    if (tagAttr) {
+      return node.tagName === tagAttr[1].toUpperCase() && node.getAttribute(tagAttr[2]) !== null;
+    }
+    return node.tagName === sel.toUpperCase();
+  }
+
+  function collectAll(root, selector, out) {
+    for (const child of root.children || []) {
+      if (typeof child !== "object" || !child) continue;
+      if (matchesSimple(child, selector)) out.push(child);
+      collectAll(child, selector, out);
+    }
+  }
+
+  function findFirst(root, selector) {
+    const out = [];
+    collectAll(root, selector, out);
+    return out[0] || null;
+  }
+
+  const body = makeElement("body", "body");
+  activeElement = body;
+
+  const btn = makeElement("button", "verify-evidence-btn");
+  const panel = makeElement("div", "verify-evidence-panel");
+  panel.hidden = true;
+  const provJump = makeElement("a", "prov-jump");
+  const langSelect = makeElement("select", "lang-select");
+  langSelect.value = lang;
+
+  const tablist = makeElement("div", "policy-tablist");
+  tablist.setAttribute("role", "tablist");
+  const tabStrict = makeElement("button", "tab-strict");
+  tabStrict.setAttribute("role", "tab");
+  tabStrict.setAttribute("aria-selected", policy === "strict" ? "true" : "false");
+  const tabInclusive = makeElement("button", "tab-inclusive");
+  tabInclusive.setAttribute("role", "tab");
+  tabInclusive.setAttribute("aria-selected", policy === "inclusive" ? "true" : "false");
+  tablist.append(tabStrict, tabInclusive);
+
+  const policyPanel = makeElement("div", "policy-panel");
+  policyPanel.setAttribute("aria-labelledby", policy === "strict" ? "tab-strict" : "tab-inclusive");
+
+  body.append(langSelect, tablist, policyPanel, btn, panel, provJump);
+  for (const node of [btn, panel, provJump, langSelect, tablist, tabStrict, tabInclusive, policyPanel]) {
+    byId.set(node.id, node);
+  }
+
+  let stressChoice = null;
+  if (includeStress) {
+    stressChoice = makeElement("select", "stress-choice");
+    stressChoice.value = stressValue;
+    body.append(stressChoice);
+    byId.set(stressChoice.id, stressChoice);
+  }
+
+  const docListeners = new Map();
+  const doc = {
+    readyState: "complete",
+    body,
+    documentElement: { lang },
+    get activeElement() { return activeElement; },
+    getElementById: (id) => byId.get(id) || null,
+    querySelector: (selector) => findFirst(body, selector),
+    querySelectorAll: (selector) => {
+      const out = [];
+      collectAll(body, selector, out);
+      return out;
+    },
+    createElement: (tag) => makeElement(tag),
+    addEventListener(type, fn) {
+      if (!docListeners.has(type)) docListeners.set(type, []);
+      docListeners.get(type).push(fn);
+    },
+    dispatchEvent(ev) {
+      const type = typeof ev === "string" ? ev : ev.type;
+      return Promise.all((docListeners.get(type) || []).map((fn) => fn(ev)));
+    },
+  };
+
+  const sandbox = {
+    window: { innerHeight: 720 },
+    document: doc,
+    fetch: fetchImpl,
+    crypto: webcrypto,
+    AbortController,
+    setTimeout(fn, ms) {
+      const t = setTimeout(fn, ms);
+      if (t && typeof t.unref === "function") t.unref();
+      return t;
+    },
+    clearTimeout,
+    Promise,
+    Object,
+    Array,
+    String,
+    Number,
+    Set,
+    Map,
+    Uint8Array,
+    TextDecoder,
+    MutationObserver: class {
+      observe() {}
+      disconnect() {}
+    },
+  };
+
+  vm.runInNewContext(scriptSource, sandbox);
+  return { doc, body, btn, panel, langSelect, tablist, tabStrict, tabInclusive, policyPanel, stressChoice };
+}
+
+function selectPolicy(env, nextPolicy) {
+  env.tabStrict.setAttribute("aria-selected", nextPolicy === "strict" ? "true" : "false");
+  env.tabInclusive.setAttribute("aria-selected", nextPolicy === "inclusive" ? "true" : "false");
+  env.policyPanel.setAttribute("aria-labelledby", nextPolicy === "strict" ? "tab-strict" : "tab-inclusive");
+  const target = nextPolicy === "strict" ? env.tabStrict : env.tabInclusive;
+  return Promise.all([
+    target.click(),
+    env.tablist.dispatchEvent({ type: "click", target }),
+    env.doc.dispatchEvent({ type: "click", target }),
+  ]);
+}
+
+function getExceptionsElements(panel) {
+  const label = panel.querySelector(".ve-exceptions-label");
+  const list = panel.querySelector("ul.ve-exceptions");
+  return { label, list };
+}
+
+function assertExpectedThreeExceptions(panel) {
+  const reconcile = panel.querySelector(".ve-reconcile");
+  assert.ok(reconcile, ".ve-reconcile must be rendered");
+  const { label, list } = getExceptionsElements(panel);
+  assert.ok(label, ".ve-exceptions-label must be rendered after .ve-reconcile");
+  assert.ok(label.textContent.trim().length > 0, ".ve-exceptions-label must have context text");
+  assert.ok(list, "ul.ve-exceptions must be rendered after .ve-reconcile");
+
+  const idxReconcile = panel.children.indexOf(reconcile);
+  const idxLabel = panel.children.indexOf(label);
+  const idxList = panel.children.indexOf(list);
+  assert.ok(idxReconcile >= 0 && idxLabel > idxReconcile && idxList > idxLabel, "order: .ve-reconcile -> .ve-exceptions-label -> ul.ve-exceptions");
+
+  const items = list.children.filter((c) => c.tagName === "LI");
+  assert.equal(items.length, 3, "ul.ve-exceptions must render exactly 3 li items");
+
+  const parsed = items.map((li) => {
+    const code = li.querySelector("code");
+    const time = li.querySelector("time[datetime]");
+    assert.ok(code, "each li must contain <code>");
+    assert.ok(time, "each li must contain <time datetime>");
+    return {
+      prefix: code.textContent.trim(),
+      date: time.getAttribute("datetime"),
+    };
+  });
+  assert.deepEqual(parsed, EXPECTED_LOST, "must list the exact 3 FEFO orders left out by paired strict plan");
+}
+
+test("positive: strict + default stress (value=0) renders .ve-exceptions-label and ul.ve-exceptions with 3 FEFO-dropped IDs and dates without stealing focus", async () => {
+  const env = bootVerifyEvidence(async (url) => readLocalAsset(url), {
+    lang: "en",
+    policy: "strict",
+    includeStress: true,
+    stressValue: "0",
+  });
+
+  env.btn.focus();
+  await env.btn.click();
+
+  assert.equal(env.panel.getAttribute("data-state"), "verified");
+  assert.equal(env.doc.activeElement, env.btn, "verification must not steal focus");
+  assertExpectedThreeExceptions(env.panel);
+});
+
+test("positive: strict with absent #stress-choice still renders the 3 verified exceptions", async () => {
+  const env = bootVerifyEvidence(async (url) => readLocalAsset(url), {
+    lang: "en",
+    policy: "strict",
+    includeStress: false,
+  });
+
+  await env.btn.click();
+  assert.equal(env.panel.getAttribute("data-state"), "verified");
+  assertExpectedThreeExceptions(env.panel);
+});
+
+test("positive: hides ul.ve-exceptions on inclusive tab or non-default stress scenario (value=1)", async () => {
+  const env = bootVerifyEvidence(async (url) => readLocalAsset(url), {
+    lang: "en",
+    policy: "strict",
+    includeStress: true,
+    stressValue: "0",
+  });
+
+  await env.btn.click();
+  assertExpectedThreeExceptions(env.panel);
+
+  // Switch to inclusive tab -> must hide exceptions
+  await selectPolicy(env, "inclusive");
+  await new Promise(resolve => setTimeout(resolve, 0)); // flush queueSync after tab click
+  const afterInclusive = getExceptionsElements(env.panel);
+  assert.equal(Boolean(afterInclusive.list && !afterInclusive.list.hidden), false, "inclusive policy must hide ul.ve-exceptions");
+
+  // Switch back to strict, then change stress-choice to non-default ('1') -> must hide exceptions
+  await selectPolicy(env, "strict");
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assertExpectedThreeExceptions(env.panel);
+  env.stressChoice.value = "1";
+  await env.stressChoice.dispatchEvent({ type: "change", target: env.stressChoice });
+  await env.doc.dispatchEvent({ type: "change", target: env.stressChoice }); // delegated change listener
+  await new Promise(resolve => setTimeout(resolve, 0));
+  const afterStress = getExceptionsElements(env.panel);
+  assert.equal(Boolean(afterStress.list && !afterStress.list.hidden), false, "non-default stress scenario must hide ul.ve-exceptions");
+});
+
+test("positive: translates .ve-exceptions-label across all 4 languages while keeping 8-char codes and ISO dates", async () => {
+  const labels = new Set();
+  for (const lang of ["en", "pt-BR", "es", "zh-Hans"]) {
+    const env = bootVerifyEvidence(async (url) => readLocalAsset(url), {
+      lang,
+      policy: "strict",
+      includeStress: true,
+      stressValue: "0",
+    });
+    await env.btn.click();
+    assertExpectedThreeExceptions(env.panel);
+    labels.add(env.panel.querySelector(".ve-exceptions-label").textContent.trim());
+  }
+  assert.equal(labels.size, 4, "all 4 languages must provide distinct .ve-exceptions-label copy");
+});
+
+test("negative: pre-click first-minute state keeps panel hidden with no ul.ve-exceptions", () => {
+  const env = bootVerifyEvidence(async (url) => readLocalAsset(url));
+  assert.equal(env.panel.hidden, true);
+  assert.equal(env.panel.querySelector("ul.ve-exceptions"), null);
+  assert.equal(env.panel.querySelector(".ve-exceptions-label"), null);
+});
+
+test("negative: tampered paired-promises.json fails closed and never renders ul.ve-exceptions", async () => {
+  const env = bootVerifyEvidence(async (url) => {
+    const asset = readLocalAsset(url);
+    if (!String(url).includes("paired-promises.json")) return asset;
+    const raw = JSON.parse(fs.readFileSync(path.join(demoDir, "receipts/paired-promises.json"), "utf8"));
+    raw.protected_count = 122;
+    const tampered = Buffer.from(JSON.stringify(raw), "utf8");
+    return {
+      ok: true,
+      status: 200,
+      async json() { return raw; },
+      async arrayBuffer() { return tampered.buffer.slice(tampered.byteOffset, tampered.byteOffset + tampered.byteLength); },
+    };
+  });
+
+  await env.btn.click();
+  assert.notEqual(env.panel.getAttribute("data-state"), "verified");
+  assert.equal(env.panel.querySelector("ul.ve-exceptions"), null);
+  assert.equal(env.panel.querySelector(".ve-exceptions-label"), null);
+});
+
+test("negative: manifest 503 failure never renders ul.ve-exceptions", async () => {
+  const env = bootVerifyEvidence(async (url) => {
+    if (String(url).includes("verify-manifest.json")) return { ok: false, status: 503 };
+    return readLocalAsset(url);
+  });
+
+  await env.btn.click();
+  assert.equal(env.panel.getAttribute("data-state"), "inconclusive");
+  assert.equal(env.panel.querySelector("ul.ve-exceptions"), null);
+  assert.equal(env.panel.querySelector(".ve-exceptions-label"), null);
+});
+
+test("css: verify-evidence.css scopes .ve-exceptions-label and ul.ve-exceptions under .ve-panel without global rules or card boxes", () => {
+  assert.match(cssSource, /\.ve-panel\s+\.ve-exceptions-label\s*\{[^}]*overflow-wrap:\s*anywhere;/s);
+  assert.match(cssSource, /\.ve-panel\s+ul\.ve-exceptions\s*\{[^}]*list-style:\s*none;/s);
+  assert.match(cssSource, /\.ve-panel\s+ul\.ve-exceptions\s+li\s*\{[^}]*flex-wrap:\s*wrap;/s);
+  assert.match(cssSource, /\.ve-panel\s+ul\.ve-exceptions\s+code\s*\{[^}]*font-family:/s);
+  assert.match(cssSource, /\.ve-panel\s+ul\.ve-exceptions\s+time\s*\{/s);
+  assert.doesNotMatch(cssSource, /^\s*(ul|li|code|time)\s*\{/m, "no global element rules added");
+});
