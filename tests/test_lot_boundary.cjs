@@ -82,7 +82,8 @@ function makeDocument() {
   return doc;
 }
 
-async function mountExample(bytes = DATA) {
+// Mounts the real example. With open=false nothing is opened, so a test can check the closed entry.
+async function mountExample(bytes = DATA, { open = true } = {}) {
   const doc = makeDocument();
   let language = 'en';
   const sandbox = {
@@ -96,17 +97,23 @@ async function mountExample(bytes = DATA) {
   };
   sandbox.globalThis = sandbox;
   vm.runInNewContext(SCRIPT, sandbox, { filename: 'lot-rule.js' });
-  const fetcher = async () => ({ ok: true, arrayBuffer: async () => Uint8Array.from(bytes).buffer });
+  let fetches = 0;
+  const fetcher = async () => {
+    fetches += 1;
+    return { ok: true, arrayBuffer: async () => Uint8Array.from(bytes).buffer };
+  };
   const api = sandbox.LotRuleExample.mount(doc, fetcher);
   assert.ok(api, 'example mounted');
-  api.details.open = true;
-  api.details.dispatch('toggle');
-  await api.ready();
+  if (open) {
+    api.details.open = true;
+    api.details.dispatch('toggle');
+    await api.ready();
+  }
   const setLanguage = (next) => {
     language = next;
     for (const fn of doc.listeners.get('holidayrush:languagechange') || []) fn({});
   };
-  return { doc, api, setLanguage };
+  return { doc, api, setLanguage, fetches: () => fetches };
 }
 
 // A whole number: no digit around it, and not part of a decimal or thousands group (a final period is fine).
@@ -224,5 +231,66 @@ test('trail: 114 reserved, 26 free, 16 refilled for 9 orders, 10 left, from 7c6c
     for (const number of [114, 26, 16, 9, 10]) assert.ok(has(text, number), `${language}: ${number} stated`);
     assert.ok(text.includes('7c6c1fec') && text.includes('dc6f93ce'), `${language}: origin and destination lots named`);
     for (const wrong of [103, 119, 109, 166, 249]) assert.ok(!has(text, wrong), `${language}: 93 or 233 mixed into the balance (${wrong})`);
+  }
+});
+
+// IS50-DESCOBERTA-1520-ATRASO. The closed #lot-rule-choice label names a fixed example about lots, the balance
+// and the delayed dispatch, in each language. It names no SKU and shows no result: PART004 stays inside the
+// example. Word families are broad on purpose, so the wording stays free.
+// Changing language with the panel closed only relabels: no example load, summary stays closed.
+const LABEL = {
+  en: { example: /\b(example|sample|simulat\w*)\b/i, lots: /\blots?\b/i,
+    balance: /\b(balance|left|remain\w*|free|available)\b/i, delay: /\b(delay\w*|late|postpon\w*|held)\b/i },
+  'pt-BR': { example: /\b(exemplo|simula\S*)/i, lots: /\blotes?\b/i,
+    balance: /\b(saldo|sobra\w*|restante\w*|livre\w*|dispon\S*)/i, delay: /\b(atras\S*|adia\S*)/i },
+  es: { example: /\b(ejemplo|simula\S*)/i, lots: /\blotes?\b/i,
+    balance: /\b(saldo|restante\w*|sobra\w*|libre\w*|disponible\w*|queda\w*)/i, delay: /\b(retras\S*|demora\w*|aplaz\S*)/i },
+  'zh-Hans': { example: /\u793a\u4f8b|\u6a21\u62df/, lots: /\u6279\u6b21/,
+    balance: /\u4f59\u91cf|\u5269\u4f59|\u7ed3\u4f59|\u4f59\u989d|\u53ef\u7528/, delay: /\u5ef6\u8fdf|\u63a8\u8fdf|\u5ef6\u8bef|\u5ef6\u540e/ },
+};
+const RESULTS = [10, 16, 26, 93, 114, 140, 233];
+
+test('closed entry: the #lot-rule-choice label names the example, lots, balance and delay, with no SKU or result', async () => {
+  const { doc, api, setLanguage, fetches } = await mountExample(DATA, { open: false });
+  const choice = doc.getElementById('lot-rule-choice');
+  assert.ok(choice, '#lot-rule-choice exists before opening');
+  assert.equal(choice, api.details);
+  const labels = new Set();
+  for (const language of LANGUAGES) {
+    setLanguage(language);
+    const summary = choice.children.find((c) => c.tagName === 'SUMMARY');
+    assert.ok(summary, `${language}: summary present`);
+    const label = summary.textContent;
+    for (const [concept, pattern] of Object.entries(LABEL[language])) {
+      assert.match(label, pattern, `${language}: ${concept} named in the closed label`);
+    }
+    assert.doesNotMatch(label, /PART\s*\d+/i, `${language}: no SKU in the general label`);
+    for (const number of RESULTS) assert.ok(!has(label, number), `${language}: no result (${number}) in the closed label`);
+    assert.ok(!/[\u2014\u2013;]/.test(label), `${language}: no dash or semicolon`);
+    labels.add(label);
+  }
+  assert.equal(labels.size, 4, 'label translated in each language');
+  assert.equal(fetches(), 0, 'reading the label loads nothing');
+});
+
+test('closed entry: a language change does not load the example or open the summary, and PART004 stays inside', async () => {
+  const { doc, api, setLanguage, fetches } = await mountExample(DATA, { open: false });
+  for (const language of [...LANGUAGES, 'en']) {
+    setLanguage(language);
+    await new Promise((done) => setImmediate(done));
+    assert.equal(api.details.open, false, `${language}: summary stays closed`);
+    assert.equal(fetches(), 0, `${language}: no example request while closed`);
+    assert.equal(api.content.children.length, 0, `${language}: nothing rendered while closed`);
+    assert.equal(api.ready(), null, `${language}: loading not started`);
+  }
+  api.details.open = true;
+  api.details.dispatch('toggle');
+  await api.ready();
+  assert.equal(fetches(), 1, 'one load when the reader opens it');
+  for (const language of LANGUAGES) {
+    setLanguage(language);
+    const free = doc.getElementById('lot-rule-free');
+    const summary = free && free.children.find((c) => c.tagName === 'SUMMARY');
+    assert.ok(summary && /PART004/.test(summary.textContent), `${language}: PART004 kept in the inner control`);
   }
 });

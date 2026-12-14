@@ -9,7 +9,7 @@
 
   const COPY = {
     en: {
-      summary: "Example \u00b7 Which lots fit this basket?",
+      summary: "Example \u00b7 Which lots fit? Stock left if late",
       loading: "Loading the lot rule example.",
       unavailable: "The lot rule example is not available right now. Nothing was changed.",
       unverified: "The lot rule example could not be verified, so it is not shown. Nothing was changed.",
@@ -50,7 +50,7 @@
       caveat: "Example only. Use the confirmed pick list and check physical lots and expiry dates.",
     },
     "pt-BR": {
-      summary: "Exemplo \u00b7 Quais lotes usar nesta cesta?",
+      summary: "Exemplo \u00b7 Quais lotes usar? Saldo ap\u00f3s atraso",
       loading: "Carregando o exemplo de regra de lote.",
       unavailable: "O exemplo de regra de lote n\u00e3o est\u00e1 dispon\u00edvel agora. Nada foi alterado.",
       unverified: "N\u00e3o foi poss\u00edvel verificar o exemplo de regra de lote, por isso ele n\u00e3o \u00e9 exibido. Nada foi alterado.",
@@ -91,7 +91,7 @@
       caveat: "Exemplo. Use a lista de separa\u00e7\u00e3o confirmada e confira lotes e validades.",
     },
     es: {
-      summary: "Ejemplo \u00b7 \u00bfQu\u00e9 lotes usar para esta cesta?",
+      summary: "Ejemplo \u00b7 Lotes y saldo con demora",
       loading: "Cargando el ejemplo de regla de lote.",
       unavailable: "El ejemplo de regla de lote no est\u00e1 disponible ahora. No se cambi\u00f3 nada.",
       unverified: "No se pudo verificar el ejemplo de regla de lote, por eso no se muestra. No se cambi\u00f3 nada.",
@@ -132,7 +132,7 @@
       caveat: "Ejemplo. Usa la lista de preparaci\u00f3n confirmada y verifica lotes y caducidades.",
     },
     "zh-Hans": {
-      summary: "\u793a\u4f8b \u00b7 \u8fd9\u4efd\u8ba2\u5355\u53ef\u7528\u54ea\u4e9b\u6279\u6b21\uff1f",
+      summary: "\u793a\u4f8b \u00b7 \u6279\u6b21\u9009\u62e9\u4e0e\u5ef6\u8fdf\u540e\u4f59\u91cf",
       loading: "\u6b63\u5728\u52a0\u8f7d\u6279\u6b21\u89c4\u5219\u793a\u4f8b\u3002",
       unavailable: "\u6279\u6b21\u89c4\u5219\u793a\u4f8b\u6682\u65f6\u4e0d\u53ef\u7528\u3002\u672a\u505a\u4efb\u4f55\u66f4\u6539\u3002",
       unverified: "\u65e0\u6cd5\u9a8c\u8bc1\u6279\u6b21\u89c4\u5219\u793a\u4f8b\uff0c\u56e0\u6b64\u4e0d\u4e88\u663e\u793a\u3002\u672a\u505a\u4efb\u4f55\u66f4\u6539\u3002",
