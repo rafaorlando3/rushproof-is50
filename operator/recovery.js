@@ -1325,11 +1325,28 @@
       }
 
       const active = document.activeElement;
-      if (window.location.hash === "#receiving-horizon" && active?.closest?.("#receiving-horizon[open]")) {
+      if (window.scrollY > 0 && window.location.hash === "#receiving-horizon"
+          && active?.closest?.("#receiving-horizon[open]")) {
         const rect = active.getBoundingClientRect();
-        if (rect.bottom > 0 && rect.top < window.innerHeight) {
+        const topbar = document.querySelector?.(".topbar");
+        const topbarRect = topbar?.getBoundingClientRect?.();
+        const topbarPos = topbar ? globalThis.getComputedStyle?.(topbar)?.position : null;
+        const topLimit = topbarRect && topbarRect.height > 0 && topbarRect.top <= 1 && topbarRect.bottom > 0
+          && (!topbarPos || topbarPos === "sticky" || topbarPos === "fixed")
+          ? topbarRect.bottom
+          : 0;
+        const tabbar = document.querySelector?.(".rp-tabbar");
+        const tabbarRect = tabbar?.getBoundingClientRect?.();
+        const tabbarPos = tabbar ? globalThis.getComputedStyle?.(tabbar)?.position : null;
+        const bottomLimit = tabbarRect && tabbarRect.height > 0 && tabbarRect.top < window.innerHeight
+          && tabbarRect.bottom >= window.innerHeight - 1
+          && (!tabbarPos || tabbarPos === "fixed" || tabbarPos === "sticky")
+          ? tabbarRect.top
+          : window.innerHeight;
+        if (bottomLimit > topLimit && rect.height > 0 && rect.bottom > topLimit && rect.top < bottomLimit) {
+          const minTop = topLimit > 0 && topLimit + 8 < bottomLimit ? topLimit + 8 : topLimit;
           anchor = active;
-          anchorTop = rect.top;
+          anchorTop = Math.max(rect.top, minTop);
         }
       }
       const alternative = state.inboundContext ? globalThis.RecoveryQuantity?.verifiedAlternative?.(payload) : null;
