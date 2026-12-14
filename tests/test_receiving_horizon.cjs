@@ -447,6 +447,17 @@ const paragraphs = (h) => h.byId.get('receiving-horizon-fallback').children;
 const countOf = (text, n) => (text.match(new RegExp(`(?<!\\d)${n}(?!\\d)`, 'g')) || []).length;
 const shortCodes = (s) => s.replacement_shipments.map((id) => id.slice(0, 8)).join(', ');
 
+const STRICT_EXTRAS = {
+  '80ee1cef-aafa-48eb-8569-746203cf826f': ['+34 PART010 \u00b7 807ac1b0'],
+  'a4d7b9fc-95b6-4c94-b1f9-dbc8a34f44d0': ['+180 PART001 \u00b7 81b8b7b9', '+51 PART011 \u00b7 e1c0c46b'],
+  'e1c0c46b-129c-417b-9ebd-78c1ff1ae020': ['+67 PART012 \u00b7 be9cb7cb'],
+};
+const expectedAction = (s) => (
+  STRICT_EXTRAS[s.shipment_id]
+    ? `To try for 389, check ${shortCodes(s)} and these units above the minimums. ${STRICT_EXTRAS[s.shipment_id].join(' ')}`
+    : `To try for 389, check ${shortCodes(s)}.`
+);
+
 test('R3 verified plan: short contrast, action once on its own line with the codes, same three paragraphs', async () => {
   const horizon = loadHorizon();
   const h = await renderWith(horizon);
@@ -460,7 +471,7 @@ test('R3 verified plan: short contrast, action once on its own line with the cod
     const p = paragraphs(h);
     assert.equal(p.length, 3, `${s.shipment_id}: baseline, impact, action`);
     assert.equal(p[1].fullText(), head, `${s.shipment_id}: impact`);
-    assert.equal(p[2].fullText(), `To try for 389, check ${shortCodes(s)}.`, `${s.shipment_id}: action with codes`);
+    assert.equal(p[2].fullText(), expectedAction(s), `${s.shipment_id}: action with codes`);
     const all = h.byId.get('receiving-horizon-fallback').fullText();
     assert.equal((all.match(/To try|check the replacement/g) || []).length, 1, `${s.shipment_id}: action once`);
     assert.doesNotMatch(all, /checklist covers|coverage remains/, `${s.shipment_id}: old attribution gone`);
@@ -478,7 +489,10 @@ test('R3 99571a54 reads 214 with the minimums and keeps 264 only for complete sh
   assert.equal(paragraphs(h)[2].fullText(), 'To try for 389, check 10596417, e9fc26e0.');
   pick(h, 'a4d7b9fc-95b6-4c94-b1f9-dbc8a34f44d0');
   assert.match(paragraphs(h)[1].fullText(), /172 orders with the minimums or 332 with/);
-  assert.equal(paragraphs(h)[2].fullText(), 'To try for 389, check 822ba292.');
+  assert.equal(
+    paragraphs(h)[2].fullText(),
+    'To try for 389, check 822ba292 and these units above the minimums. +180 PART001 \u00b7 81b8b7b9 +51 PART011 \u00b7 e1c0c46b'
+  );
 });
 
 test('R3 tie writes the count once', async () => {
@@ -573,4 +587,94 @@ test('R3 alternative without codes stays in place, partial alternative keeps its
   pick(h, payload.shipments[2].shipment_id);
   assert.equal(paragraphs(h).length, 2);
   assert.match(paragraphs(h)[1].fullText(), /simulated expiry\. Keep the remaining orders on hold\.$/);
+});
+
+// IS50-ALTERNATIVAS-1850-R2. In 3 of 10 strict cases, named replacement shipments plus minimums are not
+// enough for 389. The existing action paragraph states the lead once (without repeating 2027-02-16) and
+// places each extra increment on its own line via <br> + <span>. The other 7 and unverified plans keep
+// the exact previous contract.
+test('IS50-ALTERNATIVAS-1850: exact strict extras on separate lines for the 3 affected shipments, 2027-02-16 once, other 7 unchanged', async () => {
+  const horizon = loadHorizon();
+  const h = await renderWith(horizon);
+  const affected = new Set(Object.keys(STRICT_EXTRAS));
+  for (const s of horizon.shipments) {
+    pick(h, s.shipment_id);
+    const p = paragraphs(h);
+    assert.equal(p.length, 3, `${s.shipment_id}: still three paragraphs`);
+    const all = h.byId.get('receiving-horizon-fallback').fullText();
+    assert.equal((all.match(/2027-02-16/g) || []).length, 1, `${s.shipment_id}: simulated expiry stated once`);
+    const action = p[2].fullText();
+    if (affected.has(s.shipment_id)) {
+      const items = STRICT_EXTRAS[s.shipment_id];
+      assert.equal(action, expectedAction(s), `${s.shipment_id}: strict extras included`);
+      assert.equal(p[2].children.filter((c) => c.tagName === 'BR').length, items.length, `${s.shipment_id}: one <br> per extra`);
+      const spans = p[2].children.filter((c) => c.tagName === 'SPAN');
+      assert.deepEqual(spans.slice(1).map((x) => x.textContent), items, `${s.shipment_id}: each extra in its own span`);
+      assert.doesNotMatch(action, /2027-02-16/, `${s.shipment_id}: expiry not repeated in action`);
+      assert.doesNotMatch(action, /\+(32|48|65) /, `${s.shipment_id}: never inclusive quantities`);
+    } else {
+      assert.equal(action, `To try for 389, check ${shortCodes(s)}.`, `${s.shipment_id}: unchanged contract`);
+      assert.doesNotMatch(action, /units above the minimums/, `${s.shipment_id}: no extras appended`);
+    }
+  }
+});
+
+test('IS50-ALTERNATIVAS-1850: four languages translate lead via catalog and preserve separated extra lines', async () => {
+  const messageContext = {};
+  vm.runInNewContext(fs.readFileSync(STRINGS_PATH, 'utf8'), messageContext);
+  const catalog = messageContext.HolidayRushMessages;
+  const expectedLeads = [
+    'To try for 389, check 822ba292 and these units above the minimums.',
+    'Para tentar 389, confira 822ba292 e estas unidades além dos mínimos.',
+    'Para intentar 389, verifica 822ba292 y estas unidades por encima de los mínimos.',
+    '如需争取 389 个订单，请核实 822ba292 及以下超出最低数量的部分。',
+  ];
+  const seen = new Set();
+  for (const [n, index] of [null, 0, 1, 2].entries()) {
+    const used = new Set();
+    const languageImpl = index === null ? undefined : {
+      message(el, source, values = {}) {
+        used.add(source);
+        const text = catalog[source]?.[index] || source;
+        el.textContent = text.replace(/\{([A-Za-z_]+)\}/g, (t, k) => (Object.hasOwn(values, k) ? String(values[k]) : t));
+      },
+    };
+    const h = await renderWith(loadHorizon(), languageImpl);
+    pick(h, 'a4d7b9fc-95b6-4c94-b1f9-dbc8a34f44d0');
+    const p2 = paragraphs(h)[2];
+    const spans = p2.children.filter((c) => c.tagName === 'SPAN');
+    assert.equal(spans[0].textContent, expectedLeads[n], `language ${index}: exact translated lead`);
+    assert.deepEqual(
+      spans.slice(1).map((x) => x.textContent),
+      ['+180 PART001 \u00b7 81b8b7b9', '+51 PART011 \u00b7 e1c0c46b'],
+      `language ${index}: extra lines intact`
+    );
+    const full = p2.fullText();
+    assert.ok(!/[—–;]/.test(full), `language ${index}: no dash or semicolon`);
+    assert.doesNotMatch(full, /2027-02-16/, `language ${index}: expiry not repeated`);
+    seen.add(spans[0].textContent);
+    for (const source of used) if (source) assert.ok(Object.hasOwn(catalog, source), `language ${index}: catalog has ${source}`);
+  }
+  assert.equal(seen.size, 4, 'four distinct translations for extras lead');
+});
+
+test('IS50-ALTERNATIVAS-1850 contraprova: digest, full count, id, or target mismatch suppresses extras', async () => {
+  const cases = [
+    ['digest changed', (p) => { p.evidence_sha256 = 'c'.repeat(64); }],
+    ['full count changed', (p) => { p.shipments.find((s) => s.shipment_id.startsWith('a4d7b9fc')).without_orders = 331; }],
+    ['uppercase id', (p) => { p.shipments.find((s) => s.shipment_id.startsWith('a4d7b9fc')).shipment_id = 'A4D7B9FC-95B6-4C94-B1F9-DBC8A34F44D0'; }],
+    ['alternative target changed', (p) => { p.shipments.find((s) => s.shipment_id.startsWith('a4d7b9fc')).alternative_orders = 360; }],
+  ];
+  for (const [name, mutate] of cases) {
+    const payload = loadHorizon();
+    mutate(payload);
+    const h = await renderWith(payload);
+    const target = payload.shipments.find((s) => s.shipment_id.toLowerCase().startsWith('a4d7b9fc'));
+    pick(h, target.shipment_id);
+    const p2 = paragraphs(h)[2];
+    const action = p2.fullText();
+    assert.equal(action, `To try for ${target.alternative_orders}, check ${shortCodes(target)}.`, `${name}: falls back cleanly without extras`);
+    assert.equal(p2.children.filter((c) => c.tagName === 'BR').length, 0, `${name}: no line breaks`);
+    assert.doesNotMatch(action, /\+180|\+51|extras above the minimums/, `${name}: no stale extras`);
+  }
 });

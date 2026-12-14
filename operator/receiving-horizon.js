@@ -31,11 +31,33 @@
     ["f9cf1253-8c6c-4b4b-9218-20d123d66fe0", [275, 275]],
   ]);
 
+  // Strict (>21 days at ship_by) extra units above listed minimums still needed alongside the named
+  // replacement shipments to reach 389 complete orders. Origin: local isolated simulation
+  // IS50-ALTERNATIVAS-1850 (qa/facts.json, qa/scenarios.json sha256 daec45fd...). Only the 3 shipments
+  // below need extras in strict mode; the other 7 reach 389 with the minimums and named replacements.
+  // Simulated expiry STRICT_EXPIRY applies only to these extra units and named replacements, never a
+  // physical confirmation. Guarded by the exact same STRICT_PLAN digest, full shipment id, full count
+  // and alternative target (389).
+  const STRICT_ALTERNATIVE_EXTRAS = new Map([
+    ["80ee1cef-aafa-48eb-8569-746203cf826f", [[34, "PART010", "807ac1b0-2006-4747-9a50-be6afa19d467"]]],
+    [
+      "a4d7b9fc-95b6-4c94-b1f9-dbc8a34f44d0",
+      [
+        [180, "PART001", "81b8b7b9-c823-4381-a91b-d9d44fc91f95"],
+        [51, "PART011", "e1c0c46b-129c-417b-9ebd-78c1ff1ae020"],
+      ],
+    ],
+    ["e1c0c46b-129c-417b-9ebd-78c1ff1ae020", [[67, "PART012", "be9cb7cb-6875-4cc7-b13c-61eb7257cbc2"]]],
+  ]);
+
   function strictContrast(data, shipment) {
     if (data.evidence_sha256 !== STRICT_PLAN || !STRICT_WITHOUT.has(shipment.shipment_id)) return null;
     const [minimum, full] = STRICT_WITHOUT.get(shipment.shipment_id);
     if (full !== shipment.without_orders || minimum > full || full > data.total_orders) return null;
-    return { minimum, full };
+    const extras = shipment.alternative_orders === 389
+      ? STRICT_ALTERNATIVE_EXTRAS.get(shipment.shipment_id) || null
+      : null;
+    return { minimum, full, extras };
   }
 
   function shortCode(id) {
@@ -547,10 +569,28 @@
     els.fallback.append(baselineNote, impactNote);
     if (codes.length > 0) {
       const replacement = document.createElement("p");
-      showCopy(replacement, "To try for {alternative}, check {shipments}.", {
-        alternative: shipment.alternative_orders,
-        shipments: codes.join(", "),
-      });
+      if (contrast && contrast.extras && contrast.extras.length > 0) {
+        const lead = document.createElement("span");
+        showCopy(
+          lead,
+          "To try for {alternative}, check {shipments} and these units above the minimums.",
+          {
+            alternative: shipment.alternative_orders,
+            shipments: codes.join(", "),
+          }
+        );
+        replacement.appendChild(lead);
+        for (const [qty, sku, id] of contrast.extras) {
+          const item = document.createElement("span");
+          item.textContent = `+${qty} ${sku} \u00b7 ${shortCode(id)}`;
+          replacement.append(document.createElement("br"), " ", item);
+        }
+      } else {
+        showCopy(replacement, "To try for {alternative}, check {shipments}.", {
+          alternative: shipment.alternative_orders,
+          shipments: codes.join(", "),
+        });
+      }
       els.fallback.appendChild(replacement);
     }
 
