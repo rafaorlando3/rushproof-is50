@@ -363,3 +363,310 @@ test("headless Chrome: AI summary 200 in 4 locales without auto-refetch, quota/5
     await server.close();
   }
 });
+
+// ---- IS50-RETOMADA-0649: busy preview (HTTP 503 monday_group_simulation_busy), retry and stale answers ----
+// No browser: a small fake DOM runs the real messages.js, language.js and groups.js in a vm context. The fake
+// fetch hands every preview back to the test, which answers it explicitly, so no timer or sleep is involved.
+// Run only these: node --test --test-name-pattern="busy preview" tests/test_groups_ui.cjs
+const vm = require("node:vm");
+
+class FakeNode {
+  constructor(doc, tag) {
+    Object.assign(this, { ownerDocument: doc, tagName: String(tag).toUpperCase(), children: [], parentNode: null,
+      attributes: new Map(), dataset: {}, listeners: new Map(), hidden: false, disabled: false, checked: false,
+      type: "", value: "", open: false, htmlFor: "", tabIndex: 0, style: {}, _text: "", className: "" });
+  }
+  get id() { return this.attributes.get("id") || ""; }
+  set id(v) { this.attributes.set("id", String(v)); }
+  get textContent() { return this._text + this.children.map((c) => c.textContent).join(""); }
+  set textContent(v) { this.children.forEach((c) => { c.parentNode = null; }); this.children = []; this._text = String(v); }
+  get classList() {
+    const node = this;
+    const list = () => String(node.className || "").split(/\s+/).filter(Boolean);
+    const set = (items) => { node.className = [...new Set(items)].join(" "); };
+    return { add: (...c) => set([...list(), ...c]), remove: (...c) => set(list().filter((x) => !c.includes(x))),
+      contains: (c) => list().includes(c),
+      toggle: (c, force) => { const on = force === undefined ? !list().includes(c) : Boolean(force); set(on ? [...list(), c] : list().filter((x) => x !== c)); return on; } };
+  }
+  get isConnected() { let n = this; while (n.parentNode) n = n.parentNode; return n === this.ownerDocument.body; }
+  setAttribute(k, v) { this.attributes.set(k, String(v)); if (k === "open") this.open = true; }
+  getAttribute(k) {
+    if (k.startsWith("data-")) {
+      const camel = k.slice(5).replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+      if (camel in this.dataset) return String(this.dataset[camel]);
+    }
+    if (k === "tabindex" && !this.attributes.has(k)) return null;
+    return this.attributes.has(k) ? this.attributes.get(k) : null;
+  }
+  hasAttribute(k) { return this.getAttribute(k) !== null; }
+  removeAttribute(k) { this.attributes.delete(k); }
+  _adopt(child) { if (child.parentNode) child.remove(); child.parentNode = this; return child; }
+  append(...kids) { for (const k of kids) { if (k === null || k === undefined) continue; this.children.push(this._adopt(typeof k === "string" ? fakeText(this.ownerDocument, k) : k)); } }
+  prepend(...kids) { const old = this.children; this.children = []; this.append(...kids); this.children.push(...old); }
+  replaceChildren(...kids) { this.children.forEach((c) => { c.parentNode = null; }); this.children = []; this._text = ""; this.append(...kids); }
+  insertBefore(node, ref) { this._adopt(node); const i = this.children.indexOf(ref); this.children.splice(i < 0 ? this.children.length : i, 0, node); return node; }
+  remove() { if (this.parentNode) { const p = this.parentNode; p.children.splice(p.children.indexOf(this), 1); this.parentNode = null; } }
+  contains(node) { for (let n = node; n; n = n.parentNode) if (n === this) return true; return false; }
+  addEventListener(type, fn) { if (!this.listeners.has(type)) this.listeners.set(type, []); this.listeners.get(type).push(fn); }
+  removeEventListener() {}
+  dispatchEvent(event) {
+    const ev = { target: this, currentTarget: this, preventDefault() { this.defaultPrevented = true; }, ...event };
+    for (const fn of this.listeners.get(ev.type) || []) fn({ ...ev, currentTarget: this });
+    return true;
+  }
+  click() {
+    if (this.disabled) return;
+    const box = this.tagName === "INPUT" && this.type === "checkbox";
+    if (box) this.checked = !this.checked; // a real click on a checkbox toggles it and fires change
+    this.dispatchEvent({ type: "click" });
+    if (box) this.dispatchEvent({ type: "change" });
+  }
+  focus() { this.ownerDocument.activeElement = this; }
+  blur() { if (this.ownerDocument.activeElement === this) this.ownerDocument.activeElement = this.ownerDocument.body; }
+  showModal() { this.open = true; }
+  close() { if (!this.open && !this.attributes.has("open")) return; this.open = false; this.attributes.delete("open"); this.dispatchEvent({ type: "close" }); }
+  matches(selector) { return selector.split(",").some((s) => matchChain(this, s.trim().split(/\s+/))); }
+  closest(selector) { for (let n = this; n && n.tagName; n = n.parentNode) if (n.matches && n.matches(selector)) return n; return null; }
+  querySelectorAll(selector) { const out = []; const walk = (n) => n.children.forEach((c) => { if (c.tagName !== "#TEXT") { if (c.matches(selector)) out.push(c); walk(c); } }); walk(this); return out; }
+  querySelector(selector) { return this.querySelectorAll(selector)[0] || null; }
+}
+function fakeText(doc, value) { const n = new FakeNode(doc, "#text"); n._text = String(value); return n; }
+
+function matchCompound(node, compound) {
+  if (!node || node.tagName === "#TEXT" || !node.tagName) return false;
+  const parts = compound.match(/(^[a-zA-Z][\w-]*)|(#[\w-]+)|(\.[\w-]+)|(\[[^\]]+\])/g) || [];
+  if (parts.join("") !== compound) throw new Error("selector not supported by the fake DOM: " + compound);
+  return parts.every((part) => {
+    if (part[0] === "#") return node.id === part.slice(1);
+    if (part[0] === ".") return node.classList.contains(part.slice(1));
+    if (part[0] === "[") {
+      const m = /^\[([\w-]+)(?:="([^"]*)")?\]$/.exec(part);
+      const value = node.getAttribute(m[1]);
+      return m[2] === undefined ? value !== null : value === m[2];
+    }
+    return node.tagName === part.toUpperCase();
+  });
+}
+function matchChain(node, chain) {
+  if (!matchCompound(node, chain[chain.length - 1])) return false;
+  let rest = chain.slice(0, -1);
+  for (let n = node.parentNode; rest.length && n; n = n.parentNode) if (matchCompound(n, rest[rest.length - 1])) rest = rest.slice(0, -1);
+  return rest.length === 0;
+}
+
+function fakeDocument() {
+  const doc = { readyState: "complete", documentElement: { lang: "en" }, listeners: new Map(), title: "" };
+  doc.body = new FakeNode(doc, "body");
+  doc.activeElement = doc.body;
+  doc.createElement = (tag) => new FakeNode(doc, tag);
+  doc.createElementNS = (_, tag) => new FakeNode(doc, tag);
+  doc.getElementById = (id) => doc.body.querySelector("#" + id);
+  doc.querySelectorAll = (s) => doc.body.querySelectorAll(s);
+  doc.querySelector = (s) => doc.body.querySelector(s);
+  doc.addEventListener = (type, fn) => { if (!doc.listeners.has(type)) doc.listeners.set(type, []); doc.listeners.get(type).push(fn); };
+  doc.removeEventListener = () => {};
+  doc.dispatchEvent = (ev) => { (doc.listeners.get(ev.type) || []).forEach((fn) => fn(ev)); return true; };
+  return doc;
+}
+
+// One page with the real scripts and a fetch whose previews wait for the test.
+function bootPanel(lang) {
+  const doc = fakeDocument();
+  const ctx = { document: doc, console, Intl, Date, JSON, Math, Promise, Object, Array, String, Number, Boolean, Set, Map,
+    Error, setTimeout, clearTimeout, AbortController,
+    CSS: { escape: (v) => String(v).replace(/["\\]/g, "\\$&") },
+    CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init?.detail; } } };
+  ctx.globalThis = ctx;
+  vm.createContext(ctx);
+  for (const file of ["messages.js", "language.js", "groups.js"]) {
+    vm.runInContext(fs.readFileSync(path.join(OPERATOR_DIR, file), "utf8"), ctx, { filename: file });
+  }
+  ctx.HolidayRushLanguage.setLanguage(lang);
+  const calls = [];
+  const fetch = (url, options = {}) => {
+    if (!String(url).endsWith("/preview")) {
+      calls.push({ url, body: null });
+      return Promise.resolve({ ok: true, status: 200, json: async () => JSON.parse(JSON.stringify(LIST)) });
+    }
+    return new Promise((resolve) => {
+      calls.push({ url, body: JSON.parse(options.body), answer(status, body) {
+        resolve({ ok: status >= 200 && status < 300, status, json: async () => (body === undefined ? Promise.reject(new Error("no json")) : body) });
+      } });
+    });
+  };
+  const root = doc.createElement("div");
+  root.id = "monday-groups";
+  doc.body.append(root);
+  ctx.RushProofGroups.mount(root, { fetch });
+  const flush = async () => { for (let i = 0; i < 8; i++) await new Promise((r) => setImmediate(r)); };
+  const q = (s) => doc.querySelector(s);
+  const previews = () => calls.filter((c) => String(c.url).endsWith("/preview"));
+  return { doc, ctx, calls, previews, flush, q, groups: ctx.RushProofGroups,
+    async open() {
+      await flush();
+      q("#rpg-mark-all").click();
+      q(".rpg-bar .btn-primary").click();
+      await flush();
+    },
+    status: () => q(".rpg-sheet .rpg-sheet-status"),
+    record: () => [...q(".rpg-sheet").querySelectorAll("button")].find((b) => b.dataset.focusKey === "record"),
+    box: (id) => q("#rpg-b-" + id),
+    toggle(id) { const box = q("#rpg-b-" + id); box.focus(); box.checked = !box.checked; box.dispatchEvent({ type: "change" }); },
+  };
+}
+
+// The server's answer for a request: a valid joint simulation where the first `on` kept baskets are on time.
+function okAnswer(body, on) {
+  const kept = body.selected_order_ids.filter((id) => !body.excluded_order_ids.includes(id));
+  const onTime = kept.slice(0, on);
+  return { snapshot_sha256: SHA, life_days: body.life_days, protected: 3, checked: kept.length, joint_on_time: onTime.length,
+    on_time_order_ids: onTime, excluded_order_ids: [...body.excluded_order_ids], mode: "simulation", release_allowed: false };
+}
+const BUSY = Object.freeze({ status: "monday_group_simulation_busy" });
+const BUSY_TEXT = {
+  "en": "Simulations are busy. Your selection is still here. Try again shortly.",
+  "pt-BR": "As simulações estão ocupadas. Sua seleção foi mantida. Tente novamente em breve.",
+  "es": "Las simulaciones están ocupadas. Tu selección sigue aquí. Vuelve a intentarlo en breve.",
+  "zh-Hans": "模拟服务繁忙，已保留你的选择。请稍后重试。"
+};
+
+test("busy preview: only HTTP 503 with monday_group_simulation_busy is the busy case", () => {
+  assert.equal(groups.isSimulationBusy(503, BUSY), true);
+  for (const [status, body] of [[503, { status: "monday_group_simulation_unavailable" }], [503, null], [503, undefined],
+    [503, "monday_group_simulation_busy"], [503, [BUSY]], [409, BUSY], [429, BUSY], [500, BUSY], [200, BUSY],
+    ["503", BUSY], [503, { status: "monday_group_summary_busy" }]]) {
+    assert.equal(groups.isSimulationBusy(status, body), false, JSON.stringify([status, body]));
+  }
+  assert.equal(groups.BUSY_KEY, BUSY_TEXT.en);
+  assert.doesNotMatch(Object.values(BUSY_TEXT).join(" "), /[—;]/);
+});
+
+test("busy preview: message, kept selection, one click per retry, focus in the dialog, fresh result (4 languages)", async () => {
+  for (const lang of ["en", "pt-BR", "es", "zh-Hans"]) {
+    const ui = bootPanel(lang);
+    await ui.open();
+    assert.equal(ui.previews().length, 1);
+    ui.previews()[0].answer(200, okAnswer(ui.previews()[0].body, 7));
+    await ui.flush();
+    assert.ok(ui.q(".rpg-big"), lang + ": first result shown");
+
+    // An exception starts a new simulation. While it runs, nothing of the older answer is shown or recordable.
+    ui.toggle("p1a");
+    assert.equal(ui.previews().length, 2);
+    assert.ok(ui.q(".rpg-busy"), lang + ": waiting");
+    assert.equal(ui.q(".rpg-big"), null, lang + ": no older result while waiting");
+    assert.equal(ui.record().disabled, true);
+    for (const tag of ui.q(".rpg-sheet").querySelectorAll(".rpg-tag")) {
+      assert.ok(["", ui.ctx.HolidayRushLanguage.text("Left out")].includes(tag.textContent), lang + ": no older basket status");
+    }
+
+    // The third simultaneous preview is refused by the server.
+    ui.previews()[1].answer(503, BUSY);
+    await ui.flush();
+    const status = ui.status();
+    const error = status.querySelector(".rpg-error");
+    assert.equal(error.textContent, BUSY_TEXT[lang]);
+    const retry = status.querySelector(".rpg-retry");
+    assert.equal(retry.tagName, "BUTTON");
+    assert.equal(retry.textContent, ui.ctx.HolidayRushLanguage.text("Try again"));
+    assert.equal(ui.q(".rpg-big"), null);
+    assert.equal(ui.record().disabled, true, lang + ": nothing to record after the error");
+    ui.record().click();
+    assert.equal(ui.box("p1a").checked, false, lang + ": selection kept");
+    assert.equal(ui.box("p1b").checked, true);
+    assert.equal(ui.doc.activeElement, ui.box("p1a"), lang + ": focus stays where the person was");
+    await ui.flush();
+    assert.equal(ui.previews().length, 2, lang + ": no automatic retry");
+
+    // Keyboard: the person reaches Try again and presses Enter (a click). Two presses, one attempt.
+    retry.focus();
+    retry.click();
+    retry.click();
+    assert.equal(ui.previews().length, 3, lang + ": one click, one attempt");
+    assert.deepEqual(ui.previews()[2].body.excluded_order_ids, ["p1a"], lang + ": same selection sent again");
+    assert.ok(ui.q(".rpg-busy"));
+    assert.ok(ui.q(".rpg-sheet").contains(ui.doc.activeElement), lang + ": focus stays in the dialog while waiting");
+    assert.notEqual(ui.doc.activeElement, ui.doc.body);
+
+    // Busy again: focus goes back to the new Try again.
+    ui.previews()[2].answer(503, BUSY);
+    await ui.flush();
+    assert.equal(ui.doc.activeElement, ui.q(".rpg-retry"), lang + ": focus on the new retry");
+    ui.q(".rpg-retry").click();
+    ui.previews()[3].answer(200, okAnswer(ui.previews()[3].body, 6));
+    await ui.flush();
+    assert.ok(ui.q(".rpg-big").textContent.includes("6"), lang + ": updated result");
+    assert.equal(ui.q(".rpg-retry"), null);
+    assert.equal(ui.q(".rpg-sheet .rpg-error"), null);
+    assert.ok(ui.q(".rpg-sheet").contains(ui.doc.activeElement), lang + ": focus still in the dialog");
+    assert.equal(ui.record().disabled, false);
+    assert.equal(ui.previews().length, 4);
+    assert.equal(ui.calls.filter((c) => String(c.url).includes("summary")).length, 0, "no AI call");
+  }
+});
+
+test("busy preview: answers that were overtaken, closed sheets and other errors keep their own handling", async () => {
+  // A busy answer to an older request is ignored once a newer one was sent.
+  let ui = bootPanel("en");
+  await ui.open();
+  ui.previews()[0].answer(200, okAnswer(ui.previews()[0].body, 7));
+  await ui.flush();
+  ui.toggle("p1a");
+  ui.toggle("p1b");
+  ui.previews()[1].answer(503, BUSY);
+  await ui.flush();
+  assert.equal(ui.q(".rpg-sheet .rpg-error"), null, "overtaken busy answer ignored");
+  assert.ok(ui.q(".rpg-busy"));
+  ui.previews()[2].answer(200, okAnswer(ui.previews()[2].body, 5));
+  await ui.flush();
+  assert.ok(ui.q(".rpg-big").textContent.includes("5"));
+
+  // An older success arriving after a busy answer to the newest request does not bring the old result back.
+  ui.toggle("p1c");
+  ui.toggle("p1d");
+  ui.previews()[4].answer(503, BUSY);
+  await ui.flush();
+  ui.previews()[3].answer(200, okAnswer(ui.previews()[3].body, 9));
+  await ui.flush();
+  assert.equal(ui.q(".rpg-big"), null, "overtaken success ignored");
+  assert.ok(ui.q(".rpg-retry"), "busy state kept");
+  assert.equal(ui.record().disabled, true, "the overtaken result cannot be recorded");
+  const onTimeLabel = ui.ctx.HolidayRushLanguage.text("Basket on time");
+  assert.ok(ui.q(".rpg-sheet").querySelectorAll(".rpg-tag").every((tag) => tag.textContent !== onTimeLabel), "no basket status from the overtaken answer");
+
+  // Closing the sheet (cancel) while waiting: a late busy answer changes nothing.
+  ui.q(".rpg-retry").click();
+  ui.q(".rpg-sheet").close();
+  ui.previews()[5].answer(503, BUSY);
+  await ui.flush();
+  assert.equal(ui.q(".rpg-sheet"), null);
+  assert.equal(ui.q(".rpg-error"), null);
+
+  // Other 503 answers, a 503 without a body and a 429 with the busy status keep the generic error.
+  for (const [status, body] of [[503, { status: "monday_group_simulation_unavailable" }], [503, undefined], [429, BUSY], [500, BUSY]]) {
+    ui = bootPanel("pt-BR");
+    await ui.open();
+    ui.previews()[0].answer(status, body);
+    await ui.flush();
+    const error = ui.q(".rpg-sheet .rpg-error");
+    assert.ok(error, JSON.stringify([status, body]));
+    assert.notEqual(error.textContent, BUSY_TEXT["pt-BR"]);
+    assert.equal(ui.q(".rpg-retry"), null, "generic error has its own retry");
+    assert.equal(ui.record().disabled, true);
+  }
+
+  // 409 keeps its snapshot message and Reload.
+  ui = bootPanel("en");
+  await ui.open();
+  ui.previews()[0].answer(409, { status: "monday_group_snapshot_changed", snapshot_sha256: SHA });
+  await ui.flush();
+  assert.equal(ui.q(".rpg-sheet .rpg-error").textContent, "The data changed since this list was loaded. Reload the list.");
+  assert.equal(ui.q(".rpg-retry"), null);
+});
+
+test("busy preview: the busy message is translated for every panel language", () => {
+  for (const lang of ["en", "pt-BR", "es", "zh-Hans"]) {
+    const ui = bootPanel(lang);
+    assert.equal(ui.groups.busyText(), BUSY_TEXT[lang]);
+  }
+});

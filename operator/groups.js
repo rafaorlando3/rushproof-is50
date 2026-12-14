@@ -173,6 +173,17 @@
       && typeof data.snapshot_sha256 === "string" && Array.isArray(data.groups) && Array.isArray(data.lives);
   }
 
+  // The server refuses a third simultaneous preview with exactly this answer (HTTP 503 and this status).
+  // Only that case gets the busy message and its retry. Every other 503, a 409 or an empty body keeps its
+  // own handling. Nothing is sent again by itself: one click, one attempt.
+  function isSimulationBusy(status, body) {
+    return status === 503 && Boolean(body) && typeof body === "object" && !Array.isArray(body)
+      && body.status === "monday_group_simulation_busy";
+  }
+
+  const BUSY_KEY = "Simulations are busy. Your selection is still here. Try again shortly.";
+  function busyText() { return t(BUSY_KEY); }
+
   // A preview answer counts only if it is the latest request, for the same snapshot, selection and life.
   function previewProblem(answer, request, snapshot) {
     if (!answer || answer.mode !== "simulation" || answer.release_allowed !== false) return "not a simulation answer";
@@ -717,12 +728,14 @@
     async function runPreview() {
       const p = state.preview;
       if (!p) return;
+      const origin = page.activeElement?.dataset?.focusKey;
       const seq = ++state.previewSeq;
       const sent = state.data; // a successful reload can return the same hash in a new object
       const body = { snapshot_sha256: state.data.snapshot_sha256, life_days: Number(state.life),
         selected_order_ids: p.ids, excluded_order_ids: p.ids.filter((id) => p.excluded.has(id)) };
       p.busy = true;
       p.error = null;
+      p.result = null; // no older answer stays on screen, or can be recorded, while this one is computed
       renderPreview();
       try {
         const generation = state.generation;
@@ -745,6 +758,7 @@
           return;
         }
         if (seq !== state.previewSeq || state.preview !== p || generation !== state.generation) return;
+        if (isSimulationBusy(response.status, answer)) throw Object.assign(new Error("busy"), { busy: true });
         if (!response.ok) throw new Error(answer?.error || `HTTP ${response.status}`);
         const problem = previewProblem(answer, body, state.data.snapshot_sha256);
         if (problem === "snapshot") throw Object.assign(new Error("snapshot"), { snapshot: true });
@@ -757,10 +771,18 @@
         p.error = error;
       }
       p.busy = false;
-      renderPreview();
+      renderPreview(origin);
     }
 
-    function renderPreview() {
+    // Retry after "busy": one click starts one new attempt with the same selection. A second click while it
+    // runs does nothing.
+    function retryPreview() {
+      const p = state.preview;
+      if (!p || p.busy) return;
+      runPreview();
+    }
+
+    function renderPreview(origin) {
       const p = state.preview;
       const dialog = root.querySelector(".rpg-sheet");
       if (!p || !dialog) return;
@@ -780,11 +802,17 @@
       const status = el("div", "rpg-sheet-status");
       status.setAttribute("role", "status");
       status.setAttribute("aria-live", "polite");
+      status.tabIndex = -1; // keeps keyboard focus in the dialog while a retried simulation runs
+      status.dataset.focusKey = "status";
       const kept = p.ids.filter((id) => !p.excluded.has(id)).length;
       if (p.busy) status.append(el("p", "rpg-busy", t("Recalculating the joint simulation…")));
       else if (p.error?.snapshot) {
         status.append(el("p", "rpg-error", t("The data changed since this list was loaded. Reload the list.")),
           button("btn btn-secondary", t("Reload"), () => { state.lastFocus = null; dialog.close(); load({ focus: true }); }));
+      } else if (p.error?.busy) {
+        const retry = button("btn btn-secondary rpg-retry", t("Try again"), retryPreview);
+        retry.dataset.focusKey = "retry";
+        status.append(el("p", "rpg-error", busyText()), retry);
       } else if (p.error) {
         status.append(el("p", "rpg-error", t("Could not run the simulation: {reason}", { reason: p.error.message })),
           button("btn btn-secondary", t("Try again"), runPreview));
@@ -844,7 +872,23 @@
       cancel.dataset.focusKey = "cancel";
       foot.append(el("p", "rpg-hint", t("Recorded plans are kept only on this page.")), cancel, record);
       dialog.append(foot);
-      if (keepFocus) dialog.querySelector(`[data-focus-key="${CSS.escape(keepFocus)}"]`)?.focus();
+      // Focus that was on the busy retry (or on the status that replaced it) stays in the dialog: on the retry
+      // button if the service is busy again, otherwise on the status that now shows the new result.
+      if (keepFocus === "retry" || keepFocus === "status") (dialog.querySelector(".rpg-retry") || status).focus();
+      else if (keepFocus) dialog.querySelector(`[data-focus-key="${CSS.escape(keepFocus)}"]`)?.focus();
+
+      // At large text sizes the list may scroll the retry out of view. Avoid
+      // interrupting someone who moved on to another control while waiting.
+      if (p.error?.busy && keepFocus === origin && keepFocus && p.ids.includes(keepFocus)) {
+        const retry = status.querySelector(".rpg-retry");
+        const error = status.querySelector(".rpg-error");
+        const frame = dialog.getBoundingClientRect?.();
+        if (frame && (error.getBoundingClientRect().top < frame.top || retry.getBoundingClientRect().bottom > frame.bottom)) {
+          retry.focus({ preventScroll: true });
+          status.scrollIntoView({ block: "start", behavior: "instant" });
+          if (retry.getBoundingClientRect().bottom > frame.bottom) retry.scrollIntoView({ block: "nearest", behavior: "instant" });
+        }
+      }
     }
 
     function recordPlan() {
@@ -892,7 +936,7 @@
     return { reload: load, state };
   }
 
-  const api = { mount, sortGroups, splitSmall, recommendLane, mostUrgent, previewProblem, validList, orderIdsOf, parseSummaryAnswer, formatSummaryAnswer, summaryErrorKey };
+  const api = { mount, sortGroups, splitSmall, recommendLane, mostUrgent, previewProblem, isSimulationBusy, busyText, BUSY_KEY, validList, orderIdsOf, parseSummaryAnswer, formatSummaryAnswer, summaryErrorKey };
   globalThis.RushProofGroups = api;
   if (typeof module === "object" && module.exports) module.exports = api;
   if (page) {
