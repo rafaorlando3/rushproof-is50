@@ -305,3 +305,47 @@ test("stress.js uses orders (never baskets) across all 5 cases and 4 locales", a
     }
   }
 });
+
+test("strict risk card and takeaway name the original plan in 4 locales, apart from the paired plan's 48", async () => {
+  const { doc } = await bootJudgeDemo({ lang: "en", pairedMode: "valid" });
+  const langSelect = doc.getElementById("lang-select");
+  const expectations = {
+    en: {unit: "original plan vs FEFO", takeaway: /^Original plan: 131 orders vs 126 with FEFO \(-22 units at risk\)/},
+    "pt-BR": {unit: "plano original vs FEFO", takeaway: /^Plano original: 131 pedidos contra 126 do FEFO \(-22 unidades em risco\)/},
+    es: {unit: "plan original vs FEFO", takeaway: /^Plan original: 131 pedidos frente a 126 con FEFO \(-22 unidades en riesgo\)/},
+    "zh-Hans": {unit: "原方案较 FEFO", takeaway: /^原方案：完成 131 笔订单，FEFO 完成 126 笔（风险件数 -22）/},
+  };
+  for (const [loc, exp] of Object.entries(expectations)) {
+    langSelect.value = loc;
+    langSelect.dispatch("change", { target: langSelect });
+    assert.equal(doc.getElementById("val-risk").textContent, "-22", loc);
+    assert.equal(doc.getElementById("unit-risk").textContent, exp.unit, loc);
+    const takeaway = doc.getElementById("policy-takeaway").textContent;
+    assert.match(takeaway, exp.takeaway, loc);
+    assert.doesNotMatch(takeaway, /48/, loc);
+    // The paired plan keeps its own 48 in its own panel.
+    assert.match(doc.getElementById("paired-outcome").textContent, /48/, loc);
+    assert.doesNotMatch(doc.getElementById("paired-outcome").textContent, /-22|22 (fewer|unidades|件)/, loc);
+    assert.doesNotMatch(takeaway + exp.unit, /[—;]/, loc);
+  }
+});
+
+test("inclusive keeps its risk unit and takeaway, and strict keeps the label without a verified paired receipt", async () => {
+  const { doc } = await bootJudgeDemo({ lang: "en", pairedMode: "valid" });
+  const inclusiveTab = doc.getElementById("policy-tablist").children.find((b) => b.id === "tab-inclusive");
+  inclusiveTab.dispatch("click");
+  assert.equal(doc.getElementById("unit-risk").textContent, "vs FEFO");
+  const inclusive = doc.getElementById("policy-takeaway").textContent;
+  assert.match(inclusive, /^Equal volume \(144 vs 144/);
+  assert.doesNotMatch(inclusive, /original plan/i);
+  const strictTab = doc.getElementById("policy-tablist").children.find((b) => b.id === "tab-strict");
+  strictTab.dispatch("click");
+  assert.equal(doc.getElementById("unit-risk").textContent, "original plan vs FEFO", "label returns with the strict tab");
+
+  for (const mode of ["missing", "tampered"]) {
+    const { doc: d2 } = await bootJudgeDemo({ lang: "en", pairedMode: mode });
+    assert.equal(d2.getElementById("paired-plan").hidden, true, mode);
+    assert.equal(d2.getElementById("unit-risk").textContent, "original plan vs FEFO", mode);
+    assert.match(d2.getElementById("policy-takeaway").textContent, /^Original plan: 131 orders/, mode);
+  }
+});

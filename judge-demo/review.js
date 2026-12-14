@@ -44,6 +44,10 @@
       takeawayGain: "RushProof completes {rp} orders vs {fefo} with FEFO ({delta} units at risk) while keeping all {prot} orders from the initial plan covered.",
       takeawayTie: "Equal volume ({rp} vs {fefo}, {delta} units at risk) still swaps {rpOnly} RushProof-only and {fefoOnly} FEFO-only promises while keeping {prot} orders from the initial plan covered.",
       takeawayOther: "RushProof: {rp} vs FEFO: {fefo} ({delta} units at risk) with {prot} orders from the initial plan still covered.",
+      unitRiskStrict: "original plan vs FEFO",
+      takeawayGainStrict: "Original plan: {rp} orders vs {fefo} with FEFO ({delta} units at risk), keeping all {prot} orders from the initial plan covered.",
+      takeawayTieStrict: "Original plan: equal volume ({rp} vs {fefo}, {delta} units at risk) still swaps {rpOnly} RushProof-only and {fefoOnly} FEFO-only promises, keeping {prot} orders from the initial plan covered.",
+      takeawayOtherStrict: "Original plan: {rp} vs FEFO: {fefo} ({delta} units at risk) with {prot} orders from the initial plan still covered.",
       downloadStrict: "Download original strict-plan receipt (JSON)",
       downloadInclusive: "Download inclusive-plan receipt (JSON)",
       protectedNote: "{prot} orders from the initial plan stay covered · hold stays until physical receiving confirms lot and expiry.",
@@ -121,6 +125,10 @@
       takeawayGain: "RushProof completa {rp} pedidos contra {fefo} do FEFO ({delta} unidades em risco), preservando os {prot} pedidos já cobertos pelo plano inicial.",
       takeawayTie: "Empate em volume ({rp} vs {fefo}, {delta} unidades em risco) ainda troca {rpOnly} promessas exclusivas do RushProof por {fefoOnly} do FEFO, mantendo os {prot} pedidos do plano inicial.",
       takeawayOther: "RushProof: {rp} vs FEFO: {fefo} ({delta} unidades em risco) com os {prot} pedidos do plano inicial preservados.",
+      unitRiskStrict: "plano original vs FEFO",
+      takeawayGainStrict: "Plano original: {rp} pedidos contra {fefo} do FEFO ({delta} unidades em risco), preservando os {prot} pedidos já cobertos pelo plano inicial.",
+      takeawayTieStrict: "Plano original: empate em volume ({rp} vs {fefo}, {delta} unidades em risco) ainda troca {rpOnly} promessas exclusivas do RushProof por {fefoOnly} do FEFO, mantendo os {prot} pedidos do plano inicial.",
+      takeawayOtherStrict: "Plano original: {rp} vs FEFO: {fefo} ({delta} unidades em risco) com os {prot} pedidos do plano inicial preservados.",
       downloadStrict: "Baixar recibo do plano estrito original (JSON)",
       downloadInclusive: "Baixar recibo do plano inclusivo (JSON)",
       protectedNote: "{prot} pedidos do plano inicial preservados · retenção mantida até o recebimento físico confirmar lote e validade.",
@@ -198,6 +206,10 @@
       takeawayGain: "RushProof completa {rp} pedidos frente a {fefo} con FEFO ({delta} unidades en riesgo), preservando los {prot} pedidos del plan inicial.",
       takeawayTie: "Un empate en volumen ({rp} vs {fefo}, {delta} unidades en riesgo) sigue cambiando {rpOnly} promesas exclusivas de RushProof por {fefoOnly} de FEFO, conservando los {prot} pedidos del plan inicial.",
       takeawayOther: "RushProof: {rp} vs FEFO: {fefo} ({delta} unidades en riesgo) con los {prot} pedidos del plan inicial protegidos.",
+      unitRiskStrict: "plan original vs FEFO",
+      takeawayGainStrict: "Plan original: {rp} pedidos frente a {fefo} con FEFO ({delta} unidades en riesgo), preservando los {prot} pedidos del plan inicial.",
+      takeawayTieStrict: "Plan original: empate en volumen ({rp} vs {fefo}, {delta} unidades en riesgo) que sigue cambiando {rpOnly} promesas exclusivas de RushProof por {fefoOnly} de FEFO, conservando los {prot} pedidos del plan inicial.",
+      takeawayOtherStrict: "Plan original: {rp} vs FEFO: {fefo} ({delta} unidades en riesgo) con los {prot} pedidos del plan inicial protegidos.",
       downloadStrict: "Descargar recibo del plan estricto original (JSON)",
       downloadInclusive: "Descargar recibo del plan inclusivo (JSON)",
       protectedNote: "{prot} pedidos del plan inicial protegidos · retención vigente hasta confirmar lote y caducidad en recepción.",
@@ -275,6 +287,10 @@
       takeawayGain: "RushProof 完成 {rp} 笔订单，FEFO 完成 {fefo} 笔（风险件数 {delta}），同时保留初始方案覆盖的全部 {prot} 笔订单。",
       takeawayTie: "总量持平（{rp} 对 {fefo}，风险件数 {delta}）仍会互换 {rpOnly} 笔 RushProof 独有承诺与 {fefoOnly} 笔 FEFO 独有承诺，同时保留初始方案覆盖的 {prot} 笔订单。",
       takeawayOther: "RushProof：{rp} 对 FEFO：{fefo}（风险件数 {delta}），保留初始方案覆盖的 {prot} 笔订单。",
+      unitRiskStrict: "原方案较 FEFO",
+      takeawayGainStrict: "原方案：完成 {rp} 笔订单，FEFO 完成 {fefo} 笔（风险件数 {delta}），同时保留初始方案覆盖的全部 {prot} 笔订单。",
+      takeawayTieStrict: "原方案：总量持平（{rp} 对 {fefo}，风险件数 {delta}）仍会互换 {rpOnly} 笔 RushProof 独有承诺与 {fefoOnly} 笔 FEFO 独有承诺，同时保留初始方案覆盖的 {prot} 笔订单。",
+      takeawayOtherStrict: "原方案：{rp} 对 FEFO：{fefo}（风险件数 {delta}），保留初始方案覆盖的 {prot} 笔订单。",
       downloadStrict: "下载原严格规则方案回执（JSON）",
       downloadInclusive: "下载包含边界日方案回执（JSON）",
       protectedNote: "保留初始方案覆盖的 {prot} 笔订单 · 在收货处核实批次与效期前保持暂扣。",
@@ -710,7 +726,8 @@
     $("label-risk").textContent = t("labelRisk");
     $("unit-rushproof").textContent = t("unitOrders");
     $("unit-fefo").textContent = t("unitOrders");
-    $("unit-risk").textContent = t("unitRisk");
+    // Strict shows the original plan's risk delta. Naming it keeps it apart from the paired plan's figure nearby.
+    $("unit-risk").textContent = t(active.id === "strict" ? "unitRiskStrict" : "unitRisk");
 
     $("val-rushproof").textContent = String(active.rushproof);
     $("val-fefo").textContent = String(active.fefo);
@@ -722,7 +739,7 @@
     const takeawayKey = active.rushproof > active.fefo
       ? "takeawayGain"
       : (active.rushproof === active.fefo ? "takeawayTie" : "takeawayOther");
-    $("policy-takeaway").textContent = t(takeawayKey, {
+    $("policy-takeaway").textContent = t(active.id === "strict" ? takeawayKey + "Strict" : takeawayKey, {
       rp: active.rushproof,
       fefo: active.fefo,
       delta: formatSigned(active.risk_delta),
