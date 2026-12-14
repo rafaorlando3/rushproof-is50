@@ -357,8 +357,11 @@
       projNote: "Horizon {start} to {end}. Confirmed stock and announced shipment projection ({days}d assumed shelf life) are shown separately.",
       colProjDemand: "Projected demand",
       colProjSupply: "Projected supply",
-      colProjStock: "Projected stock",
-      colProjInbound: "Projected inbound",
+      colProjStock: "Projected stock use",
+      colProjInbound: "Projected inbound use",
+      curveUseBoth: "Use shows the total units taken from each source through that date.",
+      curveUseStock: "Use shows the total units taken from stock through that date.",
+      curveUseInbound: "Use shows the total units taken from shipments through that date.",
       curveTableLabel: "Daily table for {sku}",
       curveTableHint: "Scroll the table to see all dates and columns.",
     }),
@@ -371,8 +374,11 @@
       projNote: "Horizonte de {start} a {end}. Estoque confirmado e projeção com remessa anunciada (validade assumida de {days} dias) aparecem separados.",
       colProjDemand: "Demanda projetada",
       colProjSupply: "Oferta projetada",
-      colProjStock: "Estoque projetado",
-      colProjInbound: "Remessa projetada",
+      colProjStock: "Uso previsto do estoque",
+      colProjInbound: "Uso previsto de remessas",
+      curveUseBoth: "O uso mostra o total de unidades consumidas por origem até a data.",
+      curveUseStock: "O uso mostra o total consumido do estoque até a data.",
+      curveUseInbound: "O uso mostra o total consumido das remessas até a data.",
       curveTableLabel: "Tabela diária de {sku}",
       curveTableHint: "Role a tabela para ver todas as datas e colunas.",
     }),
@@ -385,8 +391,11 @@
       projNote: "Horizonte de {start} a {end}. El stock confirmado y la proyección con envío anunciado ({days} días de vida útil supuesta) se muestran separados.",
       colProjDemand: "Demanda proyectada",
       colProjSupply: "Oferta proyectada",
-      colProjStock: "Stock proyectado",
-      colProjInbound: "Envío proyectado",
+      colProjStock: "Uso previsto de stock",
+      colProjInbound: "Uso previsto de envíos",
+      curveUseBoth: "El uso indica el total de unidades consumidas por origen hasta la fecha.",
+      curveUseStock: "El uso indica el total consumido del stock hasta la fecha.",
+      curveUseInbound: "El uso indica el total consumido de los envíos hasta la fecha.",
       curveTableLabel: "Tabla diaria de {sku}",
       curveTableHint: "Desplázate por la tabla para ver todas las fechas y columnas.",
     }),
@@ -399,8 +408,11 @@
       projNote: "范围 {start} 至 {end}。已确认库存与在途来货预测（假设保质期 {days} 天）分开显示。",
       colProjDemand: "预测需求",
       colProjSupply: "预测供应",
-      colProjStock: "预测库存覆盖",
-      colProjInbound: "预测来货覆盖",
+      colProjStock: "预测截至当日库存用量",
+      colProjInbound: "预测截至当日来货用量",
+      curveUseBoth: "用量列为截至当日从各来源累计取用的数量。",
+      curveUseStock: "用量列为截至当日从库存累计取用的数量。",
+      curveUseInbound: "用量列为截至当日从来货累计取用的数量。",
       curveTableLabel: "{sku} 每日数据表",
       curveTableHint: "滚动表格可查看所有日期和列。",
     }),
@@ -422,10 +434,17 @@
 
   // The daily table of a critical part, with or without projection: dates as row headers, one scroll region.
   // The scroll hint is only added to the wider projected table (more than three columns), where it is needed.
-  function curveTable(sku, headers, rows) {
+  // The use columns are running totals of the units the projection takes from each source up to that date,
+  // not balances. When a use column is shown, one sentence in the expanded table says so, naming only the
+  // sources that are present.
+  function curveTable(sku, headers, rows, sources) {
+    const used = sources || {};
+    const useKey = used.stock && used.inbound ? "curveUseBoth" : used.stock ? "curveUseStock" : used.inbound ? "curveUseInbound" : "";
+    let hint = headers.length > 3 ? tp("curveTableHint") : "";
+    if (hint && useKey) hint += (/[。！？]$/.test(hint) ? "" : " ") + tp(useKey);
     return tableAlternative(sku, headers, rows, {
       rowHeader: true,
-      region: { sku, label: tp("curveTableLabel", { sku }), hint: headers.length > 3 ? tp("curveTableHint") : "" },
+      region: { sku, label: tp("curveTableLabel", { sku }), hint },
     });
   }
 
@@ -561,7 +580,7 @@
         if (inbCov) row.push(num(inbCov[i].units));
         return row;
       });
-      children.push(curveTable(part.sku, headers, rows));
+      children.push(curveTable(part.sku, headers, rows, { stock: Boolean(stockCov), inbound: Boolean(inbCov) }));
     } else {
       children.push(curveTable(part.sku, [t("Date"), t("Demand"), t("Covered")],
         part.demand_cum.map((p, i) => [day(p.date), num(p.units), num(part.supply_cum[i].units)])));
