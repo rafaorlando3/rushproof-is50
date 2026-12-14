@@ -28,6 +28,8 @@ Check these order prefixes in the [paired receipt](../judge-demo/receipts/paired
 
 The Dec 22 target `50e1fd5c` stays covered. Three FEFO promises remain outside the paired plan, one each on Dec 17, 18 and 19. The inclusive case has its own unchanged result.
 
+**Why does my screen look different?** The 11 December videos show an earlier layout. Match the [paired receipt](../judge-demo/receipts/paired-promises.json) by its SHA-256 prefix `36e5f21192a9`. It still shows 123 of 126 FEFO promises kept. The v1.1.0 ZIP shows the original plan with 121. Both plans assume the incoming lot expires on 13 January 2027. SCO has yet to confirm that date.
+
 ### Check the file you downloaded
 
 In the Strict panel, choose **Download the paired-plan receipt (JSON)**. From the repository root, use the downloaded file and the native SCO snapshot exported below. Replace the two example paths with yours.
