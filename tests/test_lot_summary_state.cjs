@@ -116,6 +116,9 @@ class FakeElement {
   }
   focus() {}
   scrollIntoView() {}
+  click() {
+    this.dispatch('click');
+  }
 }
 
 function makeLotPayload(sku, { lotId = 'LOT-ORIG-1', expiresOn = '2027-02-01', quantity = 10 } = {}) {
@@ -180,7 +183,8 @@ async function flushMicrotasks() {
   }
 }
 
-function createTriageHarness(fetchHandler) {
+// Optional: a language mock (labels change, data must not) and capture of the evidence download.
+function createTriageHarness(fetchHandler, { language = null } = {}) {
   const byId = new Map();
   const getOrCreate = (id) => {
     if (!byId.has(id)) byId.set(id, new FakeElement('div', id));
@@ -212,21 +216,32 @@ function createTriageHarness(fetchHandler) {
     },
   };
 
+  const downloads = [];
+  class CaptureURL extends URL {
+    static createObjectURL(blob) {
+      downloads.push(blob);
+      return 'blob:test-' + downloads.length;
+    }
+    static revokeObjectURL() {}
+  }
+
   const sandbox = {
     console,
     document,
     window: windowObj,
-    URL,
+    URL: CaptureURL,
+    Blob,
     URLSearchParams,
     AbortController,
     setTimeout: () => 1,
     clearTimeout: () => {},
     fetch: fetchHandler,
   };
+  if (language) sandbox.HolidayRushLanguage = language;
   sandbox.globalThis = sandbox;
 
   vm.runInNewContext(TRIAGE_JS, sandbox, { filename: 'operator/triage.js' });
-  return { byId, windowObj, document };
+  return { byId, windowObj, document, downloads };
 }
 
 function jsonResponse(status, body) {
@@ -379,4 +394,179 @@ test('incomplete lot_query sets lotCheckFailed="true" and switching to a valid b
   // Switch to valid basket: cleared immediately while /api/lot is in flight
   byId.get('scenario-buttons').children[1].dispatch('click');
   assert.equal(Object.hasOwn(decision.dataset, 'lotCheckFailed'), false);
+});
+
+// ---------------------------------------------------------------------------
+// IS50-HISTORICO-1334. Basket decision download (schema_version 1), exported by the real click handler.
+// Proposed contract: only operator_guidance is added, with exactly
+// {release_allowed:false, decision_scope:"saved_snapshot", plan_action, lot_check}.
+// plan_action: "rebuild_pick_plan" while a lot change is known (current or last verified), else
+// "follow_snapshot" for a recognized candidate, else "manual_review". lot_check repeats the lookup status:
+// "received" is an SCO answer, never a physical receipt. Everything else in the file stays as it is.
+
+const LANGUAGES = ['en', 'pt-BR', 'es', 'zh-Hans'];
+const LEAKS = ['SCO unavailable', 'could not be verified', 'timed out', 'PART999', 'Error'];
+
+function languageMock(lang) {
+  // Synthetic translation: every visible label changes with the language, the exported data must not.
+  const translate = (source, values = {}) => {
+    const text = String(source).replace(/\{(\w+)\}/g, (token, key) => (key in values ? String(values[key]) : token));
+    return lang === 'en' ? text : `[${lang}] ${text}`;
+  };
+  return {
+    message(element, source, values) { element.textContent = translate(source, values); },
+    text: (source) => translate(source),
+    getLanguage: () => lang,
+    apply() {},
+  };
+}
+
+async function exported(byId, downloads) {
+  const before = downloads.length;
+  byId.get('btn-download-evidence').dispatch('click');
+  assert.equal(downloads.length, before + 1, 'the click handler exported one file');
+  const blob = downloads.at(-1);
+  assert.equal(blob.type, 'application/json');
+  const text = await blob.text();
+  return { text, receipt: JSON.parse(text) };
+}
+
+// Synthetic PART001 fixture mirroring the archived quantity of 10, injected 503 and wrong-SKU answers, synthetic quantity 9.
+async function runSequence({ lang = 'en', actionId = 'hold' } = {}) {
+  const scenario = makeScenario('50e1fd5c', 'PART001');
+  const pending = [];
+  const answers = [
+    () => jsonResponse(503, { error: 'SCO unavailable' }),                     // first503
+    () => jsonResponse(200, makeLotPayload('PART001')),                        // retryOK
+    () => jsonResponse(200, makeLotPayload('PART001', { quantity: 9 })),       // changed
+    () => { const d = makeDeferred(); pending.push(d); return d.promise; },    // during-retry503 -> retry503
+    () => jsonResponse(200, makeLotPayload('PART999')),                        // wrongScope
+    () => { const d = makeDeferred(); pending.push(d); return d.promise; },    // during-backOK -> backOK
+  ];
+  let lotCalls = 0;
+  const { byId, downloads } = createTriageHarness(async (url) => {
+    if (url.startsWith('/api/scenarios')) return jsonResponse(200, { scenarios: [scenario], snapshot: { as_of: '2026-12-11' } });
+    if (url.startsWith('/api/triage/priority')) return jsonResponse(200, { ...makeDeterministic('50e1fd5c'), action_id: actionId });
+    if (url.startsWith('/api/lot')) return answers[lotCalls++]();
+    throw new Error('Unexpected URL: ' + url);
+  }, { language: languageMock(lang) });
+  const recheck = async () => {
+    byId.get('lot-query-form').dispatch('submit');
+    await flushMicrotasks();
+  };
+  const states = {};
+  await flushMicrotasks();
+  states.first503 = await exported(byId, downloads);
+  await recheck();
+  states.retryOK = await exported(byId, downloads);
+  await recheck();
+  states.changed = await exported(byId, downloads);
+  await recheck();
+  states['during-retry503'] = await exported(byId, downloads);
+  pending[0].resolve(jsonResponse(503, { error: 'SCO unavailable' }));
+  await flushMicrotasks();
+  states.retry503 = await exported(byId, downloads);
+  await recheck();
+  states.wrongScope = await exported(byId, downloads);
+  await recheck();
+  states['during-backOK'] = await exported(byId, downloads);
+  pending[1].resolve(jsonResponse(200, makeLotPayload('PART001')));
+  await flushMicrotasks();
+  states.backOK = await exported(byId, downloads);
+  assert.equal(lotCalls, 6);
+  return states;
+}
+
+// state: [lot_check, plan_action, comparison observation or null]
+const EXPECTED = {
+  first503: ['failed', 'follow_snapshot', null],
+  retryOK: ['received', 'follow_snapshot', null],
+  changed: ['received', 'rebuild_pick_plan', 'current'],
+  'during-retry503': ['pending', 'rebuild_pick_plan', 'last_verified'],
+  retry503: ['failed', 'rebuild_pick_plan', 'last_verified'],
+  wrongScope: ['failed', 'rebuild_pick_plan', 'last_verified'],
+  'during-backOK': ['pending', 'rebuild_pick_plan', 'last_verified'],
+  backOK: ['received', 'follow_snapshot', null],
+};
+
+test('decision download: existing fields, hold and fingerprints are kept in all 8 states', async () => {
+  const states = await runSequence();
+  assert.deepEqual(Object.keys(states), Object.keys(EXPECTED));
+  for (const [name, [lotCheck, , observation]] of Object.entries(EXPECTED)) {
+    const { receipt } = states[name];
+    assert.equal(receipt.schema_version, 1, name);
+    assert.equal(receipt.scenario, '50e1fd5c', name);
+    assert.deepEqual(receipt.decision, makeDeterministic('50e1fd5c'), name + ': decision is the snapshot result, unchanged');
+    assert.equal(receipt.decision.ship_now, false, name + ': hold kept');
+    assert.deepEqual(receipt.provenance, { order_id: null, scenario_sha256: null, snapshot: { as_of: '2026-12-11' } }, name);
+    assert.deepEqual(receipt.evidence, makeScenario('50e1fd5c', 'PART001').evidence, name);
+    assert.deepEqual(receipt.sco_lot_query, { sku: 'PART001', warehouse: 'WH-1', as_of: '2026-12-22' }, name);
+    assert.equal(receipt.sco_lot_check_status, lotCheck, name);
+    if (lotCheck === 'received') {
+      assert.deepEqual(receipt.sco_lot_check, makeLotPayload('PART001', { quantity: name === 'changed' ? 9 : 10 }), name);
+    } else {
+      assert.equal(receipt.sco_lot_check, null, name + ': no answer stored while pending or failed');
+    }
+    const comparison = receipt.sco_lot_snapshot_comparison;
+    if (!observation) {
+      assert.equal(comparison, undefined, name + ': no comparison');
+    } else {
+      assert.equal(comparison.observation, observation, name);
+      assert.equal(comparison.status, 'changed', name);
+      assert.deepEqual(comparison.changed_fields, ['quantity'], name);
+      assert.equal(comparison.frozen_lot_check.quantity, 10, name);
+      assert.equal(comparison.observed_lot_check.quantity, 9, name + ': last verified quantity 9 preserved');
+    }
+  }
+});
+
+test('decision download: operator_guidance is the only new field, exact keys, plan precedence and lot_check', async () => {
+  const states = await runSequence();
+  for (const [name, [lotCheck, planAction]] of Object.entries(EXPECTED)) {
+    const { receipt } = states[name];
+    assert.ok(Object.hasOwn(receipt, 'operator_guidance'), name + ': operator_guidance present');
+    assert.deepEqual(receipt.operator_guidance, {
+      release_allowed: false,
+      decision_scope: 'saved_snapshot',
+      plan_action: planAction,
+      lot_check: lotCheck,
+    }, name);
+    assert.equal(receipt.operator_guidance.lot_check, receipt.sco_lot_check_status, name);
+    const known = ['schema_version', 'scenario', 'provenance', 'decision', 'evidence', 'certificate', 'sco_lot_query',
+      'sco_lot_check_status', 'sco_lot_check', 'sco_lot_snapshot_comparison', 'operator_guidance'];
+    assert.deepEqual(Object.keys(receipt).filter((key) => !known.includes(key)), [], name + ': nothing else added');
+    assert.equal(receipt.decision.action_id, 'hold', name + ': guidance never rewrites the algorithm result');
+  }
+  const rebuild = Object.entries(states).filter(([, s]) => s.receipt.operator_guidance?.plan_action === 'rebuild_pick_plan');
+  assert.deepEqual(rebuild.map(([name]) => name), ['changed', 'during-retry503', 'retry503', 'wrongScope', 'during-backOK']);
+});
+
+test('decision download: no invalid answer or technical message leaks, and nothing claims a physical receipt', async () => {
+  const states = await runSequence();
+  for (const [name, { text, receipt }] of Object.entries(states)) {
+    for (const leak of LEAKS) assert.ok(!text.includes(leak), name + ' leaks ' + leak);
+    assert.ok(!/"(arrival|received|shipped|expiry)_confirmed"\s*:\s*true/i.test(text), name + ': no confirmation claim');
+    assert.equal(receipt.operator_guidance?.release_allowed, false, name);
+  }
+});
+
+test('decision download: same case in en, pt-BR, es and zh-Hans exports byte-identical files', async () => {
+  const runs = [];
+  for (const lang of LANGUAGES) runs.push(await runSequence({ lang }));
+  for (const name of Object.keys(EXPECTED)) {
+    for (let i = 1; i < runs.length; i += 1) {
+      assert.equal(runs[i][name].text, runs[0][name].text, `${name} in ${LANGUAGES[i]}`);
+    }
+    assert.ok(!runs[0][name].text.includes('[pt-BR]'), name + ': no translated label in the file');
+  }
+});
+
+test('decision download: an unrecognized decision is manual_review, and a lot change still wins', async () => {
+  const states = await runSequence({ actionId: 'not-a-candidate' });
+  assert.equal(states.retryOK.receipt.decision.action_id, 'not-a-candidate', 'decision kept as returned');
+  assert.equal(states.retryOK.receipt.operator_guidance?.plan_action, 'manual_review');
+  assert.equal(states.first503.receipt.operator_guidance?.plan_action, 'manual_review');
+  assert.equal(states.changed.receipt.operator_guidance?.plan_action, 'rebuild_pick_plan');
+  assert.equal(states.wrongScope.receipt.operator_guidance?.plan_action, 'rebuild_pick_plan');
+  assert.equal(states.backOK.receipt.operator_guidance?.plan_action, 'manual_review');
 });

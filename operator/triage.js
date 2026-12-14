@@ -90,15 +90,22 @@
     candidatesBody: document.getElementById("candidates-body"),
   };
 
+  // A failed retry does not erase a previously verified change in stock.
+  function currentPlanAction(candidate) {
+    if (state.lotChange) return "rebuild_pick_plan";
+    return candidate ? "follow_snapshot" : "manual_review";
+  }
+
+  function currentLotCheckStatus() {
+    if (state.lotResult) return "received";
+    if (state.lotError) return "failed";
+    return "pending";
+  }
+
   els.downloadEvidenceBtn.addEventListener("click", () => {
     if (!state.activeScenario || !state.deterministicResult) return;
     const scenario = state.activeScenario;
-    let lotStatus = "pending";
-    if (state.lotResult) {
-      lotStatus = "received";
-    } else if (state.lotError) {
-      lotStatus = "failed";
-    }
+    const lotStatus = currentLotCheckStatus();
     const receipt = {
       schema_version: 1,
       scenario: scenario.id,
@@ -108,6 +115,12 @@
         snapshot: state.snapshot,
       },
       decision: state.deterministicResult,
+      operator_guidance: {
+        release_allowed: false,
+        decision_scope: "saved_snapshot",
+        plan_action: currentPlanAction(findCandidate(scenario, state.deterministicResult.action_id)),
+        lot_check: lotStatus,
+      },
       evidence: scenario.evidence,
       certificate: scenario.certificate,
       sco_lot_query: scenario.lot_query ?? null,
@@ -449,15 +462,16 @@
     }
 
     const cand = findCandidate(scenario, detResult.action_id);
+    const planAction = currentPlanAction(cand);
     setBadge(els.shipStatusBadge, "Do not ship", "warn");
     showCopy(els.shipAnswer, "No. Keep this basket on hold.");
-    if (state.lotChange) {
+    if (planAction === "rebuild_pick_plan") {
       showCopy(els.plainCause, cause);
       showCopy(els.plainNextAction, lotChangeAction);
       showCopy(els.ruleSummaryText, "The fixed rule used the saved stock snapshot.");
       return;
     }
-    showCopy(els.plainNextAction, cand
+    showCopy(els.plainNextAction, planAction === "follow_snapshot"
       ? formatValue(cand.label)
       : "Review the blocked basket manually (unrecognized rule action).");
 

@@ -122,8 +122,22 @@ Each demo process allows up to 16 GPT voice attempts, including failed provider 
 
 The demo reads stock in a private, dated SCO snapshot. The browser never receives an IRIS or model credential. The local launcher binds to loopback. Lot requests are limited to cases in the loaded snapshot, including the two reviewer examples. These are read-only decisions.
 
-The downloaded evidence distinguishes a pending SCO lot check, a failed check,
-and a response received. Keep the snapshot and scenario fingerprints with the
+**Read the basket decision file.** In **Show why → Evidence**, choose
+**Download decision evidence**. The basket stays on hold. Read
+`operator_guidance` first. The original `decision` describes the saved snapshot.
+
+| `plan_action` | What to do |
+| --- | --- |
+| `rebuild_pick_plan` | Stock changed. Rebuild the plan from current SCO stock, even if a later check failed. |
+| `follow_snapshot` | Use the saved recommendation for review only. Retry any failed check. |
+| `manual_review` | Review the basket manually because the saved action is unknown. |
+
+`lot_check` describes the latest query. `received` means SCO answered.
+Physical delivery and expiry still require confirmation. During a pending or
+failed retry, `last_verified` marks the earlier observation. Save each file
+separately to keep a history.
+
+Keep the snapshot and scenario fingerprints with the
 receipt to compare repeated runs. They identify the data, and are not
 signatures or proof of who issued a receipt. Recompute the SHA-256 over the
 compact, sorted-key JSON as produced by Python's `json.dumps` with
