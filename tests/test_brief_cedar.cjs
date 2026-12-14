@@ -565,7 +565,7 @@ test("step 2 without an eligible shipment closes the card with the verified noti
   await flush();
   assert.equal(page.el["rp-brief-receiving"].dataset.state, "ready", "not stuck loading");
   assert.equal(page.el["rp-brief-receiving-text"].textContent, "No announced shipment can be simulated for this shortage.");
-  assert.equal(page.el["rp-brief-receiving-source"].textContent, "Verified rule");
+  assert.equal(page.el["rp-brief-receiving-source"].textContent, "Rule · no eligible shipment");
   page.el["rp-brief-receiving-play"].click();
   await flush();
   const text = stepTwoText(page);
@@ -592,6 +592,159 @@ test("step 2 stays loading, with no request, while the shipment check is still r
   assert.equal(page.el["rp-brief-receiving"].dataset.state, "loading");
   assert.equal(page.el["rp-brief-receiving-play"].hidden, true);
   assert.equal(stepTwoText(page), "");
+});
+
+// A shipment calculation leaves the physical lot unconfirmed.
+// EN source, then pt-BR, es, zh-Hans, as in the shared catalog.
+const RECEIVING_BADGES = {
+  "Rule · lot unconfirmed": ["Regra · lote não confirmado", "Regla · lote sin confirmar", "规则 · 批次未确认"],
+  "Rule · no eligible shipment": ["Regra · sem remessa elegível", "Regla · sin envío elegible", "规则 · 无符合条件的到货"],
+};
+const LANGUAGES = ["en", "pt-BR", "es", "zh-Hans"];
+const CATALOG = (() => {
+  const sandbox = {};
+  sandbox.globalThis = sandbox;
+  runInNewContext(readFileSync(path.join(__dirname, "../operator/messages.js"), "utf8"), sandbox);
+  return sandbox.HolidayRushMessages;
+})();
+const READY_STATUS = "Northwind Farms expects to deliver 117 units on Dec 11, 2026. Test how this receipt would affect the basket.";
+const CHECKING = "Checking shipments for this basket…";
+
+// Read the integrated catalog. A missing translation must fail the test.
+function translating(ctx) {
+  const lang = () => ctx.HolidayRushLanguage.getLanguage();
+  const translate = (source) => {
+    const index = LANGUAGES.indexOf(lang()) - 1;
+    if (index < 0 || !source) return source;
+    const entry = CATALOG[source];
+    return entry?.[index] || source;
+  };
+  ctx.HolidayRushLanguage.message = (node, source) => { node.textContent = translate(source); };
+}
+
+function moveTo(page, {hidden = false, state, status, next = false}) {
+  const panel = page.el["guided-receiving"];
+  panel.hidden = hidden;
+  if (state) panel.setAttribute("data-coverage", state);
+  else panel.removeAttribute("data-coverage");
+  page.el["guided-receiving-status"].textContent = status;
+  page.el["guided-to-simulation"].hidden = !next;
+  if (next) page.el["guided-to-simulation"].setAttribute("href", "/recovery.html?order_id=x&from=receiving");
+  else page.el["guided-to-simulation"].removeAttribute("href");
+  page.rerender();
+}
+
+test("step 2 ready: the badge says the lot is unconfirmed, the hold warning and the next step stay", async () => {
+  const page = setup({receiving: {state: "ready", dates: true, next: true, status: READY_STATUS}});
+  await flush();
+  assert.equal(page.el["rp-brief-receiving"].dataset.state, "ready");
+  assert.equal(page.el["rp-brief-receiving-source"].textContent, "Rule · lot unconfirmed");
+  assert.equal(page.el["guided-receiving-hold"].textContent, "Keep the basket on hold until the arriving lot and its expiry are confirmed.");
+  assert.equal(page.el["guided-to-simulation"].hidden, false);
+  assert.equal(page.el["guided-receiving-status"].textContent, READY_STATUS, "the verdict is not rewritten");
+  assert.equal(page.el["rp-brief-source"].textContent, "Verified rule", "step 1 keeps its own badge");
+});
+
+test("step 2 badge follows every state change and never shows an earlier answer while loading", async () => {
+  const page = setup({receiving: {state: "ready", dates: true, next: true, status: READY_STATUS}});
+  await flush();
+  const badge = () => page.el["rp-brief-receiving-source"].textContent;
+  const card = () => page.el["rp-brief-receiving"].dataset.state;
+  assert.equal(badge(), "Rule · lot unconfirmed");
+
+  moveTo(page, {hidden: true, state: "", status: ""}); // Back to the basket.
+  await flush();
+  assert.deepEqual([card(), badge()], ["loading", ""]);
+
+  moveTo(page, {state: "", status: CHECKING}); // Re-entry: the check runs again.
+  await flush();
+  assert.deepEqual([card(), badge()], ["loading", ""]);
+
+  moveTo(page, {state: "failed", status: "The shipment check could not be verified. Retry or return to the basket."});
+  await flush();
+  assert.deepEqual([card(), badge()], ["ready", "Check failed"]);
+  assert.equal(page.el["guided-to-simulation"].hidden, true, "no simulation after a failure");
+
+  moveTo(page, {state: "", status: CHECKING}); // Retry after the failure.
+  await flush();
+  assert.deepEqual([card(), badge()], ["loading", ""], "loading after a failure shows no failure badge");
+
+  moveTo(page, {state: "no-lead", status: "No announced shipment can be simulated for this shortage. Step 3 is unavailable."});
+  await flush();
+  assert.deepEqual([card(), badge()], ["ready", "Rule · no eligible shipment"]);
+  assert.equal(page.el["guided-to-simulation"].hidden, true, "no simulation without an eligible shipment");
+
+  moveTo(page, {state: "", status: CHECKING});
+  await flush();
+  moveTo(page, {state: "ready", status: READY_STATUS, next: true});
+  await flush();
+  assert.deepEqual([card(), badge()], ["ready", "Rule · lot unconfirmed"]);
+
+  // A hidden step with a stale state attribute is not an answer.
+  moveTo(page, {hidden: true, state: "ready", status: READY_STATUS, next: true});
+  await flush();
+  assert.deepEqual([card(), badge()], ["loading", ""]);
+});
+
+test("step 2 badge in pt-BR, es and zh-Hans, and a language change while loading keeps it empty", async () => {
+  const page = setup({beforeRun: translating, receiving: {state: "ready", dates: true, next: true, status: READY_STATUS}});
+  await flush();
+  const badge = () => page.el["rp-brief-receiving-source"].textContent;
+  const expected = {
+    ready: ["Rule · lot unconfirmed", "Regra · lote não confirmado", "Regla · lote sin confirmar", "规则 · 批次未确认"],
+    "no-lead": ["Rule · no eligible shipment", "Regra · sem remessa elegível", "Regla · sin envío elegible", "规则 · 无符合条件的到货"],
+    failed: ["Check failed", ...CATALOG["Check failed"]],
+  };
+  const statusFor = {ready: READY_STATUS, "no-lead": "No announced shipment can be simulated for this shortage.",
+    failed: "The shipment check could not be verified. Retry or return to the basket."};
+  for (const [state, labels] of Object.entries(expected)) {
+    moveTo(page, {state, status: statusFor[state], next: state === "ready"});
+    await flush();
+    for (const [index, language] of LANGUAGES.entries()) {
+      page.setLanguage(language);
+      await flush();
+      assert.equal(badge(), labels[index], state + " in " + language);
+    }
+    page.setLanguage("en");
+    await flush();
+  }
+  assert.deepEqual([...CATALOG["Check failed"]], ["Falha na verificação", "Error de comprobación", "核对失败"], "existing failure copy kept");
+
+  moveTo(page, {state: "", status: CHECKING});
+  for (const language of ["zh-Hans", "pt-BR", "en"]) {
+    page.setLanguage(language);
+    await flush();
+    assert.equal(badge(), "", "no badge while loading in " + language);
+  }
+});
+
+test("the new badges exist only in step 2: step 1 and step 3 keep theirs in every step 2 state", async () => {
+  for (const state of ["ready", "no-lead", "failed", ""]) {
+    const page = setup({recovery: {ready: true, plan: 131, fefo: 126, risk: -22, summary: "With the same stock snapshot and simulated receipt, the RushProof plan completes 131 orders including this basket. That is 5 more than the earliest-expiry plan (FEFO), which completes 126."},
+      receiving: {state, dates: true, next: state === "ready", status: state ? READY_STATUS : CHECKING}});
+    await flush();
+    assert.equal(page.el["rp-brief-source"].textContent, "Verified rule", "step 1 with step 2 " + (state || "loading"));
+    assert.equal(page.el["rp-brief-recovery-source"].textContent, "Simulation", "step 3 with step 2 " + (state || "loading"));
+    // Steps 1 and 3 keep their constant badge while they reload, exactly as before this change.
+    page.el["quantity-alternative"].removeAttribute("data-summary-state");
+    page.el["decision-section"].dataset.summaryCaseKey = "";
+    page.rerender();
+    await flush();
+    assert.equal(page.el["rp-brief-recovery"].dataset.state, "loading");
+    assert.equal(page.el["rp-brief-recovery-source"].textContent, "Simulation", "step 3 loading unchanged");
+    assert.equal(page.el["rp-brief-source"].textContent, "Verified rule", "step 1 loading unchanged");
+  }
+  const source = readFileSync(path.join(__dirname, "../operator/triage-summary.js"), "utf8");
+  for (const label of Object.keys(RECEIVING_BADGES)) {
+    assert.equal(source.split(label).length - 1, 1, label + " is written once");
+  }
+});
+
+test("shared catalog: require step 2 badges in pt-BR, es, zh-Hans order", () => {
+  for (const [key, values] of Object.entries(RECEIVING_BADGES)) {
+    assert.ok(Object.hasOwn(CATALOG, key), key);
+    assert.deepEqual([...CATALOG[key]], values, key);
+  }
 });
 
 const stepThreeText = (page) => page.cedarPosts().map((call) => call.body.text).find((text) => /Simulation result/.test(text)) || "";

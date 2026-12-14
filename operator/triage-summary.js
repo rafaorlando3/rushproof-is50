@@ -83,6 +83,19 @@
     return local.find((voice) => tag(voice).split("-")[0] === base);
   }
 
+  // Keep the receiving card and its full analysis on the same evidence.
+  // A forecast cannot confirm the physical lot or its expiry.
+  const receivingLabels = Object.freeze({
+    ready: "Rule · lot unconfirmed",
+    "no-lead": "Rule · no eligible shipment",
+    failed: "Check failed",
+  });
+
+  function receivingLabel(panel) {
+    const state = panel?.getAttribute("data-coverage");
+    return Object.hasOwn(receivingLabels, state) ? receivingLabels[state] : "";
+  }
+
   function mount() {
     const decision = page.getElementById("decision-section");
     if (!decision) return;
@@ -428,7 +441,8 @@
       if (session !== request) return;
       if (stage === "basket") aiSuggestion = label;
       sourceStatus.dataset.helpSource = aiSuggestion ? "online" : "local";
-      say(sourceStatus, aiSuggestion ? "AI suggestion checked against case evidence." : "Showing guidance from the checked case.");
+      const localSource = stage === "receiving" ? receivingLabel(receiving) : "Showing guidance from the checked case.";
+      say(sourceStatus, aiSuggestion ? "AI suggestion checked against case evidence." : localSource);
       configureVoices(available);
       refresh();
       say(loadingLabel, "Preparing audio…");
@@ -544,7 +558,8 @@
     }
 
     function resetAsk() {
-      ask.hidden = askStage !== "receiving" || typeof globalThis.RushProofReceivingSuggestion !== "function";
+      ask.hidden = askStage !== "receiving" || receiving?.getAttribute("data-coverage") !== "ready"
+        || typeof globalThis.RushProofReceivingSuggestion !== "function";
       askButton.hidden = false;
       askButton.removeAttribute("aria-disabled");
       askWait.hidden = true;
@@ -555,7 +570,7 @@
       const request = session;
       const requestSuggestion = globalThis.RushProofReceivingSuggestion;
       // At most one request in flight for this opening; the facts stay readable meanwhile.
-      if (!request || askJob || aiSuggestion || typeof requestSuggestion !== "function") return;
+      if (!request || ask.hidden || askJob || aiSuggestion || typeof requestSuggestion !== "function") return;
       const job = {};
       askJob = job;
       askButton.setAttribute("aria-disabled", "true");
@@ -628,7 +643,7 @@
       control.setAttribute("aria-controls", panel.id);
       control.setAttribute("aria-haspopup", "dialog");
       control.addEventListener("click", () => {
-        if (panel.open) return;
+        if (panel.open || (stage === "receiving" && !receivingLabel(receiving))) return;
         activeTrigger = control;
         openedCaseKey = decision.dataset.summaryCaseKey;
         receivingWasOpen = visible(receiving);
@@ -640,7 +655,7 @@
         listen.hidden = true;
         if (stage === "receiving") {
           sourceStatus.dataset.helpSource = "local";
-          say(sourceStatus, "Showing guidance from the checked case.");
+          say(sourceStatus, receivingLabel(receiving));
         } else {
           delete sourceStatus.dataset.helpSource;
           say(sourceStatus, "");
@@ -1318,21 +1333,26 @@
     const next = page.getElementById("guided-to-simulation");
     const caption = () => page.querySelector("#guided-timeline figcaption");
     const state = () => panel.getAttribute("data-coverage") || "";
+    const source = page.getElementById("rp-brief-receiving-source");
     const statusParts = () => sentences(textOf(status));
-    const ready = () => !panel.hidden && ["ready", "no-lead", "failed"].includes(state()) && Boolean(textOf(status));
+    const ready = () => !panel.hidden && Boolean(receivingLabel(panel)) && Boolean(textOf(status));
     mountBriefCard({
       brief: page.getElementById("rp-brief-receiving"),
       text: page.getElementById("rp-brief-receiving-text"),
-      source: page.getElementById("rp-brief-receiving-source"),
+      source,
       play: page.getElementById("rp-brief-receiving-play"),
       playLabel: page.getElementById("rp-brief-receiving-play-label"),
       note: page.getElementById("rp-brief-receiving-audio-note"),
       audio: page.getElementById("rp-brief-receiving-audio"),
       revealDelay: 700,
       onReady: () => panel.classList.add("rp-briefed"),
-      onWait: () => panel.classList.remove("rp-briefed"),
+      // While a check runs (first entry, retry after a failure, re-entry), no badge from an earlier answer stays.
+      onWait: () => {
+        panel.classList.remove("rp-briefed");
+        if (source) say(source, "");
+      },
       settled: ready,
-      sourceLabel: () => (state() === "failed" ? "Check failed" : "Verified rule"),
+      sourceLabel: () => receivingLabel(panel),
       // The card keeps the first sentence of the verified status: who is expected with what, when, or why not.
       cardText: () => statusParts()[0] || "",
       // The status line already ends with its own verified guidance (test the receipt, confirm with the

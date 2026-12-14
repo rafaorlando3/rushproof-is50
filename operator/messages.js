@@ -1142,4 +1142,6 @@ globalThis.HolidayRushMessages = Object.freeze({
   "Separate example: +1 PART001 before or after picking": ["Exemplo separado: +1 PART001 antes ou depois de separar", "Ejemplo separado: +1 PART001 antes o después de surtir", "独立示例：拣货前后多 1 件 PART001"],
   "Separate historical example. Does not change this basket.": ["Exemplo histórico separado. Não altera esta cesta.", "Ejemplo histórico separado. No cambia esta cesta.", "独立历史示例，不改变当前礼篮。"],
   "Arrival timeline": ["Cronologia da remessa", "Cronología del envío", "到货时间线"],
+  "Rule · lot unconfirmed": ["Regra · lote não confirmado", "Regla · lote sin confirmar", "规则 · 批次未确认"],
+  "Rule · no eligible shipment": ["Regra · sem remessa elegível", "Regla · sin envío elegible", "规则 · 无符合条件的到货"],
 });
