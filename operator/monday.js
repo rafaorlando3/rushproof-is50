@@ -1271,7 +1271,9 @@
     const charts = globalThis.RushProofMondayCharts;
     applyStaticCopy();
     const counts = charts?.waterfallCounts?.(payload?.waterfall);
-    if (!counts) {
+    // Accepted shipment lines decide whether any incoming projection may be shown. Incoherent lines are refused.
+    const scope = counts ? charts?.shipmentScope?.(payload) : null;
+    if (!counts || !scope) {
       setStatusView("error");
       return;
     }
@@ -1290,7 +1292,7 @@
       : msg("metaNoDate");
 
     const assumedLife = Number.isInteger(payload.assumed_life_days) ? payload.assumed_life_days : 60;
-    if (Number.isInteger(wf.recoverable_inbound) && wf.recoverable_inbound > 0) {
+    if (!scope.noLines && Number.isInteger(wf.recoverable_inbound) && wf.recoverable_inbound > 0) {
       els.simPill.textContent = msg("simPill", {
         recoverable: formatNum(wf.recoverable_inbound),
         days: formatNum(assumedLife),
@@ -1312,7 +1314,7 @@
       served: formatNum(counts.served),
       blocked: formatNum(counts.held),
     });
-    charts.renderWaterfall(els.waterfall, wf, assumedLife, payload.snapshot_sha256);
+    charts.renderWaterfall(els.waterfall, wf, assumedLife, payload.snapshot_sha256, scope);
 
     if (Array.isArray(payload.inbound) && payload.inbound.length) {
       els.inboundCard.hidden = false;
@@ -1326,6 +1328,7 @@
       asOf: payload.as_of,
       riskThrough: payload.risk_through,
       assumedLifeDays: assumedLife,
+      noLines: scope.noLines,
     });
 
     if (Array.isArray(payload.expiry_cliff) && payload.expiry_cliff.length) {
@@ -1339,7 +1342,8 @@
 
     const shelfSeries = Array.isArray(payload.shelf_life_sensitivity) ? payload.shelf_life_sensitivity : [];
     const delaySeries = Array.isArray(payload.sensitivity) ? payload.sensitivity : [];
-    if (shelfSeries.length || delaySeries.length) {
+    // Both what-if series vary incoming shipments (shelf life, delay): nothing to vary without accepted lines.
+    if (!scope.noLines && (shelfSeries.length || delaySeries.length)) {
       els.whatifCard.hidden = false;
       els.whatifBrief.textContent = msg("whatifBrief");
       if (shelfSeries.length) {

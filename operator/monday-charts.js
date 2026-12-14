@@ -115,6 +115,46 @@
     return snapshotSha === KNOWN_RULE_SNAPSHOT && counts.noStock === 0;
   }
 
+  // Accepted shipment lines (inbound_identity.accepted_lines) are the only authority for drawing incoming supply.
+  // With an explicit zero, no arrival, assumed shelf life or projected recovery is drawn. That says nothing about
+  // the real world, only about this simulation. Without the object the payload is legacy and renders as before.
+  // When present it must be coherent: an invalid count, or a zero next to a positive recovery, modeled inbound
+  // rows, a shipment action or a supplier draft, is refused instead of drawn.
+  const SHIPMENT_ACTIONS = new Set(["confirm_lot", "expedite"]);
+  function shipmentScope(payload) {
+    const count = (value) => Number.isSafeInteger(value) && value >= 0;
+    if (!payload || typeof payload !== "object") return null;
+    const identity = payload.inbound_identity;
+    if (identity === undefined) return Object.freeze({ legacy: true, accepted: null, noLines: false });
+    if (!identity || typeof identity !== "object" || Array.isArray(identity)) return null;
+    // Modern payloads always supply the modeled subset. A missing subset is not an empty one.
+    if (!count(identity.accepted_lines) || !Array.isArray(payload.inbound)) return null;
+    for (const key of ["duplicate_lines_ignored", "before_as_of_ignored"]) {
+      if (identity[key] !== undefined && !count(identity[key])) return null;
+    }
+    const shared = identity.purchase_order_lines_on_several_shipments;
+    if (shared !== undefined && !Array.isArray(shared)) return null;
+    if (identity.accepted_lines === 0) {
+      const nonZero = (value) => value !== undefined && value !== 0;
+      const wf = payload.waterfall && typeof payload.waterfall === "object" ? payload.waterfall : {};
+      if (nonZero(wf.recoverable_inbound)) return null;
+      if (payload.inbound.length) return null;
+      const projection = payload.projection;
+      if (projection && typeof projection === "object") {
+        if (nonZero(projection.recovered_baskets)) return null;
+        if (Array.isArray(projection.recovered_order_ids) && projection.recovered_order_ids.length) return null;
+      }
+      for (const series of [payload.shelf_life_sensitivity, payload.sensitivity]) {
+        if (Array.isArray(series) && series.some((point) => point && nonZero(point.recovered_baskets))) return null;
+      }
+      const actions = Array.isArray(payload.actions) ? payload.actions : [];
+      if (actions.some((act) => act && (SHIPMENT_ACTIONS.has(act.kind) ||
+        (Array.isArray(act.shipment_ids) && act.shipment_ids.length)))) return null;
+      if (Array.isArray(payload.supplier_drafts) && payload.supplier_drafts.length) return null;
+    }
+    return Object.freeze({ legacy: false, accepted: identity.accepted_lines, noLines: identity.accepted_lines === 0 });
+  }
+
   // 1. KPI strip: one count with a share bar per waterfall step, in the waterfall's order. Missing stock gets its
   // own indicator only when some basket is held by it.
   function renderKpis(root, waterfall, snapshotSha) {
@@ -148,13 +188,16 @@
   }
 
   // 2. Basket waterfall: open → complete today → held (expiry, competition) → recoverable → on time.
-  function renderWaterfall(root, wf, assumedLife, snapshotSha) {
+  function renderWaterfall(root, wf, assumedLife, snapshotSha, scope) {
     const c = waterfallCounts(wf);
     if (!c) {
       root.replaceChildren();
       return false;
     }
     const knownRule = isKnownRule(snapshotSha, c);
+    // Real counts always stay. The incoming rows are a projection and need accepted shipment lines.
+    const noLines = Boolean(scope && scope.noLines);
+    const showInbound = c.inbound && !noLines;
     const total = c.total || 1;
     const steps = [
       { label: t("Open baskets"), hint: t("Every basket in the SCO snapshot."), value: c.total, from: 0, to: c.total, tone: "neutral" },
@@ -174,7 +217,7 @@
       value: -c.expiry, from: held, to: held + c.expiry, tone: "err" });
     held += c.expiry;
     steps.push({ label: t("Held by competition"), hint: t("Eligible stock already used by earlier orders."), value: -c.competition, from: held, to: held + c.competition, tone: "warn" });
-    if (c.inbound) {
+    if (showInbound) {
       steps.push({ label: t("Recoverable with incoming shipments"),
         hint: t("If arriving lots have {days} days of shelf life. To confirm with the supplier.", { days: assumedLife }),
         value: c.recoverable, from: c.served, to: c.served + c.recoverable, tone: "hatch" });
@@ -198,12 +241,12 @@
     }
     const counts = { total: num(c.total), served: num(c.served), missing: num(c.noStock), expiry: num(c.expiry), competition: num(c.competition) };
     let sentence;
-    if (c.inbound && noStock > 0) {
+    if (showInbound && noStock > 0) {
       Object.assign(counts, { recoverable: num(c.recoverable), net: num(c.net) });
       sentence = t("Open baskets total {total}. Eligible stock covers {served} today. Missing stock blocks {missing}, expiry or late arrival blocks {expiry} and competition blocks {competition}. Incoming shipments could recover {recoverable}, for {net} on time, if the lots arrive with enough shelf life.", counts);
     } else if (noStock > 0) {
       sentence = t("Open baskets total {total}. Eligible stock covers {served} today. Missing stock blocks {missing}, expiry or late arrival blocks {expiry} and competition blocks {competition}.", counts);
-    } else if (c.inbound) {
+    } else if (showInbound) {
       Object.assign(counts, { recoverable: num(c.recoverable), net: num(c.net) });
       sentence = t(knownRule
         ? "Of {total} open baskets, {served} can be completed with eligible stock today. {expiry} are held by expiry and {competition} by competition. Incoming shipments could recover {recoverable}, for {net} on time, if the lots arrive with enough shelf life."
@@ -213,6 +256,8 @@
         ? "Of {total} open baskets, {served} can be completed with eligible stock today. {expiry} are held by expiry and {competition} by competition."
         : "Of {total} open baskets, {served} can be completed with eligible stock today. {expiry} are held by expiry or late arrival and {competition} by competition.", counts);
     }
+    // Chinese sentences end with a full-width stop and take no space before the next one.
+    if (noLines) sentence += (/[。！？]$/.test(sentence) ? "" : " ") + t("This simulation has no accepted shipment lines, so check stock and open orders.");
     root.replaceChildren(list, summary(sentence),
       tableAlternative(t("Basket waterfall"), [t("Step"), t("Baskets")], steps.map((s) => [s.label, num(s.value)])));
     return true;
@@ -331,9 +376,11 @@
   // 4. Critical part: cumulative demand versus cumulative covered units; optional projected series.
   function renderCurve(root, part, options) {
     const opts = options && typeof options === "object" ? options : {};
+    // Without accepted shipment lines the projection (arrivals with an assumed shelf life) is not drawn.
+    const noLines = opts.noLines === true;
     const projDemand = Array.isArray(part.projected_demand_cum) && part.projected_demand_cum.length ? part.projected_demand_cum : null;
     const projSupply = Array.isArray(part.projected_supply_cum) && part.projected_supply_cum.length ? part.projected_supply_cum : null;
-    const hasProjection = Boolean(projDemand && projSupply && projDemand.length === projSupply.length);
+    const hasProjection = !noLines && Boolean(projDemand && projSupply && projDemand.length === projSupply.length);
 
     const width = 640;
     const height = 220;
@@ -567,5 +614,5 @@
       tableAlternative(label, [label, t("Baskets on time")], series.map((s) => [s[key] + " " + unit, num(s.baskets_on_time)])));
   }
 
-  globalThis.RushProofMondayCharts = { waterfallCounts, renderKpis, renderWaterfall, renderInbound, renderCurve, renderCliff, renderWhatIf };
+  globalThis.RushProofMondayCharts = { waterfallCounts, shipmentScope, renderKpis, renderWaterfall, renderInbound, renderCurve, renderCliff, renderWhatIf };
 })();
