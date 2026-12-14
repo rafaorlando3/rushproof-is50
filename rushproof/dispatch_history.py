@@ -14,12 +14,15 @@ Conditional scope and limits:
 
 from __future__ import annotations
 
+import argparse
 import csv
 from datetime import date
 from decimal import Decimal, InvalidOperation
 import hashlib
 import io
+import json
 from pathlib import Path
+import sys
 
 AS_OF_DATE = date(2026, 12, 11)
 ORIGIN_ID = "LOC-WARE-001"
@@ -170,6 +173,8 @@ def _load_validated(dataset_dir: str | Path, order_id: str) -> dict[str, object]
         "customer_id": customer_id,
         "destination": destination,
         "request_ship": request_ship,
+        "committed_ship": committed_ship,
+        "requested_delivery": requested_delivery,
         "baskets": baskets,
         "requested_days": (requested_delivery - request_ship).days,
         "committed_days": (committed_delivery - request_ship).days,
@@ -290,9 +295,7 @@ def _cohort_window(
     }
 
 
-def matched_history(dataset_dir: str | Path, order_id: str) -> dict[str, object]:
-    """Mature whole-order single-shipment cohort history through 2026-12-11 (descriptive only)."""
-    ctx = _load_validated(dataset_dir, order_id)
+def _matched_shipments(ctx: dict[str, object]) -> list[tuple[date, str, date | None]]:
     baskets = ctx["baskets"]
     active_units_by_order = ctx["active_units_by_order"]
     orders_by_shipment = ctx["orders_by_shipment"]
@@ -311,10 +314,134 @@ def matched_history(dataset_dir: str | Path, order_id: str) -> dict[str, object]
         if active_units_by_order.get(hist_oid, 0) != baskets:
             continue
         matched.append((ship_day, status, delivery_day))
+    return matched
 
+
+def matched_history(dataset_dir: str | Path, order_id: str) -> dict[str, object]:
+    """Mature whole-order single-shipment cohort history through 2026-12-11 (descriptive only)."""
+    ctx = _load_validated(dataset_dir, order_id)
+    matched = _matched_shipments(ctx)
     return {
         "order_id": ctx["order_id"],
         "booking_confirmed": False,
         "requested": _cohort_window(matched, ctx["requested_days"]),
         "committed": _cohort_window(matched, ctx["committed_days"]),
     }
+
+
+def paired_window(dataset_dir: str | Path, order_id: str) -> dict[str, object]:
+    """Compare original vs earlier ship dates for the same requested delivery on one mature cohort."""
+    ctx = _load_validated(dataset_dir, order_id)
+    original_ship: date = ctx["committed_ship"]
+    earlier_ship: date = ctx["request_ship"]
+    requested_delivery: date = ctx["requested_delivery"]
+    original_days = (requested_delivery - original_ship).days
+    earlier_days = (requested_delivery - earlier_ship).days
+
+    total = 0
+    within_original = 0
+    within_earlier = 0
+    later = 0
+    open_count = 0
+
+    for ship_day, status, delivery_day in _matched_shipments(ctx):
+        if (AS_OF_DATE - ship_day).days <= earlier_days:
+            continue
+        total += 1
+        if status == "Delivered" and delivery_day is not None:
+            transit_days = (delivery_day - ship_day).days
+            if original_days >= 0 and transit_days <= original_days:
+                within_original += 1
+            if transit_days <= earlier_days:
+                within_earlier += 1
+            else:
+                later += 1
+        elif status == "Shipped" and delivery_day is None:
+            open_count += 1
+
+    return {
+        "order_id": ctx["order_id"],
+        "baskets": ctx["baskets"],
+        "as_of": AS_OF_DATE.isoformat(),
+        "original_ship": original_ship.isoformat(),
+        "earlier_ship": earlier_ship.isoformat(),
+        "requested_delivery": requested_delivery.isoformat(),
+        "original_days": original_days,
+        "earlier_days": earlier_days,
+        "total": total,
+        "within_original": within_original,
+        "within_earlier": within_earlier,
+        "later": later,
+        "open": open_count,
+        "booking_confirmed": False,
+    }
+
+
+def _window_phrase(days: int) -> str:
+    if days < 0:
+        return "after delivery date"
+    if days == 0:
+        return "same day"
+    if days == 1:
+        return "1 day"
+    return f"{days} days"
+
+
+def format_paired_window(result: dict[str, object]) -> str:
+    """Render a short, plain-English ASCII descriptive receipt without authorizing dispatch."""
+    short_id = str(result["order_id"])[:8]
+    baskets = int(result["baskets"])
+    unit_word = "basket" if baskets == 1 else "baskets"
+    orig_days = int(result["original_days"])
+    early_days = int(result["earlier_days"])
+    orig_phrase = _window_phrase(orig_days)
+    early_phrase = _window_phrase(early_days)
+    cal_days = "1 calendar day" if early_days == 1 else f"{early_days} calendar days"
+    req_delivery = result["requested_delivery"]
+    total = int(result["total"])
+
+    lines = [
+        f"Hold {short_id}. Confirm customer acceptance, dock, carrier, and lot expiry.",
+    ]
+    if total == 0:
+        lines.append(f"Original ship {result['original_ship']} ({orig_phrase}) due {req_delivery}: no data")
+        lines.append(f"Earlier ship {result['earlier_ship']} ({early_phrase}) due {req_delivery}: no data")
+        lines.append("No past shipments match this sample.")
+    else:
+        w_orig = int(result["within_original"])
+        w_early = int(result["within_earlier"])
+        lines.append(f"Original ship {result['original_ship']} ({orig_phrase}) due {req_delivery}: {w_orig}/{total}")
+        lines.append(f"Earlier ship {result['earlier_ship']} ({early_phrase}) due {req_delivery}: {w_early}/{total}")
+        if w_early == w_orig:
+            lines.append(f"No extra fits in history. Longer: {result['later']}. In transit: {result['open']}.")
+        else:
+            lines.append(f"Longer than earlier window: {result['later']}. Still in transit: {result['open']}.")
+    lines.append(f"History to {result['as_of']}, not a forecast. Same customer, route, {baskets} {unit_word}.")
+    lines.append("Both rows count past trips that fit, using the same shipments. Do not add.")
+    lines.append(f"All left over {cal_days} before cutoff. SKUs may differ.")
+    return "\n".join(lines) + "\n"
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="python3 -m rushproof.dispatch_history",
+        description="Compare original vs earlier ship dates on mature historical route shipments.",
+    )
+    parser.add_argument("dataset_dir", help="Path to the official SCO CSV folder.")
+    parser.add_argument("order_id", help="Full Open Sales order ID.")
+    parser.add_argument("--json", action="store_true", dest="as_json", help="Emit JSON instead of text.")
+    args = parser.parse_args(argv)
+    try:
+        result = paired_window(args.dataset_dir, args.order_id)
+    except ValueError as exc:
+        print(f"dispatch_history: {exc}", file=sys.stderr)
+        return 1
+    if args.as_json:
+        sys.stdout.write(json.dumps(result, indent=2, sort_keys=True) + "\n")
+    else:
+        sys.stdout.write(format_paired_window(result))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
