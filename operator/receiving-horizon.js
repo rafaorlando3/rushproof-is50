@@ -174,6 +174,7 @@
     const swap = policy.one_swap;
     if (!swap || typeof swap !== "object" || Array.isArray(swap)) return null;
     if (!isNonEmptyString(swap.donor_id, 128)) return null;
+    if (!isCanonicalDate(swap.donor_ship_by)) return null;
     if (!isSafePositiveInt(swap.complete) || swap.complete > totalOrders) return null;
     return {
       target_id: policy.target_id,
@@ -186,6 +187,7 @@
       locked_at: policy.locked_at,
       fefo_changed: policy.flexible_changed_ids.length,
       donor_id: swap.donor_id,
+      donor_ship_by: swap.donor_ship_by,
       swap_complete: swap.complete,
     };
   }
@@ -217,6 +219,9 @@
       "Dec 11 simulation. One extra unit on Dec 12, 2026. Arrival and expiry unconfirmed."
     );
 
+    // Keep the year, month and day on one line on narrow screens.
+    const displayDate = iso => iso.replaceAll("-", "‑");
+
     const beforeCard = document.createElement("section");
     beforeCard.setAttribute("class", "pick-lock-card");
     const beforeHeading = document.createElement("h3");
@@ -224,13 +229,15 @@
     const beforeText = document.createElement("p");
     showCopy(
       beforeText,
-      "{complete} of {total} with either plan. FEFO reassigns lots in {fefo_changed} baskets. Swapping one unit in {donor} also covers {target}.",
+      "{complete} of {total} either way. FEFO changes lots in {fefo_changed} baskets. Change just 1 instead. The extra unit goes to {donor} (ship by {donor_ship_by}). Its original unit goes to {target} (ship by {target_ship_by}).",
       {
         complete: s.swap_complete,
         total: totalOrders,
         fefo_changed: s.fefo_changed,
         donor: shortCode(s.donor_id),
+        donor_ship_by: displayDate(s.donor_ship_by),
         target: shortCode(s.target_id),
+        target_ship_by: displayDate(s.target_ship_by),
       }
     );
     beforeCard.append(beforeHeading, beforeText);
@@ -255,8 +262,6 @@
 
     const rulesHeading = document.createElement("h3");
     showCopy(rulesHeading, "Earliest expiry before and after picking");
-    // Keep the year, month and day on one line on narrow screens.
-    const displayDate = iso => iso.replaceAll("-", "‑");
     const rulesList = document.createElement("ul");
     const strictItem = document.createElement("li");
     showCopy(
