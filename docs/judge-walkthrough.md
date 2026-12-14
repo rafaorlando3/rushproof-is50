@@ -126,17 +126,26 @@ Both replays report `"snapshot_replayed": true`. Keep any standard-run receipts 
 
 ## Check a purchase with two follow-up actions
 
-One purchase line still needs 300 units of PART003. Trace the 186 already linked to a shipment. Ask supplier SUP-0005 about the remaining 114 before considering a replacement.
+**25 December projection.** Assume no new receipts after 11 December. For PART003, trace the 186 units linked to a shipment and ask supplier SUP-0005 to check the link for the other 114. A missing link alone is no reason to order another 300 units.
 
-This optional check uses Python 3.10+ in this source checkout. Replace the example path with the [official dataset folder](https://github.com/isc-chlangle/sc-developer-contest-setup/tree/90f15b90705043aab2cd79092db925acc3604a62/dataset). It verifies five CSV files offline.
+This optional check uses Python 3.10+ in the source checkout. Replace the path with the [official dataset folder](https://github.com/isc-chlangle/sc-developer-contest-setup/tree/90f15b90705043aab2cd79092db925acc3604a62/dataset). The command checks five CSV files offline.
 
 ```sh
-python3 -m tools.purchase_followup --dataset "/path/to/dataset" --as-of 2026-12-25 --order 02f10989-fe6a-4834-9bd4-5f27ebf747d4
+python3 -m tools.purchase_followup --dataset "/path/to/dataset" --as-of 2026-12-25 --order 02f10989-fe6a-4834-9bd4-5f27ebf747d4 --brief
 ```
 
-Check `mixed`, `trace` and `unassigned`. The projection assumes no new receipts after 11 December. A missing link does not prove the supplier failed to ship. Nothing enters stock.
+Read **Trace** and **Reconcile**. The last line identifies the full JSON for this purchase. Remove only `--brief` to reproduce that JSON. Its SHA-256 covers the exact UTF-8 output with LF line endings, including the final newline. A text editor or shell that rewrites line endings can change the hash.
 
-Omit `--order` to see all 138 incomplete purchases in the projection. The 50 mixed purchases count once each. Use `--as-of 2026-12-11` without a filter for the 32 incomplete purchases on the snapshot date.
+Remove both `--brief` and the `--order` filter to see 138 incomplete purchases. The 50 needing both actions count once each. With the unfiltered command, change the date to `2026-12-11` for the 32 incomplete purchases due by the snapshot date. This example is due on 15 December, so it falls outside that earlier view. Neither view adds stock.
+
+<details>
+<summary>Compare the purchase quantity with the receiving plan</summary>
+
+In the example command, replace the order ID with `a36c54a0-c2d9-46e8-a04c-f40aa2cddf27`. Trace 390 PART007 units in the projection. Check the separate 240 PART006 units with SUP-0006.
+
+On the Monday panel, open **More** and **Check receiving for all orders**. Select shipment `36e86923-ca13-47e2-ae82-f5d4acee8d44`. The conditional plan needs at least **96** of those 390 PART007 units with expiry on or after 16 February 2027. Verify expiry at receiving. Neither number confirms a delivery.
+
+</details>
 
 ## Check the demo setup
 

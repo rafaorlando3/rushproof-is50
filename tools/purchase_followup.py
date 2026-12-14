@@ -1,6 +1,6 @@
 """Purchase follow-up by order (offline simulation over the verified 11 December snapshot).
 
-python3 -m tools.purchase_followup --dataset PATH --as-of 2026-12-25 [--order FULL_ORDER_ID]
+python3 -m tools.purchase_followup --dataset PATH --as-of 2026-12-25 [--order FULL_ORDER_ID [--brief]]
 
 Reads the five official CSV files through scripts.dispatch_reference (hashes are verified first) and splits every
 purchase line with rushproof.dispatch_balance.partition. It lists only incomplete orders. One order can need more
@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 from datetime import date
+import hashlib
 import json
 import sys
 
@@ -73,19 +74,62 @@ def build_report(directory, as_of, order=None):
     }
 
 
+def render_json(report):
+    """The default output: exact bytes written to stdout, LF line ending."""
+    return json.dumps(report, indent=1, sort_keys=True) + "\n"
+
+
+def render_brief(report):
+    """Short English reading of one order, ending with the SHA-256 of its default JSON output."""
+    if len(report["orders"]) != 1:
+        raise ValueError("--brief needs exactly one order")
+    order = report["orders"][0]
+    if report["projection"]:
+        first = f"Projection {report['as_of']} (no new receipts since snapshot {report['snapshot_date']})"
+    else:
+        first = f"Snapshot {report['as_of']}"
+    out = [first, f"PO {order['po']} supplier {order['supplier_id']} requested delivery {order['requested_delivery_date']}"]
+    for entry in order["lines"]:
+        out.append(f"Line {entry['line']} {entry['sku']}: ordered {entry['ordered']}, received {entry['received']}")
+        for leg in entry["open_legs"]:
+            out.append(f"  {leg['action'].capitalize()} {leg['units']} units: shipment {leg['shipment']}, ETA {leg['eta']}")
+        if entry["unassigned"]:
+            out.append(f"  Reconcile {entry['unassigned']} units with {order['supplier_id']}: no shipment line is linked. "
+                       "Do not request a new shipment because of the missing link alone.")
+    digest = hashlib.sha256(render_json(report).encode("utf-8")).hexdigest()
+    out.append(f"SHA-256 {digest}")
+    return "\n".join(out) + "\n"
+
+
+def emit(text):
+    """Write UTF-8 with LF only. A real stdout gets raw bytes, so no platform newline translation changes the
+    digest. A text-only stream (StringIO in tests) gets the same text."""
+    buffer = getattr(sys.stdout, "buffer", None)
+    if buffer is None:
+        sys.stdout.write(text)
+        return
+    sys.stdout.flush()
+    buffer.write(text.encode("utf-8"))
+    buffer.flush()
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="python3 -m tools.purchase_followup", description=__doc__.splitlines()[0])
     parser.add_argument("--dataset", required=True, help="folder with the official SCO CSV files")
     parser.add_argument("--as-of", required=True, choices=ALLOWED_DAYS)
     parser.add_argument("--order", help="one full purchase order id")
+    parser.add_argument("--brief", action="store_true", help="short English text for the --order purchase")
     args = parser.parse_args(argv)
+    if args.brief and args.order is None:
+        print("purchase_followup: --brief needs --order with one full purchase order id", file=sys.stderr)
+        return 2
     try:
         report = build_report(args.dataset, args.as_of, args.order)
+        text = render_brief(report) if args.brief else render_json(report)
     except (ValueError, OSError, KeyError) as error:
         print(f"purchase_followup: {error}", file=sys.stderr)
         return 1
-    json.dump(report, sys.stdout, indent=1, sort_keys=True)
-    print()
+    emit(text)
     return 0
 
 
