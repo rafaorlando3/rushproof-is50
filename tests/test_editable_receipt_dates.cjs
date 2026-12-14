@@ -41,7 +41,8 @@ function bootEditorModule(name, load, fetchHandler = busyResponse, sessionStorag
     recoveryQty.matchesDigest = extras.matchesDigest;
   }
   const sandbox = {
-    document: { getElementById: element, createElement: () => ({}) },
+    // extras.missing simulates older HTML without the newer elements.
+    document: { getElementById: (id) => (extras.missing?.includes(id) ? null : element(id)), createElement: () => ({}) },
     fetch: async (route, options) => {
       requests.push({ route, body: JSON.parse(options.body) });
       return fetchHandler(route, options);
@@ -50,12 +51,13 @@ function bootEditorModule(name, load, fetchHandler = busyResponse, sessionStorag
     sessionStorage,
     RecoveryQuantity: recoveryQty,
     ...(extras.crypto !== undefined ? { crypto: extras.crypto } : {}),
+    ...(extras.language ? { HolidayRushLanguage: extras.language } : {}),
   };
   vm.runInNewContext(script, sandbox);
   load(sandbox);
   const field = (suffix) => element(name + "-" + suffix);
   return {
-    field, requests,
+    field, requests, sandbox,
     submit: () => field("form").events.get("submit")({ preventDefault() {} }),
     edit: () => field("form").events.get("input")(),
     focused: () => focused,
@@ -704,4 +706,191 @@ test("rehearse-receipt rejects swapped or altered sim.proposal even when matches
     assert.equal(editor.field("download").hidden, true, `${label}: swapped proposal must clear prior download`);
     assert.match(editor.field("status").textContent, /Keep this basket on hold/, `${label}: must keep hold`);
   }
+});
+
+const SUGGESTED_COPY = "Suggested values. Change a field to test another receipt.";
+const EDITED_COPY = "Your values. Run the simulation to check them.";
+const PLAIN_DOWNLOAD = "Download simulation proof";
+
+function receiptCopy(editor) {
+  return {origin: editor.field("origin").textContent, scope: editor.field("scope").textContent,
+    download: editor.field("download").textContent};
+}
+
+function setFields(editor, qty, arrivalDay = "2026-12-12", expiryDay = "2027-01-13") {
+  editor.field("quantity").value = qty;
+  editor.field("arrival").value = arrivalDay;
+  editor.field("expiry").value = expiryDay;
+}
+
+const preResult = (origin) => ({origin, scope: "", download: PLAIN_DOWNLOAD});
+const simulated = (qty) => ({origin: "Your simulated receipt · Qty " + qty, scope: "Your simulated receipt · Qty " + qty,
+  download: "Download proof · Qty " + qty});
+
+test("the origin line separates suggested, restored and date-only edited values before any result", () => {
+  const storage = storageFixture();
+  const editor = bootEditor(storage);
+  assert.deepEqual(receiptCopy(editor), preResult(SUGGESTED_COPY));
+
+  editor.field("expiry").value = "2027-01-20";
+  editor.edit();
+  assert.deepEqual(receiptCopy(editor), preResult(EDITED_COPY));
+  assert.equal(editor.requests.length, 0);
+
+  const restored = bootEditor(storage);
+  assert.equal(restored.field("expiry").value, "2027-01-20");
+  assert.deepEqual(receiptCopy(restored), preResult(EDITED_COPY));
+
+  restored.field("expiry").value = "2027-01-13";
+  restored.edit();
+  assert.deepEqual(receiptCopy(restored), preResult(SUGGESTED_COPY), "typing the suggestion back is not an edit");
+
+  restored.field("arrival").value = "2026-12-13";
+  restored.edit();
+  assert.deepEqual(receiptCopy(restored), preResult(EDITED_COPY), "an arrival-only change counts as an edit");
+  restored.field("draft-reset").events.get("click")();
+  assert.deepEqual(receiptCopy(restored), preResult(SUGGESTED_COPY));
+});
+
+test("blocked storage still reports suggested and edited values truthfully", () => {
+  const denied = () => { throw new Error("Storage denied"); };
+  const editor = bootEditor({getItem: denied, setItem: denied, removeItem: denied});
+  assert.deepEqual(receiptCopy(editor), preResult(SUGGESTED_COPY));
+  editor.field("quantity").value = "58";
+  editor.edit();
+  assert.equal(editor.field("draft-note").hidden, true);
+  assert.deepEqual(receiptCopy(editor), preResult(EDITED_COPY));
+});
+
+test("a verified result names the requested quantity, never the announced one, and edits invalidate it", async () => {
+  const editor = bootEditor(null, {}, blockedReceipt);
+  setFields(editor, "4");
+  editor.edit();
+  await editor.submit();
+  assert.equal(editor.requests[0].body.quantity, 4);
+  assert.equal(editor.field("result").hidden, false);
+  assert.deepEqual(receiptCopy(editor), simulated(4));
+  assert.ok(!Object.values(receiptCopy(editor)).some((text) => text.includes("60")), "announced quantity is never shown");
+
+  // A date-only change drops the simulated label before any request.
+  editor.field("arrival").value = "2026-12-14";
+  editor.edit();
+  assert.deepEqual(receiptCopy(editor), preResult(EDITED_COPY));
+  assert.equal(editor.field("download").hidden, true);
+
+  // Running again labels the new request.
+  editor.field("quantity").value = "5";
+  await editor.submit();
+  assert.deepEqual(receiptCopy(editor), simulated(5));
+
+  // The expiry shortcut also invalidates the previous label.
+  setFields(editor, "5", "2026-12-12", "2027-01-12");
+  editor.edit();
+  await editor.submit();
+  assert.deepEqual(receiptCopy(editor), simulated(5));
+  editor.field("expiry-next").events.get("click")();
+  assert.deepEqual(receiptCopy(editor), preResult(EDITED_COPY));
+
+  // Reset after a result goes back to the suggestion.
+  await editor.submit();
+  assert.deepEqual(receiptCopy(editor), simulated(5));
+  editor.field("draft-reset").events.get("click")();
+  assert.deepEqual(receiptCopy(editor), preResult(SUGGESTED_COPY));
+});
+
+test("zero quantity is labelled as Qty 0 after a verified reallocation", async () => {
+  const editor = bootEditor(null, {}, blockedReceipt);
+  setFields(editor, "0");
+  editor.edit();
+  await editor.submit();
+  assert.equal(editor.field("result").hidden, false);
+  assert.deepEqual(receiptCopy(editor), simulated(0));
+});
+
+test("a failure or unverified reply after a result removes the old label and keeps values", async () => {
+  let call = 0;
+  const editor = bootEditor(null, {}, (route, options) => {
+    call += 1;
+    if (call === 2) return busyResponse();
+    const payload = makeEditedPayload(JSON.parse(options.body));
+    if (call === 3) payload.scenario.simulation.proposal.lot.quantity = 117;
+    return {ok: true, json: async () => payload};
+  });
+  setFields(editor, "4");
+  editor.edit();
+  await editor.submit();
+  assert.deepEqual(receiptCopy(editor), simulated(4));
+
+  await editor.submit();
+  assert.match(editor.field("status").textContent, /Keep this basket on hold/);
+  assert.equal(editor.field("download").hidden, true);
+  assert.deepEqual(receiptCopy(editor), preResult(EDITED_COPY));
+
+  await editor.submit();
+  assert.match(editor.field("status").textContent, /could not be verified/);
+  assert.deepEqual(receiptCopy(editor), preResult(EDITED_COPY), "a 117-unit reply to a 4-unit request is never labelled");
+  assert.equal(editor.field("quantity").value, "4");
+});
+
+test("a late success after an edit never labels the edited form", async () => {
+  let finish;
+  const editor = bootEditor(null, {}, (route, options) => new Promise((resolve) => {
+    finish = () => resolve({ok: true, json: async () => makeEditedPayload(JSON.parse(options.body))});
+  }));
+  setFields(editor, "4");
+  editor.edit();
+  const pending = editor.submit();
+  editor.field("quantity").value = "6";
+  editor.edit();
+  finish();
+  await pending;
+  assert.equal(editor.field("result").hidden, true);
+  assert.deepEqual(receiptCopy(editor), preResult(EDITED_COPY));
+});
+
+test("loading an order without the editable receipt clears every origin label", async () => {
+  const editor = bootEditor(null, {editable_receipt_available: false});
+  assert.deepEqual(receiptCopy(editor), preResult(""));
+
+  // A page reload calls load(null) after a result: no stale label may survive it.
+  const reloaded = bootEditor(null, {}, blockedReceipt);
+  setFields(reloaded, "4");
+  reloaded.edit();
+  await reloaded.submit();
+  assert.deepEqual(receiptCopy(reloaded), simulated(4));
+  reloaded.sandbox.EditableReceipt.load(null);
+  assert.deepEqual(receiptCopy(reloaded), preResult(""));
+});
+
+test("the copy uses the exact message keys and a numeric quantity for every language", async () => {
+  const calls = [];
+  const language = {message(element, source, values) {
+    // Copied into this realm: the module's objects come from the vm context.
+    calls.push({id: element.id, source, values: {...values}});
+    element.textContent = source;
+  }};
+  const editor = bootEditor(null, {}, blockedReceipt, {language});
+  setFields(editor, "4");
+  editor.edit();
+  await editor.submit();
+  const last = (id) => calls.filter((call) => call.id === id).at(-1);
+  assert.deepEqual(last("editable-receipt-origin"), {id: "editable-receipt-origin", source: "Your simulated receipt · Qty {qty}", values: {qty: 4}});
+  assert.deepEqual(last("editable-receipt-scope"), {id: "editable-receipt-scope", source: "Your simulated receipt · Qty {qty}", values: {qty: 4}});
+  assert.deepEqual(last("editable-receipt-download"), {id: "editable-receipt-download", source: "Download proof · Qty {qty}", values: {qty: 4}});
+  const sources = new Set(calls.filter((call) => /-(origin|scope|download)$/.test(call.id)).map((call) => call.source));
+  assert.deepEqual([...sources].sort(), ["", "Download proof · Qty {qty}", PLAIN_DOWNLOAD, EDITED_COPY,
+    SUGGESTED_COPY, "Your simulated receipt · Qty {qty}"].sort());
+});
+
+test("older HTML without the origin and scope lines keeps the form, result and download working", async () => {
+  const editor = bootEditor(null, {}, blockedReceipt,
+    {missing: ["editable-receipt-origin", "editable-receipt-scope"]});
+  setFields(editor, "4");
+  editor.edit();
+  await editor.submit();
+  assert.equal(editor.field("result").hidden, false);
+  assert.equal(editor.field("download").hidden, false);
+  assert.equal(editor.field("download").textContent, "Download proof · Qty 4");
+  assert.equal(editor.field("origin").textContent, "");
+  assert.equal(editor.field("scope").textContent, "");
 });

@@ -1110,6 +1110,12 @@ main:focus-visible {
   font-size: 0.86rem;
   font-weight: 600;
   line-height: 1.45;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.editable-receipt-note:empty {
+  display: none;
 }
 
 .editable-receipt-form {
@@ -1219,6 +1225,42 @@ main:focus-visible {
   padding-top: 0.75rem;
   border-top: 1px solid var(--border);
   min-width: 0;
+}
+
+.editable-receipt-scope {
+  margin: 0 0 0.5rem;
+  padding: 0.25rem 0.55rem;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  border-inline-start: 3px solid var(--accent);
+  background: var(--rp-surface-2, #f5f2ed);
+  color: var(--text);
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.35;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+}
+
+.editable-receipt-scope[hidden],
+.editable-receipt-scope:empty {
+  display: none;
+}
+
+html[data-rp-theme="night"] .editable-receipt-scope {
+  background: var(--rp-surface-2, #1f2421);
+  border-color: var(--border, #2f3834);
+  border-inline-start-color: #8ee0c5;
+  color: var(--text, #f5f2ed);
+}
+
+.editable-receipt-download {
+  max-width: 100%;
+  box-sizing: border-box;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .recovery-error-details p {
@@ -1870,6 +1912,12 @@ main:focus-visible {
     padding-top: 0.45rem;
   }
 
+  .editable-receipt-scope {
+    margin-bottom: 0.35rem;
+    padding: 0.2rem 0.45rem;
+    font-size: 0.78rem;
+  }
+
   #next-priority-panel {
     padding: 0.4rem 0.55rem;
     margin-bottom: 0.4rem;
@@ -1888,7 +1936,7 @@ main:focus-visible {
 /* Keep keyboard-focused recovery controls clear of the fixed bottom tabbar. */
 @media (max-width: 1100px) {
   #recovery-main :is(a[href], button, input, select, textarea, summary, [tabindex]) {
-    scroll-margin-bottom: calc(var(--rp-tabbar-h, 64px) + env(safe-area-inset-bottom, 0px) + 1rem);
+    scroll-margin-bottom: calc(var(--rp-tabbar-space, var(--rp-tabbar-h, 64px)) + env(safe-area-inset-bottom, 0px) + 1rem);
   }
 }
 

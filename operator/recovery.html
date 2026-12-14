@@ -284,7 +284,7 @@
         <p class="editable-receipt-note" data-i18n>
           Simulation only. Review any result against the physical lot before dispatch.
         </p>
-        <p class="editable-receipt-note" data-i18n>The suggested quantity and dates are filled in. Change a field to test a different receipt.</p>
+        <p id="editable-receipt-origin" class="editable-receipt-note" data-i18n>Suggested values. Change a field to test another receipt.</p>
         <form id="editable-receipt-form" class="editable-receipt-form">
           <div class="editable-receipt-field">
             <label for="editable-receipt-quantity" data-i18n>Quantity</label>
@@ -309,6 +309,7 @@
           <button id="editable-receipt-expiry-next" type="button" aria-describedby="editable-receipt-expiry-next-copy" class="btn btn-secondary editable-receipt-expiry-next" data-i18n>Use this expiry in the simulation</button>
         </div>
         <div id="editable-receipt-result" class="editable-receipt-result" hidden>
+          <p id="editable-receipt-scope" class="editable-receipt-scope"></p>
           <p id="next-priority-feedback" class="next-priority-feedback" tabindex="-1" hidden></p>
           <div id="next-priority-panel" class="next-priority-panel" hidden>
             <p id="next-priority-note" class="next-priority-note" data-i18n>Check the next basket separately. This shipment may not cover both. Do not add the results.</p>

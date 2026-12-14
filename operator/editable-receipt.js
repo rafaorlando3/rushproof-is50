@@ -35,6 +35,9 @@
   const nextPanel = document.getElementById("next-priority-panel");
   const nextButton = document.getElementById("next-priority-open");
   const nextFeedback = document.getElementById("next-priority-feedback");
+  // Optional with older HTML: without them the form still works and only these lines are skipped.
+  const receiptOrigin = element("origin");
+  const receiptScope = element("scope");
   let context = null;
   let controller = null;
   let receipt = null;
@@ -88,10 +91,35 @@
     expiry.value = values.expiry;
   }
 
+  function currentValues() {
+    return { quantity: String(quantity.value), arrival: arrival.value, expiry: expiry.value };
+  }
+
+  function edited(values = currentValues()) {
+    return Boolean(suggested) && draftFields.some((field) => String(suggested[field]) !== values[field]);
+  }
+
+  // Says which receipt the form and the proof describe. Before a result: the suggested values or the operator's
+  // own, not yet simulated. After a verified result: the quantity of that request, never the announced one.
+  // Any reset, edit, failure or new load brings back the pre-result copy and the plain download label.
+  function showOrigin(simulatedQuantity) {
+    const simulated = Number.isSafeInteger(simulatedQuantity) && simulatedQuantity >= 0;
+    const values = simulated ? {qty: simulatedQuantity} : {};
+    let copy = "";
+    if (simulated) copy = "Your simulated receipt · Qty {qty}";
+    else if (suggested) {
+      copy = edited() ? "Your values. Run the simulation to check them."
+        : "Suggested values. Change a field to test another receipt.";
+    }
+    if (receiptOrigin) showCopy(receiptOrigin, copy, values);
+    if (receiptScope) showCopy(receiptScope, simulated ? copy : "", values);
+    showCopy(download, simulated ? "Download proof · Qty {qty}" : "Download simulation proof", values);
+  }
+
   function updateDraft() {
     if (!suggested) return;
-    const values = { quantity: String(quantity.value), arrival: arrival.value, expiry: expiry.value };
-    const dirty = draftFields.some((field) => String(suggested[field]) !== values[field]);
+    const values = currentValues();
+    const dirty = edited(values);
     let saved = false;
     try {
       const storage = globalThis.sessionStorage;
@@ -107,6 +135,7 @@
       // A blocked browser store still allows editing and running the form.
     }
     updateDraftControls(dirty, saved);
+    showOrigin();
   }
 
   // Optional shortcut to the next Monday basket of the same shipment (same logic as the
@@ -280,6 +309,7 @@
     expiry.removeAttribute("aria-describedby");
     showCopy(status, "");
     submit.removeAttribute("aria-disabled");
+    showOrigin();
   }
 
   function load(payload, options) {
@@ -288,6 +318,7 @@
     context = null;
     suggested = null;
     draftScope = null;
+    showOrigin();
     updateDraftControls(false, false);
     panel.hidden = true;
     panel.open = false;
@@ -308,6 +339,7 @@
     const saved = readDraft();
     setReceiptValues(saved || suggested);
     updateDraftControls(Boolean(saved), Boolean(saved));
+    showOrigin();
     panel.hidden = false;
     if (shortcut) shortcut.hidden = false;
   }
@@ -696,6 +728,10 @@
         }
       }
       const comparison = globalThis.RecoveryQuantity?.summarizeRecovery(sim);
+      // The labelled quantity is the one this verified request carried, zero included.
+      if (!Number.isSafeInteger(request.quantity) || request.quantity < 0) {
+        throw new Error("The simulation could not be verified for this order and input.");
+      }
       if (!comparison) throw new Error("The simulation could not be verified for this order and input.");
       const impact = inspectImpact(data.scenario, sim);
       const constraint = inspectConstraint(data.scenario, impact, source);
@@ -733,6 +769,7 @@
       }
       const {joint_receipt_option, ...primaryReceipt} = data;
       receipt = joint_receipt_option ? primaryReceipt : data;
+      showOrigin(request.quantity);
       result.hidden = false;
       download.hidden = false;
       showCopy(status, decision);
