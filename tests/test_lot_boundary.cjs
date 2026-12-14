@@ -294,3 +294,39 @@ test('closed entry: a language change does not load the example or open the summ
     assert.ok(summary && /PART004/.test(summary.textContent), `${language}: PART004 kept in the inner control`);
   }
 });
+
+// IS50-ROTAS-1535. Path discovery in es and zh-Hans, read only from the immediate <summary> of each fold,
+// so hidden content cannot make up for a weak label. #lot-rule-free names PART004, the balance and the orders.
+// #lot-rule-boundary names 16, 93, the orders and their count 9 (IS50-ROTAS-1535-NOVE, 93 alone is not 9). Word families stay broad. PT and EN keep their working labels.
+const ROUTE = {
+  es: { balance: /\b(saldo|libres?|disponibles?|queda\w*|restante\w*)/i, orders: /\bpedidos?\b/i },
+  'zh-Hans': { balance: /\u4f59\u91cf|\u5269\u4f59|\u53ef\u7528|\u7ed3\u4f59|\u4f59\u989d/, orders: /\u8ba2\u5355/ },
+};
+
+function ownSummary(doc, id) {
+  const box = doc.getElementById(id);
+  const summary = box && box.children.find((c) => c.tagName === 'SUMMARY');
+  return summary ? summary.textContent : '';
+}
+
+test('route: in es and zh-Hans the immediate summaries of #lot-rule-free and #lot-rule-boundary lead to the orders', async () => {
+  const { doc, setLanguage } = await mountExample();
+  for (const [language, words] of Object.entries(ROUTE)) {
+    setLanguage(language);
+    const free = ownSummary(doc, 'lot-rule-free');
+    assert.match(free, /PART004/, `${language}: PART004 in the #lot-rule-free summary`);
+    assert.match(free, words.balance, `${language}: balance named in the #lot-rule-free summary`);
+    assert.match(free, words.orders, `${language}: orders named in the #lot-rule-free summary`);
+    const edge = ownSummary(doc, 'lot-rule-boundary');
+    assert.ok(has(edge, 16) && has(edge, 93), `${language}: 16 and 93 in the #lot-rule-boundary summary`);
+    assert.match(edge, words.orders, `${language}: orders named in the #lot-rule-boundary summary`);
+    assert.ok(has(edge, 9), `${language}: the 9 orders counted in the #lot-rule-boundary summary, 93 alone does not count`);
+    for (const label of [free, edge]) assert.ok(!/[\u2014\u2013;]/.test(label), `${language}: no dash or semicolon`);
+  }
+  for (const language of ['en', 'pt-BR']) {
+    setLanguage(language);
+    assert.match(ownSummary(doc, 'lot-rule-free'), /PART004/, `${language}: working label kept`);
+    const edge = ownSummary(doc, 'lot-rule-boundary');
+    assert.ok(has(edge, 16) && has(edge, 93), `${language}: working label kept`);
+  }
+});
