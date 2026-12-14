@@ -124,6 +124,20 @@ python3 -m scripts.verify_recovery_receipt guarded-02a33955.json --snapshot guar
 
 Both replays report `"snapshot_replayed": true`. Keep any standard-run receipts with the snapshot from that run.
 
+## Check a purchase with two follow-up actions
+
+One purchase line still needs 300 units of PART003. Trace the 186 already linked to a shipment. Ask supplier SUP-0005 about the remaining 114 before considering a replacement.
+
+This optional check uses Python 3.10+ in this source checkout. Replace the example path with the [official dataset folder](https://github.com/isc-chlangle/sc-developer-contest-setup/tree/90f15b90705043aab2cd79092db925acc3604a62/dataset). It verifies five CSV files offline.
+
+```sh
+python3 -m tools.purchase_followup --dataset "/path/to/dataset" --as-of 2026-12-25 --order 02f10989-fe6a-4834-9bd4-5f27ebf747d4
+```
+
+Check `mixed`, `trace` and `unassigned`. The projection assumes no new receipts after 11 December. A missing link does not prove the supplier failed to ship. Nothing enters stock.
+
+Omit `--order` to see all 138 incomplete purchases in the projection. The 50 mixed purchases count once each. Use `--as-of 2026-12-11` without a filter for the 32 incomplete purchases on the snapshot date.
+
 ## Check the demo setup
 
 With the local reviewer still running, open a second terminal in the checkout. Pass the printed loopback URL to the checker.
