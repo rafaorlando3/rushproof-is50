@@ -327,3 +327,58 @@ test("supplier action names a shared target once and hides unverified plans", as
     assert.doesNotMatch(texts(el("shipments-body")).join(" "), /Used in simulation/);
   }
 });
+
+// IS50-ORIENTACAO-2139: 409 supplier_history_unverified contract on suppliers.html (suppliers.js).
+const UNVERIFIED_HISTORY_COPY =
+  "Supplier history could not be verified. Keep this basket on hold and ask the planner to check delivery records.";
+
+test("IS50-ORIENTACAO-2139: 409 supplier_history_unverified shows exact hold guidance, preserves navigation, and recovers cleanly on reload", async () => {
+  let calls = 0;
+  const { element, actions } = boot("?order_id=ord-1&from=receiving", () => {
+    calls += 1;
+    if (calls === 1) {
+      const body = JSON.stringify({ status: "supplier_history_unverified" });
+      return Promise.resolve({ ok: false, status: 409, text: async () => body, json: async () => JSON.parse(body) });
+    }
+    const okBody = JSON.stringify(makeVerifiedPayload("ord-1"));
+    return Promise.resolve({ ok: true, status: 200, text: async () => okBody, json: async () => JSON.parse(okBody) });
+  }, "#suppliers-main");
+
+  await new Promise(setImmediate);
+  assert.equal(element("suppliers-banner").textContent, UNVERIFIED_HISTORY_COPY);
+  assert.equal(element("supplier-plan").hidden, true);
+  assert.equal(element("supplier-cta-row").hidden, true);
+  assert.equal(element("supplier-back-link").href, "/?case=ord-1#guided-receiving");
+  assert.equal(element("btn-reload-suppliers").getAttribute("aria-disabled"), null);
+
+  // Reload with a valid response recovers cleanly without stale 409 guidance.
+  actions.get("btn-reload-suppliers:click")();
+  await new Promise(setImmediate);
+  assert.equal(calls, 2);
+  assert.notEqual(element("suppliers-banner").textContent, UNVERIFIED_HISTORY_COPY);
+  assert.equal(element("supplier-plan").hidden, false);
+  assert.equal(element("supplier-cta-row").hidden, false);
+});
+
+test("IS50-ORIENTACAO-2139: non-matching 409, non-JSON 409, or 503 with same status keeps generic failure and never echoes raw text", async () => {
+  const cases = [
+    ["409 other status", 409, JSON.stringify({ status: "different_conflict", detail: "LEAK_ME_NOT" })],
+    ["409 ambiguous body", 409, JSON.stringify({status: "supplier_history_unverified", detail: "untrusted"})],
+    ["409 invalid json", 409, "NOT_JSON_LEAK"],
+    ["503 same status", 503, JSON.stringify({ status: "supplier_history_unverified" })],
+  ];
+  for (const [label, status, body] of cases) {
+    const { element } = boot("?order_id=ord-1", () => Promise.resolve({
+      ok: false,
+      status,
+      text: async () => body,
+      json: async () => JSON.parse(body),
+    }));
+    await new Promise(setImmediate);
+    const banner = element("suppliers-banner").textContent;
+    assert.notEqual(banner, UNVERIFIED_HISTORY_COPY, `${label}: must keep generic failure`);
+    assert.doesNotMatch(banner, /LEAK_ME_NOT|NOT_JSON_LEAK/, `${label}: must not echo raw text`);
+    assert.equal(element("supplier-plan").hidden, true, label);
+    assert.equal(element("supplier-cta-row").hidden, true, label);
+  }
+});

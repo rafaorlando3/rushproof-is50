@@ -740,6 +740,7 @@
 
     const request = new AbortController();
     const timeout = setTimeout(() => request.abort(), 10000);
+    let held = false;
     try {
       resetDeliveryEvidence();
       const response = await fetch(endpoint, { cache: "no-store", signal: request.signal });
@@ -755,6 +756,10 @@
       }
 
       if (!response.ok) {
+        // Exact server hold for an inconsistent supplier history. The body is never shown.
+        held = Boolean(orderId) && response.status === 409 && payload !== null && typeof payload === "object"
+          && !Array.isArray(payload) && Object.keys(payload).length === 1
+          && payload.status === "supplier_history_unverified";
         const detail =
           payload && typeof payload === "object" && (payload.detail || payload.error || payload.status)
             ? String(payload.detail || payload.error || payload.status)
@@ -819,7 +824,9 @@
       renderNativeVerification(null);
       setBanner(
         els.banner,
-        "Supplier coverage could not be verified. Keep the basket on hold. Choose Reload data to try again.",
+        held
+          ? "Supplier history could not be verified. Keep this basket on hold and ask the planner to check delivery records."
+          : "Supplier coverage could not be verified. Keep the basket on hold. Choose Reload data to try again.",
         "err"
       );
     } finally {

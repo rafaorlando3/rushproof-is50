@@ -41,6 +41,19 @@
   let coverage;
   let returningToBasket = false;
 
+  // The server withholds supplier-ranked advice when its history is inconsistent. Only this exact
+  // body is read as that permanent hold. Any other failure keeps the generic retry copy.
+  async function supplierHistoryHeld(response) {
+    if (response.status !== 409) return false;
+    try {
+      const body = await response.json();
+      return body !== null && typeof body === "object" && !Array.isArray(body)
+        && Object.keys(body).length === 1 && body.status === "supplier_history_unverified";
+    } catch {
+      return false;
+    }
+  }
+
   function copy(target, text, values) {
     globalThis.HolidayRushLanguage.message(target, text, values);
   }
@@ -337,11 +350,15 @@
     copy(status, "Checking shipments for this basket…");
 
     const timeout = setTimeout(() => active.abort(), 10000);
+    let held = false;
     try {
       const response = await fetch("/api/supplier-coverage?" + new URLSearchParams({order_id: order}), {
         cache: "no-store", signal: active.signal,
       });
-      if (!response.ok) throw new Error("Supplier coverage was unavailable.");
+      if (!response.ok) {
+        held = await supplierHistoryHeld(response);
+        throw new Error("Supplier coverage was unavailable.");
+      }
       const payload = await response.json();
       if (request !== active) return;
       const basket = payload?.case;
@@ -355,7 +372,9 @@
       renderCoverage();
     } catch {
       if (request !== active) return;
-      copy(status, "The shipment check could not be verified. Retry or return to the basket.");
+      copy(status, held
+        ? "Supplier history could not be verified. Keep this basket on hold and ask the planner to check delivery records."
+        : "The shipment check could not be verified. Retry or return to the basket.");
       retry.hidden = false;
       setCoverageState("failed");
     } finally {

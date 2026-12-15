@@ -510,3 +510,81 @@ test("the visible deadline in the receipt timeline is exclusive, just like the s
   assert.equal(date.textContent, "Jan 12");
   assert.match(timeline.getAttribute("data-summary"), /must expire after Jan 12/);
 });
+
+// IS50-ORIENTACAO-2139: 409 supplier_history_unverified contract in step 2 (triage-guide.js).
+const UNVERIFIED_HISTORY_COPY =
+  "Supplier history could not be verified. Keep this basket on hold and ask the planner to check delivery records.";
+
+test("IS50-ORIENTACAO-2139: 409 supplier_history_unverified shows exact hold guidance, keeps data-coverage failed, and recovers on next valid lookup", async () => {
+  let calls = 0;
+  const {element} = mount({
+    load: () => {
+      calls += 1;
+      if (calls === 1) {
+        const body = JSON.stringify({status: "supplier_history_unverified"});
+        return Promise.resolve({
+          ok: false,
+          status: 409,
+          json: async () => JSON.parse(body),
+          text: async () => body,
+        });
+      }
+      return response(fixture());
+    },
+  });
+
+  element("supplier-case-link").click();
+  await flush();
+  assert.equal(element("guided-receiving-status").textContent, UNVERIFIED_HISTORY_COPY);
+  assert.equal(element("guided-receiving").getAttribute("data-coverage"), "failed");
+  assert.equal(element("guided-to-simulation").hidden, true);
+  assert.equal(element("guided-matched-shipment").hidden, true);
+
+  // Reopening the same step focuses its heading. Retry runs a fresh check.
+  element("supplier-case-link").click();
+  assert.equal(calls, 1);
+  assert.equal(element("guided-retry-receiving").hidden, false);
+  element("guided-retry-receiving").click();
+  await flush();
+  assert.equal(calls, 2);
+  assert.notEqual(element("guided-receiving-status").textContent, UNVERIFIED_HISTORY_COPY);
+  assert.equal(element("guided-to-simulation").hidden, false);
+});
+
+test("IS50-ORIENTACAO-2139: non-matching 409, non-JSON 409, or 503 with same status keeps generic failure and never echoes raw text", async () => {
+  const cases = [
+    ["409 other status", 409, JSON.stringify({status: "other_conflict", detail: "RAW_SECRET_TEXT"})],
+    ["409 ambiguous body", 409, JSON.stringify({status: "supplier_history_unverified", detail: "untrusted"})],
+    ["409 invalid json", 409, "RAW_NON_JSON_BODY"],
+    ["503 same status", 503, JSON.stringify({status: "supplier_history_unverified"})],
+    ["404 not found", 404, JSON.stringify({status: "order_view_not_found"})],
+  ];
+  for (const [label, httpStatus, bodyText] of cases) {
+    const {element} = mount({
+      load: () => Promise.resolve({
+        ok: false,
+        status: httpStatus,
+        text: async () => bodyText,
+        json: async () => JSON.parse(bodyText),
+      }),
+    });
+    element("supplier-case-link").click();
+    await flush();
+    const statusText = element("guided-receiving-status").textContent;
+    assert.equal(element("guided-receiving").getAttribute("data-coverage"), "failed", label);
+    assert.notEqual(statusText, UNVERIFIED_HISTORY_COPY, `${label}: must not show 409 history copy`);
+    assert.doesNotMatch(statusText, /RAW_SECRET_TEXT|RAW_NON_JSON_BODY/, `${label}: must not echo raw server body`);
+  }
+});
+
+test("IS50-ORIENTACAO-2139: shared 409 guidance is localized in pt-BR, es, and zh-Hans via catalog", () => {
+  const languageContext = {};
+  for (const asset of ["messages.js", "language.js"]) {
+    runInNewContext(readFileSync(path.join(__dirname, "../operator", asset), "utf8"), languageContext);
+  }
+  const catalog = languageContext.HolidayRushMessages;
+  assert.ok(Object.hasOwn(catalog, UNVERIFIED_HISTORY_COPY), "messages.js must define the shared 409 key");
+  const translations = catalog[UNVERIFIED_HISTORY_COPY];
+  assert.equal(Array.isArray(translations) && translations.length, 3, "pt-BR, es, zh-Hans translations required");
+  assert.equal(new Set([UNVERIFIED_HISTORY_COPY, ...translations.map((s) => s.trim())]).size, 4, "4 distinct locale strings");
+});
