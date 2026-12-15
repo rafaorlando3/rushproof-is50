@@ -129,9 +129,7 @@ The command checks the snapshot, receipt identities, reservations and plan feasi
 
 ## Alternative with 74 fewer units at risk
 
-[Compare simpler ordering rules](#compare-simple-ordering-rules) to see how two plans can complete 131 orders yet keep different promises.
-
-Under the same strict rule, SCO snapshot, hypothetical 117-unit PART001 receipt, and 96 exact protected reservations, a separate allocation completes 131 orders, including the December 22 target. It keeps 123 of the 126 same-input FEFO promises.
+**Check the three swaps before changing plans.** The risk alternative draws 26 more component units from lots due to expire by January 31. Both [strict plans](#compare-simple-ordering-rules) assume 117 incoming PART001 units expiring January 13, 2027. That date is unconfirmed. The [74 units arriving](#replay-five-shipment-scenarios) scenario tests a different shipment quantity.
 
 | Strict-case plan | Complete orders | FEFO promises kept | Units at risk by January 31 | Change vs FEFO |
 | --- | ---: | ---: | ---: | ---: |
@@ -139,15 +137,23 @@ Under the same strict rule, SCO snapshot, hypothetical 117-unit PART001 receipt,
 | Earlier-promise plan shown in the demo | 131 | 123 | 116,073 | −48 |
 | Separate risk alternative | 131 | 123 | 116,047 | −74 |
 
-Each 131-order plan leaves one FEFO promise uncovered on each of December 17, 18, and 19. Compared with the demo plan, the risk alternative changes which FEFO baskets are served on December 17 and 19 and swaps one other basket on December 20. It drops two FEFO promises that the original RushProof plan kept. The alternative allocates 26 more units than the demo plan, all from lots in the January 31 risk window. This measure counts units drawn from stock due to expire in the window. The scenario assumes the January 13 expiry and records no physical receipt or measured waste.
+The two 131-order plans share 128 orders. Each keeps 123 FEFO promises, with 121 in common. Switching from the paired plan to the risk alternative changes these order IDs (first eight characters).
 
-[Download the separate receipt](evidence/strict-risk-alternative.json). After exporting the same SCO snapshot, replay the result from the repository root:
+| Ship by | Drops out | Comes in | FEFO covers |
+| --- | --- | --- | --- |
+| Dec 17 | `2d98041d` | `5dd8951b` | Both |
+| Dec 19 | `846732b0` | `f43b0052` | Both |
+| Dec 20 | `ed886607` | `e0bd01df` | Neither |
+
+Both plans miss one FEFO promise on each of December 17, 18 and 19. Both protect the 96 original reservations and cover the December 22 target. Actual waste is unknown.
+
+**Verify this alternative separately.** The demo’s six-file check includes the paired receipt (48 fewer units at risk). It excludes this alternative (74 fewer). [Download the risk receipt](evidence/strict-risk-alternative.json) and [export your snapshot](#check-the-file-you-downloaded). In the source checkout, replace both paths below. On Windows, use `py -3` in place of `python3`.
 
 ```bash
-python3 -m tools.verify_judge_risk_alternative --snapshot /path/to/snapshot.json
+python3 -m tools.verify_judge_risk_alternative --snapshot "/path/to/snapshot.json" --receipt "/path/to/strict-risk-alternative.json"
 ```
 
-The command checks whole orders, strict lot eligibility and arrival timing, inventory capacity, the 96 fixed reservations, the December 22 target, and FEFO losses by date. The receipt digest preserves the saved allocation order. The demo's six-file check covers the paired plan shown there. Use the separate command above to replay this alternative.
+Expect `delta_units_at_risk_vs_fefo` of **−74** and `delta_units_at_risk_vs_public_paired` of **−26**. Compare `paired_only_orders` and `risk_alternative_only_orders` before choosing. Omitting `--receipt` checks the bundled copy instead. The verifier recomputes the allocation’s results. It cannot authenticate a download or confirm a physical delivery.
 
 ## Check the unconfirmed arrival lot
 
