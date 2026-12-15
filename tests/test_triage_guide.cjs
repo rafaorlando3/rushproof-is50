@@ -45,17 +45,36 @@ function mount({payload = fixture(), httpStatus = 200, load = () => response(pay
   const signals = [];
   const windowEvents = new Map();
   const documentEvents = new Map();
+  const frames = [];
+  let frameId = 0;
   const location = new URL("http://127.0.0.1/?case=" + order + startHash);
   const entries = [{href: location.origin + "/", state: null}, {href: location.href, state: null}];
   let entryIndex = 1;
   let focus = null;
+
+  function addListener(map, name, handler) {
+    if (!map.has(name)) map.set(name, []);
+    map.get(name).push(handler);
+  }
+  function dispatchAll(map, name, event = {}) {
+    for (const handler of [...(map.get(name) || [])]) handler(event);
+  }
 
   function moveHistory(offset) {
     const entry = entries[entryIndex + offset];
     if (!entry) return;
     entryIndex += offset;
     location.href = entry.href;
-    windowEvents.get("popstate")?.({state: entry.state});
+    dispatchAll(windowEvents, "popstate", {state: entry.state});
+  }
+
+  function runFrames(count = 4) {
+    for (let i = 0; i < count; i += 1) {
+      const batch = frames.splice(0, frames.length);
+      for (const entry of batch) {
+        if (!entry.cancelled) entry.callback(i * 16);
+      }
+    }
   }
 
   const history = {
@@ -97,17 +116,63 @@ function mount({payload = fixture(), httpStatus = 200, load = () => response(pay
         },
         getAttribute: (key) => attributes.get(key) ?? null,
         hasAttribute: (key) => attributes.has(key),
-        addEventListener: (name, action) => events.set(name, action),
-        click(detail = 0) { events.get("click")?.({button: 0, detail, preventDefault() {}}); },
-        focus() { focus = id; },
+        addEventListener: (name, action) => addListener(events, name, action),
+        removeEventListener(name, action) {
+          const list = events.get(name);
+          if (!list) return;
+          const idx = list.indexOf(action);
+          if (idx >= 0) list.splice(idx, 1);
+        },
+        click(detail = 0) { dispatchAll(events, "click", {button: 0, detail, preventDefault() {}}); },
+        scrollIntoView(options) { (this.scrollCalls ||= []).push(options || {}); },
+        focus() {
+          focus = id;
+          dispatchAll(events, "focus", {target: this});
+          dispatchAll(documentEvents, "focusin", {target: this});
+        },
       });
     }
     return elements.get(id);
   }
+  // The opener in the rendered case is visible. A hidden mock would suppress restoration.
+  element("supplier-case-link").hidden = false;
   element("supplier-case-link").href = "/suppliers.html?order_id=" + order;
+  const body = {id: "", tagName: "BODY", focus() { focus = null; }};
+  const requestAnimationFrame = (callback) => {
+    const entry = {id: ++frameId, callback, cancelled: false};
+    frames.push(entry);
+    return entry.id;
+  };
+  const cancelAnimationFrame = (id) => {
+    const entry = frames.find((item) => item.id === id);
+    if (entry) entry.cancelled = true;
+  };
   const context = {
-    document: {getElementById: element, addEventListener: (name, handler) => documentEvents.set(name, handler)},
-    window: {location, history, addEventListener: (name, handler) => windowEvents.set(name, handler)},
+    document: {
+      body,
+      get activeElement() { return focus ? element(focus) : body; },
+      getElementById: element,
+      addEventListener: (name, handler) => addListener(documentEvents, name, handler),
+      removeEventListener(name, handler) {
+        const list = documentEvents.get(name);
+        if (!list) return;
+        const idx = list.indexOf(handler);
+        if (idx >= 0) list.splice(idx, 1);
+      },
+    },
+    window: {
+      location,
+      history,
+      requestAnimationFrame,
+      cancelAnimationFrame,
+      addEventListener: (name, handler) => addListener(windowEvents, name, handler),
+      removeEventListener(name, handler) {
+        const list = windowEvents.get(name);
+        if (!list) return;
+        const idx = list.indexOf(handler);
+        if (idx >= 0) list.splice(idx, 1);
+      },
+    },
     HolidayRushLanguage: language ?? {
       message(node, source, values = {}) {
         node.textContent = source.replace(/\{(\w+)\}/g, (token, key) => values[key] ?? token);
@@ -116,6 +181,8 @@ function mount({payload = fixture(), httpStatus = 200, load = () => response(pay
     },
     location,
     history,
+    requestAnimationFrame,
+    cancelAnimationFrame,
     MutationObserver: class {
       constructor(callback) { this.callback = callback; }
       observe(target, options) { observers.set(target, {callback: this.callback, options}); }
@@ -130,8 +197,10 @@ function mount({payload = fixture(), httpStatus = 200, load = () => response(pay
     clearTimeout() {},
   };
   runInNewContext(script, context);
-  return {context, element, requests, signals, location, history, focused: () => focus,
-    languageChange: () => documentEvents.get("holidayrush:languagechange")()};
+  return {context, element, requests, signals, location, history, focused: () => focus, runFrames,
+    userInput: (name) => dispatchAll(documentEvents, name, {key: "Tab"}),
+    fireHashChange: () => dispatchAll(windowEvents, "hashchange", {}),
+    languageChange: () => dispatchAll(documentEvents, "holidayrush:languagechange", {})};
 }
 
 test("opening step two keeps the order and leaves progression as an explicit choice", async () => {
@@ -587,4 +656,125 @@ test("IS50-ORIENTACAO-2139: shared 409 guidance is localized in pt-BR, es, and z
   const translations = catalog[UNVERIFIED_HISTORY_COPY];
   assert.equal(Array.isArray(translations) && translations.length, 3, "pt-BR, es, zh-Hans translations required");
   assert.equal(new Set([UNVERIFIED_HISTORY_COPY, ...translations.map((s) => s.trim())]).size, 4, "4 distinct locale strings");
+});
+
+// IS50-LEITURA-2228: returning from step 2 (#guided-receiving) to #triage-main in the same basket
+// must survive late native fragment focus on #triage-main after popstate (before hashchange / rAF),
+// while respecting user-moved focus, order switches, re-entry to step 2, and direct return without origin.
+test("IS50-LEITURA-2228: returning by button or browser Back restores #supplier-case-link even after late native #triage-main focus", async () => {
+  for (const via of ["button", "history"]) {
+    const {element, location, history, focused, fireHashChange, runFrames} = mount();
+    const trigger = element("supplier-case-link");
+    trigger.focus();
+    trigger.click(0);
+    await flush();
+    assert.equal(location.hash, "#guided-receiving");
+    assert.equal(focused(), "guided-receiving-heading");
+
+    if (via === "button") {
+      element("guided-back-to-basket").focus();
+      element("guided-back-to-basket").click(0);
+    } else {
+      history.back();
+    }
+    assert.equal(location.hash, "#triage-main", via);
+    // Simulate Chromium/WebKit applying native #triage-main fragment focus right after popstate,
+    // before hashchange and animation frames run.
+    element("triage-main").focus();
+    fireHashChange();
+    runFrames(4);
+    await flush();
+
+    assert.equal(element("guided-receiving").hidden, true, via);
+    assert.equal(trigger.getAttribute("aria-expanded"), "false", via);
+    assert.equal(focused(), "supplier-case-link",
+      `${via}: focus must return to #supplier-case-link after late native #triage-main focus`);
+    assert.equal(history.length, 3, `${via}: must not duplicate history entries`);
+
+    // Pressing Enter again on the restored control reopens step 2 cleanly.
+    trigger.click(0);
+    await flush();
+    assert.equal(location.hash, "#guided-receiving", via);
+    assert.equal(focused(), "guided-receiving-heading", via);
+  }
+});
+
+test("IS50-LEITURA-2228: if the user moves focus before the deferred callback, returning does not steal focus", async () => {
+  const {element, focused, fireHashChange, runFrames} = mount();
+  element("supplier-case-link").click(0);
+  await flush();
+
+  element("guided-back-to-basket").click(0);
+  // Late fragment focus happens, then the user actively moves focus to another basket control.
+  element("triage-main").focus();
+  element("btn-show-why").focus();
+  fireHashChange();
+  runFrames(4);
+  await flush();
+
+  assert.equal(focused(), "btn-show-why",
+    "deferred restoration must not steal focus once the user focused another control");
+});
+
+test("IS50-LEITURA-2228: switching basket order or re-entering step 2 before the deferred callback cancels restoration", async () => {
+  // 1) Order changes before deferred callback runs
+  const switched = mount();
+  switched.element("supplier-case-link").click(0);
+  await flush();
+  switched.element("guided-back-to-basket").click(0);
+  switched.location.searchParams.set("case", secondOrder);
+  switched.element("supplier-case-link").href = "/suppliers.html?order_id=" + secondOrder;
+  await flush();
+  // Let the old fragment land only after the order changed, before any pending frame.
+  switched.element("triage-main").focus();
+  switched.fireHashChange();
+  switched.runFrames(4);
+  await flush();
+  assert.notEqual(switched.focused(), "supplier-case-link",
+    "stale return callback from the previous order must not focus #supplier-case-link after order switch");
+
+  // 2) Operator advances back into step 2 (history.forward) before deferred callback runs
+  const reentered = mount();
+  reentered.element("supplier-case-link").click(0);
+  await flush();
+  reentered.history.back();
+  reentered.element("triage-main").focus();
+  reentered.history.forward();
+  await flush();
+  reentered.fireHashChange();
+  reentered.runFrames(4);
+  await flush();
+  assert.equal(reentered.element("guided-receiving").hidden, false);
+  assert.equal(reentered.location.hash, "#guided-receiving");
+  assert.equal(reentered.focused(), "guided-receiving-heading",
+    "stale return callback must not pull focus back out of step 2 after Forward");
+});
+
+test("IS50-LEITURA-2228: direct step 2 link without basket origin keeps #decision-heading focus and does not alter history", async () => {
+  const {element, location, history, focused, fireHashChange, runFrames} = mount({startHash: "#guided-receiving"});
+  await flush();
+  assert.equal(focused(), "guided-receiving-heading");
+
+  element("guided-back-to-basket").focus();
+  element("guided-back-to-basket").click(0);
+  fireHashChange();
+  runFrames(4);
+  await flush();
+
+  assert.equal(location.hash, "#triage-main");
+  assert.equal(focused(), "decision-heading", "direct return without origin focuses #decision-heading");
+  assert.equal(history.length, 2, "must not push or traverse history on direct return");
+});
+
+test("IS50-LEITURA-2228: keyboard or pointer input ends pending focus recovery", async () => {
+  for (const action of ["keydown", "pointerdown"]) {
+    const {element, history, userInput, focused, runFrames} = mount();
+    element("supplier-case-link").click();
+    await flush();
+    history.back();
+    userInput(action);
+    element("triage-main").focus();
+    runFrames();
+    assert.equal(focused(), "triage-main", action);
+  }
 });

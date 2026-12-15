@@ -2311,6 +2311,7 @@ html[data-rp-theme="night"] .pick-lock-caveat {
 
 .evidence-tabs [role="tab"],
 #btn-open-lot-check,
+#supplier-case-link,
 #guided-receiving :is(a, button, summary) {
   scroll-margin-block-start: max(84px, 4.5rem);
   scroll-margin-block-end: calc(var(--rp-tabbar-space, 64px) + env(safe-area-inset-bottom, 0px) + 12px);

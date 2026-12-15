@@ -121,6 +121,8 @@
     if (location.hash === stepHash) history.replaceState(null, "", basketHash);
     closeStep();
     basketHeading.focus();
+    // A direct link has no opener. Keep the focused question clear of the fixed navigation.
+    if (blocked(basketHeading)) basketHeading.scrollIntoView?.({block: "center", behavior: "instant"});
   }
 
   function isDate(value) {
@@ -427,13 +429,71 @@
     if (currentOrder) openStep(currentOrder, true);
   });
   back.addEventListener("click", returnToBasket);
+
+  // Back to the basket through history (the button or the browser): the opener gets focus in popstate, but the
+  // browser may still apply the #triage-main fragment afterwards and move focus there. For the next two frames
+  // that focus goes back to the opener, only while the same order and route stay, the step is closed and no one
+  // has acted or moved focus elsewhere. No timer, no extra history entry, no page-level scroll.
+  let returnFocus = null;
+  function stillReturning(pending) {
+    return returnFocus === pending && panel.hidden && !trigger.hidden && location.hash !== stepHash
+      && location.pathname + location.search === pending.route && orderFromTrigger() === pending.order;
+  }
+  function blocked(node) {
+    const box = node.getBoundingClientRect?.();
+    if (!box) return false;
+    const edge = (selector, side) => {
+      const bar = document.querySelector?.(selector)?.getBoundingClientRect?.();
+      return bar && bar.height > 0 ? bar[side] : null;
+    };
+    const top = Math.max(0, edge(".topbar", "bottom") ?? 0);
+    const bottom = Math.min(window.innerHeight || Infinity, edge(".rp-tabbar", "top") ?? Infinity);
+    return box.top < top || box.bottom > bottom;
+  }
+  function reclaimFocus(pending) {
+    if (!stillReturning(pending)) return;
+    const active = document.activeElement;
+    if (active === trigger) {
+      // Already focused, but a restored scroll position can leave it under a fixed bar.
+      if (blocked(trigger)) trigger.scrollIntoView?.({block: "nearest"});
+      return;
+    }
+    if (active && active !== document.body && active !== document.getElementById("triage-main")) {
+      returnFocus = null;
+      return;
+    }
+    trigger.focus();
+  }
+  function keepReturnFocus(order) {
+    const frame = globalThis.requestAnimationFrame;
+    if (typeof frame !== "function") return;
+    const pending = {order, route: location.pathname + location.search};
+    returnFocus = pending;
+    frame(() => {
+      reclaimFocus(pending);
+      frame(() => {
+        reclaimFocus(pending);
+        if (returnFocus === pending) returnFocus = null;
+      });
+    });
+  }
+  document.addEventListener("focusin", (event) => {
+    if (returnFocus && event.target === document.getElementById("triage-main")) reclaimFocus(returnFocus);
+  });
+  // The reader acting first always wins.
+  document.addEventListener("keydown", () => { returnFocus = null; }, true);
+  document.addEventListener("pointerdown", () => { returnFocus = null; }, true);
+
   window.addEventListener("popstate", () => {
     returningToBasket = false;
+    returnFocus = null;
     const order = orderFromTrigger();
     if (isReceivingRoute(order)) {
       if (currentOrder !== order || panel.hidden) openStep(order, true);
     } else if (!panel.hidden) {
-      closeStep({focus: Boolean(order && currentOrder === order)});
+      const sameBasket = Boolean(order && currentOrder === order);
+      closeStep({focus: sameBasket});
+      if (sameBasket) keepReturnFocus(order);
     }
   });
   document.getElementById("scenario-buttons").addEventListener("click", () => {
