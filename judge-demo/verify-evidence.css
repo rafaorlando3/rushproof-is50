@@ -78,6 +78,12 @@
   border-color: var(--accent, #1d5b4c);
 }
 
+.ve-panel[data-state="verified"][data-order-check="inconclusive"] {
+  background: var(--warn-bg, #fdf6e7);
+  border-color: var(--warn-border, #b45309);
+  color: var(--warn-text, #78350f);
+}
+
 .ve-panel[data-state="inconclusive"],
 .ve-panel[data-state="mismatch"] {
   background: var(--danger-bg, #fdf0ef);
@@ -226,7 +232,8 @@
 }
 
 .ve-panel[data-state="inconclusive"] .ve-scope,
-.ve-panel[data-state="mismatch"] .ve-scope {
+.ve-panel[data-state="mismatch"] .ve-scope,
+.ve-panel[data-order-check="inconclusive"] .ve-scope {
   color: inherit;
   opacity: 0.92;
 }
@@ -254,7 +261,8 @@
 }
 
 .ve-panel[data-state="inconclusive"] .ve-summary,
-.ve-panel[data-state="mismatch"] .ve-summary {
+.ve-panel[data-state="mismatch"] .ve-summary,
+.ve-panel[data-order-check="inconclusive"] .ve-summary {
   color: inherit;
 }
 

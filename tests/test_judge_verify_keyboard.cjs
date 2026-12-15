@@ -758,3 +758,140 @@ test("IS50-ORIGEM-0308 lifecycle: scenario, tab and language changes keep one tr
   assert.equal(tracesOf(env).length, 1, "repeat verification keeps a single trace");
   assert.equal(gapsOf(env)[0].open, false, "detail closed again after repeat");
 });
+
+// IS50-CONCILIACAO-0323 · files verified but orders not reconciled: the decision limit comes first.
+// Semantics only: first line differs from the success headline and speaks of orders, then the six files.
+const SPLIT_FILE = "receipts/paired-promises.json";
+const ORDER_WORD = /order|pedido|订单/i;
+const SIX = /(^|\D)6(\D|$)|\bsix\b|\bseis\b|六/i;
+const CORRUPT = /corrupt|corromp|damag|danific|dañad|tamper|adulter|损坏|篡改/i;
+const DECISION_COUNTS = /(^|\D)(121|123|126|131|136|144)(\D|$)/;
+// collectText of the normal strict verified panel at base 46145cdb, per language: the normal case must not change.
+const NORMAL_PANEL = {
+  en: "ba63ca02316c4cc741b98ec1f7a2698b28cbc56826db994c5d0e2085a006a376",
+  "pt-BR": "42d189296b6ed6883d3b5e6b5768b9d4bd76ff4c66d8c1f5adc2205610e78088",
+  es: "421426820166c5f321cdea441cde06f56f5d4b5019994df0cf6fee49ea30f0cc",
+  "zh-Hans": "726c51a9fdf0a04dedd4044954ffc952759ee50ff4c3e572b3f2a6fb15af8f35",
+};
+const sha = (text) => require("node:crypto").createHash("sha256").update(text).digest("hex");
+const textLines = (env) => findNodes(env.panel, (n) => typeof n === "object" && String(n.textContent || "").trim())
+  .map((n) => n.textContent.trim());
+
+async function orderCheckController() {
+  const receipt = await readLocalAsset(SPLIT_FILE).json();
+  receipt.alternative.kept_fefo -= 1;
+  const bytes = Buffer.from(JSON.stringify(receipt));
+  const ctl = { mode: "split", calls: [], bytes, digest: sha(bytes), release: null, gate: null };
+  ctl.hold = () => { ctl.gate = new Promise((resolve) => { ctl.release = resolve; }); };
+  ctl.fetch = async (url) => {
+    const u = String(url);
+    ctl.calls.push(u);
+    if (u.endsWith("verify-manifest.json")) {
+      if (ctl.gate) await ctl.gate;
+      if (ctl.mode === "503") return { ok: false, status: 503 };
+      if (ctl.mode === "split") {
+        const manifest = await readLocalAsset(u).json();
+        manifest.files[SPLIT_FILE] = ctl.digest;
+        return { ok: true, json: async () => manifest };
+      }
+    }
+    if ((ctl.mode === "split" || ctl.mode === "mismatch") && u.endsWith(SPLIT_FILE)) {
+      return { ok: true, arrayBuffer: async () => Uint8Array.from(ctl.bytes).buffer };
+    }
+    return readLocalAsset(u);
+  };
+  return ctl;
+}
+
+async function normalFirstLine(lang) {
+  const env = bootVerifyEvidence(readLocalAsset, lang, STRICT_DEFAULT);
+  await env.btn.click();
+  return textLines(env)[0];
+}
+
+test("IS50-CONCILIACAO-0323: unreconciled orders lead the panel, then the six files, in 4 languages", async () => {
+  const firsts = new Set();
+  for (const lang of ["en", "pt-BR", "es", "zh-Hans"]) {
+    const ctl = await orderCheckController();
+    const env = bootVerifyEvidence(ctl.fetch, lang, STRICT_DEFAULT);
+    env.btn.focus();
+    await env.btn.click();
+    assert.equal(env.panel.getAttribute("data-state"), "verified", `${lang}: file integrity stays verified`);
+    assert.equal(env.panel.getAttribute("data-order-check"), "inconclusive", `${lang}: panel flags the order check`);
+    const rec = findNodes(env.panel, (n) => n.getAttribute && n.getAttribute("data-reconcile"));
+    assert.deepEqual(rec.map((n) => n.getAttribute("data-reconcile")), ["inconclusive"], `${lang}: secondary block kept`);
+    const [first, second] = textLines(env);
+    assert.notEqual(first, await normalFirstLine(lang), `${lang}: the success headline is not first`);
+    assert.match(first, ORDER_WORD, `${lang}: first line is about the orders`);
+    assert.ok(second.includes(env.btn.textContent), `${lang}: retry instruction names the current button`);
+    assert.doesNotMatch(first, SIX, `${lang}: the order limit precedes file counts`);
+    assert.match(second, SIX, `${lang}: next line says the six files match`);
+    const text = collectText(env.panel);
+    assert.equal(text.split(first).length - 1, 1, `${lang}: headline not repeated`);
+    assert.doesNotMatch(text, CORRUPT, `${lang}: files are not called corrupted`);
+    assert.doesNotMatch(text, DECISION_COUNTS, `${lang}: no decision counts`);
+    assert.equal(findNodes(env.panel, (n) => /\bve-(gap|trace|exceptions)\b/.test(String(n.className || ""))).length, 0, `${lang}: no trace`);
+    const files = findNodes(env.panel, (n) => n.tagName === "LI" && n.getAttribute("data-ok") === "true");
+    assert.equal(files.length, 6, `${lang}: hash inspection kept`);
+    assert.equal(env.doc.activeElement?.id, "verify-evidence-btn", `${lang}: focus kept`);
+    assert.equal(ctl.calls.length, 7, `${lang}: no extra request`);
+    firsts.add(first);
+  }
+  assert.equal(firsts.size, 4, "four localized headlines");
+});
+
+test("IS50-CONCILIACAO-0323: the normal verified panel is unchanged and carries no order-check flag", async () => {
+  for (const [lang, digest] of Object.entries(NORMAL_PANEL)) {
+    const env = bootVerifyEvidence(readLocalAsset, lang, STRICT_DEFAULT);
+    await env.btn.click();
+    await flushTick();
+    assert.equal(env.panel.getAttribute("data-order-check"), null, `${lang}: no flag`);
+    assert.equal(sha(collectText(env.panel)), digest, `${lang}: same text as base`);
+  }
+});
+
+test("IS50-CONCILIACAO-0323: the warning clears on pending, success, 503 and mismatch, and follows the language", async () => {
+  const ctl = await orderCheckController();
+  const env = bootVerifyEvidence(ctl.fetch, "en", STRICT_DEFAULT);
+  const flagged = async (label) => {
+    assert.equal(env.panel.getAttribute("data-order-check"), "inconclusive", `${label}: flagged`);
+    return textLines(env)[0];
+  };
+  await env.btn.click();
+  const warning = await flagged("split");
+  env.langSelect.value = "es";
+  await env.langSelect.dispatchEvent({ type: "change", target: env.langSelect });
+  const spanish = await flagged("language");
+  assert.notEqual(spanish, warning, "headline follows the language");
+  env.langSelect.value = "en";
+  await env.langSelect.dispatchEvent({ type: "change", target: env.langSelect });
+  const clear = (label) => {
+    assert.equal(env.panel.getAttribute("data-order-check"), null, `${label}: flag removed`);
+    assert.ok(!collectText(env.panel).includes(warning), `${label}: no stale warning`);
+  };
+  ctl.mode = "ok";
+  ctl.hold();
+  const pending = env.btn.click();
+  await flushTick();
+  assert.equal(env.panel.getAttribute("data-state"), "pending");
+  clear("pending");
+  ctl.release();
+  ctl.gate = null;
+  await pending;
+  assert.equal(env.panel.getAttribute("data-state"), "verified");
+  clear("success");
+  assert.equal(textLines(env)[0], await normalFirstLine("en"), "success headline back");
+  for (const [mode, state] of [["503", "inconclusive"], ["mismatch", "mismatch"]]) {
+    ctl.mode = "split";
+    await env.btn.click();
+    await flagged(`split before ${mode}`);
+    ctl.mode = mode;
+    await env.btn.click();
+    assert.equal(env.panel.getAttribute("data-state"), state, `${mode}: own result shown`);
+    clear(mode);
+  }
+});
+
+test("IS50-CONCILIACAO-0323: the order-check warning has its own high-contrast style", () => {
+  assert.match(cssTraceSource, /\[data-order-check="inconclusive"\][^{}]*\{[^}]*(border|background|color)\s*:/, "warning style present");
+});

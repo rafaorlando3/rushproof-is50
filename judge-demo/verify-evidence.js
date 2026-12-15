@@ -67,7 +67,8 @@
       fileMismatch: "Mismatch · got {short}",
       fileMissing: "Unavailable ({reason})",
       reconcileOk: "Strict paired plan vs FEFO · {kept} orders in both, {added} only in the paired plan, {removed} only in FEFO.",
-      reconcileInconclusive: "Strict rule · Could not match the orders in the two receipts for this version.",
+      reconcileInconclusive: "Orders not verified",
+      reconcileFilesMatch: "All {count} files match the manifest. To retry the Strict comparison, select “{button}”.",
       exceptionsLabel: "To review: FEFO promises outside the paired plan, with a hypothetical expiry of {expiry}, not confirmed.",
       gapSummary: "What is missing for the three orders?",
       gapBody: "Original queue: PART001 was missing. The simulation covers 131 orders. The three excluded orders still lack {total} PART004 units:",
@@ -99,7 +100,8 @@
       fileMismatch: "Diverge · obtido {short}",
       fileMissing: "Indisponível ({reason})",
       reconcileOk: "Pareado e FEFO na regra estrita · {kept} pedidos em comum, {added} só no pareado, {removed} só no FEFO.",
-      reconcileInconclusive: "Regra estrita · Não foi possível conferir os pedidos nos dois recibos desta versão.",
+      reconcileInconclusive: "Pedidos não conferidos",
+      reconcileFilesMatch: "Os {count} arquivos conferem com o manifesto. Para repetir a comparação estrita, use “{button}”.",
       exceptionsLabel: "Para revisar: promessas FEFO fora do plano pareado, com validade hipotética de {expiry}, não confirmada.",
       gapSummary: "O que falta para os três pedidos?",
       gapBody: "Fila original: faltava PART001. A simulação cobre 131 pedidos. Os três pedidos excluídos ainda precisam de {total} unidades de PART004:",
@@ -131,7 +133,8 @@
       fileMismatch: "Difiere · obtenido {short}",
       fileMissing: "No disponible ({reason})",
       reconcileOk: "Plan emparejado y FEFO con regla estricta · {kept} pedidos en común, {added} solo en el emparejado, {removed} solo en FEFO.",
-      reconcileInconclusive: "Regla estricta · No se pudieron cotejar los pedidos de los dos comprobantes de esta versión.",
+      reconcileInconclusive: "Pedidos sin verificar",
+      reconcileFilesMatch: "Los {count} archivos coinciden con el manifiesto. Para repetir la comparación estricta, seleccione «{button}».",
       exceptionsLabel: "Para revisar: promesas FEFO fuera del plan emparejado, con vencimiento hipotético del {expiry}, sin confirmar.",
       gapSummary: "¿Qué falta para los tres pedidos?",
       gapBody: "Cola original: faltaba PART001. La simulación cubre 131 pedidos. A los tres pedidos excluidos todavía les faltan {total} unidades de PART004:",
@@ -163,7 +166,8 @@
       fileMismatch: "不符 · 实际 {short}",
       fileMissing: "不可用（{reason}）",
       reconcileOk: "严格规则 · 两个方案共同满足 {kept} 个订单，仅配对方案满足 {added} 个，仅 FEFO 满足 {removed} 个。",
-      reconcileInconclusive: "严格规则 · 无法核对此版本两份凭证中的订单。",
+      reconcileInconclusive: "订单未核实",
+      reconcileFilesMatch: "{count} 个文件均与清单一致。点击“{button}”可按严格规则重新核对订单。",
       exceptionsLabel: "待复核：配对方案未满足的 FEFO 承诺，到期日 {expiry} 为假设，未经确认。",
       gapSummary: "这三个订单还缺什么？",
       gapBody: "原始队列：缺少 PART001。模拟已覆盖 131 个订单。被排除的这三个订单仍缺 {total} 件 PART004：",
@@ -687,13 +691,20 @@
       gapNode = null;
       if (state.kind === "idle") {
         panel.hidden = true;
+        if (typeof panel.removeAttribute === "function") panel.removeAttribute("data-order-check");
         panel.replaceChildren();
         return;
       }
 
+      const orderCheckInconclusive = state.kind === "verified" && !state.reconcile;
       panel.hidden = false;
       panel.setAttribute("data-state", state.kind);
-      panel.setAttribute("role", state.kind === "mismatch" || state.kind === "inconclusive" ? "alert" : "status");
+      if (orderCheckInconclusive) panel.setAttribute("data-order-check", "inconclusive");
+      else if (typeof panel.removeAttribute === "function") panel.removeAttribute("data-order-check");
+      panel.setAttribute(
+        "role",
+        state.kind === "mismatch" || state.kind === "inconclusive" ? "alert" : "status"
+      );
       let wasOpen = null;
       if (Array.isArray(panel.children) || (panel.children && typeof panel.children.length === "number")) {
         for (let i = 0; i < panel.children.length; i += 1) {
@@ -705,7 +716,9 @@
 
       const titleKey = state.kind === "pending"
         ? "pendingTitle"
-        : (state.kind === "verified" ? "verifiedTitle" : (state.kind === "mismatch" ? "mismatchTitle" : "inconclusiveTitle"));
+        : (orderCheckInconclusive
+          ? "reconcileInconclusive"
+          : (state.kind === "verified" ? "verifiedTitle" : (state.kind === "mismatch" ? "mismatchTitle" : "inconclusiveTitle")));
       const head = el("div", "ve-head");
       head.append(el("p", "ve-status", t(titleKey)));
       panel.append(head);
@@ -716,7 +729,7 @@
       if (state.kind === "verified") {
         const recEl = state.reconcile
           ? el("p", "ve-reconcile", t("reconcileOk", state.reconcile))
-          : el("p", "ve-reconcile", t("reconcileInconclusive"));
+          : el("p", "ve-reconcile", t("reconcileFilesMatch", { button: t("btnIdle") }));
         recEl.setAttribute("data-reconcile", state.reconcile ? "ok" : "inconclusive");
         panel.append(recEl);
         recNode = recEl;
