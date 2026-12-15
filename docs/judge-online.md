@@ -32,15 +32,36 @@ The Dec 22 target `50e1fd5c` stays covered. Three FEFO promises remain outside t
 
 ### Check the file you downloaded
 
-In the Strict panel, choose **Download the paired-plan receipt (JSON)**. From the repository root, use the downloaded file and the native SCO snapshot exported below. Replace the two example paths with yours.
+In the Strict panel, choose **Download the paired-plan receipt (JSON)**. The v1.1.0 ZIP has no `tools` or `judge-demo` folder, so this check uses two folders.
 
-```bash
-python3 -m tools.build_judge_promise_receipt --snapshot /path/to/snapshot.json --receipt "/path/to/paired-promises.json"
-```
+1. **In the v1.1.0 package folder**, with the SCO package running, export the snapshot and note its full path:
 
-Expect 131 orders, 126 for FEFO, 123 FEFO promises kept, 96 protected reservations and a risk difference of −48 units versus FEFO. The check matches the exact download to this checkout’s manifest, rebuilds FEFO and checks the saved allocation against stock, shelf life and reserved lots. Renaming the file works. Reformatting it changes its bytes.
+   ```bash
+   docker compose cp rushproof:/proof/runtime/snapshot.json snapshot.json
+   ```
 
-Omit `--receipt` to check the bundled plan instead. The command checks the declared snapshot source when given a download. It cannot authenticate the export or confirm the arrival lot’s expiry.
+2. **In a source checkout of this repository**, work from the folder that contains `tools` and `judge-demo`. List the options first:
+
+   ```bash
+   python3 -m tools.build_judge_promise_receipt --help
+   ```
+
+   If the list shows `--receipt`, this source can check your download. Replace the two example paths with yours:
+
+   ```bash
+   python3 -m tools.build_judge_promise_receipt --snapshot "/path/to/snapshot.json" --receipt "/path/to/paired-promises.json"
+   ```
+
+   If `--receipt` is missing, that source checks only its bundled plan, `judge-demo/receipts/paired-promises.json`. Compare the files first. Continue only if the first command prints `Match`. A mismatch means the bundled result cannot verify your download.
+
+   ```bash
+   python3 -c "import filecmp,sys; print('Match') if filecmp.cmp(sys.argv[1], 'judge-demo/receipts/paired-promises.json', shallow=False) else sys.exit('Mismatch')" "/path/to/paired-promises.json"
+   python3 -m tools.build_judge_promise_receipt --snapshot "/path/to/snapshot.json"
+   ```
+
+Expect 131 orders, 126 for FEFO, 123 FEFO promises kept, 96 protected reservations and a risk difference of −48 units versus FEFO. With `--receipt`, the check matches the exact download to this checkout’s manifest, rebuilds FEFO and checks the saved allocation against stock, shelf life and reserved lots. Renaming the file works. Reformatting it changes its bytes.
+
+The command checks the declared snapshot source when given a download. It cannot authenticate the export or confirm the arrival lot’s expiry.
 
 ### Recount orders and physical baskets in Docker (this source version)
 
