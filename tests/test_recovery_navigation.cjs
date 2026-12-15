@@ -1144,3 +1144,104 @@ test("an intact simulation from another scenario or test cannot fill a slot, wit
     }
   }
 });
+
+// IS50-PROMESSAS-2153: distinguish the original strict coverage_repair simulation (121 of 126 FEFO
+// kept) from the paired-promises plan (123 of 126) via verified Web Crypto digest + data-original-kept.
+function strictOriginalDeck() {
+  const strict = JSON.parse(require("node:fs").readFileSync(path.join(__dirname, "../judge-demo/receipts/strict.json"), "utf8"));
+  const sim = structuredClone(strict.simulation);
+  const [, shipId, poId] = sim.proposal.evidence_ref.split(":");
+  const lot = sim.proposal.lot;
+  const deck = sealedReceipt();
+  deck.order_id = strict.case_id;
+  deck.snapshot_sha256 = strict.snapshot_sha256;
+  deck.as_of = "2026-12-11";
+  deck.ship_by = "2026-12-22";
+  deck.sku = lot.sku;
+  deck.deficit_units = 1;
+  deck.expiry_cutoff_exclusive = "2027-01-12";
+  deck.native_lead = {
+    eta: lot.available_on,
+    purchase_order_id: poId,
+    quantity: lot.quantity,
+    shelf_life_verified: false,
+    shipment_id: shipId,
+    supplier_id: "SUP-0001",
+    supplier_name: "Northwind Foods",
+  };
+  for (const [idx, kind, qty] of [[0, "minimum_receipt", 1], [1, "full_quantity", lot.quantity]]) {
+    const s = deck.scenarios[idx].simulation;
+    s.order_id = deck.order_id;
+    s.snapshot_sha256 = deck.snapshot_sha256;
+    s.reference_plan_sha256 = sim.reference_plan_sha256;
+    s.before = structuredClone(sim.before);
+    s.same_input_fefo = structuredClone(sim.same_input_fefo);
+    s.protected_order_ids = structuredClone(sim.protected_order_ids);
+    if (idx === 1) s.after = structuredClone(sim.before);
+    else {
+      s.after = {complete_orders: 97, remaining_at_risk: 116438, target_complete: true};
+      s.same_input_fefo = {complete_orders: 97, remaining_at_risk: 116444, target_complete: false};
+    }
+    s.proposal.evidence_ref = `hypothetical:${shipId}:${poId}:${kind}`;
+    s.proposal.lot = {
+      available_on: lot.available_on,
+      expires_on: lot.expires_on,
+      id: `hypothetical:${deck.order_id}:${kind}`,
+      quantity: qty,
+      sku: lot.sku,
+    };
+    sealSimulation(s);
+  }
+  deck.scenarios[2] = {
+    id: "coverage_repair",
+    title: "coverage_repair",
+    origin: "hypothetical_receipt",
+    simulation: sim,
+  };
+  const {as_of, deficit_units, expiry_cutoff_exclusive, order_id, ship_by, sku, snapshot_sha256} = deck;
+  const native_lead = Object.fromEntries(Object.entries(deck.native_lead).sort());
+  const facts = {as_of, deficit_units, expiry_cutoff_exclusive, native_lead, order_id, ship_by, sku, snapshot_sha256};
+  deck.evidence_sha256 = require("node:crypto").createHash("sha256").update(JSON.stringify(facts)).digest("hex");
+  return deck;
+}
+
+test("IS50-PROMESSAS-2153: verified original strict coverage_repair exposes data-original-kept=121 and names 121 of 126 without 123", async () => {
+  const deck = strictOriginalDeck();
+  const {element} = boot("?order_id=" + deck.order_id, inboundResponse(deck), {crypto: testCrypto});
+  await new Promise(setImmediate);
+
+  assert.equal(element("recovery-workspace").classList.contains("hidden"), false, "workspace renders verified strict deck");
+  const alt = element("quantity-alternative");
+  assert.equal(alt.getAttribute("data-plan-orders"), "131");
+  assert.equal(alt.getAttribute("data-fefo-orders"), "126");
+  assert.equal(alt.getAttribute("data-original-kept"), "121", "verified original strict simulation must expose data-original-kept=121");
+  const summary = element("quantity-alternative-summary").textContent;
+  assert.match(summary, /original/i, "summary must identify the original simulation");
+  assert.match(summary, /121.*126|121 of 126/, "summary must state 121 of 126 FEFO orders kept");
+  assert.doesNotMatch(summary, /\b123\b/, "operator flow must never display 123 from paired-promises");
+});
+
+test("IS50-PROMESSAS-2153 negative: without Web Crypto or on another 131-vs-126 plan, data-original-kept stays absent", async () => {
+  // 1) Same strict deck without Web Crypto: cannot verify digest -> no data-original-kept
+  const deckNoCrypto = strictOriginalDeck();
+  const noCrypto = boot("?order_id=" + deckNoCrypto.order_id, inboundResponse(deckNoCrypto), {crypto: undefined});
+  await new Promise(setImmediate);
+  assert.equal(noCrypto.element("quantity-alternative").getAttribute("data-original-kept"), null, "unverified without Web Crypto");
+  assert.doesNotMatch(noCrypto.element("quantity-alternative-summary").textContent, /\b121\b|\b123\b/);
+
+  // 2) Different verified simulation with the same 131 vs 126 totals -> must NOT carry data-original-kept
+  const other = sealedReceipt();
+  for (const idx of [1, 2]) {
+    other.scenarios[idx].simulation.same_input_fefo.complete_orders = 126;
+  }
+  const repair = other.scenarios[2].simulation;
+  repair.after.complete_orders = 131;
+  repair.coverage_change_vs_same_input_fefo = 5;
+  for (const idx of [1, 2]) sealSimulation(other.scenarios[idx].simulation);
+  const diff = boot("?order_id=" + quantityOrder, inboundResponse(other), {crypto: testCrypto});
+  await new Promise(setImmediate);
+  assert.equal(diff.element("quantity-alternative").getAttribute("data-plan-orders"), "131");
+  assert.equal(diff.element("quantity-alternative").getAttribute("data-fefo-orders"), "126");
+  assert.equal(diff.element("quantity-alternative").getAttribute("data-original-kept"), null, "different 131-vs-126 plan must not claim original-kept");
+  assert.doesNotMatch(diff.element("quantity-alternative-summary").textContent, /\b121\b|\b123\b/);
+});

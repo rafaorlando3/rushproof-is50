@@ -1488,7 +1488,11 @@
     const numbers = () => {
       const plan = Number.parseInt(result.getAttribute("data-plan-orders") || "", 10);
       const fefo = Number.parseInt(result.getAttribute("data-fefo-orders") || "", 10);
-      return Number.isInteger(plan) && Number.isInteger(fefo) ? { plan, fefo, gain: plan - fefo } : null;
+      // Present only for the verified original simulation (see recovery.js originalKept).
+      const rawKept = result.getAttribute("data-original-kept") || "";
+      const kept = /^(0|[1-9][0-9]*)$/.test(rawKept) ? Number(rawKept) : NaN;
+      return Number.isInteger(plan) && Number.isInteger(fefo)
+        ? { plan, fefo, gain: plan - fefo, kept: Number.isSafeInteger(kept) && kept <= Math.min(plan, fefo) ? kept : null } : null;
     };
     const description = page.getElementById("quantity-description");
     const state = () => result.getAttribute("data-summary-state") || "";
@@ -1538,6 +1542,7 @@
     let aiJob = null;
     let aiResult = null;
     const caseKey = () => ["recovery", state(), result.getAttribute("data-plan-orders") || "", result.getAttribute("data-fefo-orders") || "",
+      result.getAttribute("data-original-kept") || "",
       new URLSearchParams(globalThis.location?.search || "").get("order_id") || ""].join(":");
     const resetSuggestion = () => {
       aiJob?.abort();
@@ -1639,6 +1644,10 @@
         }
         const totals = numbers();
         if (!totals) return "";
+        if (totals.gain > 0 && totals.kept !== null) {
+          return fill("Original simulation: {count} orders, {gain} more than FEFO. Keeps {kept} of {fefo} FEFO orders.",
+            { count: totals.plan, gain: totals.gain, kept: totals.kept, fefo: totals.fefo });
+        }
         return totals.gain > 0
           ? fill("In the simulation, the RushProof plan completes {count} orders, {gain} more than FEFO.", { count: totals.plan, gain: totals.gain })
           : fill("In the simulation, both plans complete {count} orders.", { count: totals.plan });
@@ -1667,7 +1676,8 @@
       },
       caseKey,
       watch: [summary, action, description],
-      watchAttributes: [[result, ["hidden", "data-plan-orders", "data-fefo-orders", "data-risk-delta", "data-summary-state"]]],
+      watchAttributes: [[result, ["hidden", "data-plan-orders", "data-fefo-orders", "data-risk-delta", "data-original-kept",
+        "data-summary-state"]]],
     });
   }
 

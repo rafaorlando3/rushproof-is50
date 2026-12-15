@@ -312,6 +312,39 @@
     });
   }
 
+  // The original coverage_repair simulation published in judge-demo/receipts/strict.json, identified by its
+  // canonical simulation digest and its input (order and snapshot). Only this simulation, after the page's
+  // Web Crypto check, is labelled as the original plan with the FEFO orders it keeps. A different plan with
+  // the same totals (for example the paired variant) never receives this label.
+  const ORIGINAL_SIMULATION = Object.freeze({
+    simulation: "bfedeea2d694a43c0839bbd085f7787a5310c993f33773e20ee53db794a24e0a",
+    order: "50e1fd5c-cc22-4c90-be89-cb95d2ae6820",
+    snapshot: "c8b3f84a8cdf0557f59820021637b744f62cf765127c6f146865b2700dacc734",
+  });
+
+  // FEFO orders the original plan keeps, counted from both sides: FEFO minus its own exclusive orders, and
+  // the plan total minus its new orders. Null unless both agree and match the totals already shown.
+  function originalKept(alternative) {
+    const context = state.inboundContext;
+    if (state.evidenceVerified !== true || !alternative || context?.order_id !== ORIGINAL_SIMULATION.order
+        || context.snapshot_sha256 !== ORIGINAL_SIMULATION.snapshot) return null;
+    const sim = state.scenarios.find((entry) => entry?.id === "coverage_repair")?.simulation;
+    if (!sim || sim.simulation_sha256 !== ORIGINAL_SIMULATION.simulation || sim.order_id !== ORIGINAL_SIMULATION.order
+        || sim.snapshot_sha256 !== ORIGINAL_SIMULATION.snapshot) return null;
+    const distinct = (list) => Array.isArray(list) && list.every((id) => typeof id === "string" && id)
+      && new Set(list).size === list.length;
+    const plan = sim.after?.complete_orders;
+    const fefo = sim.same_input_fefo?.complete_orders;
+    const added = sim.covered_by_candidate_only;
+    const removed = sim.covered_by_same_input_fefo_only;
+    if (!Number.isInteger(plan) || !Number.isInteger(fefo) || !distinct(added) || !distinct(removed)) return null;
+    const kept = fefo - removed.length;
+    if (kept !== plan - added.length || kept < 0 || plan !== alternative.planOrders || fefo !== alternative.fefoOrders) {
+      return null;
+    }
+    return {kept, fefo};
+  }
+
   function describeRiskChange(riskDelta) {
     if (!Number.isInteger(riskDelta)) return [""];
     if (riskDelta === 0) return ["Same number of remaining units at risk as FEFO."];
@@ -387,7 +420,7 @@
     els.quantityComparison.hidden = !comparison;
     els.quantityAlternative.hidden = true;
     setSummaryState(comparison ? (alternative ? "ready" : "no-alternative") : "");
-    for (const name of ["data-plan-orders", "data-fefo-orders", "data-risk-delta"]) {
+    for (const name of ["data-plan-orders", "data-fefo-orders", "data-risk-delta", "data-original-kept"]) {
       els.quantityAlternative.removeAttribute?.(name);
     }
     if (els.downloadCoverageRepair) els.downloadCoverageRepair.disabled = true;
@@ -424,10 +457,13 @@
       const orderSummary = totals.gain > 0
         ? "With the same stock snapshot and simulated receipt, the RushProof plan completes {count} orders including this basket. That is {gain} more than the earliest-expiry plan (FEFO), which completes {fefo}. "
         : "With the same stock snapshot and simulated receipt, the RushProof and earliest-expiry (FEFO) plans each complete {count} orders. The RushProof plan completes this basket. ";
+      const original = totals.gain > 0 ? originalKept(alternative) : null;
       showCopyParts(els.quantityAlternativeSummary, [
         [orderSummary, totals],
+        ...(original ? [["This is the original simulation. It keeps {kept} of the {fefo} FEFO orders. ", original]] : []),
         describeRiskChange(alternative.riskDelta),
       ]);
+      if (original) els.quantityAlternative.setAttribute("data-original-kept", String(original.kept));
       // Verified totals for the step 3 summary card and its comparison chart (read-only).
       els.quantityAlternative.setAttribute("data-plan-orders", String(totals.count));
       els.quantityAlternative.setAttribute("data-fefo-orders", String(totals.fefo));

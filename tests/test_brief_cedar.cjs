@@ -154,6 +154,9 @@ function setup({voices = {available: true, voices: ["cedar", "marin"]}, cedar = 
     if (recovery.plan !== undefined) byId["quantity-alternative"].setAttribute("data-plan-orders", String(recovery.plan));
     if (recovery.fefo !== undefined) byId["quantity-alternative"].setAttribute("data-fefo-orders", String(recovery.fefo));
     if (recovery.risk !== undefined) byId["quantity-alternative"].setAttribute("data-risk-delta", String(recovery.risk));
+    if (recovery.originalKept !== undefined) {
+      byId["quantity-alternative"].setAttribute("data-original-kept", String(recovery.originalKept));
+    }
     byId["quantity-description"] = make("quantity-description", "p");
     byId["quantity-description"].textContent = recovery.description || "";
     const summaryState = recovery.state ?? (recovery.ready ? "ready" : "");
@@ -1131,4 +1134,38 @@ test("step 3 leads with the current hold and reuses one existing verification ac
     assert.equal(clicked, 1, "the card button runs the page's own action");
     assert.equal(page.posts().length, 0, "nothing is requested");
   }
+});
+
+// IS50-PROMESSAS-2153: step 3 summary card renders the original-simulation FEFO-kept wording only
+// when #quantity-alternative carries a valid data-original-kept attribute (e.g. 121 in 131 vs 126).
+const ORIGINAL_BRIEF_KEY = "Original simulation: {count} orders, {gain} more than FEFO. Keeps {kept} of {fefo} FEFO orders.";
+
+test("IS50-PROMESSAS-2153: step 3 card with data-original-kept=121 renders exact original-simulation copy without 123", async () => {
+  const page = setup({recovery: {ready: true, plan: 131, fefo: 126, risk: -22, originalKept: 121, summary: "The plan completes 131 orders."}});
+  await flush();
+  assert.equal(page.el["rp-brief-recovery"].dataset.state, "ready");
+  assert.equal(
+    page.el["rp-brief-recovery-text"].textContent,
+    "Original simulation: 131 orders, 5 more than FEFO. Keeps 121 of 126 FEFO orders."
+  );
+  assert.doesNotMatch(page.el["rp-brief-recovery-text"].textContent, /\b123\b/);
+});
+
+test("IS50-PROMESSAS-2153 negative: absent or invalid data-original-kept keeps standard step 3 card text", async () => {
+  for (const originalKept of [undefined, "", "abc", "-1", "127"]) {
+    const page = setup({recovery: {ready: true, plan: 131, fefo: 126, risk: -22, originalKept, summary: "The plan completes 131 orders."}});
+    await flush();
+    assert.equal(
+      page.el["rp-brief-recovery-text"].textContent,
+      "In the simulation, the RushProof plan completes 131 orders, 5 more than FEFO.",
+      `originalKept=${JSON.stringify(originalKept)}`
+    );
+  }
+});
+
+test("IS50-PROMESSAS-2153 catalog: original-simulation brief key exists in pt-BR, es, and zh-Hans", () => {
+  assert.ok(Object.hasOwn(CATALOG, ORIGINAL_BRIEF_KEY), "messages.js must define the original-simulation brief key");
+  const translations = CATALOG[ORIGINAL_BRIEF_KEY];
+  assert.equal(Array.isArray(translations) && translations.length, 3);
+  assert.equal(new Set([ORIGINAL_BRIEF_KEY, ...translations.map((s) => s.trim())]).size, 4);
 });
