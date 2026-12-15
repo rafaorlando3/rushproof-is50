@@ -14,7 +14,7 @@
 2. Inside, select **Download the paired-plan receipt (JSON)**.
 3. Select **Verify published evidence** → **6 of 6** files.
 
-Look for `rushproof-paired-promises.json`. The 6-of-6 result checks file integrity. This checkout also compares order IDs in the two strict receipts locally. Look for **123 in both plans, 8 only in the paired plan and 3 only in FEFO**. If that line is missing or inconclusive, the file count alone cannot establish the swap.
+Look for `rushproof-paired-promises.json`. The 6-of-6 result confirms file integrity. To check the orders themselves, use this checkout’s `judge-demo`. A successful match shows **123 orders in both, 8 only in the paired plan, 3 only in FEFO**.
 
 **RushProof vs FEFO under Strict** · Of the same 389 open orders, eight are covered only by the paired plan and three only by FEFO. The paired plan leaves 48 fewer component units at risk than FEFO.
 
@@ -30,7 +30,7 @@ Video captions in English and Simplified Chinese. Localized audio and screens in
 
 The **v1.1.0 ZIP** shows the original plan. It also covers **131 complete orders**, keeps **121/126 FEFO promises** and leaves **22 fewer component units at risk** than FEFO. Both plans protect the same 96 existing reservations.
 
-To [check the paired plan](docs/judge-online.md#keep-131-and-restore-two-earlier-promises) with the same SCO snapshot, use `tools/build_judge_promise_receipt.py` with the downloaded receipt or `judge-demo/receipts/paired-promises.json`.
+For the **paired plan (123/126)**, use the ZIP for the snapshot and a separate source checkout for verification. [Check the paired plan against your snapshot](docs/judge-online.md#check-the-file-you-downloaded).
 
 To [replay five shipment scenarios, including 75 vs 74 units](docs/judge-online.md#replay-five-shipment-scenarios), check that your source version includes `tools/replay_shipment_stress.py` and `judge-demo/stress.json` before you start.
 
