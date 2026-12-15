@@ -63,6 +63,9 @@ class FakeElement {
   querySelectorAll() { return []; }
   contains() { return false; }
   focus() { this.ownerDocument.activeElement = this; }
+  scrollIntoView(options) { (this.scrollCalls ||= []).push(options || {}); }
+  get disabled() { return this.hasAttribute("disabled"); }
+  set disabled(value) { if (value) this.setAttribute("disabled", ""); else this.removeAttribute("disabled"); }
   showModal() { this.open = true; }
   close() { this.open = false; }
   get title() { return this.getAttribute("title") || ""; }
@@ -136,10 +139,15 @@ function setup({voices = {available: true, voices: ["cedar", "marin"]}, cedar = 
       ["rp-brief-recovery-more", "button"], ["rp-brief-recovery-ai", "div"], ["rp-brief-recovery-ai-wait", "p"],
       ["rp-brief-recovery-ask", "button"], ["rp-brief-recovery-ai-note", "p"], ["rp-brief-recovery-hold", "p"],
       ["rp-brief-recovery-verify", "button"], ["editable-receipt-shortcut", "button"], ["inspect-coverage-repair", "button"],
+      ["download-coverage-repair", "button"], ["quantity-comparison", "section"], ["quantity-comparison-heading", "h2"],
       ["rp-brief-recovery-ai-dots", "span"], ["rp-brief-recovery-ai-label", "p"], ["rp-brief-recovery-ai-text", "p"],
       ["rp-brief-recovery-ai-open", "button"]]) {
       byId[id] = make(id, tag);
     }
+    byId["rp-brief-recovery-more"].setAttribute("aria-controls", "quantity-comparison");
+    byId["download-coverage-repair"].disabled = recovery.downloadDisabled ?? !recovery.ready;
+    byId["quantity-comparison"].hidden = recovery.comparisonHidden ?? false;
+    byId["quantity-comparison"].querySelector = (selector) => (selector === "h2" ? byId["quantity-comparison-heading"] : null);
     byId["rp-brief-recovery-play"].hidden = true;
     for (const id of ["rp-brief-recovery-ai", "rp-brief-recovery-ai-wait", "rp-brief-recovery-ai-label", "rp-brief-recovery-ai-open",
       "rp-brief-recovery-ai-note"]) {
@@ -1168,4 +1176,152 @@ test("IS50-PROMESSAS-2153 catalog: original-simulation brief key exists in pt-BR
   const translations = CATALOG[ORIGINAL_BRIEF_KEY];
   assert.equal(Array.isArray(translations) && translations.length, 3);
   assert.equal(new Set([ORIGINAL_BRIEF_KEY, ...translations.map((s) => s.trim())]).size, 4);
+});
+
+// IS50-TECLADO-2208: Full analysis (#rp-brief-recovery-more) routes keyboard focus to #quantity-alternative
+// when the verified alternative is visible, ready, and its proof download is enabled (2 Tabs to download),
+// while preserving coherent aria-controls, safe fallback without alternative, and reload state switches.
+test("IS50-TECLADO-2208: Full analysis focuses #quantity-alternative with tabindex=-1 and coherent aria-controls when alternative proof is ready", async () => {
+  const page = setup({recovery: {
+    ready: true, plan: 131, fefo: 126, risk: -22, originalKept: 121,
+    summary: "The plan completes 131 orders.",
+  }});
+  await flush();
+
+  // No autofocus on load and no automatic download.
+  assert.equal(page.document.activeElement, null, "no autofocus on page load");
+  let downloaded = 0;
+  let inspected = 0;
+  page.el["download-coverage-repair"].addEventListener("click", () => { downloaded += 1; });
+  page.el["inspect-coverage-repair"].addEventListener("click", () => { inspected += 1; });
+
+  const more = page.el["rp-brief-recovery-more"];
+  const alt = page.el["quantity-alternative"];
+  assert.equal(more.getAttribute("aria-controls"), "quantity-alternative",
+    "aria-controls must point to #quantity-alternative when verified alternative and proof are active");
+
+  more.click();
+  assert.equal(page.document.activeElement, alt,
+    "Full analysis must focus the start of #quantity-alternative");
+  assert.equal(alt.getAttribute("tabindex"), "-1",
+    "#quantity-alternative must use programmatic tabindex=-1 (never positive)");
+  assert.equal(alt.scrollCalls?.length, 1, "target region must be scrolled into view");
+  assert.equal(alt.scrollCalls[0].behavior, "auto", "reduced-motion preference uses auto scroll behavior");
+  assert.equal(downloaded, 0, "Full analysis must never auto-download the receipt");
+  assert.equal(inspected, 0, "Full analysis must not auto-trigger Inspect alternative");
+  assert.equal(page.posts().length, 0, "Full analysis must not trigger any network/AI request");
+});
+
+test("IS50-TECLADO-2208: without active alternative or enabled proof, Full analysis falls back to visible comparison and never reveals hidden/obsolete areas", async () => {
+  // 1) no-alternative state with visible comparison
+  const noAlt = setup({recovery: {
+    ready: false, state: "no-alternative",
+    description: "Keep the basket on hold. The simulated minimum fits this basket.",
+    comparisonHidden: false,
+  }});
+  await flush();
+  assert.equal(noAlt.el["rp-brief-recovery-more"].getAttribute("aria-controls"), "quantity-comparison");
+  noAlt.el["rp-brief-recovery-more"].click();
+  assert.equal(noAlt.document.activeElement, noAlt.el["quantity-comparison-heading"],
+    "no-alternative branch focuses the visible comparison heading");
+  assert.equal(noAlt.el["quantity-comparison-heading"].getAttribute("tabindex"), "-1");
+  assert.equal(noAlt.el["quantity-alternative"].hidden, true, "never reveals hidden alternative");
+
+  // 2) alternative visible and ready, but proof download is disabled -> must NOT target #quantity-alternative
+  const disabledProof = setup({recovery: {
+    ready: true, plan: 131, fefo: 126, risk: -22, downloadDisabled: true,
+    summary: "The plan completes 131 orders.", comparisonHidden: false,
+  }});
+  await flush();
+  assert.equal(disabledProof.el["rp-brief-recovery-more"].getAttribute("aria-controls"), "quantity-comparison",
+    "disabled proof download must not advertise #quantity-alternative");
+  disabledProof.el["rp-brief-recovery-more"].click();
+  assert.equal(disabledProof.document.activeElement, disabledProof.el["quantity-comparison-heading"],
+    "disabled proof falls back to visible comparison heading");
+
+  // 3) both alternative and comparison hidden (dataless/obsolete) -> never reveal or focus hidden content
+  const hiddenAll = setup({recovery: {
+    ready: false, state: "no-alternative",
+    description: "Keep the basket on hold. Waiting for comparison.",
+    comparisonHidden: true,
+  }});
+  await flush();
+  hiddenAll.el["rp-brief-recovery-more"].focus();
+  hiddenAll.el["rp-brief-recovery-more"].click();
+  assert.equal(hiddenAll.el["quantity-comparison"].hidden, true,
+    "Full analysis must never reveal a hidden/obsolete comparison region");
+  assert.equal(hiddenAll.el["quantity-alternative"].hidden, true,
+    "Full analysis must never reveal a hidden alternative region");
+  assert.equal(hiddenAll.document.activeElement, hiddenAll.el["rp-brief-recovery-more"],
+    "focus must not move into hidden content");
+});
+
+test("IS50-TECLADO-2208: reload with state transitions keeps target, focus, aria-controls, and safe visibility coherent", async () => {
+  const page = setup({recovery: {
+    ready: true, plan: 131, fefo: 126, risk: -22, originalKept: 121,
+    summary: "The plan completes 131 orders.", comparisonHidden: false,
+  }});
+  await flush();
+  const more = page.el["rp-brief-recovery-more"];
+  const alt = page.el["quantity-alternative"];
+  const comp = page.el["quantity-comparison"];
+  const compHeading = page.el["quantity-comparison-heading"];
+  const dl = page.el["download-coverage-repair"];
+
+  // Phase 1: verified alternative active
+  assert.equal(more.getAttribute("aria-controls"), "quantity-alternative");
+  more.click();
+  assert.equal(page.document.activeElement, alt);
+
+  // Phase 2: reload switches to no-alternative (alternative hidden, proof disabled, comparison visible)
+  alt.hidden = true;
+  alt.setAttribute("data-summary-state", "no-alternative");
+  dl.disabled = true;
+  page.el["quantity-description"].textContent = "Keep the basket on hold. Only the minimum fits.";
+  comp.hidden = false;
+  page.rerender();
+  await flush();
+  assert.equal(more.getAttribute("aria-controls"), "quantity-comparison",
+    "reload to no-alternative must update aria-controls back to quantity-comparison");
+  more.click();
+  assert.equal(page.document.activeElement, compHeading,
+    "after reload to no-alternative, Full analysis focuses visible comparison heading");
+  assert.equal(alt.hidden, true);
+
+  // Phase 3: reload fails / hides comparison -> must not reveal obsolete comparison or move focus to hidden node
+  alt.setAttribute("data-summary-state", "failed");
+  comp.hidden = true;
+  page.rerender();
+  await flush();
+  more.focus();
+  more.click();
+  assert.equal(comp.hidden, true, "failed reload must keep hidden comparison hidden");
+  assert.equal(alt.hidden, true, "failed reload must keep hidden alternative hidden");
+  assert.equal(page.document.activeElement, more, "focus must not enter hidden region after failed reload");
+
+  // Phase 4: retry succeeds with verified alternative again -> restores #quantity-alternative target
+  alt.hidden = false;
+  alt.setAttribute("data-summary-state", "ready");
+  dl.disabled = false;
+  comp.hidden = false;
+  page.rerender();
+  await flush();
+  assert.equal(more.getAttribute("aria-controls"), "quantity-alternative",
+    "recovery after reload must restore aria-controls to quantity-alternative");
+  more.click();
+  assert.equal(page.document.activeElement, alt,
+    "recovery after reload must focus #quantity-alternative again");
+});
+
+test("IS50-TECLADO-2208 markup: #quantity-alternative precedes #quantity-comparison and reaches #download-coverage-repair in two Tabs without positive tabindex", () => {
+  const html = readFileSync(path.join(__dirname, "../operator/recovery.html"), "utf8");
+  const altStart = html.indexOf('id="quantity-alternative"');
+  const compStart = html.indexOf('id="quantity-comparison"');
+  assert.ok(altStart > 0 && compStart > altStart, "#quantity-alternative must precede #quantity-comparison in DOM order");
+  const altEnd = html.indexOf("</div>", altStart);
+  const altSlice = html.slice(altStart, altEnd);
+  const focusables = [...altSlice.matchAll(/<(button|a|input|select|textarea)\b[^>]*id="([^"]+)"/g)].map((m) => m[2]);
+  assert.deepEqual(focusables, ["inspect-coverage-repair", "download-coverage-repair"],
+    "from #quantity-alternative, Tab 1 is #inspect-coverage-repair and Tab 2 is #download-coverage-repair");
+  assert.doesNotMatch(altSlice, /tabindex\s*=\s*"[1-9]/i, "no positive tabindex inside #quantity-alternative");
 });

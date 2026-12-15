@@ -1611,16 +1611,39 @@
     page.addEventListener?.("holidayrush:languagechange", () => {
       if (aiResult) showSuggestion();
     });
-    more?.addEventListener("click", () => {
-      const target = page.getElementById("quantity-comparison") || page.getElementById("inbound-context-panel");
-      if (!target) return;
-      target.hidden = false;
-      target.scrollIntoView?.({ block: "start", behavior: globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-      const heading = target.querySelector("h2");
-      if (heading) {
-        if (!heading.hasAttribute("tabindex")) heading.setAttribute("tabindex", "-1");
-        heading.focus({ preventScroll: true });
+    // "Full analysis" leads to the current verified action: the alternative region, whose next two Tab stops are
+    // Inspect and the downloadable proof (DOM order, no positive tabindex). Without that verified action it goes to
+    // the comparison heading, but only when that section is already shown: a hidden or stale area is never revealed.
+    const download = page.getElementById("download-coverage-repair");
+    const visible = (node) => Boolean(node) && !node.hidden && !node.classList?.contains?.("hidden")
+      && !node.closest?.("[hidden], .hidden");
+    const actionReady = () => state() === "ready" && ready() && visible(result)
+      && Boolean(download) && download.disabled === false && visible(download);
+    const moreTarget = () => {
+      if (actionReady()) return { region: result, focus: result };
+      for (const id of ["quantity-comparison", "inbound-context-panel"]) {
+        const section = page.getElementById(id);
+        const heading = visible(section) ? section.querySelector("h2") : null;
+        if (heading && visible(heading)) return { region: section, focus: heading };
       }
+      return null;
+    };
+    const syncMore = () => {
+      const id = moreTarget()?.region.id;
+      if (more && id && more.getAttribute("aria-controls") !== id) more.setAttribute("aria-controls", id);
+    };
+    more?.addEventListener("click", () => {
+      const target = moreTarget();
+      syncMore();
+      if (!target) return;
+      // The sticky top bar can grow with enlarged text, so its real height decides where the region stops.
+      const bar = page.querySelector?.(".topbar")?.getBoundingClientRect?.();
+      if (Number.isFinite(bar?.bottom) && bar.bottom > 0) {
+        target.region.style?.setProperty?.("--rp-sticky-offset", `${Math.ceil(bar.bottom)}px`);
+      }
+      target.region.scrollIntoView?.({ block: "start", behavior: globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      if (!target.focus.hasAttribute("tabindex")) target.focus.setAttribute("tabindex", "-1");
+      target.focus.focus({ preventScroll: true });
     });
     mountBriefCard({
       brief,
@@ -1635,6 +1658,7 @@
       onWait: () => {
         brief.hidden = folded();
         resetSuggestion();
+        syncMore();
       },
       sourceLabel: () => "Simulation",
       cardText: () => {
@@ -1660,6 +1684,7 @@
           holdLine.hidden = !hold;
         }
         syncVerify();
+        syncMore();
         // A new verified case starts with the Ask AI action again; the same case keeps its answer.
         if (!aiResult && !aiJob) resetSuggestion();
         else if (aiKey !== caseKey()) resetSuggestion();
@@ -1677,7 +1702,8 @@
       caseKey,
       watch: [summary, action, description],
       watchAttributes: [[result, ["hidden", "data-plan-orders", "data-fefo-orders", "data-risk-delta", "data-original-kept",
-        "data-summary-state"]]],
+        "data-summary-state"]], [download, ["disabled", "hidden"]],
+        [page.getElementById("quantity-comparison"), ["hidden"]]],
     });
   }
 

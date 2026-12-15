@@ -693,6 +693,18 @@ main:focus-visible {
   display: none;
 }
 
+/* "Full analysis" scrolls these below the sticky top bar. Its measured height arrives as --rp-sticky-offset. */
+#quantity-alternative,
+#quantity-comparison,
+#inbound-context-panel {
+  scroll-margin-block-start: calc(var(--rp-sticky-offset, 5.5rem) + 0.75rem);
+}
+
+.quantity-alternative:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .quantity-alternative-row {
   margin: 0;
   display: flex;
@@ -760,6 +772,15 @@ main:focus-visible {
 
   .quantity-alternative-btn {
     width: 100%;
+  }
+}
+
+/* At high text zoom the fixed header and bottom navigation share a small viewport.
+   Reserve space above the focused control too, and let its label use the available width. */
+@media (max-width: 520px) {
+  #quantity-alternative .quantity-alternative-btn {
+    scroll-margin-block-start: calc(var(--rp-sticky-offset, 5.5rem) + 0.75rem);
+    padding-inline: min(0.75rem, 10px);
   }
 }
 
@@ -2016,9 +2037,46 @@ html[data-rp-theme="night"] #rp-brief-recovery-shipment {
   }
 }
 
-/* Keep the open receipt inside the viewport even when controls have a large intrinsic width. */
-#recovery-main:has(> #editable-receipt[open]) {
+/* Keep every step inside the viewport even when a child has a large intrinsic width (open receipt, enlarged
+   text): the single column never grows past the page. Same column as before at 100%. */
+#recovery-main {
   grid-template-columns: minmax(0, 1fr);
+}
+
+/* Step 3 comparison chart (brief.css) on this page: room that follows the text size, so enlarged text never
+   overlaps the difference with the axis or clips a value. Sizes, values and scale are unchanged. */
+#recovery-compare {
+  container-type: inline-size;
+}
+
+#recovery-compare .rp-cmp-delta {
+  height: max(34px, calc(13px + 0.9rem * 1.35));
+}
+
+#recovery-compare .rp-cmp-axis {
+  height: max(24px, calc(5px + 0.74rem * 1.35));
+}
+
+@media (min-width: 760px) {
+  #recovery-compare .rp-cmp {
+    grid-template-columns: 160px minmax(0, 1fr) minmax(110px, max-content);
+  }
+}
+
+/* Too narrow for name and value side by side (320 px with enlarged text): the value goes under the name. */
+@container (max-width: 13rem) {
+  #recovery-compare .rp-cmp {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-flow: row;
+  }
+
+  #recovery-compare :is(.rp-cmp-value, .rp-cmp-track, .rp-cmp-delta, .rp-cmp-axis) {
+    grid-column: 1 / -1;
+  }
+
+  #recovery-compare .rp-cmp-value {
+    text-align: start;
+  }
 }
 
 .editable-receipt-actions .btn {
