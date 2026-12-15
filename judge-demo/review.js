@@ -18,6 +18,7 @@
       pairedPreview: "+{orderDelta} orders, +{basketDelta} physical baskets vs FEFO · {kept}/{fefo} FEFO promises · {risk} fewer at-risk component units",
       scoreCaption: "Original RushProof plan vs FEFO",
       pairedCondition: "Simulation. Expiry {expiry} not confirmed in SCO.",
+      pairedConditionLead: "SCO shows {shipment} as shipped. Check the lot expiry on arrival.",
       pairedOutcome: "{pairedOrders} orders ({pairedBaskets} physical baskets) vs {fefoOrders} ({fefoBaskets}) in FEFO. {kept}/{fefo} FEFO promises kept ({before} in the original plan). {risk} fewer at-risk component units due by 31 Jan.",
       pairedRestored: "Back on plan",
       pairedReplaced: "Leave the original plan",
@@ -99,6 +100,7 @@
       pairedPreview: "+{orderDelta} pedidos, +{basketDelta} cestas físicas vs FEFO · {kept}/{fefo} promessas FEFO · {risk} unidades de componentes a menos em risco",
       scoreCaption: "Plano RushProof original frente ao FEFO",
       pairedCondition: "Simulação. Validade {expiry} não confirmada.",
+      pairedConditionLead: "O SCO registra o envio {shipment}. Confira a validade na chegada.",
       pairedOutcome: "{pairedOrders} pedidos ({pairedBaskets} cestas físicas) vs {fefoOrders} ({fefoBaskets}) no FEFO. {kept}/{fefo} promessas FEFO mantidas ({before} no plano original). {risk} unidades de componentes a menos em risco até 31/01.",
       pairedRestored: "Voltam ao plano",
       pairedReplaced: "Saem do plano original",
@@ -180,6 +182,7 @@
       pairedPreview: "+{orderDelta} pedidos, +{basketDelta} cestas físicas vs FEFO · {kept}/{fefo} promesas FEFO · {risk} unidades de componentes menos en riesgo",
       scoreCaption: "Plan RushProof original frente a FEFO",
       pairedCondition: "Simulación. Caducidad {expiry} no confirmada en SCO.",
+      pairedConditionLead: "SCO registra el envío {shipment}. Revise la caducidad al recibirlo.",
       pairedOutcome: "{pairedOrders} pedidos ({pairedBaskets} cestas físicas) vs {fefoOrders} ({fefoBaskets}) en FEFO. {kept}/{fefo} compromisos FEFO mantenidos ({before} en el plan original). {risk} unidades de componentes menos en riesgo hasta el 31/01.",
       pairedRestored: "Vuelven al plan",
       pairedReplaced: "Salen del plan original",
@@ -261,6 +264,7 @@
       pairedPreview: "较 FEFO +{orderDelta} 笔订单、+{basketDelta} 个实体礼篮 · 保留 {kept}/{fefo} 项 FEFO 承诺 · 少 {risk} 件风险组件",
       scoreCaption: "RushProof 原方案与 FEFO 对比",
       pairedCondition: "模拟。假设到货批次有效期为 {expiry}，SCO 尚未确认。",
+      pairedConditionLead: "SCO 显示运单 {shipment} 已发货。到货时请核对批次有效期。",
       pairedOutcome: "{pairedOrders} 笔订单（{pairedBaskets} 个实体礼篮）对比 FEFO {fefoOrders} 笔（{fefoBaskets} 个）。保留 {kept}/{fefo} 项 FEFO 承诺（原方案 {before} 项），截至 1 月 31 日少 {risk} 件风险组件。",
       pairedRestored: "恢复到计划",
       pairedReplaced: "移出原计划",
@@ -360,6 +364,24 @@
   // (scripts/verify_paired_units.py pin 1ea61ed1adbd11ae2da7622a52ffe7b1cf9819a5757de26a2caad6d0074f5f53;
   // never used for original or inclusive).
   const PAIRED_STRICT_BASKETS = Object.freeze({ paired: 261, fefo: 251, delta: 10 });
+  // Frozen context.json fields cross-checked against the shipment, supplier and purchase line.
+  // Both #provenance-list and #paired-condition require an exact match against these fields.
+  const RECORDED_LEAD_PIN = Object.freeze({
+    order_id: "50e1fd5c-cc22-4c90-be89-cb95d2ae6820",
+    sku: "PART001",
+    ship_by: "2026-12-22",
+    expiry_cutoff_exclusive: "2027-01-12",
+    as_of: "2026-12-11",
+    snapshot_sha256: "c8b3f84a8cdf0557f59820021637b744f62cf765127c6f146865b2700dacc734",
+    deficit_units: 1,
+    shipment_id: "a91f55ee-528e-43a5-9dfc-97b445ea05e6",
+    purchase_order_id: "9c2e279b-358d-4d10-88ce-0f309e8a6ee4",
+    supplier_id: "SUP-0005",
+    supplier_name: "Prairie Crunch Snacks",
+    eta: "2026-12-11",
+    quantity: 117,
+    shelf_life_verified: false,
+  });
   const sha256Hex = async (bytes) => Array.from(
     new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
     (value) => value.toString(16).padStart(2, "0")
@@ -619,16 +641,31 @@
     });
   }
 
+  function formatPairedDate(iso, withYear = false) {
+    return new Intl.DateTimeFormat(locale, {
+      day: "numeric", month: "short", ...(withYear ? { year: "numeric" } : {}), timeZone: "UTC",
+    }).format(new Date(iso));
+  }
+
+  function renderPairedCondition() {
+    if (activePolicyId !== "strict" || !pairedPlan) return;
+    const base = t("pairedCondition", { expiry: formatPairedDate(pairedPlan.receipt.expires_on, true) });
+    if (!recordedLead) {
+      $("paired-condition").textContent = base;
+      return;
+    }
+    const leadSentence = t("pairedConditionLead", { shipment: recordedLead.shipment_id.slice(0, 8) });
+    const sep = locale === "zh-Hans" ? "" : " ";
+    $("paired-condition").textContent = `${base}${sep}${leadSentence}`;
+  }
+
   function renderPairedPlan() {
     const panel = $("paired-plan");
     panel.hidden = activePolicyId !== "strict" || !pairedPlan;
     if (panel.hidden) return;
 
     const { alternative: plan, published_plan: before, fefo_orders: fefo } = pairedPlan;
-    const formatDate = (iso, withYear = false) => new Intl.DateTimeFormat(locale, {
-      day: "numeric", month: "short", ...(withYear ? { year: "numeric" } : {}), timeZone: "UTC",
-    }).format(new Date(iso));
-    const dates = (rows) => rows.map(({ ship_by }) => formatDate(ship_by)).join(" · ");
+    const dates = (rows) => rows.map(({ ship_by }) => formatPairedDate(ship_by)).join(" · ");
     $("paired-title").textContent = t("pairedHeading", { orders: plan.orders });
     $("paired-preview").textContent = t("pairedPreview", {
       orderDelta: plan.orders - fefo,
@@ -637,7 +674,7 @@
       fefo,
       risk: -plan.risk_delta_vs_fefo,
     });
-    $("paired-condition").textContent = t("pairedCondition", { expiry: formatDate(pairedPlan.receipt.expires_on, true) });
+    renderPairedCondition();
     $("paired-outcome").textContent = t("pairedOutcome", {
       pairedOrders: plan.orders,
       pairedBaskets: PAIRED_STRICT_BASKETS.paired,
@@ -656,7 +693,7 @@
       item.className = "paired-restored-item";
       const dateEl = document.createElement("span");
       dateEl.className = "paired-restored-date";
-      dateEl.textContent = formatDate(ship_by);
+      dateEl.textContent = formatPairedDate(ship_by);
       const code = document.createElement("code");
       code.className = "paired-order-code";
       code.textContent = id.slice(0, 8);
@@ -708,6 +745,7 @@
       pairedPlan = candidate;
       renderPairedPlan();
       renderProvenance(data, data.policies.find(({ id }) => id === activePolicyId) || data.policies[0]);
+      if (pairedPanel.open && activePolicyId === "strict") void loadRecordedLead(data);
       void loadStress(candidate);
     } catch {
       // The reference case remains available if its optional comparison cannot load.
@@ -804,6 +842,28 @@
     renderPairedPlan();
   }
 
+  function validateRecordedLead(context, data) {
+    const lead = context?.native_lead;
+    if (!context || !lead || typeof context !== "object" || typeof lead !== "object") return null;
+    if (context.order_id !== data.case_id || context.order_id !== RECORDED_LEAD_PIN.order_id ||
+        context.snapshot_sha256 !== data.snapshot_sha256 || context.snapshot_sha256 !== RECORDED_LEAD_PIN.snapshot_sha256 ||
+        context.as_of !== data.as_of || context.as_of !== RECORDED_LEAD_PIN.as_of ||
+        context.sku !== data.receipt.sku || context.sku !== RECORDED_LEAD_PIN.sku ||
+        context.ship_by !== RECORDED_LEAD_PIN.ship_by ||
+        context.expiry_cutoff_exclusive !== RECORDED_LEAD_PIN.expiry_cutoff_exclusive ||
+        context.deficit_units !== RECORDED_LEAD_PIN.deficit_units ||
+        lead.shipment_id !== RECORDED_LEAD_PIN.shipment_id ||
+        lead.purchase_order_id !== RECORDED_LEAD_PIN.purchase_order_id ||
+        lead.supplier_id !== RECORDED_LEAD_PIN.supplier_id ||
+        lead.supplier_name !== RECORDED_LEAD_PIN.supplier_name ||
+        lead.eta !== data.receipt.available_on || lead.eta !== RECORDED_LEAD_PIN.eta ||
+        lead.quantity !== data.receipt.quantity || lead.quantity !== RECORDED_LEAD_PIN.quantity ||
+        lead.shelf_life_verified !== RECORDED_LEAD_PIN.shelf_life_verified) {
+      return null;
+    }
+    return lead;
+  }
+
   async function loadRecordedLead(data) {
     if (leadRequested) return;
     leadRequested = true;
@@ -811,26 +871,32 @@
       const response = await fetch("./context.json", { cache: "no-store", credentials: "omit", redirect: "error" });
       if (!response.ok) return;
       const context = await response.json();
-      const lead = context?.native_lead;
-      const id = /^[0-9a-f-]{8,}$/i;
-      if (caseData !== data || context?.order_id !== data.case_id ||
-          context.snapshot_sha256 !== data.snapshot_sha256 || context.as_of !== data.as_of ||
-          context.sku !== data.receipt.sku || lead?.shelf_life_verified !== false ||
-          lead.quantity !== data.receipt.quantity || lead.eta !== data.receipt.available_on ||
-          typeof lead.shipment_id !== "string" || !id.test(lead.shipment_id) ||
-          typeof lead.purchase_order_id !== "string" || !id.test(lead.purchase_order_id) ||
-          typeof lead.supplier_name !== "string" || !lead.supplier_name.trim()) return;
+      if (caseData !== data) return;
+      const lead = validateRecordedLead(context, data);
+      if (!lead) return;
       recordedLead = lead;
       const policy = data.policies.find((entry) => entry.id === activePolicyId) || data.policies[0];
       renderProvenance(data, policy);
+      renderPairedCondition();
     } catch {
       // Keep the provenance from case.json when the captured lead is unavailable.
     }
   }
 
   const disclosure = $("details-disclosure");
+  const pairedPanel = $("paired-plan");
   disclosure.addEventListener("toggle", () => {
     if (disclosure.open && caseData) void loadRecordedLead(caseData);
+  });
+  pairedPanel.addEventListener("toggle", () => {
+    if (!pairedPanel.open || activePolicyId !== "strict" || !caseData) return;
+    // Keep the summary, download and condition together on short screens.
+    // Move only on opening, never when the optional shipment response arrives.
+    const outcome = $("paired-outcome").getBoundingClientRect?.();
+    if (outcome && outcome.bottom > window.innerHeight) {
+      $("paired-heading").scrollIntoView({ block: "start", behavior: "instant" });
+    }
+    void loadRecordedLead(caseData);
   });
   $("prov-jump").addEventListener("click", (event) => {
     event.preventDefault();
