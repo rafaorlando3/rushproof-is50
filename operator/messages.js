@@ -484,7 +484,7 @@ globalThis.HolidayRushMessages = Object.freeze({
   "Showing {visible} of {total}": ["Mostrando {visible} de {total}", "Se muestran {visible} de {total}", "显示 {visible} 项，共 {total} 项"],
   "No blocked orders returned in the current snapshot.": ["O retrato atual não contém pedidos bloqueados.", "No hay pedidos bloqueados en el inventario actual.", "当前快照中没有受阻订单。"],
   "No blocked orders match the current order ID search or cause filter.": ["Nenhum pedido bloqueado corresponde à busca por ID ou ao filtro por causa.", "Ningún pedido bloqueado coincide con la búsqueda por ID o el filtro por causa.", "没有受阻订单符合当前的订单编号搜索或原因筛选。"],
-  "Open order {order} in triage": ["Abrir o pedido {order} na triagem", "Abrir el pedido {order} en la revisión", "在初步排查中打开订单 {order}"],
+  "Open order {order} in triage": ["Abrir pedido {order} na triagem", "Abrir pedido {order} en la revisión", "在初步排查中打开订单 {order}"],
   "Check suppliers for order {order}": ["Consultar fornecedores do pedido {order}", "Consultar proveedores del pedido {order}", "查询订单 {order} 的供应商"],
   "Several items short": ["Faltam vários itens", "Faltan varios artículos", "多个商品缺货"],
   "Status: ready. Loaded {count} blocked order (as of {date}).": ["Status: {count} pedido bloqueado carregado (posição de {date}).", "Estado: {count} pedido bloqueado cargado (datos a {date}).", "状态：已加载 {count} 个受阻订单（截至 {date}）。"],

@@ -293,3 +293,231 @@ test("Enter opens an exact order from the search field and leaves partial or com
   assert.equal(dialog.open, false);
   assert.deepEqual(routes, ["/?case=pick-41#triage-main"]);
 });
+
+// IS50-BUSCA-2302: Enter on an exact, globally unique 8-hex canonical UUID prefix focuses the
+// matching open link (without opening, changing URL, or closing), while blocking collisions
+// (including hidden by cause filter, substring collisions, and case-insensitive duplicates).
+const CASE_50E = "50e1fd5c-cc22-4c90-be89-cb95d2ae6820";
+const CASE_02A = "02a33955-8781-483d-83d5-e79a3517c07c";
+
+function orderWithCause(id, cause = "allocation_competition") {
+  return {order_id: id, cause, ship_by: "2026-12-27"};
+}
+
+function sendInput(query, value) {
+  query.value = value;
+  query.dispatchEvent(new Event("input"));
+}
+
+function sendEnter(query, options = {}) {
+  const event = Object.assign(new Event("keydown", {cancelable: true}), {key: "Enter", ...options});
+  query.dispatchEvent(event);
+  return event.defaultPrevented;
+}
+
+test("IS50-BUSCA-2302: Enter on unique 8-hex canonical UUID prefix focuses open link without opening, then native Enter opens case", async () => {
+  const {document, element, launcher, window} = mount(queue(
+    orderWithCause(CASE_50E, "allocation_competition"),
+    orderWithCause(CASE_02A, "allocation_competition"),
+  ));
+  const query = element("lookup-query");
+  const dialog = element("order-lookup");
+  const routes = [];
+  window.addEventListener("holidayrush:open-case", (event) => routes.push(event.detail.href));
+
+  launcher.click();
+  await flush();
+  assert.equal(document.activeElement, query);
+
+  // Typing alone never moves focus or opens.
+  sendInput(query, "  02A33955  ");
+  assert.equal(document.activeElement, query, "typing 8-hex prefix must not steal focus");
+  assert.equal(dialog.open, true);
+  assert.deepEqual(routes, []);
+
+  // IME, repeat, and modifier Enter are ignored.
+  for (const mod of [{isComposing: true}, {keyCode: 229}, {repeat: true}, {ctrlKey: true}, {metaKey: true}, {altKey: true}, {shiftKey: true}]) {
+    assert.equal(sendEnter(query, mod), false, JSON.stringify(mod));
+    assert.equal(document.activeElement, query, JSON.stringify(mod));
+    assert.equal(dialog.open, true, JSON.stringify(mod));
+    assert.deepEqual(routes, [], JSON.stringify(mod));
+  }
+
+  // Plain Enter focuses the exact matching link without opening or closing the dialog.
+  assert.equal(sendEnter(query), true, "Enter on unique 8-hex prefix must preventDefault and focus link");
+  const links = orderLinks(element);
+  assert.equal(links.length, 1);
+  assert.equal(document.activeElement, links[0], "Enter must focus the matching open link");
+  assert.equal(links[0].getAttribute("data-order-id"), CASE_02A);
+  assert.equal(links[0].href, `/?case=${CASE_02A}#triage-main`);
+  assert.equal(dialog.open, true, "first Enter on 8-hex prefix must keep dialog open");
+  assert.deepEqual(routes, [], "first Enter on 8-hex prefix must not navigate or open automatically");
+
+  // Second Enter on the focused link uses native link activation.
+  assert.equal(links[0].click({detail: 0}).defaultPrevented, false);
+  assert.equal(dialog.open, false);
+  assert.deepEqual(routes, [`/?case=${CASE_02A}#triage-main`]);
+});
+
+test("IS50-BUSCA-2302 negative: hidden prefix or substring collision under cause filter blocks 8-hex Enter, and filter switch updates eligibility", async () => {
+  // 1) Prefix collision hidden by cause filter
+  {
+    const {document, element, launcher, window} = mount(queue(
+      orderWithCause(CASE_02A, "allocation_competition"),
+      orderWithCause("02a33955-9999-483d-83d5-e79a3517c07c", "structural_shortage"),
+    ));
+    const query = element("lookup-query");
+    const cause = element("lookup-cause");
+    const routes = [];
+    window.addEventListener("holidayrush:open-case", (event) => routes.push(event.detail.href));
+
+    launcher.click();
+    await flush();
+    cause.value = "allocation_competition";
+    cause.dispatchEvent(new Event("change"));
+    sendInput(query, "02a33955");
+    assert.equal(orderLinks(element).length, 1, "filter leaves one visible row while collision exists in loaded queue");
+    assert.equal(sendEnter(query), false, "prefix collision in full queue must block 8-hex Enter even when hidden by cause filter");
+    assert.equal(document.activeElement, query);
+    assert.equal(element("order-lookup").open, true);
+    assert.deepEqual(routes, []);
+  }
+
+  // 2) Substring collision in another order (both with cause=all and hidden by cause filter)
+  {
+    const {document, element, launcher, window} = mount(queue(
+      orderWithCause(CASE_02A, "allocation_competition"),
+      orderWithCause("11111111-2222-4333-8444-02a33955ffff", "structural_shortage"),
+    ));
+    const query = element("lookup-query");
+    const cause = element("lookup-cause");
+    const routes = [];
+    window.addEventListener("holidayrush:open-case", (event) => routes.push(event.detail.href));
+
+    launcher.click();
+    await flush();
+    sendInput(query, "02a33955");
+    assert.equal(orderLinks(element).length, 2);
+    assert.equal(sendEnter(query), false, "substring match in another order must block 8-hex Enter");
+    assert.equal(document.activeElement, query);
+
+    cause.value = "allocation_competition";
+    cause.dispatchEvent(new Event("change"));
+    assert.equal(orderLinks(element).length, 1);
+    assert.equal(sendEnter(query), false, "substring collision hidden by cause filter must still block 8-hex Enter");
+    assert.equal(document.activeElement, query);
+    assert.deepEqual(routes, []);
+  }
+
+  // 3) Cause filter hiding the unique match blocks Enter; switching filter back restores focus behavior
+  {
+    const {document, element, launcher} = mount(queue(
+      orderWithCause(CASE_02A, "allocation_competition"),
+      orderWithCause(CASE_50E, "structural_shortage"),
+    ));
+    const query = element("lookup-query");
+    const cause = element("lookup-cause");
+    launcher.click();
+    await flush();
+    cause.value = "structural_shortage";
+    cause.dispatchEvent(new Event("change"));
+    sendInput(query, "02a33955");
+    assert.equal(orderLinks(element).length, 0);
+    assert.equal(sendEnter(query), false, "zero visible results must not preventDefault or move focus");
+    assert.equal(document.activeElement, query);
+
+    cause.value = "all";
+    cause.dispatchEvent(new Event("change"));
+    assert.equal(orderLinks(element).length, 1);
+    assert.equal(sendEnter(query), true, "switching filter back to expose unique match enables 8-hex focus");
+    assert.equal(document.activeElement, orderLinks(element)[0]);
+    assert.equal(element("order-lookup").open, true);
+  }
+});
+
+test("IS50-BUSCA-2302 negative: case-insensitive duplicate exact IDs block exact Enter even under cause filter, while unique exact UUID still opens", async () => {
+  const {document, element, launcher, window} = mount(queue(
+    orderWithCause(CASE_02A, "allocation_competition"),
+    orderWithCause(CASE_02A.toUpperCase(), "structural_shortage"),
+    orderWithCause(CASE_50E, "allocation_competition"),
+  ));
+  const query = element("lookup-query");
+  const cause = element("lookup-cause");
+  const dialog = element("order-lookup");
+  const routes = [];
+  window.addEventListener("holidayrush:open-case", (event) => routes.push(event.detail.href));
+
+  launcher.click();
+  await flush();
+  cause.value = "allocation_competition";
+  cause.dispatchEvent(new Event("change"));
+  sendInput(query, CASE_02A);
+  assert.equal(orderLinks(element).length, 1);
+  assert.equal(sendEnter(query), false, "case-insensitive duplicate IDs in full queue must block exact Enter");
+  assert.equal(dialog.open, true);
+  assert.equal(document.activeElement, query);
+  assert.deepEqual(routes, []);
+
+  // Unique exact full UUID still opens directly on Enter.
+  sendInput(query, ` ${CASE_50E.toUpperCase()} `);
+  assert.equal(sendEnter(query), true, "unique exact full UUID preserves direct Enter open");
+  assert.equal(dialog.open, false);
+  assert.deepEqual(routes, [`/?case=${CASE_50E}#triage-main`]);
+});
+
+test("IS50-BUSCA-2302 negative: non-canonical IDs, non-8-hex, shorter/longer/internal substrings, and pre-load Enter do nothing", async () => {
+  // 1) Before load finishes
+  let finishLoad;
+  const pending = new Promise((resolve) => { finishLoad = resolve; });
+  const {document, element, launcher, window} = mount(pending);
+  const query = element("lookup-query");
+  const routes = [];
+  window.addEventListener("holidayrush:open-case", (event) => routes.push(event.detail.href));
+
+  launcher.click();
+  sendInput(query, "02a33955");
+  assert.equal(sendEnter(query), false, "Enter before queue loads must do nothing");
+  assert.equal(document.activeElement, query);
+  assert.deepEqual(routes, []);
+
+  finishLoad(queue(
+    orderWithCause(CASE_02A, "allocation_competition"),
+    orderWithCause("deadbeef-not-a-canonical-uuid", "allocation_competition"),
+  ));
+  await flush();
+
+  // 2) Non-canonical UUID with 8-hex prefix, shorter (7), longer (9), non-hex, and internal 8-hex substring
+  for (const bad of ["deadbeef", "02a3395", "02a33955-", "02a339558", "02a3395g", "e79a3517"]) {
+    sendInput(query, bad);
+    assert.equal(sendEnter(query), false, `query=${JSON.stringify(bad)} must not focus or open`);
+    assert.equal(document.activeElement, query, `query=${JSON.stringify(bad)} keeps focus on input`);
+    assert.equal(element("order-lookup").open, true);
+    assert.deepEqual(routes, []);
+  }
+});
+
+// IS50-BUSCA-2302: the accessible name of each Open link must contain its visible label and the order ID
+// in every language of the real catalog (axe label-content-name-mismatch).
+test("IS50-BUSCA-2302: Open order accessible name contains the visible label and the ID in all four languages", async () => {
+  const sandbox = {};
+  runInNewContext(readFileSync(path.join(__dirname, "../operator/messages.js"), "utf8"), sandbox);
+  const catalog = sandbox.HolidayRushMessages;
+  const id = "02a33955-8781-483d-83d5-e79a3517c07c";
+  const normalize = (text) => String(text).normalize("NFC").replace(/\s+/g, " ").trim().toLocaleLowerCase();
+  const {element, launcher, changeLanguage} = mount(queue(order(id)));
+  launcher.click();
+  await flush();
+  const link = orderLinks(element)[0];
+  for (const [index, lang] of ["en", "pt-BR", "es", "zh-Hans"].entries()) {
+    const translate = (source) => (index === 0 ? source : catalog[source]?.[index - 1] ?? source);
+    if (index) {
+      assert.ok(catalog["Open order"]?.[index - 1], `${lang}: visible label translated`);
+      assert.ok(catalog["Open order {order} in triage"]?.[index - 1], `${lang}: accessible name translated`);
+    }
+    changeLanguage(translate);
+    const visible = translate("Open order");
+    const name = link.getAttribute("aria-label");
+    assert.ok(normalize(name).includes(normalize(visible)), `${lang}: "${name}" must contain "${visible}"`);
+    assert.ok(name.includes(id), `${lang}: "${name}" must contain the order ID`);
+  }
+});

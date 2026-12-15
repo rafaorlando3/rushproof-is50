@@ -161,20 +161,47 @@
   }
 
   query.addEventListener("input", filter);
+  // The short code shown in the queue and the README (first 8 hex digits of a canonical UUID).
+  const canonicalOrder = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const shortCode = /^[0-9a-f]{8}$/;
+
+  // Enter on a short code only moves focus to that order's Open link, and only when the code is unambiguous
+  // in the whole loaded queue (any filter, any position in another ID) and that one order is the only row
+  // shown. The operator still chooses with a second Enter. Partial text never opens anything.
+  function shortCodeLink(needle) {
+    if (!rows || !shortCode.test(needle)) return null;
+    const hits = rows.filter((order) => order.order_id.toLowerCase().includes(needle));
+    if (hits.length !== 1) return null;
+    const id = hits[0].order_id;
+    if (!canonicalOrder.test(id) || !id.toLowerCase().startsWith(needle)) return null;
+    if (results.children.length !== 1) return null;
+    const link = results.children[0]?.lastElementChild;
+    return link?.getAttribute("data-order-id") === id ? link : null;
+  }
+
   query.addEventListener("keydown", (event) => {
-    if (event.isComposing || event.repeat || !plainActivation(event)) return;
+    if (event.isComposing || event.keyCode === 229 || event.repeat || !plainActivation(event)) return;
     if (event.key === "Escape") {
       // Search fields can consume Escape by clearing the input instead of closing the dialog.
       event.preventDefault();
       dialog.close();
       return;
     }
-    if (event.key !== "Enter") return;
+    if (event.key !== "Enter" || !rows) return;
+    const needle = query.value.trim().toLowerCase();
     const first = results.children[0]?.lastElementChild;
     const order = first?.getAttribute("data-order-id");
-    if (!order || order.toLowerCase() !== query.value.trim().toLowerCase()) return;
+    if (order && order.toLowerCase() === needle) {
+      // A full ID opens only when no other loaded order has the same ID ignoring case.
+      if (rows.filter((row) => row.order_id.toLowerCase() === needle).length !== 1) return;
+      event.preventDefault();
+      first.click();
+      return;
+    }
+    const link = shortCodeLink(needle);
+    if (!link) return;
     event.preventDefault();
-    first.click();
+    link.focus();
   });
   cause.addEventListener("change", filter);
   clearButton.addEventListener("click", () => {
