@@ -10,6 +10,9 @@ const vm = require("node:vm");
 const demoDir = path.join(__dirname, "../judge-demo");
 const reviewSource = fs.readFileSync(path.join(demoDir, "review.js"), "utf8");
 
+// Focus model shared by the elements of the current boot (tests in a file run one after another).
+const focusState = { active: null, body: null, scrolls: [], scrollTo: 0 };
+
 function makeElement(tag, id = "") {
   const attrs = new Map();
   const listeners = new Map();
@@ -39,23 +42,43 @@ function makeElement(tag, id = "") {
       for (const fn of listeners.get(type) || []) fn(event);
     },
     replaceChildren(...items) {
+      // A removed node takes focus with it, as in a browser: focus falls back to the body.
+      for (let n = focusState.active; n; n = n.parentNode) if (children.includes(n)) focusState.active = focusState.body;
+      for (const c of children) if (c && typeof c === "object") c.parentNode = null;
       children.length = 0;
-      children.push(...items);
+      el.append(...items);
     },
-    append(...items) { children.push(...items); },
+    append(...items) { for (const i of items) if (i && typeof i === "object") i.parentNode = el; children.push(...items); },
     contains: () => false,
     closest: () => null,
     querySelector: () => null,
-    focus() {},
-    scrollIntoView() {},
+    focus() { focusState.active = el; },
+    scrollIntoView() { focusState.scrolls.push(el.id); },
   };
   return el;
 }
 
 async function bootJudgeDemo(lang = "en", options = {}) {
   const byId = new Map();
+  const body = makeElement("body");
+  Object.assign(focusState, { active: body, body, scrolls: [], scrollTo: 0 });
+  // Elements created by review.js (the policy tabs) are found in the tree before a new one is made.
+  const inTree = (root, id) => {
+    for (const c of root.children || []) {
+      if (!c || typeof c !== "object") continue;
+      if (c.id === id) return c;
+      const hit = inTree(c, id);
+      if (hit) return hit;
+    }
+    return null;
+  };
   const getById = (id) => {
-    if (!byId.has(id)) byId.set(id, makeElement("div", id));
+    if (byId.has(id)) return byId.get(id);
+    for (const node of byId.values()) {
+      const hit = inTree(node, id);
+      if (hit) return hit;
+    }
+    byId.set(id, makeElement("div", id));
     return byId.get(id);
   };
   const pairedDownload = getById("paired-download");
@@ -84,12 +107,14 @@ async function bootJudgeDemo(lang = "en", options = {}) {
     document: {
       documentElement: { lang },
       title: "",
-      activeElement: null,
+      get activeElement() { return focusState.active; },
       getElementById: getById,
       createElement: (tag) => makeElement(tag),
     },
     window: {
       renderShipmentStress() {},
+      scrollTo() { focusState.scrollTo += 1; },
+      scrollBy() { focusState.scrollTo += 1; },
     },
     navigator: { language: lang },
     location: { search: "", hash: "" },
@@ -398,3 +423,109 @@ for (const [label, context] of COUNTERPROOFS) {
     assert.equal(demo.el("lang-select").value, "es");
   });
 }
+
+// IS50-ABAS-0252 · policy tabs keep keyboard focus and never steal focus.
+// Base gap (qa/after-tab.json): click, Enter and Space re-render the tabs and drop focus to BODY; arrows work.
+const liveTabs = (demo) => demo.el("policy-tablist").children.filter((c) => c && c.tagName === "BUTTON");
+const liveTab = (demo, id) => liveTabs(demo).find((tab) => tab.id === `tab-${id}`);
+const focused = () => (focusState.active === focusState.body ? "BODY" : focusState.active?.id || "detached");
+const keyEvent = (key, target) => ({ key, target, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } });
+
+async function press(tab, key) {
+  const down = keyEvent(key, tab);
+  tab.dispatch("keydown", down);
+  // A button turns Enter (on keydown) and Space (on keyup) into a click unless the page prevents it.
+  if (key === "Enter" && !down.defaultPrevented) tab.dispatch("click", { target: tab, detail: 0 });
+  if (key === " ") {
+    const up = keyEvent(key, tab);
+    tab.dispatch("keyup", up);
+    if (!down.defaultPrevented && !up.defaultPrevented) tab.dispatch("click", { target: tab, detail: 0 });
+  }
+  await settle();
+}
+
+async function pointerClick(tab, withFocus = true) {
+  if (withFocus) tab.focus();
+  tab.dispatch("click", { target: tab, detail: 1 });
+  await settle();
+}
+
+function assertTabs(demo, selected, label) {
+  const tabs = liveTabs(demo);
+  assert.equal(tabs.length, 2, `${label}: two tabs`);
+  assert.deepEqual(tabs.filter((t) => t.getAttribute("aria-selected") === "true").map((t) => t.id), [`tab-${selected}`],
+    `${label}: one selected tab`);
+  for (const tab of tabs) {
+    assert.equal(tab.tabIndex, tab.id === `tab-${selected}` ? 0 : -1, `${label}: roving tabindex sends Tab to the next destination`);
+    assert.equal(tab.getAttribute("aria-controls"), "policy-panel", `${label}: aria-controls kept`);
+  }
+  assert.equal(demo.el("policy-panel").getAttribute("aria-labelledby"), `tab-${selected}`, `${label}: panel labelled by the tab`);
+}
+
+async function tabsReady() {
+  const demo = await bootJudgeDemo("en");
+  await until(() => liveTabs(demo).length === 2 && !demo.el("paired-plan").hidden, "tabs and paired plan");
+  return demo;
+}
+
+for (const [how, act] of [
+  ["click", (tab) => pointerClick(tab)],
+  ["Enter", (tab) => { tab.focus(); return press(tab, "Enter"); }],
+  ["Space", (tab) => { tab.focus(); return press(tab, " "); }],
+]) {
+  test(`ABAS-0252: ${how} on a policy tab keeps focus on the selected tab`, async () => {
+    const demo = await tabsReady();
+    const before = demo.fetchLog.length;
+    await act(liveTab(demo, "inclusive"));
+    assert.equal(focused(), "tab-inclusive", `${how}: focus stays on the chosen tab, not BODY`);
+    assert.ok(liveTabs(demo).includes(focusState.active), `${how}: the focused tab is the live one`);
+    assertTabs(demo, "inclusive", how);
+    await act(liveTab(demo, "strict"));
+    assert.equal(focused(), "tab-strict", `${how}: back to Strict keeps focus`);
+    assertTabs(demo, "strict", `${how} back`);
+    assert.equal(demo.fetchLog.length, before, `${how}: no new request`);
+    assert.deepEqual([focusState.scrolls, focusState.scrollTo], [[], 0], `${how}: no jump`);
+  });
+}
+
+test("ABAS-0252: arrows, Home and End still move selection and focus to the live tab", async () => {
+  const demo = await tabsReady();
+  liveTab(demo, "strict").focus();
+  for (const [key, expected] of [["ArrowRight", "inclusive"], ["ArrowRight", "strict"], ["ArrowLeft", "inclusive"], ["Home", "strict"], ["End", "inclusive"]]) {
+    await press(focusState.active, key);
+    assert.equal(focused(), `tab-${expected}`, `${key}: focus follows selection`);
+    assert.ok(liveTabs(demo).includes(focusState.active), `${key}: live tab`);
+    assertTabs(demo, expected, key);
+  }
+});
+
+test("ABAS-0252: re-activating the selected tab keeps focus, open plan and details without a new request", async () => {
+  const demo = await tabsReady();
+  await openPlan(demo);
+  await openDetails(demo);
+  const [condition, requests] = [demo.el("paired-condition").textContent, demo.fetchLog.length];
+  assert.ok(condition.includes(SHIP), "context already shown");
+  await pointerClick(liveTab(demo, "strict"));
+  assert.equal(focused(), "tab-strict");
+  assert.ok(demo.el("paired-plan").open && demo.el("details-disclosure").open, "plan and details stay open");
+  assert.equal(demo.el("paired-condition").textContent, condition, "checked context kept");
+  assert.ok(deepText(demo.el("provenance-list")).includes(SHIP), "details content kept");
+  assert.equal(demo.fetchLog.length, requests, "no new request");
+  assertTabs(demo, "strict", "re-activation");
+});
+
+test("ABAS-0252 counterproof: activation without focus or by language change does not steal external focus", async () => {
+  const demo = await tabsReady();
+  const outside = demo.el("prov-jump");
+  outside.focus();
+  await pointerClick(liveTab(demo, "inclusive"), false);
+  assert.equal(focused(), "prov-jump", "touch or programmatic click leaves external focus alone");
+  assertTabs(demo, "inclusive", "touch");
+  const select = demo.el("lang-select");
+  select.focus();
+  demo.setLanguage("es");
+  await settle();
+  assert.equal(focused(), "lang-select", "language change keeps focus on the picker");
+  assertTabs(demo, "inclusive", "language");
+  assert.deepEqual([focusState.scrolls, focusState.scrollTo], [[], 0], "no jump");
+});

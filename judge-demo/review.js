@@ -598,46 +598,60 @@
 
   function renderTabs(policies) {
     const bar = $("policy-tablist");
-    bar.replaceChildren();
+    const existing = Array.from(bar.children || []);
+    const reuse = existing.length === policies.length &&
+      policies.every((p, idx) => existing[idx]?.id === `tab-${p.id}` && existing[idx]?.children?.length >= 2);
+    if (!reuse) bar.replaceChildren();
     policies.forEach((p, idx) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "policy-tab";
-      btn.id = `tab-${p.id}`;
-      btn.setAttribute("role", "tab");
+      let btn = reuse ? existing[idx] : null;
+      let title;
+      let sub;
+      if (!btn) {
+        btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "policy-tab";
+        btn.id = `tab-${p.id}`;
+        btn.setAttribute("role", "tab");
+        btn.setAttribute("aria-controls", "policy-panel");
+        title = document.createElement("span");
+        sub = document.createElement("span");
+        sub.className = "policy-tab-sub";
+        btn.append(title, sub);
+        btn.addEventListener("click", () => {
+          if (activePolicyId === p.id) return;
+          activePolicyId = p.id;
+          renderCase();
+        });
+        btn.addEventListener("keydown", (ev) => {
+          let nextIdx = null;
+          if (ev.key === "ArrowRight") nextIdx = (idx + 1) % policies.length;
+          else if (ev.key === "ArrowLeft") nextIdx = (idx - 1 + policies.length) % policies.length;
+          else if (ev.key === "Home") nextIdx = 0;
+          else if (ev.key === "End") nextIdx = policies.length - 1;
+          if (nextIdx !== null) {
+            ev.preventDefault();
+            const nextId = policies[nextIdx].id;
+            if (activePolicyId !== nextId) {
+              activePolicyId = nextId;
+              renderCase();
+            }
+            const target = $(`tab-${activePolicyId}`);
+            if (target) target.focus({ preventScroll: true });
+          }
+        });
+        bar.append(btn);
+      } else {
+        title = btn.children[0];
+        sub = btn.children[1];
+      }
+
       const selected = p.id === activePolicyId;
       btn.setAttribute("aria-selected", selected ? "true" : "false");
-      btn.setAttribute("aria-controls", "policy-panel");
       btn.tabIndex = selected ? 0 : -1;
-
-      const title = document.createElement("span");
       title.textContent = policyShortName(p);
-      const sub = document.createElement("span");
-      sub.className = "policy-tab-sub";
       sub.textContent = `RushProof ${p.rushproof} · FEFO ${p.fefo}`;
       const boundary = t(p.accept_day_21 ? "tabInclusiveSub" : "tabStrictSub", { days: p.minimum_days });
       btn.setAttribute("aria-label", `${title.textContent} ${sub.textContent}. ${t("unitOrders")}. ${boundary}.`);
-      btn.append(title, sub);
-
-      btn.addEventListener("click", () => {
-        activePolicyId = p.id;
-        renderCase();
-      });
-      btn.addEventListener("keydown", (ev) => {
-        let nextIdx = null;
-        if (ev.key === "ArrowRight") nextIdx = (idx + 1) % policies.length;
-        else if (ev.key === "ArrowLeft") nextIdx = (idx - 1 + policies.length) % policies.length;
-        else if (ev.key === "Home") nextIdx = 0;
-        else if (ev.key === "End") nextIdx = policies.length - 1;
-        if (nextIdx !== null) {
-          ev.preventDefault();
-          activePolicyId = policies[nextIdx].id;
-          renderCase();
-          const target = $(`tab-${activePolicyId}`);
-          if (target) target.focus();
-        }
-      });
-      bar.append(btn);
     });
   }
 
