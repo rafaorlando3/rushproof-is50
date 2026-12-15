@@ -459,6 +459,19 @@ def handler_for(catalog, assets, model_command=None, lot_command=None, live_budg
         raise ValueError("Inbound recovery requires supplier coverage for the same order")
     supplier_performance = workqueue.get("supplier_performance") if workqueue is not None else None
     supplier_delivery_evidence = workqueue.get("supplier_delivery_evidence") if workqueue is not None else None
+    # A natively verified supplier history must agree with its saved shipment excerpts. Checked once.
+    supplier_history_ok = True
+    if isinstance(supplier_performance, dict) and "native_verification" in supplier_performance:
+        try:
+            from rushproof.supplier_delivery_evidence import matches_native
+            from scripts.native_supplier_kpi import IRIS as KPI_SOURCE
+            definition = json.loads((KPI_SOURCE / "supplier-kpi.json").read_text(encoding="utf-8"))
+            supplier_history_ok = matches_native(supplier_performance, supplier_delivery_evidence,
+                                                 definition["deepseeKpiSpec"]["cube"])
+        except (ImportError, OSError, ValueError, LookupError, TypeError):
+            supplier_history_ok = False
+        if not supplier_history_ok:
+            LOGGER.warning("Supplier history differs from its native shipment evidence; supplier ranking withheld")
     examples = {scenario["id"]: scenario for scenario in catalog["scenarios"]}
     if examples.keys() & order_cases.keys():
         raise ValueError("Order cases must use distinct IDs from the examples")
@@ -543,6 +556,9 @@ def handler_for(catalog, assets, model_command=None, lot_command=None, live_budg
             order_id, step, mode = body["order_id"], body["step"], body["mode"]
             if step == "receiving":
                 view = supplier_cases.get(order_id)
+                if view is not None and not supplier_history_ok:
+                    self.send_json(409, {"status": "supplier_history_unverified"})
+                    return
                 scenario = receiving_scenario(view, supplier_performance) if view is not None else None
             else:
                 deck = inbound_recovery.get(order_id)
@@ -565,6 +581,9 @@ def handler_for(catalog, assets, model_command=None, lot_command=None, live_budg
                 self.send_json(404, {"status": "order_view_not_found"})
                 return
             if add_performance:
+                if not supplier_history_ok:
+                    self.send_json(409, {"status": "supplier_history_unverified"})
+                    return
                 if supplier_performance is not None:
                     view = {**view, "performance": supplier_performance}
                 if ids[0] in inbound_recovery:
@@ -584,6 +603,9 @@ def handler_for(catalog, assets, model_command=None, lot_command=None, live_budg
                 for value in values.values()
             ):
                 self.send_json(400, {"status": "invalid_supplier_evidence_query"})
+                return
+            if not supplier_history_ok and values["order_id"][0] in supplier_cases:
+                self.send_json(409, {"status": "supplier_history_unverified"})
                 return
             if supplier_delivery_evidence is None:
                 self.send_json(404, {"status": "supplier_delivery_evidence_not_configured"})

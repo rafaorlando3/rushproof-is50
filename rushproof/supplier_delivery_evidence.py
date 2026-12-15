@@ -90,3 +90,51 @@ def _build_evidence(rows, performance, warehouse):
             ],
         }
     return result
+
+
+COUNT_KEYS = ("eligible", "on_time", "late")
+
+
+def matches_native(performance, evidence, cube):
+    """True when a natively verified supplier history agrees, ID by ID, with the saved delivery excerpts.
+
+    A history without native_verification is legacy and is not judged here. Counts must be exact
+    integers (no bool), every supplier must appear once in both, and the totals must add up.
+    """
+    if not isinstance(performance, dict) or "native_verification" not in performance:
+        return True
+    try:
+        native = performance["native_verification"]
+        as_of = day(performance["as_of"]).isoformat()
+        warehouse = text(native["warehouse_id"])
+        count, rows = native["supplier_count"], performance["suppliers"]
+        if (native["cube"] != cube or native["as_of"] != as_of or type(count) is not int or count < 1
+                or not isinstance(rows, list)
+                or not isinstance(evidence, dict) or len(evidence) != len(rows)):
+            return False
+        totals, seen = dict.fromkeys(COUNT_KEYS, 0), set()
+        for row in rows:
+            supplier_id = text(row["supplier_id"])
+            counts = {key: row[key] for key in COUNT_KEYS}
+            if (supplier_id in seen or any(type(value) is not int or value < 0 for value in counts.values())
+                    or counts["eligible"] != counts["on_time"] + counts["late"]):
+                return False
+            seen.add(supplier_id)
+            excerpt = evidence.get(supplier_id)
+            if not (isinstance(excerpt, dict) and excerpt.get("status") == "ready"
+                    and excerpt.get("supplier_id") == supplier_id and excerpt.get("as_of") == as_of
+                    and excerpt.get("warehouse_id") == warehouse):
+                return False
+            saved = excerpt.get("counts")
+            if not (isinstance(saved, dict) and set(saved) == set(COUNT_KEYS)
+                    and all(type(saved[key]) is int and saved[key] == counts[key] for key in COUNT_KEYS)):
+                return False
+            for key in COUNT_KEYS:
+                totals[key] += counts[key]
+        overall = performance["overall"]
+        # reconcile_counts reports only suppliers with eligible deliveries.
+        eligible_count = sum(row["eligible"] > 0 for row in rows)
+        return (set(evidence) == seen and eligible_count == count
+                and all(type(overall[key]) is int and overall[key] == totals[key] for key in COUNT_KEYS))
+    except (KeyError, TypeError, AttributeError, EvidenceError):
+        return False
