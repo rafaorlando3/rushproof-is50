@@ -171,6 +171,8 @@ Compare `lot_comparison` against the paired plan. The first receipt changes lots
 
 The three incoming orders reuse 32 component units from the outgoing orders on the same dates and draw 26 more from stock. All six eligible PART004 units from the outgoing orders are needed. If any of those units must stay reserved, this exchange cannot cover all three incoming orders with the other 128 fixed. Check the pick list and the hypothetical January 13 expiry before acting. The browser’s six-file check excludes both risk receipts.
 
+**Check usable PART001 on arrival.** The warehouse has 70 units. The paired plan needs 145 total, so 75 must arrive. All three swaps need 149 total, so 79 must arrive. With 77, choose at most one of the December 19 and 20 swaps. Confirm the assumed January 13 expiry and permission to change each order first.
+
 </details>
 
 ## Check the unconfirmed arrival lot
