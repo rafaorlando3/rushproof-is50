@@ -1,7 +1,8 @@
 /* RushProof Browser Integrity Check Component (Neon, IS50).
  * Secondary button + aria-live integrity panel, light/dark, 320px–1440px, zero external assets. */
 
-/* The base .btn rule sets display even when the native hidden attribute is present. */
+/* The base .btn rule and inline-flex controls can override the native hidden attribute. */
+#paired-return[hidden],
 #paired-check-exceptions[hidden] {
   display: none;
 }
@@ -9,6 +10,30 @@
 #paired-check-exceptions {
   max-inline-size: 100%;
   overflow-wrap: anywhere;
+}
+
+.ve-return {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--accent, #1d5b4c);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+
+.ve-return:hover {
+  border-color: var(--border, #ddd7cc);
+  background: var(--surface-2, #efece5);
 }
 
 .btn-secondary {
@@ -28,7 +53,9 @@
   cursor: wait;
 }
 
+#paired-check-exceptions,
 #verify-evidence-btn,
+#paired-return,
 .ve-summary,
 .ve-gap-summary,
 #prov-jump {

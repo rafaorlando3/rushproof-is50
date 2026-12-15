@@ -50,6 +50,7 @@
       btnIdle: "Verify published evidence",
       btnBusy: "Checking {count} files…",
       pairedCheckExceptions: "Check the 3 unmet FEFO promises",
+      pairedReturn: "Back to paired plan",
       pendingTitle: "Checking SHA-256 of all {count} published files…",
       verifiedTitle: "Integrity verified: {count} of {count} published files match this version's manifest.",
       mismatchTitle: "Verification failed (inconclusive): file digest mismatch.",
@@ -78,6 +79,7 @@
       btnIdle: "Verificar evidência publicada",
       btnBusy: "Verificando {count} arquivos…",
       pairedCheckExceptions: "Conferir as 3 promessas FEFO pendentes",
+      pairedReturn: "Voltar ao plano pareado",
       pendingTitle: "Verificando SHA-256 dos {count} arquivos publicados…",
       verifiedTitle: "Integridade conferida: {count} de {count} arquivos publicados batem com o manifesto desta versão.",
       mismatchTitle: "Verificação falhou (inconclusiva): divergência de SHA-256.",
@@ -106,6 +108,7 @@
       btnIdle: "Verificar evidencia publicada",
       btnBusy: "Verificando {count} archivos…",
       pairedCheckExceptions: "Verificar las 3 promesas FEFO pendientes",
+      pairedReturn: "Volver al plan pareado",
       pendingTitle: "Verificando SHA-256 de los {count} archivos publicados…",
       verifiedTitle: "Integridad verificada: {count} de {count} archivos publicados coinciden con el manifiesto de esta versión.",
       mismatchTitle: "Verificación fallida (no concluyente): divergencia de SHA-256.",
@@ -134,6 +137,7 @@
       btnIdle: "核验已发布证据",
       btnBusy: "正在核验 {count} 个文件…",
       pairedCheckExceptions: "核对未覆盖的 3 项 FEFO 承诺",
+      pairedReturn: "返回配对方案",
       pendingTitle: "正在核验全部 {count} 个已发布文件的 SHA-256…",
       verifiedTitle: "完整性已核验：全部 {count} 个已发布文件均与本版本清单一致。",
       mismatchTitle: "核验未通过（结果不确定）：文件 SHA-256 不一致。",
@@ -421,10 +425,13 @@
     const btn = document.getElementById("verify-evidence-btn");
     const panel = document.getElementById("verify-evidence-panel");
     const shortcut = document.getElementById("paired-check-exceptions");
+    const pairedPanel = document.getElementById("paired-plan");
+    const returnBtn = document.getElementById("paired-return");
     if (!btn || !panel) return;
 
     let locale = readLocale();
     let running = false;
+    let returnAvailable = false;
     let state = { kind: "idle", reasonKey: "", items: [], reconcile: null, exceptions: null };
     // Nodes of the FEFO exception list currently in the panel, so policy or scenario changes
     // can add or remove only them, without rebuilding the panel, moving focus or closing details.
@@ -462,7 +469,6 @@
     }
 
     function canShowPairedShortcut() {
-      const pairedPanel = document.getElementById("paired-plan");
       return Boolean(pairedPanel && !pairedPanel.hidden && isStrictDefaultScenario());
     }
 
@@ -473,6 +479,19 @@
       if (running) shortcut.setAttribute("aria-disabled", "true");
       else shortcut.removeAttribute("aria-disabled");
       shortcut.setAttribute("aria-busy", running ? "true" : "false");
+    }
+
+    function canShowPairedReturn() {
+      return Boolean(returnAvailable && shortcut && !shortcut.hidden &&
+        shortcut.isConnected !== false && pairedPanel?.open && canShowPairedShortcut());
+    }
+
+    function syncReturn() {
+      if (!returnBtn) return;
+      const visible = canShowPairedReturn();
+      if (!visible) returnAvailable = false;
+      returnBtn.hidden = !visible;
+      returnBtn.textContent = t("pairedReturn");
     }
 
     function formatDay(iso, withYear) {
@@ -572,6 +591,7 @@
       setTimeout(() => {
         syncQueued = false;
         syncShortcut();
+        syncReturn();
         syncExceptions();
       }, 0);
     }
@@ -583,6 +603,7 @@
       else btn.removeAttribute("aria-disabled");
       btn.setAttribute("aria-busy", running ? "true" : "false");
       syncShortcut();
+      syncReturn();
 
       // A language change keeps an open detail open. Every other rebuild starts it closed.
       const gapWasOpen = Boolean(gapNode && gapNode.open && state.kind === "verified");
@@ -796,6 +817,8 @@
     if (shortcut) {
       shortcut.addEventListener("click", () => {
         if (running || !canShowPairedShortcut()) return;
+        returnAvailable = true;
+        syncReturn();
         if (typeof btn.focus === "function") btn.focus({ preventScroll: true });
         if (typeof btn.scrollIntoView === "function") btn.scrollIntoView({ block: "start" });
         if (state.kind === "verified" && state.reconcile && state.exceptions) {
@@ -805,17 +828,34 @@
         return runCheck();
       });
     }
+    if (returnBtn) {
+      returnBtn.addEventListener("click", () => {
+        const canReturn = canShowPairedReturn();
+        returnAvailable = false;
+        syncReturn();
+        if (!canReturn) return;
+        shortcut.focus({ preventScroll: true });
+        // At large text sizes centering the control cuts the decision above it.
+        const target = document.getElementById("paired-target");
+        const needsRoom = target && shortcut.getBoundingClientRect().bottom -
+          target.getBoundingClientRect().top > (window.innerHeight + shortcut.offsetHeight) / 2;
+        shortcut.scrollIntoView({ block: needsRoom ? "end" : "center", behavior: "instant" });
+      });
+    }
 
     // Policy tabs, paired plan visibility and shipment scenario: listen only where they live.
-    const pairedPanel = document.getElementById("paired-plan");
     if (pairedPanel) {
       if (typeof pairedPanel.addEventListener === "function") {
-        pairedPanel.addEventListener("toggle", syncShortcut);
+        pairedPanel.addEventListener("toggle", () => {
+          syncShortcut();
+          syncReturn();
+        });
       }
       if (typeof MutationObserver === "function") {
-        new MutationObserver(queueSync).observe(pairedPanel, {
-          attributes: true, attributeFilter: ["hidden"],
-        });
+        const planObserver = new MutationObserver(queueSync);
+        planObserver.observe(pairedPanel, { attributes: true, attributeFilter: ["hidden", "open"] });
+        // If the origin is removed, retire its return control as well.
+        if (shortcut?.parentNode) planObserver.observe(shortcut.parentNode, { childList: true });
       }
     }
     // The optional scenario selector may arrive after the paired receipt.

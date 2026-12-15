@@ -32,8 +32,10 @@ function readLocalAsset(url) {
   };
 }
 
-function bootVerifyEvidence(fetchImpl, { lang = "en", policy = "strict", includeStress = true, stressValue = "0" } = {}) {
+function bootVerifyEvidence(fetchImpl, { lang = "en", policy = "strict", includeStress = true, stressValue = "0", reducedMotion = false } = {}) {
   const byId = new Map();
+  const scrolls = [];
+  const history = { calls: 0, pushState() { history.calls += 1; }, replaceState() { history.calls += 1; } };
   let activeElement = null;
 
   function makeElement(tag, id = "") {
@@ -82,7 +84,13 @@ function bootVerifyEvidence(fetchImpl, { lang = "en", policy = "strict", include
       },
       click() {
         if (disabled) return;
-        return Promise.all((listeners.get("click") || []).map((fn) => fn({ type: "click", target: el })));
+        el.lastClick = { type: "click", target: el, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } };
+        return Promise.all((listeners.get("click") || []).map((fn) => fn(el.lastClick)));
+      },
+      scrollIntoView(options) { scrolls.push({ id: el.id, options }); },
+      after(...items) {
+        let at = el.parentNode.children.indexOf(el) + 1;
+        for (const item of items) { if (item.parentNode) item.remove(); item.parentNode = el.parentNode; el.parentNode.children.splice(at++, 0, item); }
       },
       replaceChildren(...items) {
         children.length = 0;
@@ -193,6 +201,12 @@ function bootVerifyEvidence(fetchImpl, { lang = "en", policy = "strict", include
     byId.set(node.id, node);
   }
 
+  if (/id="paired-return"/.test(indexSource)) {
+    const declared = makeElement("button", "paired-return");
+    declared.hidden = true;
+    btn.after(declared);
+    byId.set(declared.id, declared);
+  }
   let stressChoice = null;
   if (includeStress) {
     stressChoice = makeElement("select", "stress-choice");
@@ -226,7 +240,9 @@ function bootVerifyEvidence(fetchImpl, { lang = "en", policy = "strict", include
   };
 
   const sandbox = {
-    window: { innerHeight: 720 },
+    window: { innerHeight: 720, history, matchMedia: (q) => ({ matches: reducedMotion && /reduce/.test(q), media: q, addEventListener() {}, removeEventListener() {} }) },
+    history,
+    location: { hash: "", href: "" },
     document: doc,
     fetch: fetchImpl,
     crypto: webcrypto,
@@ -252,8 +268,9 @@ function bootVerifyEvidence(fetchImpl, { lang = "en", policy = "strict", include
     },
   };
 
+  sandbox.matchMedia = sandbox.window.matchMedia;
   vm.runInNewContext(scriptSource, sandbox);
-  return { doc, body, btn, panel, paired, shortcut, provJump, langSelect, tablist, tabStrict, tabInclusive, policyPanel, stressChoice };
+  return { scrolls, history, location: sandbox.location, doc, body, btn, panel, paired, shortcut, provJump, langSelect, tablist, tabStrict, tabInclusive, policyPanel, stressChoice };
 }
 
 function selectPolicy(env, nextPolicy) {
@@ -505,4 +522,93 @@ test("no shortcut without the paired plan or an explicit default scenario", asyn
   assert.equal(hidden.shortcut.hidden, true);
   await hidden.shortcut.click();
   assert.equal(hidden.panel.hidden, true);
+});
+
+// IS50-VOLTA-0237 · contextual return #paired-return after entering through #paired-check-exceptions.
+const RETURN = "paired-return";
+const CONFIRMED = /verified|confirmed|conferid|confirmad|verificad|已确认|已验证|已核实/i;
+const settle = async () => { for (let i = 0; i < 3; i += 1) await new Promise((resolve) => setTimeout(resolve, 5)); };
+const shown = (node) => { for (let n = node; n; n = n.parentNode) if (n.hidden) return false; return Boolean(node); };
+const findReturn = (env) => env.body.querySelector(`#${RETURN}`);
+const label = (node) => `${node.getAttribute("aria-label") || ""} ${node.textContent}`.trim();
+const tabbable = (c) => (/^(BUTTON|SELECT|SUMMARY)$/.test(c.tagName) || (c.tagName === "A" && (c.href || c.getAttribute("href")))
+  || Number(c.getAttribute("tabindex") ?? -1) >= 0) && shown(c) && !c.disabled;
+const tabOrder = (node) => (node.children || []).filter((c) => c && c.tagName).flatMap((c) => [...(tabbable(c) ? [c] : []), ...tabOrder(c)]);
+const nextTabStop = (env, from) => { const order = tabOrder(env.body); return order[order.indexOf(from) + 1] || null; };
+async function viaShortcut(env) { env.paired.open = true; await env.shortcut.click(); await settle(); }
+const recording = (requests, fail = false) => async (url) => (requests.push(url), fail && MANIFEST_RE.test(url) ? { ok: false, status: 503 } : readLocalAsset(url));
+
+test("VOLTA-0237: return only after the paired shortcut, one Tab after the verify button, no automatic focus", async () => {
+  assert.match(indexSource, /id="verify-evidence-btn"[^>]*>[^<]*<\/button>\s*<button\b[^>]*id="paired-return"[^>]*\shidden\b/);
+  assert.match(cssSource, /#paired-return\[hidden\][^{]*\{[^}]*display:\s*none;/);
+  const direct = bootVerifyEvidence(recording([]));
+  assert.equal(shown(findReturn(direct)), false, "first frame has no return");
+  await direct.btn.click(); await settle();
+  assert.equal(direct.panel.getAttribute("data-state"), "verified");
+  assert.equal(shown(findReturn(direct)), false, "direct verification offers no return");
+  const env = bootVerifyEvidence(recording([]));
+  await viaShortcut(env);
+  assertExpectedThreeExceptions(env.panel);
+  assert.equal(env.doc.activeElement?.id, "verify-evidence-btn", "the response does not move focus");
+  assert.ok(shown(findReturn(env)), "return offered after the shortcut");
+  assert.equal(nextTabStop(env, env.btn)?.id, RETURN, "one Tab from #verify-evidence-btn");
+});
+
+test("VOLTA-0237: the return focuses #paired-check-exceptions in the open plan, keeps context, no fetch or history", async () => {
+  const requests = [];
+  const env = bootVerifyEvidence(recording(requests), { lang: "pt-BR", reducedMotion: true });
+  await viaShortcut(env);
+  const [before, back] = [requests.length, findReturn(env)];
+  env.scrolls.length = 0;
+  assert.ok(back, "return exists after the shortcut");
+  await back.click(); await settle();
+  assert.equal(env.doc.activeElement?.id, "paired-check-exceptions");
+  assert.ok(env.paired.open && shown(env.shortcut), "plan stays open and visible");
+  assert.equal(requests.length, before, "no new request");
+  assertExpectedThreeExceptions(env.panel);
+  assert.deepEqual([env.langSelect.value, env.stressChoice.value, env.tabStrict.getAttribute("aria-selected")], ["pt-BR", "0", "true"]);
+  assert.deepEqual([env.history.calls, env.location.hash], [0, ""], "history and hash untouched");
+  if (back.tagName === "A") assert.equal(back.lastClick.defaultPrevented, true, "an internal link does not navigate");
+  for (const s of env.scrolls) assert.notEqual(s.options && s.options.behavior, "smooth", "reduced motion respected");
+});
+
+test("VOLTA-0237: the return label follows the four languages", async () => {
+  const env = bootVerifyEvidence(recording([]));
+  await viaShortcut(env);
+  const labels = new Set();
+  for (const lang of LANGS) {
+    env.langSelect.value = lang; await env.langSelect.dispatchEvent("change"); await settle();
+    const back = findReturn(env);
+    assert.ok(shown(back) && label(back).length <= 60, `${lang}: short return still offered`);
+    assert.doesNotMatch(label(back), CLAIMS);
+    labels.add(label(back));
+  }
+  assert.equal(labels.size, LANGS.length, "four localized labels");
+});
+
+test("VOLTA-0237: no return once the plan closes, the policy or scenario changes, or the origin disappears", async () => {
+  const changes = { "plan closed": async (env) => { env.paired.open = false; await env.paired.dispatchEvent("toggle"); },
+    inclusive: (env) => selectPolicy(env, "inclusive"),
+    "other scenario": async (env) => { env.stressChoice.value = "1"; await env.doc.dispatchEvent({ type: "change", target: env.stressChoice }); },
+    "origin hidden": async (env) => { env.paired.hidden = true; await env.paired.dispatchEvent("toggle"); } };
+  for (const [name, change] of Object.entries(changes)) {
+    const requests = [];
+    const env = bootVerifyEvidence(recording(requests));
+    await viaShortcut(env);
+    const before = requests.length;
+    await change(env); await settle();
+    const back = findReturn(env);
+    assert.equal(shown(back), false, `${name}: return withdrawn`);
+    if (back) await back.click();
+    assert.notEqual(env.doc.activeElement?.id, "paired-check-exceptions", `${name}: no stale jump`);
+    assert.equal(requests.length, before, `${name}: no new request`);
+  }
+});
+
+test("VOLTA-0237: a failed check never suggests the list was confirmed", async () => {
+  const env = bootVerifyEvidence(recording([], true));
+  await viaShortcut(env);
+  assert.deepEqual([env.panel.getAttribute("data-state"), env.panel.querySelector("ul.ve-exceptions")], ["inconclusive", null]);
+  const back = findReturn(env);
+  if (shown(back)) assert.doesNotMatch(label(back), CONFIRMED, "return copy claims no confirmation");
 });
