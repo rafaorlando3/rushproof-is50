@@ -404,12 +404,23 @@ def handler_for(catalog, assets, model_command=None, lot_command=None, live_budg
     group_slots = BoundedSemaphore(2)
     group_summary_slot = BoundedSemaphore(1)
     public_case_status, public_case_view = read_public_cases(assets)
-    humidity = (workqueue or {}).get("humidity_advisory") or {"state": "unavailable", "scope": "regional_outdoor"}
+    humidity = (workqueue or {}).get("humidity_advisory")
     native_dashboard = (workqueue or {}).get("native_warehouse_dashboard")
     if not (monday_status == 200 and isinstance(native_dashboard, dict)
             and native_dashboard.get("verified") is True
             and native_dashboard.get("snapshot_sha256") == monday_view["snapshot_sha256"]):
         native_dashboard = None
+    if humidity is None:
+        # Older queues can contain a standalone dashboard with no weather card.
+        humidity = {"state": "unavailable", "scope": "regional_outdoor"}
+    else:
+        try:
+            from scripts.weather_evidence import checked as check_humidity
+        except ImportError:
+            LOGGER.warning("Could not load the humidity evidence check")
+            humidity, native_dashboard = {"state": "unavailable", "scope": "regional_outdoor"}, None
+        else:
+            humidity, native_dashboard = check_humidity(humidity, native_dashboard)
     reviewer_example = select_reviewer_example(workqueue)
     order_cases = workqueue["cases"] if workqueue is not None else {}
     supplier_cases = workqueue["suppliers"] if workqueue is not None else {}
