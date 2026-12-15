@@ -50,6 +50,28 @@ EXPECTED_SUMMARY_KEYS = frozenset(
 )
 EXPECTED_ORDER_REF_KEYS = frozenset({"id", "date", "customer", "baskets", "units"})
 EXPECTED_LINE_KEYS = frozenset({"order_id", "lot_id", "quantity"})
+PORTABLE_SOURCE_OMIT = frozenset({"endpoint", "namespace"})
+# Pinned digest of the reference native SCO source metadata excluding only transport endpoint/namespace.
+# Scope: guards non-transport source fields for this verifier only; does not authenticate the host or server.
+EXPECTED_NATIVE_SOURCE_SHA256 = "c33cd2fd86c93831d97da92cd86b48d88d9060ed1334c194df2d3287c481f673"
+
+
+def portable_source_digest(snapshot: dict) -> str:
+    """Digest snapshot.source excluding only transport endpoint and namespace without mutating input."""
+    source = snapshot.get("source")
+    if not isinstance(source, dict):
+        raise ReceiptRefused("Snapshot source metadata is missing or invalid.")
+    normalized = {k: v for k, v in source.items() if k not in PORTABLE_SOURCE_OMIT}
+    return canonical_digest(normalized)
+
+
+def portable_trial_digest(scenario: dict) -> str:
+    """Digest the constructed split-lot scenario excluding only host-specific source.endpoint and source.namespace."""
+    normalized = dict(scenario)
+    source = scenario.get("source")
+    if isinstance(source, dict):
+        normalized["source"] = {k: v for k, v in source.items() if k not in PORTABLE_SOURCE_OMIT}
+    return canonical_digest(normalized)
 
 
 def _read_receipt(path: Path) -> dict:
@@ -248,6 +270,11 @@ def verify_mixed_receipt(snapshot_path: Path, dataset_dir: Path, receipt_path: P
     except (ValueError, KeyError, TypeError, AttributeError) as error:
         raise ReceiptRefused(f"Snapshot does not match published strict and paired references: {error}") from error
 
+    if portable_source_digest(snapshot) != EXPECTED_NATIVE_SOURCE_SHA256:
+        raise ReceiptRefused(
+            "Snapshot source metadata (excluding transport endpoint/namespace) disagrees with the pinned native SCO reference."
+        )
+
     bom_demand, order_products, order_customer, order_ship_date, all_customers, shipment_info = _load_dataset(
         dataset_dir
     )
@@ -282,7 +309,7 @@ def verify_mixed_receipt(snapshot_path: Path, dataset_dir: Path, receipt_path: P
     ]
     scen_68_9 = {**stock, "lots": [*stock["lots"], *split_lots]}
 
-    expected_trial = canonical_digest(scen_68_9)
+    expected_trial = portable_trial_digest(scen_68_9)
     if receipt["trial"] != expected_trial:
         raise ReceiptRefused("Receipt trial digest disagrees with the constructed split-lot scenario.")
 

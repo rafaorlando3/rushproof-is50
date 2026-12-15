@@ -97,7 +97,16 @@ def _build_fixture(tmp: Path) -> dict:
         "as_of": "2026-12-11",
         "risk_through": "2027-01-31",
         "min_shelf_life_days": 21,
-        "source": {"mode": "sco_native", "sco_connected": True, "include_confirmed_future_lots": False},
+        "source": {
+            "mode": "sco_native",
+            "sco_connected": True,
+            "include_confirmed_future_lots": False,
+            "endpoint": "http://localhost:52773/api/scbi",
+            "namespace": "SC",
+            "warehouse_filter": "LOC-WARE-001",
+            "min_shelf_life_days": 21,
+            "native_lot_storage_dates": True,
+        },
         "lots": [
             {"id": "native-p2-a", "sku": "PART002", "quantity": 150, "available_on": "2026-12-11", "expires_on": "2027-02-01"},
             {"id": "native-p2-b", "sku": "PART002", "quantity": 50, "available_on": "2026-12-11", "expires_on": "2027-02-02"},
@@ -206,7 +215,7 @@ def _build_fixture(tmp: Path) -> dict:
 
     receipt = {
         "original": "000",
-        "trial": canonical_digest(scen_68_9),
+        "trial": mod.portable_trial_digest(scen_68_9),
         "plan": plan_lines,
         "lot_consumption": {mod.LOT_EARLY_ID: 2, mod.LOT_LATE_ID: 1},
         "added_products": {"PROD004": 1},
@@ -229,6 +238,8 @@ def _build_fixture(tmp: Path) -> dict:
     rec_path.write_text(json.dumps(receipt), encoding="utf-8")
     return {
         "snap_path": snap_path,
+        "snapshot": snapshot,
+        "scen_68_9": scen_68_9,
         "dataset": dataset,
         "rec_path": rec_path,
         "receipt": receipt,
@@ -241,18 +252,25 @@ def _build_fixture(tmp: Path) -> dict:
 
 
 class TestVerifyMixedReceipt(unittest.TestCase):
-    def _run_cli(self, fx: dict, rec_path: Path, dataset_path: Path | None = None) -> tuple[int, str, str]:
+    def _run_cli(
+        self,
+        fx: dict,
+        rec_path: Path,
+        dataset_path: Path | None = None,
+        snap_path: Path | None = None,
+    ) -> tuple[int, str, str]:
         out = io.StringIO()
         err = io.StringIO()
         with (
             patch.object(mod, "load_references", return_value=(fx["baseline"], fx["paired"])),
             patch.object(mod, "verify_export", return_value={"orders": 131}),
+            patch.object(mod, "EXPECTED_NATIVE_SOURCE_SHA256", mod.portable_source_digest(fx["snapshot"])),
             patch("sys.stdout", out),
             patch("sys.stderr", err),
         ):
             code = mod.main(
                 [
-                    "--snapshot", str(fx["snap_path"]),
+                    "--snapshot", str(snap_path or fx["snap_path"]),
                     "--dataset", str(dataset_path or fx["dataset"]),
                     "--receipt", str(rec_path),
                 ]
@@ -376,14 +394,88 @@ class TestVerifyMixedReceipt(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp_str:
             tmp = Path(tmp_str)
             fx = _build_fixture(tmp)
-            bad = copy.deepcopy(fx["receipt"])
-            bad["trial"] = "1" * 64
-            p = tmp / "other_trial.json"
-            p.write_text(json.dumps(bad), encoding="utf-8")
-            code, stdout, stderr = self._run_cli(fx, p)
-            self.assertNotEqual(code, 0)
-            self.assertEqual(stdout, "")
-            self.assertIn("trial digest", stderr)
+            for label, bad_trial in [
+                ("arbitrary", "1" * 64),
+                ("legacy_non_portable", canonical_digest(fx["scen_68_9"])),
+            ]:
+                with self.subTest(case=label):
+                    bad = copy.deepcopy(fx["receipt"])
+                    bad["trial"] = bad_trial
+                    p = tmp / f"trial_{label}.json"
+                    p.write_text(json.dumps(bad), encoding="utf-8")
+                    code, stdout, stderr = self._run_cli(fx, p)
+                    self.assertEqual((code, stdout), (2, ""))
+                    self.assertIn("trial digest", stderr)
+
+    def test_portable_trial_accepts_endpoint_and_namespace_changes_without_mutation(self):
+        with tempfile.TemporaryDirectory() as tmp_str:
+            tmp = Path(tmp_str)
+            fx = _build_fixture(tmp)
+            base_code, base_out, base_err = self._run_cli(fx, fx["rec_path"])
+            self.assertEqual((base_code, base_err), (0, ""))
+
+            scen_before = copy.deepcopy(fx["scen_68_9"])
+            _ = mod.portable_trial_digest(fx["scen_68_9"])
+            self.assertEqual(fx["scen_68_9"], scen_before)
+
+            for label, overrides in [
+                ("endpoint", {"endpoint": "http://iris-ubuntu:52773/api/scbi"}),
+                ("namespace", {"namespace": "HOLIDAY_SCO"}),
+                ("both", {"endpoint": "http://127.0.0.1:52773/api/scbi", "namespace": "ALT_SC"}),
+            ]:
+                with self.subTest(case=label):
+                    alt_snap = copy.deepcopy(fx["snapshot"])
+                    alt_snap["source"].update(overrides)
+                    alt_path = tmp / f"snap_{label}.json"
+                    alt_path.write_text(json.dumps(alt_snap), encoding="utf-8")
+                    code, stdout, stderr = self._run_cli(fx, fx["rec_path"], snap_path=alt_path)
+                    self.assertEqual((code, stderr), (0, ""))
+                    self.assertEqual(json.loads(stdout), json.loads(base_out))
+
+    def test_portable_trial_refuses_other_source_mutations(self):
+        with tempfile.TemporaryDirectory() as tmp_str:
+            tmp = Path(tmp_str)
+            fx = _build_fixture(tmp)
+            mutations = [
+                ("warehouse", lambda s: s["source"].__setitem__("warehouse_filter", "LOC-WARE-999")),
+                ("shelf_days", lambda s: s["source"].__setitem__("min_shelf_life_days", 14)),
+                ("native_lot_storage_dates", lambda s: s["source"].__setitem__("native_lot_storage_dates", False)),
+                ("future_lots", lambda s: s["source"].__setitem__("include_confirmed_future_lots", True)),
+                ("offline", lambda s: s["source"].__setitem__("sco_connected", False)),
+                ("non_native", lambda s: s["source"].__setitem__("mode", "synthetic")),
+                ("no_source", lambda s: s.pop("source")),
+            ]
+            for label, mutate in mutations:
+                with self.subTest(case=label):
+                    alt_snap = copy.deepcopy(fx["snapshot"])
+                    mutate(alt_snap)
+                    alt_path = tmp / f"bad_snap_{label}.json"
+                    alt_path.write_text(json.dumps(alt_snap), encoding="utf-8")
+                    code, stdout, stderr = self._run_cli(fx, fx["rec_path"], snap_path=alt_path)
+                    self.assertEqual((code, stdout), (2, ""))
+                    self.assertIn("error:", stderr)
+                    self.assertNotIn("Traceback", stderr)
+
+    def test_refuses_mutated_warehouse_filter_even_with_recalculated_trial(self):
+        with tempfile.TemporaryDirectory() as tmp_str:
+            tmp = Path(tmp_str)
+            fx = _build_fixture(tmp)
+            alt_snap = copy.deepcopy(fx["snapshot"])
+            alt_snap["source"]["warehouse_filter"] = "OTHER"
+            alt_snap_path = tmp / "snap_other_wh.json"
+            alt_snap_path.write_text(json.dumps(alt_snap), encoding="utf-8")
+
+            alt_scen = copy.deepcopy(fx["scen_68_9"])
+            alt_scen["source"]["warehouse_filter"] = "OTHER"
+            alt_rec = copy.deepcopy(fx["receipt"])
+            alt_rec["trial"] = mod.portable_trial_digest(alt_scen)
+            alt_rec_path = tmp / "rec_other_wh.json"
+            alt_rec_path.write_text(json.dumps(alt_rec), encoding="utf-8")
+
+            code, stdout, stderr = self._run_cli(fx, alt_rec_path, snap_path=alt_snap_path)
+            self.assertEqual((code, stdout), (2, ""))
+            self.assertIn("source metadata", stderr)
+            self.assertNotIn("Traceback", stderr)
 
     def test_refuses_boolean_and_float_json_types(self):
         with tempfile.TemporaryDirectory() as tmp_str:
