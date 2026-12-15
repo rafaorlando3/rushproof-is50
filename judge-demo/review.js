@@ -86,7 +86,7 @@
       nativeProofSupplier: "Suppliers. Open the warehouse dashboard to compare the SCO KPI, IRIS BI pivot and direct SQL.",
       nativeProofLot: "Stock lot. In Guided case, use Recheck lot in SCO for a lot already in stock. Check the incoming shipment separately at receiving.",
       nativeProofHumidity: "Warehouse humidity. Open the regional weather advisory as a prompt to check the indoor sensor.",
-      nativeProofInstall: "Open the verified one-click release",
+      nativeProofInstall: "v1.1.0 release: one-click install of the original plan, keeping 121/126 FEFO promises",
     }),
     "pt-BR": Object.freeze({
       docTitle: "RushProof — Comparação Somente Leitura de Políticas SCO",
@@ -167,7 +167,7 @@
       nativeProofSupplier: "Fornecedores. Abra o painel do armazém para comparar o indicador SCO, a tabela dinâmica do IRIS BI e o SQL direto.",
       nativeProofLot: "Lote em estoque. No caso guiado, escolha conferir novamente no SCO para um lote já em estoque. Confira a remessa separadamente na chegada.",
       nativeProofHumidity: "Umidade do armazém. Abra o alerta meteorológico regional para saber quando conferir o sensor interno.",
-      nativeProofInstall: "Abrir a versão verificada com instalação em um clique",
+      nativeProofInstall: "Versão v1.1.0: instalação em um clique do plano original, que mantém 121/126 promessas FEFO",
     }),
     es: Object.freeze({
       docTitle: "RushProof — Comparación de Políticas SCO (Solo Lectura)",
@@ -248,7 +248,7 @@
       nativeProofSupplier: "Proveedores. Abra el panel del almacén para comparar el KPI de SCO, la tabla dinámica de IRIS BI y el SQL directo.",
       nativeProofLot: "Lote en almacén. En el caso guiado, vuelva a comprobar en SCO un lote ya en almacén. Compruebe el envío por separado al recibirlo.",
       nativeProofHumidity: "Humedad del almacén. Abra el aviso meteorológico regional para saber cuándo comprobar el sensor interior.",
-      nativeProofInstall: "Abrir la versión verificada con instalación en un clic",
+      nativeProofInstall: "Versión v1.1.0: instalación en un clic del plan original, que mantiene 121/126 promesas FEFO",
     }),
     "zh-Hans": Object.freeze({
       docTitle: "RushProof — SCO 策略只读对比演示",
@@ -329,7 +329,7 @@
       nativeProofSupplier: "供应商。打开仓库仪表板，对照 SCO 指标、IRIS BI 透视表和直接 SQL 查询。",
       nativeProofLot: "库存批次。在引导案例中使用 SCO 重新核查已入库的批次。来货批次需在收货时另行检查。",
       nativeProofHumidity: "仓库湿度。查看区域天气预警，决定何时检查室内传感器。",
-      nativeProofInstall: "打开经过验证的一键安装版本",
+      nativeProofInstall: "v1.1.0 版本：一键安装原方案，保留 121/126 项 FEFO 承诺",
     }),
   });
 
