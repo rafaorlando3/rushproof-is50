@@ -155,6 +155,24 @@ python3 -m tools.verify_judge_risk_alternative --snapshot "/path/to/snapshot.jso
 
 Expect `delta_units_at_risk_vs_fefo` of **−74** and `delta_units_at_risk_vs_public_paired` of **−26**. Compare `paired_only_orders` and `risk_alternative_only_orders` before choosing. Omitting `--receipt` checks the bundled copy instead. The verifier recomputes the allocation’s results. It cannot authenticate a download or confirm a physical delivery.
 
+<details>
+<summary>Can the 128 shared orders keep their lots?</summary>
+
+**Yes, if the three swaps above are allowed.** The [fixed-lot receipt](evidence/strict-risk-fixed-lots.json) keeps all 998 allocation lines for those 128 orders. It serves the same 131 orders as the risk alternative, covering 265 physical baskets versus 261 in the paired plan. Both risk receipts reduce units at risk by 74 versus FEFO.
+
+From this source checkout, use your exported SCO snapshot.
+
+```bash
+python3 -m tools.verify_judge_risk_alternative --snapshot "/path/to/snapshot.json" --compare-lots
+python3 -m tools.verify_judge_risk_alternative --snapshot "/path/to/snapshot.json" --compare-lots --receipt docs/evidence/strict-risk-fixed-lots.json
+```
+
+Compare `lot_comparison` against the paired plan. The first receipt changes lots for 16 shared orders (100 component units). The second changes **zero**. These counts exclude orders entering and leaving the plan.
+
+The three incoming orders reuse 32 component units from the outgoing orders on the same dates and draw 26 more from stock. All six eligible PART004 units from the outgoing orders are needed. If any of those units must stay reserved, this exchange cannot cover all three incoming orders with the other 128 fixed. Check the pick list and the hypothetical January 13 expiry before acting. The browser’s six-file check excludes both risk receipts.
+
+</details>
+
 ## Check the unconfirmed arrival lot
 
 The native SCO shipment line reports PART001 as shipped, with 117 units announced. Physical expiry remains unconfirmed. The [expiry comparison](https://holiday-rush.78-17-93-244.sslip.io/judge/#expiry-compare) tests three assumed dates and reruns FEFO for each one.

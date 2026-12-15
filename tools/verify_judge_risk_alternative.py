@@ -118,6 +118,38 @@ def load_risk_receipt(path):
     return receipt
 
 
+def compare_shared_lots(paired_allocations, alternative_allocations):
+    """Compare lot multisets on orders present in both plans; incoming/outgoing orders are excluded."""
+    paired_by_order = {}
+    for line in paired_allocations:
+        paired_by_order.setdefault(line["order_id"], Counter())[line["lot_id"]] += line["quantity"]
+    alt_by_order = {}
+    for line in alternative_allocations:
+        alt_by_order.setdefault(line["order_id"], Counter())[line["lot_id"]] += line["quantity"]
+
+    shared_ids = sorted(set(paired_by_order) & set(alt_by_order))
+    changed_order_ids = []
+    reassigned = 0
+    for oid in shared_ids:
+        p_lots = paired_by_order[oid]
+        a_lots = alt_by_order[oid]
+        if p_lots != a_lots:
+            changed_order_ids.append(oid)
+            diff = sum(abs(p_lots[lid] - a_lots[lid]) for lid in set(p_lots) | set(a_lots))
+            if diff % 2 != 0:
+                raise ValueError(f"Shared order {oid} totals disagree between plans.")
+            reassigned += diff // 2
+    return {
+        "shared_orders": len(shared_ids),
+        "unchanged_orders": len(shared_ids) - len(changed_order_ids),
+        "changed_orders": len(changed_order_ids),
+        "reassigned_component_units": reassigned,
+        "changed_order_ids": changed_order_ids,
+        "physical_expiry_confirmed": False,
+        "release_allowed": False,
+    }
+
+
 def _checked(args):
     receipt = load_risk_receipt(args.receipt)
     baseline, paired = load_references(args.root)
@@ -139,6 +171,14 @@ def _checked(args):
         result = _verify_plan(snapshot, baseline, paired, receipt, verified_paired)
         if canonical_digest(receipt["outcomes"]) != canonical_digest(result):
             raise ValueError("Risk, whole-order coverage or result types differ.")
+        if getattr(args, "compare_lots", False):
+            return {
+                **result,
+                "lot_comparison": compare_shared_lots(
+                    paired["alternative"]["allocations"],
+                    receipt["allocations"],
+                ),
+            }
         return result
     except ValueError as error:
         reason = next((text for prefix, text in REASONS if str(error).startswith(prefix)),
@@ -225,6 +265,8 @@ def main(argv=None):
     parser.add_argument("--root", type=Path, default=Path("judge-demo"))
     parser.add_argument("--receipt", type=Path,
                         default=Path("docs/evidence/strict-risk-alternative.json"))
+    parser.add_argument("--compare-lots", action="store_true",
+                        help="Compare lot assignments on orders shared with the paired plan.")
     args = parser.parse_args(argv)
     try:
         outcomes = _checked(args)
