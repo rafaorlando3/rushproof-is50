@@ -4,6 +4,8 @@ short English stderr line with cause and next step, without traceback, path, fil
 Receipt checks run everywhere. Recomputation needs the verified planning snapshot in IS50_JUDGE_SNAPSHOT and is
 skipped without it.
 """
+import contextlib
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -101,6 +103,164 @@ class RefusalContract(unittest.TestCase):
         self.refused(RISK, snapshot=self.write({"note": MARKER}, "snap2.json"), expect=("SCO export structure",))
 
 
+DEMO = ROOT / "judge-demo"
+REFERENCES = ("verify-manifest.json", "receipts/strict.json", "receipts/paired-promises.json")
+PUBLISHED_MANIFEST = "d0451d9bd735660b29434f26111e9cd710f3e95a4b4c8fc06195ac00167d6d66"
+
+
+def reference_copy(tmp):
+    """Copy only the manifest and the two pinned receipts. The other four pinned files are not required."""
+    root = tmp / "demo"
+    for rel in REFERENCES:
+        target = root / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        data = (DEMO / rel).read_bytes()
+        target.write_bytes(data)
+    return root
+
+
+def edit(path, dotted, value):
+    data = json.loads(path.read_bytes())
+    node = data
+    *parents, last = dotted.split(".")
+    for key in parents:
+        node = node[key]
+    node[last] = value
+    path.write_text(json.dumps(data, indent=2))
+
+
+class ReferencePins(unittest.TestCase):
+    """--root must hold the published verify-manifest.json and the strict and paired receipts it pins."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.tmp = Path(self._tmp.name)
+        self.addCleanup(self._tmp.cleanup)
+
+    def run_root(self, root):
+        return run(["--snapshot", str(self.tmp / "no-snapshot.json"), "--receipt", str(RISK), "--root", str(root)])
+
+    def refused(self, root, *expect):
+        code, out, err = self.run_root(root)
+        self.assertEqual(code, 2, err)
+        self.assertEqual(out, "")
+        self.assertNotIn("Traceback", err)
+        self.assertEqual(len(err.strip().splitlines()), 1, err)
+        self.assertTrue(err.startswith("error: ") and err.isascii(), err)
+        self.assertNotIn(str(self.tmp), err)
+        self.assertNotIn(MARKER, err)
+        self.assertIsNone(ORDER_ID.search(err), err)
+        self.assertIn("--root", err)
+        for text in expect:
+            self.assertIn(text, err)
+
+    def passes_references(self, root):
+        # The snapshot is read after the references, so reaching its error proves the references were accepted.
+        code, out, err = self.run_root(root)
+        self.assertEqual((code, out), (2, ""))
+        self.assertIn("snapshot cannot be read", err)
+
+    def test_published_manifest_pin_matches_the_guide(self):
+        self.assertEqual(hashlib.sha256((DEMO / "verify-manifest.json").read_bytes()).hexdigest(), PUBLISHED_MANIFEST)
+        self.assertIn(PUBLISHED_MANIFEST, (ROOT / "docs" / "judge-online.md").read_text(encoding="utf-8"))
+        risk = hashlib.sha256(RISK.read_bytes()).hexdigest()
+        self.assertNotIn(risk, json.loads((DEMO / "verify-manifest.json").read_bytes())["files"].values())
+
+    def test_intact_three_file_copy(self):
+        self.passes_references(reference_copy(self.tmp))
+
+    def test_changed_line_endings_are_not_the_published_bytes(self):
+        for rel in REFERENCES:
+            with self.subTest(reference=rel):
+                root = reference_copy(self.tmp)
+                path = root / rel
+                path.write_bytes(path.read_bytes().replace(b"\n", b"\r\n"))
+                self.refused(root, "published manifest")
+
+    def test_swapped_strict_totals(self):
+        root = reference_copy(self.tmp)
+        edit(root / "receipts/strict.json", "totals.rushproof", 999)
+        self.refused(root, "strict receipt does not match the published manifest")
+
+    def test_swapped_paired_provenance(self):
+        root = reference_copy(self.tmp)
+        edit(root / "receipts/paired-promises.json", "paired_run_sha256", "0" * 64)
+        self.refused(root, "paired receipt does not match the published manifest")
+
+    def test_contradictory_policy_text(self):
+        root = reference_copy(self.tmp)
+        for rel in ("receipts/strict.json", "receipts/paired-promises.json"):
+            edit(root / rel, "policy.allocator_rule", "expires_on >= ship_by + 21 days")
+        self.refused(root, "does not match the published manifest")
+
+    def test_injected_note_is_not_echoed(self):
+        root = reference_copy(self.tmp)
+        edit(root / "receipts/strict.json", "notice", MARKER)
+        self.refused(root, "strict receipt does not match the published manifest")
+
+    def test_rewritten_manifest(self):
+        root = reference_copy(self.tmp)
+        edit(root / "receipts/strict.json", "totals.rushproof", 999)
+        manifest = json.loads((root / "verify-manifest.json").read_bytes())
+        manifest["files"]["receipts/strict.json"] = hashlib.sha256((root / "receipts/strict.json").read_bytes()).hexdigest()
+        (root / "verify-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+        self.refused(root, "verify-manifest.json is not the published manifest")
+
+    def test_reformatted_manifest(self):
+        root = reference_copy(self.tmp)
+        manifest = json.loads((root / "verify-manifest.json").read_bytes())
+        (root / "verify-manifest.json").write_text(json.dumps(manifest))
+        self.refused(root, "verify-manifest.json is not the published manifest")
+
+    def test_crlf_does_not_hide_a_swap(self):
+        root = reference_copy(self.tmp)
+        edit(root / "receipts/strict.json", "totals.rushproof", 999)
+        path = root / "receipts/strict.json"
+        path.write_bytes(path.read_bytes().replace(b"\n", b"\r\n"))
+        self.refused(root, "strict receipt does not match the published manifest")
+
+    def test_missing_manifest_and_receipts(self):
+        for rel, what in zip(REFERENCES, ("verify-manifest.json", "strict receipt", "paired receipt")):
+            with self.subTest(missing=rel):
+                root = reference_copy(Path(tempfile.mkdtemp(dir=self.tmp)))
+                (root / rel).unlink()
+                self.refused(root, what, "cannot be read")
+
+    def test_oversized_references(self):
+        sys.path.insert(0, str(ROOT))
+        from tools.verify_judge_risk_alternative import MANIFEST_LIMIT, RECEIPT_LIMIT
+        for rel, limit, what in (("verify-manifest.json", MANIFEST_LIMIT, "verify-manifest.json"),
+                                 ("receipts/strict.json", RECEIPT_LIMIT, "strict receipt")):
+            with self.subTest(file=rel):
+                root = reference_copy(Path(tempfile.mkdtemp(dir=self.tmp)))
+                with open(root / rel, "ab") as stream:
+                    stream.write(b" " * (limit + 1))
+                self.refused(root, what, "too large")
+
+    def test_each_reference_is_opened_once(self):
+        sys.path.insert(0, str(ROOT))
+        import builtins
+        import io
+        from unittest import mock
+        from tools import verify_judge_risk_alternative as tool
+        root = reference_copy(self.tmp)
+        opened = []
+        real_open = builtins.open
+
+        def counting(file, *args, **kwargs):
+            opened.append(Path(file).resolve())
+            return real_open(file, *args, **kwargs)
+
+        with mock.patch.object(builtins, "open", counting), mock.patch.object(io, "open", counting), \
+                contextlib.redirect_stderr(io.StringIO()):
+            with self.assertRaises(SystemExit):
+                tool.main(["--snapshot", str(self.tmp / "absent.json"), "--receipt", str(RISK), "--root", str(root)])
+        for rel in REFERENCES:
+            self.assertEqual(opened.count((root / rel).resolve()), 1, rel)
+        others = [p for p in opened if root.resolve() in p.parents and p not in {(root / r).resolve() for r in REFERENCES}]
+        self.assertEqual(others, [])
+
+
 @unittest.skipUnless(SNAPSHOT, "set IS50_JUDGE_SNAPSHOT to the verified planning snapshot")
 class Recomputation(unittest.TestCase):
     def setUp(self):
@@ -133,6 +293,17 @@ class Recomputation(unittest.TestCase):
             self.assertEqual(out, json.dumps(expected, indent=2) + "\n")
         self.assertEqual((expected["delta_units_at_risk_vs_fefo"], expected["delta_units_at_risk_vs_public_paired"]),
                          (-74, -26))
+
+    def test_equivalent_references_and_reformatted_risk_keep_the_output(self):
+        code, expected, err = run(["--snapshot", SNAPSHOT, "--receipt", str(RISK)])
+        self.assertEqual((code, err), (0, ""))
+        reformatted = self.tmp / "risk-compact.json"
+        reformatted.write_text(json.dumps(json.loads(RISK.read_bytes()), separators=(",", ":")))
+        root = reference_copy(self.tmp)
+        for receipt in (RISK, reformatted):
+            with self.subTest(receipt=receipt.name):
+                code, out, err = run(["--snapshot", SNAPSHOT, "--receipt", str(receipt), "--root", str(root)])
+                self.assertEqual((code, err, out), (0, "", expected))
 
     def test_totals_divergence(self):
         def bump(receipt):

@@ -7,3 +7,11 @@ compose.yaml text eol=lf
 operator/arrival-example.json text eol=lf
 operator/lot-rule.json text eol=lf
 operator/dock-example.json text eol=lf
+# The judge verifier and CLI pin these exact manifest and receipt bytes.
+judge-demo/verify-manifest.json text eol=lf
+judge-demo/case.json text eol=lf
+judge-demo/expiry.json text eol=lf
+judge-demo/receipts/strict.json text eol=lf
+judge-demo/receipts/inclusive.json text eol=lf
+judge-demo/receipts/expiry-evidence.json text eol=lf
+judge-demo/receipts/paired-promises.json text eol=lf

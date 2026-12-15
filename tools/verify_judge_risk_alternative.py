@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
+from hashlib import sha256
 import json
 from pathlib import Path
 import sys
@@ -13,15 +14,20 @@ from rushproof.oracle import score_plan
 from rushproof.recovery import residual_snapshot
 from rushproof.recovery_verify import verify
 from tools.build_judge_promise_receipt import (
-    RECEIPT_LIMIT, SNAPSHOT_LIMIT, ReceiptRefused, canonical_digest, strict_json, verify_export,
+    MANIFEST, PAIRED, RECEIPT_LIMIT, SNAPSHOT_LIMIT, STRICT, ReceiptRefused, canonical_digest, strict_json,
+    verify_export,
 )
+
+# SHA-256 of judge-demo/verify-manifest.json as published in docs/judge-online.md ("Verify the published evidence").
+MANIFEST_SHA256 = "d0451d9bd735660b29434f26111e9cd710f3e95a4b4c8fc06195ac00167d6d66"
+MANIFEST_LIMIT = 64 << 10
 
 RISK_KIND = "rushproof_strict_risk_alternative_v1"
 PAIRED_KIND = "rushproof_paired_promise_receipt_v1"
 GET_RISK = ("Download strict-risk-alternative.json from the guide section 'Alternative with 74 fewer units at risk' "
             "and pass it unchanged with --receipt.")
 GET_SNAPSHOT = "Export the snapshot from the SCO package as docs/judge-online.md shows and pass it with --snapshot."
-GET_SOURCE = "Run from the source checkout root or pass --root with its judge-demo folder."
+GET_REFERENCE = "Pass --root with the unmodified judge-demo folder from a fresh copy of this version."
 RECEIPT_FIELDS = {
     "kind": str, "snapshot_sha256": str, "case_id": str, "source_commit": str, "policy": dict,
     "receipt": dict, "allocation_sha256": str, "allocations": list, "outcomes": dict,
@@ -40,8 +46,8 @@ def read_json(path: Path) -> dict:
     return json.loads(path.read_bytes())
 
 
-def _read(path, limit, what, next_step):
-    """Read at most limit bytes and parse strict JSON. Refusals name the cause and next step, never the path."""
+def _read_raw(path, limit, what, next_step):
+    """Read at most limit bytes once. Refusals name the cause and next step, never the path."""
     try:
         with open(path, "rb") as stream:
             raw = stream.read(limit + 1)
@@ -49,10 +55,39 @@ def _read(path, limit, what, next_step):
         raise ReceiptRefused(f"The {what} cannot be read. Check the file and permissions. {next_step}")
     if len(raw) > limit:
         raise ReceiptRefused(f"The {what} is too large. {next_step}")
+    return raw
+
+
+def _parse(raw, what, next_step):
     try:
         return strict_json(raw, what)
     except ReceiptRefused as error:
         raise ReceiptRefused(f"{error} {next_step}")
+
+
+def _read(path, limit, what, next_step):
+    """Read at most limit bytes and parse strict JSON."""
+    return _parse(_read_raw(path, limit, what, next_step), what, next_step)
+
+
+def load_references(root):
+    """Return (strict, paired) after checking them against the published manifest, before any calculation.
+
+    Each of the three files is read once, with a size limit, and parsed from the bytes that were hashed.
+    The manifest must be the published one. The other four files it pins are not needed here, and the
+    risk receipt is deliberately not in it. This proves the references are the published bytes, not that
+    any physical delivery happened."""
+    raw = _read_raw(root / MANIFEST, MANIFEST_LIMIT, "local verify-manifest.json", GET_REFERENCE)
+    if sha256(raw).hexdigest() != MANIFEST_SHA256:
+        raise ReceiptRefused("The local verify-manifest.json is not the published manifest. " + GET_REFERENCE)
+    pins = _parse(raw, "local verify-manifest.json", GET_REFERENCE)["files"]
+    references = []
+    for relative, what in ((STRICT, "local strict receipt"), (PAIRED, "local paired receipt")):
+        raw = _read_raw(root / relative, RECEIPT_LIMIT, what, GET_REFERENCE)
+        if sha256(raw).hexdigest() != pins[relative]:
+            raise ReceiptRefused(f"The {what} does not match the published manifest. " + GET_REFERENCE)
+        references.append(_parse(raw, what, GET_REFERENCE))
+    return tuple(references)
 
 
 def _well_formed(receipt):
@@ -85,9 +120,7 @@ def load_risk_receipt(path):
 
 def _checked(args):
     receipt = load_risk_receipt(args.receipt)
-    reference = args.root / "receipts"
-    baseline = _read(reference / "strict.json", RECEIPT_LIMIT, "local strict receipt", GET_SOURCE)
-    paired = _read(reference / "paired-promises.json", RECEIPT_LIMIT, "local paired receipt", GET_SOURCE)
+    baseline, paired = load_references(args.root)
     snapshot = _read(args.snapshot, SNAPSHOT_LIMIT, "snapshot", GET_SNAPSHOT)
     if not (isinstance(snapshot, dict) and isinstance(snapshot.get("lots"), list)
             and isinstance(snapshot.get("orders"), list)):
