@@ -176,6 +176,37 @@
   overflow-wrap: anywhere;
 }
 
+.ve-panel .ve-trace {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border, #ddd7cc);
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ve-panel .ve-trace-title {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text, #1c1917);
+  overflow-wrap: anywhere;
+}
+
+.ve-panel ul.ve-trace-list {
+  margin: 0;
+  padding: 0 0 0 12px;
+  list-style: none;
+  border-inline-start: 2px solid var(--border, #ddd7cc);
+  display: grid;
+  gap: 4px;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--text, #1c1917);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .ve-panel ul.ve-gap-days {
   margin: 0 0 6px;
   padding: 0 0 0 12px;
@@ -275,4 +306,12 @@
   .cta-row #verify-evidence-btn {
     width: 100%;
   }
+}
+
+.ve-panel .ve-trace-path {
+  display: block;
+  font-size: 0.8rem;
+  color: inherit;
+  overflow-wrap: anywhere;
+  user-select: all;
 }

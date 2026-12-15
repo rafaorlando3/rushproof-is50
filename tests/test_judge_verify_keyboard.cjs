@@ -76,6 +76,10 @@ function bootVerifyEvidence(fetchImpl, lang = "en", opts = {}) {
         if (disabled) return;
         return Promise.all((listeners.get("click") || []).map(fn => fn({ target: el })));
       },
+      dispatchEvent(ev) {
+        const event = typeof ev === "string" ? { type: ev, target: el } : ev;
+        return Promise.all((listeners.get(event.type) || []).map((fn) => fn(event)));
+      },
       replaceChildren(...items) {
         for (const old of children) if (old && typeof old === "object") old.parentNode = null;
         children.length = 0;
@@ -599,4 +603,158 @@ test("IS50-PROVA-2350-CLAREZA: .ve-gap-text distinguishes 131 covered orders fro
     assert.match(text, excluded3Re, `${lang}: must explicitly scope the 9 PART004 shortage to the 3 excluded orders`);
     assert.doesNotMatch(text, /\+7|\+9|\b133\b|\b134\b/, `${lang}: must not introduce extra scenario counts`);
   }
+});
+
+// IS50-ORIGEM-0308 · .ve-trace inside the closed .ve-gap: why one 18 Dec order is back in the paired plan
+// (alternative.allocations: fc94b526 takes PART001 from the simulated receipt, 26 days left vs the > 21 rule)
+// while b6e91426, same day, stays out (pre-computed shortage: 4 PART004). Facts only, never exact wording.
+const cssTraceSource = fs.readFileSync(path.join(demoDir, "verify-evidence.css"), "utf8");
+const TRACE_LANGS = ["en", "pt-BR", "es", "zh-Hans"];
+const STRICT_DEFAULT = { withControls: true, strictSelected: "true", stressValue: "0" };
+const hasClass = (node, name) => String(node.className || "").split(/\s+/).includes(name);
+const gapsOf = (env) => findNodes(env.panel, (n) => n.tagName === "DETAILS" && hasClass(n, "ve-gap"));
+const tracesOf = (env) => findNodes(env.panel, (n) => hasClass(n, "ve-trace"));
+const FORBIDDEN = [
+  [/in production|em produ[cç][aã]o|en producci[oó]n|生产中|已投产/i, "production claim"],
+  [/released|liberad|已释放|已下达/i, "released order claim"],
+  [/\blive\b|ao vivo|en vivo|实时/i, "live SCO claim"],
+  [/FEFO[^.。]*(\blost\b|perdeu|perdi[oó]|丢失|失去)/i, "FEFO lost the order"],
+  [/\benough\b|sufficient|bastam|basta\b|bastan|suficiente|足够|足以/i, "three units suffice"],
+  [/swap|replac|troc|substitu|reemplaz|intercambi|替换|交换|换成/i, "one order swapped for the other"],
+  [/—/, "em dash"],
+];
+
+// Smallest node whose text holds the value, so each fact can be tied to its own block.
+function deepestHolding(root, value) {
+  let best = null;
+  findNodes(root, (n) => typeof n === "object" && collectText(n).includes(value)).forEach((n) => {
+    if (!best || collectText(n).length < collectText(best).length) best = n;
+  });
+  return best;
+}
+
+async function verifiedTrace(lang, opts = STRICT_DEFAULT, calls = []) {
+  const env = bootVerifyEvidence(async (url) => { calls.push(String(url)); return readLocalAsset(url); }, lang, opts);
+  await env.btn.click();
+  await flushTick();
+  return env;
+}
+
+test("IS50-ORIGEM-0308: one .ve-trace inside the closed .ve-gap states the recorded allocation facts in 4 languages", async () => {
+  const texts = new Set();
+  for (const lang of TRACE_LANGS) {
+    const calls = [];
+    const env = await verifiedTrace(lang, STRICT_DEFAULT, calls);
+    const [gap] = gapsOf(env);
+    assert.ok(gap, `${lang}: .ve-gap rendered`);
+    assert.equal(gap.open, false, `${lang}: nothing new in the first view, the detail stays closed`);
+    const traces = tracesOf(env);
+    assert.equal(traces.length, 1, `${lang}: exactly one .ve-trace`);
+    assert.ok(findNodes(gap, (n) => n === traces[0]).length === 1, `${lang}: .ve-trace lives inside .ve-gap`);
+    assert.equal(calls.length, 7, `${lang}: no request beyond the manifest and six files`);
+    assert.deepEqual(findNodes(traces[0], (n) => n.tagName === "A" || n.tagName === "BUTTON"), [], `${lang}: no link or button`);
+    const text = collectText(traces[0]);
+    const paired = readLocalAsset("receipts/paired-promises.json");
+    const receipt = await paired.json();
+    const path = text.match(/alternative\.allocations\[(\d+)\]/);
+    assert.ok(path, lang + ": a precise path is visible");
+    const row = receipt.alternative.allocations[Number(path[1])];
+    assert.equal(row.order_id, "fc94b526-da28-40a7-94d3-beedbe5f10e9");
+    assert.equal(row.lot_id, receipt.receipt.id);
+    assert.equal(row.quantity, 3);
+    for (const fact of ["fc94b526", "alternative.allocations", "PART001", "b6e91426", "PART004"]) {
+      assert.ok(text.includes(fact), `${lang}: mentions ${fact}`);
+    }
+    assert.match(text, /(^|\D)26(\D|$)/, `${lang}: days left computed from 18 Dec to 13 Jan`);
+    assert.match(text, /(^|\D)21(\D|$)/, `${lang}: compared with the strict > 21 day rule`);
+    assert.match(text, /(^|\D)3(\D|$)/, `${lang}: the allocated quantity from the receipt`);
+    assert.match(text, /(^|\D)4(\D|$)/, `${lang}: the pre-computed shortage`);
+    assert.match(text, /hypothe|simulat|hipot|simulad|假设|模拟/i, `${lang}: the receipt stays hypothetical`);
+    for (const [pattern, why] of FORBIDDEN) assert.doesNotMatch(text, pattern, `${lang}: no ${why}`);
+    texts.add(text);
+  }
+  assert.equal(texts.size, TRACE_LANGS.length, "four localized texts");
+});
+
+test("IS50-ORIGEM-0308: the two sources stay distinct blocks", async () => {
+  for (const lang of TRACE_LANGS) {
+    const env = await verifiedTrace(lang);
+    const [trace] = tracesOf(env);
+    assert.ok(trace, `${lang}: trace present`);
+    const restored = deepestHolding(trace, "fc94b526");
+    const shortage = deepestHolding(trace, "b6e91426");
+    assert.ok(restored && shortage && restored !== shortage, `${lang}: the restored order and the order still out sit in separate blocks`);
+    const [a, b] = [collectText(restored), collectText(shortage)];
+    assert.ok(a.includes("alternative.allocations") && a.includes("PART001"), `${lang}: restored order cites the receipt allocation`);
+    assert.ok(!a.includes("b6e91426") && !a.includes("PART004"), `${lang}: restored block does not borrow the shortage`);
+    assert.ok(b.includes("PART004") && !b.includes("alternative.allocations") && !b.includes("fc94b526"),
+      `${lang}: the order still out cites the pre-computed shortage, not the allocation`);
+  }
+});
+
+test("IS50-ORIGEM-0308: copy computes quantity and days, uses safe text and wraps at 320 px", () => {
+  assert.doesNotMatch(scriptSource, /\b26\s*(days|dias|días|天)|\b3\s*(units?|unidades)?\s*(de\s+)?PART001/i, "no fixed day count or quantity in the copy");
+  assert.equal((scriptSource.match(/innerHTML|insertAdjacentHTML|outerHTML/g) || []).length, 0, "text nodes only");
+  assert.match(cssTraceSource, /\.ve-trace[^{}]*\{[^}]*(overflow-wrap:\s*anywhere|word-break:\s*break-(all|word))/, "long IDs and paths wrap");
+});
+
+test("IS50-ORIGEM-0308 negative: other tab, other scenario, missing controls, failure or rehashed receipt show no trace", async () => {
+  for (const [label, opts] of [
+    ["inclusive", { withControls: true, strictSelected: "false", stressValue: "0" }],
+    ["scenario 1", { withControls: true, strictSelected: "true", stressValue: "1" }],
+    ["no controls", { withControls: false }],
+  ]) {
+    const env = await verifiedTrace("en", opts);
+    assert.equal(tracesOf(env).length, 0, `${label}: no trace`);
+  }
+  const failed = bootVerifyEvidence(async (url) => (String(url).endsWith("verify-manifest.json") ? { ok: false, status: 503 } : readLocalAsset(url)), "en", STRICT_DEFAULT);
+  await failed.btn.click();
+  assert.equal(tracesOf(failed).length, 0, "failed check: no trace");
+  const raw = await readLocalAsset("receipts/paired-promises.json").json();
+  raw.alternative.allocations = raw.alternative.allocations.map((line) => ({ ...line }));
+  const changed = Buffer.from(JSON.stringify(raw));
+  const digest = require("node:crypto").createHash("sha256").update(changed).digest("hex");
+  const rehashed = bootVerifyEvidence(async (url) => {
+    if (String(url).endsWith("verify-manifest.json")) {
+      const manifest = await readLocalAsset(url).json();
+      manifest.files["receipts/paired-promises.json"] = digest;
+      return { ok: true, json: async () => manifest };
+    }
+    if (String(url).endsWith("receipts/paired-promises.json")) return { ok: true, arrayBuffer: async () => Uint8Array.from(changed).buffer };
+    return readLocalAsset(url);
+  }, "en", STRICT_DEFAULT);
+  await rehashed.btn.click();
+  assert.equal(tracesOf(rehashed).length, 0, "re-serialized receipt with a matching new manifest: no trace");
+});
+
+test("IS50-ORIGEM-0308 lifecycle: scenario, tab and language changes keep one trace only where allowed", async () => {
+  const env = await verifiedTrace("en");
+  const english = collectText(tracesOf(env)[0]);
+  env.stressChoice.value = "1";
+  env.doc.dispatchEvent({ type: "change", target: env.stressChoice });
+  await flushTick();
+  assert.equal(tracesOf(env).length, 0, "scenario 1 hides the trace");
+  env.stressChoice.value = "0";
+  env.doc.dispatchEvent({ type: "change", target: env.stressChoice });
+  await flushTick();
+  assert.equal(tracesOf(env).length, 1, "scenario 0 restores one trace");
+  env.tabStrict.setAttribute("aria-selected", "false");
+  env.tabInclusive.setAttribute("aria-selected", "true");
+  await env.tablist.click();
+  await flushTick();
+  assert.equal(tracesOf(env).length, 0, "inclusive hides the trace");
+  env.tabStrict.setAttribute("aria-selected", "true");
+  env.tabInclusive.setAttribute("aria-selected", "false");
+  await env.tablist.click();
+  await flushTick();
+  env.langSelect.value = "es";
+  await env.langSelect.dispatchEvent({ type: "change", target: env.langSelect });
+  await flushTick();
+  const traces = tracesOf(env);
+  assert.equal(traces.length, 1, "one trace after language change");
+  assert.notEqual(collectText(traces[0]), english, "trace follows the language");
+  await env.btn.click();
+  await flushTick();
+  assert.equal(tracesOf(env).length, 1, "repeat verification keeps a single trace");
+  assert.equal(gapsOf(env)[0].open, false, "detail closed again after repeat");
 });

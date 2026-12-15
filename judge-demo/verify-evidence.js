@@ -37,6 +37,7 @@
     snapshot: "c8b3f84a8cdf0557f59820021637b744f62cf765127c6f146865b2700dacc734",
     caseId: "50e1fd5c-cc22-4c90-be89-cb95d2ae6820",
     planOrders: 131,
+    missingSku: "PART004",
     receipt: Object.freeze({ sku: "PART001", quantity: 117, available_on: "2026-12-11", expires_on: "2027-01-13" }),
     items: Object.freeze([
       Object.freeze({ id: "5dd8951b-60b0-4d25-847c-741a3a5fadbe", ship_by: "2026-12-17", units: 3 }),
@@ -73,6 +74,9 @@
       gapUnits: "{count}",
       gapNext: "Confirm the hypothetical PART001 expiry ({expiry}) and look for PART004 by each ship date, that day included, with over 21 days of shelf life on that date.",
       gapNote: "Pre-computed analysis, separate from the file check.",
+      traceTitle: "Paired plan · {day}",
+      traceRestored: "{code} · Restored. {qty} units of {sku} from the simulated shipment. {days} days left (> {minDays}). Receipt",
+      traceExcluded: "{code} · Still out. Short by {units} units of {missing} in the separate calculation.",
       daySep: ": ",
     }),
     "pt-BR": Object.freeze({
@@ -102,6 +106,9 @@
       gapUnits: "{count}",
       gapNext: "Confirme a validade hipotética de PART001 ({expiry}) e procure PART004 até cada envio, inclusive no dia, com mais de 21 dias de validade nessa data.",
       gapNote: "Análise pré-calculada, separada da conferência dos arquivos.",
+      traceTitle: "Plano pareado · {day}",
+      traceRestored: "{code} · Recuperado. {qty} un. de {sku} da remessa simulada. Restam {days} dias (> {minDays}). Recibo",
+      traceExcluded: "{code} · Fora. Faltam {units} un. de {missing} (cálculo separado).",
       daySep: ": ",
     }),
     es: Object.freeze({
@@ -131,6 +138,9 @@
       gapUnits: "{count}",
       gapNext: "Confirme el vencimiento hipotético de PART001 ({expiry}) y busque PART004 a más tardar el día de cada envío, con más de 21 días de vida útil en esa fecha.",
       gapNote: "Análisis precalculado, separado de la comprobación de archivos.",
+      traceTitle: "Plan pareado · {day}",
+      traceRestored: "{code} · Recuperado. {qty} uds. de {sku} del envío simulado. Quedan {days} días (> {minDays}). Recibo",
+      traceExcluded: "{code} · Fuera. Faltan {units} uds. de {missing} (cálculo aparte).",
       daySep: ": ",
     }),
     "zh-Hans": Object.freeze({
@@ -160,6 +170,9 @@
       gapUnits: "{count} 件",
       gapNext: "请确认 PART001 的假设到期日（{expiry}），并寻找最迟在各发货日当天可用、且在该日剩余保质期超过 21 天的 PART004。",
       gapNote: "预先计算的分析，与文件核验分开。",
+      traceTitle: "最迟发货日 {day}",
+      traceRestored: "{code} · 配对方案恢复了该订单。模拟到货分配了 {qty} 件 {sku}，剩余保质期为 {days} 天（> {minDays}）。回执",
+      traceExcluded: "{code} · 仍未纳入。单独预先计算的结果显示还缺 {units} 件 {missing}。",
       daySep: "：",
     }),
   });
@@ -393,7 +406,7 @@
       const sameReceipt = (r) => r && r.sku === GAP.receipt.sku && r.quantity === GAP.receipt.quantity
         && r.available_on === GAP.receipt.available_on && r.expires_on === GAP.receipt.expires_on;
       const items = exceptions && Array.isArray(exceptions.items) ? exceptions.items : [];
-      return strict.case_id === GAP.caseId && paired.case_id === GAP.caseId
+      return GAP.missingSku === "PART004" && strict.case_id === GAP.caseId && paired.case_id === GAP.caseId
         && strict.snapshot_sha256 === GAP.snapshot && paired.snapshot_sha256 === GAP.snapshot
         && sameReceipt(strict.receipt) && sameReceipt(paired.receipt) && paired.physical_expiry_confirmed === false
         && paired.alternative && paired.alternative.orders === GAP.planOrders
@@ -401,6 +414,48 @@
         && GAP.items.every((g, i) => items[i] && items[i].id === g.id && items[i].ship_by === g.ship_by);
     } catch {
       return false;
+    }
+  }
+
+  function extractSameDayTrace(paired) {
+    try {
+      const targetDay = "2026-12-18";
+      const restoredId = "fc94b526-da28-40a7-94d3-beedbe5f10e9";
+      const alt = paired && paired.alternative;
+      const rec = paired && paired.receipt;
+      const pol = paired && paired.policy;
+      if (!alt || !rec || !pol || !Array.isArray(alt.restored_fefo) || !Array.isArray(alt.allocations)) return null;
+      const restoredEntry = alt.restored_fefo.find((r) => r && r.id === restoredId && r.ship_by === targetDay);
+      if (!restoredEntry || rec.id !== `hypothetical:${GAP.caseId}:full_quantity`) return null;
+      const matchingAllocs = alt.allocations.filter((a) => a && a.order_id === restoredId && a.lot_id === rec.id);
+      if (matchingAllocs.length !== 1) return null;
+      const qty = matchingAllocs[0].quantity;
+      if (!Number.isSafeInteger(qty) || qty <= 0 || qty > rec.quantity) return null;
+      const expMs = Date.parse(`${rec.expires_on}T00:00:00Z`);
+      const shipMs = Date.parse(`${targetDay}T00:00:00Z`);
+      if (!Number.isFinite(expMs) || !Number.isFinite(shipMs)) return null;
+      const daysLeft = Math.round((expMs - shipMs) / 86400000);
+      const minDays = pol.minimum_days;
+      if (!Number.isInteger(minDays) || daysLeft <= minDays) return null;
+      // gapBound already matched every excluded order and date to the pinned receipts.
+      // The residual SKU and units are from the separate offline calculation.
+      const excluded = GAP.items.filter((g) => g.ship_by === targetDay);
+      if (excluded.length !== 1) return null;
+      const [excludedGap] = excluded;
+      if (!excludedGap || !Number.isInteger(excludedGap.units) || excludedGap.units <= 0) return null;
+      return {
+        day: targetDay,
+        restoredCode: restoredId.slice(0, 8),
+        qty,
+        allocationIndex: alt.allocations.indexOf(matchingAllocs[0]),
+        sku: rec.sku,
+        daysLeft,
+        minDays,
+        excludedCode: excludedGap.id.slice(0, 8),
+        excludedUnits: excludedGap.units,
+      };
+    } catch {
+      return null;
     }
   }
 
@@ -541,6 +596,26 @@
         el("p", "ve-gap-text", t("gapNext", { expiry: formatDay(GAP.receipt.expires_on, true) })),
         el("p", "ve-gap-note", t("gapNote")),
       );
+      if (state.trace) {
+        const dayText = formatDay(state.trace.day, false);
+        const trace = el("div", "ve-trace");
+        const list = el("ul", "ve-trace-list");
+        const restored = el("li", "", t("traceRestored", {
+          code: state.trace.restoredCode,
+          qty: state.trace.qty,
+          sku: state.trace.sku,
+          days: state.trace.daysLeft,
+          minDays: state.trace.minDays,
+        }));
+        restored.append(el("code", "ve-trace-path", `alternative.allocations[${state.trace.allocationIndex}]`));
+        list.append(restored, el("li", "", t("traceExcluded", {
+          code: state.trace.excludedCode,
+          units: state.trace.excludedUnits,
+          missing: GAP.missingSku,
+        })));
+        trace.append(el("p", "ve-trace-title", t("traceTitle", { day: dayText })), list);
+        details.append(trace);
+      }
       return details;
     }
 
@@ -747,6 +822,7 @@
           let reconcile = null;
           let exceptions = null;
           let gap = false;
+          let trace = null;
           const strictItem = items.find((it) => it.path === STRICT_PATH);
           const pairedItem = items.find((it) => it.path === PAIRED_PATH);
           if (
@@ -769,16 +845,18 @@
                   if (checked.exceptions && checked.exceptions.items.length === candidate.removed) {
                     exceptions = checked.exceptions;
                     gap = gapBound(strictObj, pairedObj, exceptions);
+                    if (gap) trace = extractSameDayTrace(pairedObj);
                   }
                 }
               } catch {
                 reconcile = null;
                 exceptions = null;
                 gap = false;
+                trace = null;
               }
             }
           }
-          state = { kind: "verified", reasonKey: "", items, reconcile, exceptions, gap };
+          state = { kind: "verified", reasonKey: "", items, reconcile, exceptions, gap, trace };
         } else if (items.some((it) => !it.ok && it.computed)) {
           state = { kind: "mismatch", reasonKey: "reasonMismatch", items, reconcile: null };
         } else {
