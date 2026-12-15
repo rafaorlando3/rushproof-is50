@@ -29,6 +29,21 @@
   // Above this many FEFO exceptions the counts stay, but no list is shown.
   const MAX_EXCEPTIONS = 5;
   const TIMEOUT_MS = 8000;
+  // Pre-computed and read-only: what the three FEFO promises above still lack in the strict paired
+  // simulation that keeps every line of its 131 orders (source: vinculos-2319/qa/bound.json). It is shown
+  // only when the pinned strict and paired receipt bytes, the snapshot, the hypothetical receipt and the
+  // exact three orders with their dates all match. It is not recalculated from the six files.
+  const GAP = Object.freeze({
+    snapshot: "c8b3f84a8cdf0557f59820021637b744f62cf765127c6f146865b2700dacc734",
+    caseId: "50e1fd5c-cc22-4c90-be89-cb95d2ae6820",
+    planOrders: 131,
+    receipt: Object.freeze({ sku: "PART001", quantity: 117, available_on: "2026-12-11", expires_on: "2027-01-13" }),
+    items: Object.freeze([
+      Object.freeze({ id: "5dd8951b-60b0-4d25-847c-741a3a5fadbe", ship_by: "2026-12-17", units: 3 }),
+      Object.freeze({ id: "b6e91426-7a31-403d-a68d-487e4df18dd3", ship_by: "2026-12-18", units: 4 }),
+      Object.freeze({ id: "f43b0052-bf32-4527-8fd3-e762343e0610", ship_by: "2026-12-19", units: 2 }),
+    ]),
+  });
 
   const COPY = Object.freeze({
     en: Object.freeze({
@@ -51,6 +66,12 @@
       reconcileOk: "Strict paired plan vs FEFO · {kept} orders in both, {added} only in the paired plan, {removed} only in FEFO.",
       reconcileInconclusive: "Strict rule · Could not match the orders in the two receipts for this version.",
       exceptionsLabel: "To review: FEFO promises outside the paired plan, with a hypothetical expiry of {expiry}, not confirmed.",
+      gapSummary: "What is missing for the three orders?",
+      gapBody: "Original queue: PART001 was missing. Keeping the 131 simulated orders, {total} PART004 units are missing:",
+      gapUnits: "{count}",
+      gapNext: "Confirm the hypothetical PART001 expiry ({expiry}) and look for PART004 by each ship date, that day included, with over 21 days of shelf life on that date.",
+      gapNote: "Pre-computed analysis, separate from the file check.",
+      daySep: ": ",
     }),
     "pt-BR": Object.freeze({
       btnIdle: "Verificar evidência publicada",
@@ -72,6 +93,12 @@
       reconcileOk: "Pareado e FEFO na regra estrita · {kept} pedidos em comum, {added} só no pareado, {removed} só no FEFO.",
       reconcileInconclusive: "Regra estrita · Não foi possível conferir os pedidos nos dois recibos desta versão.",
       exceptionsLabel: "Para revisar: promessas FEFO fora do plano pareado, com validade hipotética de {expiry}, não confirmada.",
+      gapSummary: "O que falta para os três pedidos?",
+      gapBody: "Fila original: faltava PART001. Mantendo os 131 pedidos da simulação, faltam {total} unidades de PART004:",
+      gapUnits: "{count}",
+      gapNext: "Confirme a validade hipotética de PART001 ({expiry}) e procure PART004 até cada envio, inclusive no dia, com mais de 21 dias de validade nessa data.",
+      gapNote: "Análise pré-calculada, separada da conferência dos arquivos.",
+      daySep: ": ",
     }),
     es: Object.freeze({
       btnIdle: "Verificar evidencia publicada",
@@ -93,6 +120,12 @@
       reconcileOk: "Plan emparejado y FEFO con regla estricta · {kept} pedidos en común, {added} solo en el emparejado, {removed} solo en FEFO.",
       reconcileInconclusive: "Regla estricta · No se pudieron cotejar los pedidos de los dos comprobantes de esta versión.",
       exceptionsLabel: "Para revisar: promesas FEFO fuera del plan emparejado, con vencimiento hipotético del {expiry}, sin confirmar.",
+      gapSummary: "¿Qué falta para los tres pedidos?",
+      gapBody: "Cola original: faltaba PART001. Manteniendo los 131 pedidos simulados, faltan {total} unidades de PART004:",
+      gapUnits: "{count}",
+      gapNext: "Confirme el vencimiento hipotético de PART001 ({expiry}) y busque PART004 a más tardar el día de cada envío, con más de 21 días de vida útil en esa fecha.",
+      gapNote: "Análisis precalculado, separado de la comprobación de archivos.",
+      daySep: ": ",
     }),
     "zh-Hans": Object.freeze({
       btnIdle: "核验已发布证据",
@@ -114,6 +147,12 @@
       reconcileOk: "严格规则 · 两个方案共同满足 {kept} 个订单，仅配对方案满足 {added} 个，仅 FEFO 满足 {removed} 个。",
       reconcileInconclusive: "严格规则 · 无法核对此版本两份凭证中的订单。",
       exceptionsLabel: "待复核：配对方案未满足的 FEFO 承诺，到期日 {expiry} 为假设，未经确认。",
+      gapSummary: "这三个订单还缺什么？",
+      gapBody: "原始队列：缺少 PART001。保留模拟中的 131 个订单后，还缺 {total} 件 PART004：",
+      gapUnits: "{count} 件",
+      gapNext: "请确认 PART001 的假设到期日（{expiry}），并寻找最迟在各发货日当天可用、且在该日剩余保质期超过 21 天的 PART004。",
+      gapNote: "预先计算的分析，与文件核验分开。",
+      daySep: "：",
     }),
   });
 
@@ -339,6 +378,24 @@
     );
   }
 
+  // True only when both verified receipts carry exactly the case, snapshot, hypothesis, plan size and the
+  // three dated FEFO promises the pre-computed analysis was made for.
+  function gapBound(strict, paired, exceptions) {
+    try {
+      const sameReceipt = (r) => r && r.sku === GAP.receipt.sku && r.quantity === GAP.receipt.quantity
+        && r.available_on === GAP.receipt.available_on && r.expires_on === GAP.receipt.expires_on;
+      const items = exceptions && Array.isArray(exceptions.items) ? exceptions.items : [];
+      return strict.case_id === GAP.caseId && paired.case_id === GAP.caseId
+        && strict.snapshot_sha256 === GAP.snapshot && paired.snapshot_sha256 === GAP.snapshot
+        && sameReceipt(strict.receipt) && sameReceipt(paired.receipt) && paired.physical_expiry_confirmed === false
+        && paired.alternative && paired.alternative.orders === GAP.planOrders
+        && exceptions.expiry === GAP.receipt.expires_on && items.length === GAP.items.length
+        && GAP.items.every((g, i) => items[i] && items[i].id === g.id && items[i].ship_by === g.ship_by);
+    } catch {
+      return false;
+    }
+  }
+
   function decodeJsonBytes(buf) {
     if (!buf || typeof TextDecoder !== "function") return null;
     try {
@@ -368,6 +425,8 @@
     // can add or remove only them, without rebuilding the panel, moving focus or closing details.
     let recNode = null;
     let exNodes = null;
+    // The closed "what is still missing" detail right after the exception list, when it applies.
+    let gapNode = null;
 
     function t(key, vars) {
       const dict = COPY[locale] || COPY.en;
@@ -388,6 +447,13 @@
       const choice = document.getElementById("stress-choice");
       if (choice && choice.value !== "0") return false;
       return true;
+    }
+
+    // The pre-computed analysis needs both controls on screen: the strict tab selected and the default scenario.
+    function viewAllowsGap() {
+      const strictTab = document.getElementById("tab-strict");
+      const choice = document.getElementById("stress-choice");
+      return Boolean(strictTab && strictTab.getAttribute("aria-selected") === "true" && choice && choice.value === "0");
     }
 
     function formatDay(iso, withYear) {
@@ -417,24 +483,66 @@
       return [label, ul];
     }
 
-    // Add or remove only the exception nodes. Falls back to a full render where the
-    // engine cannot insert after a node.
+    function buildGap() {
+      if (!state.gap || !exNodes || !viewAllowsGap()) return null;
+      const total = GAP.items.reduce((sum, item) => sum + item.units, 0);
+      const details = el("details", "ve-gap");
+      // One short line per ship date, so each date reads with its own quantity.
+      const days = el("ul", "ve-gap-days");
+      for (const item of GAP.items) {
+        const li = el("li", "");
+        const time = el("time", "", formatDay(item.ship_by, false));
+        time.setAttribute("datetime", item.ship_by);
+        li.append(time, el("span", "", t("daySep") + t("gapUnits", { count: item.units })));
+        days.append(li);
+      }
+      details.append(
+        el("summary", "ve-gap-summary", t("gapSummary")),
+        el("p", "ve-gap-text", t("gapBody", { total })),
+        days,
+        el("p", "ve-gap-text", t("gapNext", { expiry: formatDay(GAP.receipt.expires_on, true) })),
+        el("p", "ve-gap-note", t("gapNote")),
+      );
+      return details;
+    }
+
+    // Add or remove only the exception nodes and the detail after them. Falls back to a full
+    // render where the engine cannot insert after or remove a node.
     function syncExceptions() {
       if (state.kind !== "verified" || !recNode) return;
       const want = Boolean(state.reconcile && state.exceptions && viewAllowsExceptions());
       const have = Boolean(exNodes);
-      if (want === have) return;
-      if (want) {
-        const next = buildExceptions();
-        if (!next) return;
-        if (typeof recNode.after !== "function") { render(); return; }
-        recNode.after(next[0], next[1]);
-        exNodes = next;
+      if (want !== have) {
+        if (want) {
+          const next = buildExceptions();
+          if (!next) return;
+          if (typeof recNode.after !== "function") { render(); return; }
+          recNode.after(next[0], next[1]);
+          exNodes = next;
+        } else {
+          if (typeof exNodes[0].remove !== "function" || (gapNode && typeof gapNode.remove !== "function")) {
+            render();
+            return;
+          }
+          if (gapNode) gapNode.remove();
+          gapNode = null;
+          exNodes[0].remove();
+          exNodes[1].remove();
+          exNodes = null;
+        }
+      }
+      const wantGap = Boolean(exNodes && state.gap && viewAllowsGap());
+      if (wantGap === Boolean(gapNode)) return;
+      if (wantGap) {
+        const node = buildGap();
+        if (!node) return;
+        if (typeof exNodes[1].after !== "function") { render(); return; }
+        exNodes[1].after(node);
+        gapNode = node;
       } else {
-        if (typeof exNodes[0].remove !== "function") { render(); return; }
-        exNodes[0].remove();
-        exNodes[1].remove();
-        exNodes = null;
+        if (typeof gapNode.remove !== "function") { render(); return; }
+        gapNode.remove();
+        gapNode = null;
       }
     }
 
@@ -455,8 +563,11 @@
       else btn.removeAttribute("aria-disabled");
       btn.setAttribute("aria-busy", running ? "true" : "false");
 
+      // A language change keeps an open detail open. Every other rebuild starts it closed.
+      const gapWasOpen = Boolean(gapNode && gapNode.open && state.kind === "verified");
       recNode = null;
       exNodes = null;
+      gapNode = null;
       if (state.kind === "idle") {
         panel.hidden = true;
         panel.replaceChildren();
@@ -494,6 +605,11 @@
         recNode = recEl;
         exNodes = buildExceptions();
         if (exNodes) panel.append(exNodes[0], exNodes[1]);
+        gapNode = buildGap();
+        if (gapNode) {
+          if (gapWasOpen) gapNode.open = true;
+          panel.append(gapNode);
+        }
       }
       panel.append(el("p", "ve-scope", t("scopeNote")));
 
@@ -588,6 +704,7 @@
         } else if (items.every((it) => it.ok) && items.length === FIXED_PATHS.length) {
           let reconcile = null;
           let exceptions = null;
+          let gap = false;
           const strictItem = items.find((it) => it.path === STRICT_PATH);
           const pairedItem = items.find((it) => it.path === PAIRED_PATH);
           if (
@@ -609,15 +726,17 @@
                   };
                   if (checked.exceptions && checked.exceptions.items.length === candidate.removed) {
                     exceptions = checked.exceptions;
+                    gap = gapBound(strictObj, pairedObj, exceptions);
                   }
                 }
               } catch {
                 reconcile = null;
                 exceptions = null;
+                gap = false;
               }
             }
           }
-          state = { kind: "verified", reasonKey: "", items, reconcile, exceptions };
+          state = { kind: "verified", reasonKey: "", items, reconcile, exceptions, gap };
         } else if (items.some((it) => !it.ok && it.computed)) {
           state = { kind: "mismatch", reasonKey: "reasonMismatch", items, reconcile: null };
         } else {

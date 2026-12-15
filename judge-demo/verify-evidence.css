@@ -20,6 +20,7 @@
 
 #verify-evidence-btn,
 .ve-summary,
+.ve-gap-summary,
 #prov-jump {
   scroll-margin-block: 8px;
 }
@@ -122,11 +123,38 @@
   color: inherit;
 }
 
-.ve-scope {
+.ve-scope,
+.ve-panel .ve-gap-note {
   margin: 0;
   font-size: 0.8rem;
   color: var(--muted, #57534e);
   line-height: 1.4;
+}
+
+.ve-panel .ve-gap-text {
+  margin: 4px 0 6px;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--text, #1c1917);
+  overflow-wrap: anywhere;
+}
+
+.ve-panel ul.ve-gap-days {
+  margin: 0 0 6px;
+  padding: 0 0 0 12px;
+  list-style: none;
+  border-inline-start: 2px solid var(--accent, #1d5b4c);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--text, #1c1917);
+}
+
+.ve-panel ul.ve-gap-days time {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .ve-panel[data-state="inconclusive"] .ve-scope,
@@ -140,12 +168,14 @@
   font-size: 0.82rem;
 }
 
-.ve-details {
+.ve-details,
+.ve-panel .ve-gap {
   border-top: 1px solid var(--border, #ddd7cc);
   padding-top: 8px;
 }
 
-.ve-summary {
+.ve-summary,
+.ve-panel .ve-gap-summary {
   min-height: 44px;
   display: inline-flex;
   align-items: center;

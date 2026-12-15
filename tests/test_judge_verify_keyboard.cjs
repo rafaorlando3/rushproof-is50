@@ -25,8 +25,9 @@ function readLocalAsset(url) {
   };
 }
 
-function bootVerifyEvidence(fetchImpl, lang = "en") {
+function bootVerifyEvidence(fetchImpl, lang = "en", opts = {}) {
   const byId = new Map();
+  const docListeners = new Map();
   let activeElement = null;
 
   function makeElement(tag, id = "") {
@@ -43,6 +44,7 @@ function bootVerifyEvidence(fetchImpl, lang = "en") {
       title: "",
       hidden: false,
       open: false,
+      parentNode: null,
       children,
       get disabled() { return disabled; },
       set disabled(val) {
@@ -75,10 +77,34 @@ function bootVerifyEvidence(fetchImpl, lang = "en") {
         return Promise.all((listeners.get("click") || []).map(fn => fn({ target: el })));
       },
       replaceChildren(...items) {
+        for (const old of children) if (old && typeof old === "object") old.parentNode = null;
         children.length = 0;
-        children.push(...items);
+        for (const item of items) {
+          if (item && typeof item === "object") item.parentNode = el;
+          children.push(item);
+        }
       },
-      append(...items) { children.push(...items); },
+      append(...items) {
+        for (const item of items) {
+          if (item && typeof item === "object") item.parentNode = el;
+          children.push(item);
+        }
+      },
+      after(...items) {
+        const parent = el.parentNode;
+        if (!parent) return;
+        const idx = parent.children.indexOf(el);
+        if (idx < 0) return;
+        for (const item of items) if (item && typeof item === "object") item.parentNode = parent;
+        parent.children.splice(idx + 1, 0, ...items);
+      },
+      remove() {
+        const parent = el.parentNode;
+        if (!parent) return;
+        const idx = parent.children.indexOf(el);
+        if (idx >= 0) parent.children.splice(idx, 1);
+        el.parentNode = null;
+      },
     };
     return el;
   }
@@ -95,6 +121,30 @@ function bootVerifyEvidence(fetchImpl, lang = "en") {
   langSelect.value = lang;
   for (const node of [btn, panel, provJump, langSelect]) byId.set(node.id, node);
 
+  let tablist = null;
+  let tabStrict = null;
+  let tabInclusive = null;
+  let stressChoice = null;
+  if (opts.withControls) {
+    tablist = makeElement("div", "policy-tablist");
+    byId.set(tablist.id, tablist);
+    if (opts.includeTabStrict !== false) {
+      tabStrict = makeElement("button", "tab-strict");
+      tabStrict.setAttribute("aria-selected", opts.strictSelected ?? "true");
+      byId.set(tabStrict.id, tabStrict);
+      tablist.append(tabStrict);
+    }
+    tabInclusive = makeElement("button", "tab-inclusive");
+    tabInclusive.setAttribute("aria-selected", (opts.strictSelected ?? "true") === "true" ? "false" : "true");
+    byId.set(tabInclusive.id, tabInclusive);
+    tablist.append(tabInclusive);
+    if (opts.includeStressChoice !== false) {
+      stressChoice = makeElement("select", "stress-choice");
+      stressChoice.value = opts.stressValue ?? "0";
+      byId.set(stressChoice.id, stressChoice);
+    }
+  }
+
   const doc = {
     readyState: "complete",
     body,
@@ -102,7 +152,13 @@ function bootVerifyEvidence(fetchImpl, lang = "en") {
     get activeElement() { return activeElement; },
     getElementById: (id) => byId.get(id) || null,
     createElement: (tag) => makeElement(tag),
-    addEventListener() {},
+    addEventListener(type, fn) {
+      if (!docListeners.has(type)) docListeners.set(type, []);
+      docListeners.get(type).push(fn);
+    },
+    dispatchEvent(event) {
+      for (const fn of docListeners.get(event.type) || []) fn(event);
+    },
   };
 
   const sandbox = {
@@ -126,10 +182,11 @@ function bootVerifyEvidence(fetchImpl, lang = "en") {
     Map,
     Uint8Array,
     TextDecoder,
+    Intl,
   };
 
   vm.runInNewContext(scriptSource, sandbox);
-  return { doc, body, btn, panel, provJump };
+  return { doc, body, btn, panel, provJump, langSelect, tablist, tabStrict, tabInclusive, stressChoice };
 }
 
 function isAriaDisabledCleared(btn) {
@@ -343,4 +400,156 @@ test("a new manifest cannot attach a different strict receipt to the displayed b
   const result = env.panel.children.find(el => el.getAttribute("data-reconcile"));
   assert.equal(result.getAttribute("data-reconcile"), "inconclusive");
   assert.doesNotMatch(result.textContent, /123/);
+});
+
+// IS50-MOTIVO-2335: closed-by-default <details class="ve-gap"> right after ul.ve-exceptions
+// explaining the original-queue (PART001) vs paired-simulation (9 PART004 = 3+4+2) bottleneck
+// across 4 languages, strictly gated on both controls present (tab-strict=true, stress-choice=0)
+// and verified fixed receipt bytes/hashes, with clean teardown on switch or re-verification.
+function collectText(node) {
+  if (!node) return "";
+  if (typeof node === "string") return node;
+  return [node.textContent || "", ...(node.children || []).map(collectText)].join(" ").replace(/\s+/g, " ").trim();
+}
+
+function findNodes(root, pred, out = []) {
+  if (!root || typeof root !== "object") return out;
+  if (pred(root)) out.push(root);
+  for (const child of root.children || []) findNodes(child, pred, out);
+  return out;
+}
+
+const flushTick = () => new Promise((resolve) => setTimeout(resolve, 10));
+
+test("IS50-MOTIVO-2335: verified strict default renders one closed <details class='ve-gap'> after .ve-exceptions in all 4 languages without extra fetches or +7/+9 counts", async () => {
+  const renderedByLang = new Map();
+  for (const lang of ["en", "pt-BR", "es", "zh-Hans"]) {
+    const calls = [];
+    const env = bootVerifyEvidence(async (url) => {
+      calls.push(String(url));
+      return readLocalAsset(url);
+    }, lang, { withControls: true, strictSelected: "true", stressValue: "0" });
+
+    await env.btn.click();
+    assert.equal(env.panel.getAttribute("data-state"), "verified", lang);
+    assert.equal(calls.length, 7, `${lang}: must not fetch beyond manifest + 6 files`);
+
+    const exIdx = env.panel.children.findIndex(el => el.tagName === "UL" && el.className === "ve-exceptions");
+    const gaps = findNodes(env.panel, el => el.tagName === "DETAILS" && el.className === "ve-gap");
+    assert.ok(exIdx >= 0, `${lang}: .ve-exceptions must remain present`);
+    assert.equal(gaps.length, 1, `${lang}: exactly one <details class='ve-gap'> must render`);
+    const gap = gaps[0];
+    assert.equal(env.panel.children.indexOf(gap), exIdx + 1,
+      `${lang}: <details class='ve-gap'> must appear immediately after ul.ve-exceptions`);
+    assert.equal(gap.open, false, `${lang}: <details class='ve-gap'> must be closed by default`);
+
+    const summary = gap.children.find(el => el.tagName === "SUMMARY");
+    assert.ok(summary && collectText(summary).length > 0, `${lang}: summary must be present and non-empty`);
+    const downloads = findNodes(gap, el => el.tagName === "A" || el.tagName === "BUTTON");
+    assert.deepEqual(downloads, [], `${lang}: no new download link or button inside .ve-gap`);
+
+    const bodyText = collectText(gap);
+    assert.match(bodyText, /PART001/, `${lang}: must mention original queue bottleneck PART001`);
+    assert.match(bodyText, /PART004/, `${lang}: must mention residual bottleneck PART004`);
+    assert.match(bodyText, /\b9\b/, `${lang}: must state joint residual 9 units`);
+    assert.match(bodyText, /3.*4.*2/, `${lang}: must preserve 3, 4, 2 in list order`);
+    assert.doesNotMatch(bodyText, /\+7|\+9|\b133\b|\b134\b/,
+      `${lang}: must never show extra +7/+9 scenario counts`);
+    renderedByLang.set(lang, bodyText);
+  }
+  assert.equal(new Set(renderedByLang.values()).size, 4, "all 4 languages must render distinct localized copy");
+});
+
+test("IS50-MOTIVO-2335 negative: missing controls, inclusive tab, non-zero scenario, or rehashed tampered receipt hides .ve-gap", async () => {
+  // 1) Missing tab-strict or missing stress-choice -> must NOT render .ve-gap
+  for (const [label, opts] of [
+    ["missing_both_controls", { withControls: false }],
+    ["missing_tab_strict", { withControls: true, includeTabStrict: false, stressValue: "0" }],
+    ["missing_stress_choice", { withControls: true, strictSelected: "true", includeStressChoice: false }],
+    ["inclusive_tab", { withControls: true, strictSelected: "false", stressValue: "0" }],
+    ["non_zero_scenario", { withControls: true, strictSelected: "true", stressValue: "1" }],
+  ]) {
+    const env = bootVerifyEvidence(readLocalAsset, "en", opts);
+    await env.btn.click();
+    assert.equal(env.panel.getAttribute("data-state"), "verified", label);
+    const gaps = findNodes(env.panel, el => el.tagName === "DETAILS" && el.className === "ve-gap");
+    assert.equal(gaps.length, 0, `${label}: .ve-gap must stay hidden when controls or strict/0 state are absent`);
+  }
+
+  // 2) Rehashed tampered strict.json or paired-promises.json (manifest matches tampered bytes) -> must NOT render .ve-gap
+  for (const file of ["receipts/strict.json", "receipts/paired-promises.json"]) {
+    const raw = readLocalAsset(file);
+    const obj = await raw.json();
+    obj.tamper_marker = "altered";
+    const changed = Buffer.from(JSON.stringify(obj));
+    const digest = require("node:crypto").createHash("sha256").update(changed).digest("hex");
+    const env = bootVerifyEvidence(async (url) => {
+      if (String(url).endsWith("verify-manifest.json")) {
+        const manifest = await readLocalAsset(url).json();
+        manifest.files[file] = digest;
+        return { ok: true, json: async () => manifest };
+      }
+      if (String(url).endsWith(file)) {
+        return { ok: true, arrayBuffer: async () => Uint8Array.from(changed).buffer };
+      }
+      return readLocalAsset(url);
+    }, "en", { withControls: true, strictSelected: "true", stressValue: "0" });
+
+    await env.btn.click();
+    const gaps = findNodes(env.panel, el => el.tagName === "DETAILS" && el.className === "ve-gap");
+    assert.equal(gaps.length, 0, `${file} rehashed tamper must hide .ve-gap`);
+  }
+});
+
+test("IS50-MOTIVO-2335 lifecycle: switching scenario, switching to inclusive, or repeating verification removes/closes .ve-gap cleanly", async () => {
+  const env = bootVerifyEvidence(readLocalAsset, "en", { withControls: true, strictSelected: "true", stressValue: "0" });
+  env.btn.focus();
+  await env.btn.click();
+
+  let gaps = findNodes(env.panel, el => el.tagName === "DETAILS" && el.className === "ve-gap");
+  assert.equal(gaps.length, 1);
+  assert.equal(gaps[0].open, false);
+  gaps[0].open = true;
+
+  // Switch scenario away from 0 -> .ve-gap removed
+  env.stressChoice.value = "1";
+  env.doc.dispatchEvent({ type: "change", target: env.stressChoice });
+  await flushTick();
+  assert.equal(findNodes(env.panel, el => el.tagName === "DETAILS" && el.className === "ve-gap").length, 0,
+    "switching scenario must remove .ve-gap");
+
+  // Switch back to 0 -> .ve-gap returns closed
+  env.stressChoice.value = "0";
+  env.doc.dispatchEvent({ type: "change", target: env.stressChoice });
+  await flushTick();
+  gaps = findNodes(env.panel, el => el.tagName === "DETAILS" && el.className === "ve-gap");
+  assert.equal(gaps.length, 1, "returning to scenario 0 restores .ve-gap");
+  assert.equal(gaps[0].open, false, "restored .ve-gap must return closed");
+  gaps[0].open = true;
+
+  // Switch to inclusive -> .ve-gap removed
+  env.tabStrict.setAttribute("aria-selected", "false");
+  env.tabInclusive.setAttribute("aria-selected", "true");
+  await env.tablist.click();
+  await flushTick();
+  assert.equal(findNodes(env.panel, el => el.tagName === "DETAILS" && el.className === "ve-gap").length, 0,
+    "switching to inclusive must remove .ve-gap");
+
+  // Return to strict -> .ve-gap returns closed
+  env.tabStrict.setAttribute("aria-selected", "true");
+  env.tabInclusive.setAttribute("aria-selected", "false");
+  await env.tablist.click();
+  await flushTick();
+  gaps = findNodes(env.panel, el => el.tagName === "DETAILS" && el.className === "ve-gap");
+  assert.equal(gaps.length, 1);
+  assert.equal(gaps[0].open, false);
+  gaps[0].open = true;
+
+  // Repeat verification -> .ve-gap returns closed and focus stays on #verify-evidence-btn
+  env.btn.focus();
+  await env.btn.click();
+  gaps = findNodes(env.panel, el => el.tagName === "DETAILS" && el.className === "ve-gap");
+  assert.equal(gaps.length, 1);
+  assert.equal(gaps[0].open, false, "repeat verification must reset .ve-gap to closed");
+  assert.equal(env.doc.activeElement, env.btn, "focus must remain on #verify-evidence-btn");
 });
