@@ -634,6 +634,28 @@ summary:focus-visible {
   margin: 0;
 }
 
+#paired-restored {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  min-inline-size: 0;
+}
+
+.paired-restored-item {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.paired-restored-date,
+.paired-order-code {
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+
 .paired-plan-body a,
 #expiry-jump,
 #prov-jump,

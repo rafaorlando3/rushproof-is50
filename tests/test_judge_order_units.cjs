@@ -349,3 +349,63 @@ test("inclusive keeps its risk unit and takeaway, and strict keeps the label wit
     assert.match(d2.getElementById("policy-takeaway").textContent, /^Original plan: 131 orders/, mode);
   }
 });
+
+// IS50-RETOMADA-0005 (Front A): paired-restored pairs each localized date with the 8-char short code
+// extracted from restored_fefo in the SHA-verified receipt (never hardcoded), across all 4 locales,
+// without confusing with excluded FEFO orders or breaking policy switching.
+test("IS50-RETOMADA-0005: paired-restored binds localized dates to restored_fefo 8-char codes in 4 locales without excluded IDs and respects policy switch", async () => {
+  const pairedJson = JSON.parse(pairedRaw.toString("utf-8"));
+  const expectedPairs = pairedJson.alternative.restored_fefo.map(({ id, ship_by }) => ({
+    id,
+    short: id.slice(0, 8),
+    ship_by,
+  }));
+  const excludedCodes = ["5dd8951b", "b6e91426", "f43b0052"];
+
+  const { doc } = await bootJudgeDemo({ lang: "en", pairedMode: "valid" });
+  const langSelect = doc.getElementById("lang-select");
+  const restoredEl = doc.getElementById("paired-restored");
+
+  for (const loc of ["en", "pt-BR", "es", "zh-Hans"]) {
+    langSelect.value = loc;
+    langSelect.dispatch("change", { target: langSelect });
+
+    assert.equal(doc.getElementById("paired-plan").hidden, false, loc);
+    assert.equal(restoredEl.childNodes.length, expectedPairs.length,
+      `${loc}: must use flex gap without loose separator text nodes`);
+    const items = restoredEl.children.filter((n) => n.tagName === "SPAN" && n.className.includes("paired-restored-item"));
+    assert.equal(items.length, expectedPairs.length, `${loc}: must render one atomic span per restored_fefo entry`);
+
+    for (let i = 0; i < expectedPairs.length; i += 1) {
+      const pair = expectedPairs[i];
+      const expectedDate = new Intl.DateTimeFormat(loc, {
+        day: "numeric", month: "short", timeZone: "UTC",
+      }).format(new Date(pair.ship_by));
+      const dateNode = items[i].children.find((c) => c.tagName === "SPAN" && c.className.includes("paired-restored-date"));
+      assert.ok(dateNode, `${loc}[${i}]: date must render in its own element inside the atomic column group`);
+      assert.equal(dateNode.textContent, expectedDate, `${loc}[${i}]: expected localized date "${expectedDate}"`);
+      const itemText = collectText(items[i]);
+      assert.ok(itemText.includes(expectedDate), `${loc}[${i}]: expected localized date "${expectedDate}" in "${itemText}"`);
+      assert.ok(itemText.includes(pair.short), `${loc}[${i}]: expected restored code "${pair.short}" in "${itemText}"`);
+      const codeNode = items[i].children.find((c) => c.tagName === "CODE");
+      assert.ok(codeNode, `${loc}[${i}]: short code must render inside a non-interactive <code> element`);
+      assert.equal(codeNode.textContent, pair.short, `${loc}[${i}]: code text must be first 8 chars of restored_fefo id`);
+      assert.equal(codeNode.title, pair.id, `${loc}[${i}]: code title preserves full UUID`);
+      // No interactive controls (<a> or <button>) inside paired-restored.
+      assert.equal(items[i].children.some((c) => c.tagName === "A" || c.tagName === "BUTTON"), false, loc);
+    }
+
+    const fullText = collectText(restoredEl);
+    for (const ex of excludedCodes) {
+      assert.equal(fullText.includes(ex), false, `${loc}: excluded FEFO code ${ex} must never appear in paired-restored`);
+    }
+  }
+
+  // Policy switch: inclusive hides paired-plan; returning to strict restores paired-restored cleanly.
+  const tabs = doc.getElementById("policy-tablist").children;
+  tabs.find((b) => b.id === "tab-inclusive").dispatch("click");
+  assert.equal(doc.getElementById("paired-plan").hidden, true, "inclusive hides paired-plan");
+  tabs.find((b) => b.id === "tab-strict").dispatch("click");
+  assert.equal(doc.getElementById("paired-plan").hidden, false, "strict restores paired-plan");
+  assert.ok(collectText(restoredEl).includes(expectedPairs[0].short), "strict keeps restored_fefo code after tab round-trip");
+});

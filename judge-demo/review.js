@@ -649,7 +649,22 @@
       risk: -plan.risk_delta_vs_fefo,
     });
     $("paired-restored-label").textContent = t("pairedRestored");
-    $("paired-restored").textContent = dates(plan.restored_fefo);
+    const restoredEl = $("paired-restored");
+    restoredEl.textContent = "";
+    const restoredNodes = plan.restored_fefo.map(({ id, ship_by }) => {
+      const item = document.createElement("span");
+      item.className = "paired-restored-item";
+      const dateEl = document.createElement("span");
+      dateEl.className = "paired-restored-date";
+      dateEl.textContent = formatDate(ship_by);
+      const code = document.createElement("code");
+      code.className = "paired-order-code";
+      code.textContent = id.slice(0, 8);
+      code.title = id;
+      item.append(dateEl, code);
+      return item;
+    });
+    restoredEl.replaceChildren(...restoredNodes);
     $("paired-replaced-label").textContent = t("pairedReplaced");
     $("paired-replaced").textContent = dates(plan.replaced_from_published);
     $("paired-target").textContent = t("pairedTarget", { lost: fefo - plan.kept_fefo });
@@ -672,8 +687,11 @@
       const plan = candidate.alternative;
       const before = candidate.published_plan;
       const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+      const uuidPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
       const hasDates = (value) => Array.isArray(value) && value.length === 2 &&
         value.every(({ ship_by }) => datePattern.test(ship_by) && Number.isFinite(Date.parse(ship_by)));
+      const hasRestored = (value) => hasDates(value) &&
+        value.every(({ id }) => typeof id === "string" && uuidPattern.test(id));
       if (caseData !== data || !reference || !plan || !before ||
           candidate.kind !== "rushproof_paired_promise_receipt_v1" ||
           candidate.case_id !== data.case_id || candidate.snapshot_sha256 !== data.snapshot_sha256 ||
@@ -686,7 +704,7 @@
           before.risk_delta_vs_fefo !== reference.risk_delta || plan.orders !== before.orders ||
           plan.kept_fefo !== before.kept_fefo + 2 || plan.kept_fefo > candidate.fefo_orders ||
           !Number.isInteger(plan.risk_delta_vs_fefo) || plan.risk_delta_vs_fefo >= before.risk_delta_vs_fefo ||
-          plan.target_complete !== true || !hasDates(plan.restored_fefo) || !hasDates(plan.replaced_from_published)) return;
+          plan.target_complete !== true || !hasRestored(plan.restored_fefo) || !hasDates(plan.replaced_from_published)) return;
       pairedPlan = candidate;
       renderPairedPlan();
       renderProvenance(data, data.policies.find(({ id }) => id === activePolicyId) || data.policies[0]);

@@ -310,17 +310,52 @@ class ComposeStartTests(unittest.TestCase):
     def test_enter_retries_after_the_problem_is_fixed(self):
         launcher = Launcher(self, "offline-then-online")
         parent, child = pty.openpty()
-        process = subprocess.Popen([*SHELL, str(launcher.project / "scripts" / "compose_start.sh")],
-                                   env=launcher.env, cwd=launcher.project.parent,
-                                   stdin=child, stdout=child, stderr=child, close_fds=True)
-        os.close(child)
+        open_fds = [parent, child]
+
+        def close_fd(fd):
+            if fd in open_fds:
+                open_fds.remove(fd)
+                os.close(fd)
+
+        # Cleanups run last in, first out: the child is stopped before the terminal is closed.
+        self.addCleanup(lambda: [close_fd(fd) for fd in list(open_fds)])
+        try:
+            process = subprocess.Popen([*SHELL, str(launcher.project / "scripts" / "compose_start.sh")],
+                                       env=launcher.env, cwd=launcher.project.parent,
+                                       stdin=child, stdout=child, stderr=child, close_fds=True)
+        finally:
+            close_fd(child)
+
+        def stop_child():
+            if process.poll() is None:
+                process.kill()
+            process.wait(timeout=5)
+        self.addCleanup(stop_child)
+
         output = b""
         deadline = time.monotonic() + 20
         while time.monotonic() < deadline and b"press Enter" not in output:
             if select.select([parent], [], [], 0.2)[0]:
                 output += os.read(parent, 4096)
         self.assertIn(b"press Enter", output)
-        self.assertEqual(launcher.status()["interactive"], 1)
+
+        # status.js is removed at start and rewritten by a background writer about once a second, so at the
+        # prompt it can still be missing or say "running". Wait a short monotonic time for that only. Any other
+        # state, or unreadable content, fails right away.
+        status = None
+        status_deadline = time.monotonic() + 5
+        while True:
+            try:
+                status = launcher.status()
+            except FileNotFoundError:
+                status = None
+            if (status is not None and status["result"] != "running") or time.monotonic() >= status_deadline:
+                break
+            if select.select([parent], [], [], 0.05)[0]:
+                output += os.read(parent, 4096)
+        self.assertIsNotNone(status, "status.js was not written after the Enter prompt")
+        self.assertEqual((status["result"], status["error"], status["interactive"]),
+                         ("failed", "engine_stopped", 1), status)
         Path(str(launcher.calls) + ".online").touch()
         os.write(parent, b"\n")
         while time.monotonic() < deadline and process.poll() is None:
@@ -330,7 +365,7 @@ class ComposeStartTests(unittest.TestCase):
                 except OSError:
                     break
         process.wait(timeout=5)
-        os.close(parent)
+        close_fd(parent)
         self.assertEqual(process.returncode, 0, output.decode(errors="replace"))
         self.assertIn(b"Monday panel: http://127.0.0.1:8762/monday.html", output)
         self.assertEqual(launcher.status()["result"], "ready")
