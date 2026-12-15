@@ -553,3 +553,50 @@ test("IS50-MOTIVO-2335 lifecycle: switching scenario, switching to inclusive, or
   assert.equal(gaps[0].open, false, "repeat verification must reset .ve-gap to closed");
   assert.equal(env.doc.activeElement, env.btn, "focus must remain on #verify-evidence-btn");
 });
+
+// IS50-PROVA-2350-CLAREZA: gapBody (.ve-gap-text) in all 4 languages must unambiguously state that
+// the 131 orders are already covered in the simulation and that the 9 PART004 shortfall belongs
+// solely to the 3 excluded orders (while retaining PART001 from the original queue).
+test("IS50-PROVA-2350-CLAREZA: .ve-gap-text distinguishes 131 covered orders from the 3 excluded orders lacking 9 PART004 in all 4 languages", async () => {
+  const specs = [
+    [
+      "en",
+      /(?:covers?|covered|completes?|meets?)\D{0,25}\b131\b|\b131\b\D{0,25}(?:already\s+)?(?:covered|completed|met)/i,
+      /(?:three|\b3\b)\D{0,25}(?:excluded|outside|other|unmet|displaced|omitted)/i,
+    ],
+    [
+      "pt-BR",
+      /(?:cobre|cobertos?|atende|atendidos?|completa|completos?)\D{0,25}\b131\b|\b131\b\D{0,25}(?:já\s+)?(?:cobertos?|atendidos?|completos?)/i,
+      /(?:três|tres|\b3\b)\D{0,25}(?:excluíd|excluid|fora|outr|deslocad|não atendid)/i,
+    ],
+    [
+      "es",
+      /(?:cubre|cubiertos?|atiende|atendidos?|completa|completos?)\D{0,25}\b131\b|\b131\b\D{0,25}(?:ya\s+)?(?:cubiertos?|atendidos?|completos?)/i,
+      /(?:tres|\b3\b)\D{0,25}(?:excluid|fuera|otr|desplazad|no atendid)/i,
+    ],
+    [
+      "zh-Hans",
+      /(?:已?满足|已?覆盖|已?完成)\D{0,12}131|131\D{0,12}(?:已满足|已覆盖|已完成|满足|覆盖)/,
+      /(?:(?:这\s*)?(?:3|三)\D{0,10}(?:未包含|被排除|排除|未满足|额外|其他|其余)|(?:未包含|被排除|排除|未满足|另外|其余)\D{0,10}(?:3|三))/,
+    ],
+  ];
+
+  for (const [lang, covered131Re, excluded3Re] of specs) {
+    const env = bootVerifyEvidence(readLocalAsset, lang, {
+      withControls: true, strictSelected: "true", stressValue: "0",
+    });
+    await env.btn.click();
+    const gap = findNodes(env.panel, el => el.tagName === "DETAILS" && el.className === "ve-gap")[0];
+    assert.ok(gap, `${lang}: .ve-gap must be present`);
+    const bodyEl = findNodes(gap, el => el.tagName === "P" && el.className === "ve-gap-text")[0];
+    assert.ok(bodyEl, `${lang}: first .ve-gap-text paragraph must be present`);
+    const text = collectText(bodyEl);
+
+    assert.match(text, /PART001/, `${lang}: must retain PART001 from original queue`);
+    assert.match(text, /PART004/, `${lang}: must name PART004`);
+    assert.match(text, /\b9\b|9\s*件/, `${lang}: must state 9 PART004 units`);
+    assert.match(text, covered131Re, `${lang}: must explicitly state the 131 orders are covered in the simulation`);
+    assert.match(text, excluded3Re, `${lang}: must explicitly scope the 9 PART004 shortage to the 3 excluded orders`);
+    assert.doesNotMatch(text, /\+7|\+9|\b133\b|\b134\b/, `${lang}: must not introduce extra scenario counts`);
+  }
+});
