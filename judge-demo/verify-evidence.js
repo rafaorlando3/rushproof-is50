@@ -49,6 +49,7 @@
     en: Object.freeze({
       btnIdle: "Verify published evidence",
       btnBusy: "Checking {count} files…",
+      pairedCheckExceptions: "Check the 3 unmet FEFO promises",
       pendingTitle: "Checking SHA-256 of all {count} published files…",
       verifiedTitle: "Integrity verified: {count} of {count} published files match this version's manifest.",
       mismatchTitle: "Verification failed (inconclusive): file digest mismatch.",
@@ -76,6 +77,7 @@
     "pt-BR": Object.freeze({
       btnIdle: "Verificar evidência publicada",
       btnBusy: "Verificando {count} arquivos…",
+      pairedCheckExceptions: "Conferir as 3 promessas FEFO pendentes",
       pendingTitle: "Verificando SHA-256 dos {count} arquivos publicados…",
       verifiedTitle: "Integridade conferida: {count} de {count} arquivos publicados batem com o manifesto desta versão.",
       mismatchTitle: "Verificação falhou (inconclusiva): divergência de SHA-256.",
@@ -103,6 +105,7 @@
     es: Object.freeze({
       btnIdle: "Verificar evidencia publicada",
       btnBusy: "Verificando {count} archivos…",
+      pairedCheckExceptions: "Verificar las 3 promesas FEFO pendientes",
       pendingTitle: "Verificando SHA-256 de los {count} archivos publicados…",
       verifiedTitle: "Integridad verificada: {count} de {count} archivos publicados coinciden con el manifiesto de esta versión.",
       mismatchTitle: "Verificación fallida (no concluyente): divergencia de SHA-256.",
@@ -130,6 +133,7 @@
     "zh-Hans": Object.freeze({
       btnIdle: "核验已发布证据",
       btnBusy: "正在核验 {count} 个文件…",
+      pairedCheckExceptions: "核对未覆盖的 3 项 FEFO 承诺",
       pendingTitle: "正在核验全部 {count} 个已发布文件的 SHA-256…",
       verifiedTitle: "完整性已核验：全部 {count} 个已发布文件均与本版本清单一致。",
       mismatchTitle: "核验未通过（结果不确定）：文件 SHA-256 不一致。",
@@ -416,6 +420,7 @@
   function init() {
     const btn = document.getElementById("verify-evidence-btn");
     const panel = document.getElementById("verify-evidence-panel");
+    const shortcut = document.getElementById("paired-check-exceptions");
     if (!btn || !panel) return;
 
     let locale = readLocale();
@@ -449,11 +454,25 @@
       return true;
     }
 
-    // The pre-computed analysis needs both controls on screen: the strict tab selected and the default scenario.
-    function viewAllowsGap() {
+    // The paired shortcut and the pre-computed shortage both require explicit controls: the strict tab selected and the default scenario.
+    function isStrictDefaultScenario() {
       const strictTab = document.getElementById("tab-strict");
       const choice = document.getElementById("stress-choice");
       return Boolean(strictTab && strictTab.getAttribute("aria-selected") === "true" && choice && choice.value === "0");
+    }
+
+    function canShowPairedShortcut() {
+      const pairedPanel = document.getElementById("paired-plan");
+      return Boolean(pairedPanel && !pairedPanel.hidden && isStrictDefaultScenario());
+    }
+
+    function syncShortcut() {
+      if (!shortcut) return;
+      shortcut.hidden = !canShowPairedShortcut();
+      shortcut.textContent = t("pairedCheckExceptions");
+      if (running) shortcut.setAttribute("aria-disabled", "true");
+      else shortcut.removeAttribute("aria-disabled");
+      shortcut.setAttribute("aria-busy", running ? "true" : "false");
     }
 
     function formatDay(iso, withYear) {
@@ -484,7 +503,7 @@
     }
 
     function buildGap() {
-      if (!state.gap || !exNodes || !viewAllowsGap()) return null;
+      if (!state.gap || !exNodes || !isStrictDefaultScenario()) return null;
       const total = GAP.items.reduce((sum, item) => sum + item.units, 0);
       const details = el("details", "ve-gap");
       // One short line per ship date, so each date reads with its own quantity.
@@ -531,7 +550,7 @@
           exNodes = null;
         }
       }
-      const wantGap = Boolean(exNodes && state.gap && viewAllowsGap());
+      const wantGap = Boolean(exNodes && state.gap && isStrictDefaultScenario());
       if (wantGap === Boolean(gapNode)) return;
       if (wantGap) {
         const node = buildGap();
@@ -552,6 +571,7 @@
       syncQueued = true;
       setTimeout(() => {
         syncQueued = false;
+        syncShortcut();
         syncExceptions();
       }, 0);
     }
@@ -562,6 +582,7 @@
       if (running) btn.setAttribute("aria-disabled", "true");
       else btn.removeAttribute("aria-disabled");
       btn.setAttribute("aria-busy", running ? "true" : "false");
+      syncShortcut();
 
       // A language change keeps an open detail open. Every other rebuild starts it closed.
       const gapWasOpen = Boolean(gapNode && gapNode.open && state.kind === "verified");
@@ -772,8 +793,36 @@
     }
 
     btn.addEventListener("click", runCheck);
+    if (shortcut) {
+      shortcut.addEventListener("click", () => {
+        if (running || !canShowPairedShortcut()) return;
+        if (typeof btn.focus === "function") btn.focus({ preventScroll: true });
+        if (typeof btn.scrollIntoView === "function") btn.scrollIntoView({ block: "start" });
+        if (state.kind === "verified" && state.reconcile && state.exceptions) {
+          syncExceptions();
+          return;
+        }
+        return runCheck();
+      });
+    }
 
-    // Policy tabs and the shipment scenario: listen only where they live, never the whole page.
+    // Policy tabs, paired plan visibility and shipment scenario: listen only where they live.
+    const pairedPanel = document.getElementById("paired-plan");
+    if (pairedPanel) {
+      if (typeof pairedPanel.addEventListener === "function") {
+        pairedPanel.addEventListener("toggle", syncShortcut);
+      }
+      if (typeof MutationObserver === "function") {
+        new MutationObserver(queueSync).observe(pairedPanel, {
+          attributes: true, attributeFilter: ["hidden"],
+        });
+      }
+    }
+    // The optional scenario selector may arrive after the paired receipt.
+    const stress = document.getElementById("shipment-stress");
+    if (stress && typeof MutationObserver === "function") {
+      new MutationObserver(queueSync).observe(stress, { childList: true, subtree: true });
+    }
     const tablist = document.getElementById("policy-tablist");
     if (tablist && typeof tablist.addEventListener === "function") {
       tablist.addEventListener("click", queueSync);

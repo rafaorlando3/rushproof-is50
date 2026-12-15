@@ -164,6 +164,13 @@ function bootVerifyEvidence(fetchImpl, { lang = "en", policy = "strict", include
   const btn = makeElement("button", "verify-evidence-btn");
   const panel = makeElement("div", "verify-evidence-panel");
   panel.hidden = true;
+  const paired = makeElement("details", "paired-plan");
+  const shortcut = makeElement("button", "paired-check-exceptions");
+  shortcut.hidden = true;
+  paired.append(shortcut);
+  body.append(paired);
+  byId.set(paired.id, paired);
+  byId.set(shortcut.id, shortcut);
   const provJump = makeElement("a", "prov-jump");
   const langSelect = makeElement("select", "lang-select");
   langSelect.value = lang;
@@ -246,7 +253,7 @@ function bootVerifyEvidence(fetchImpl, { lang = "en", policy = "strict", include
   };
 
   vm.runInNewContext(scriptSource, sandbox);
-  return { doc, body, btn, panel, langSelect, tablist, tabStrict, tabInclusive, policyPanel, stressChoice };
+  return { doc, body, btn, panel, paired, shortcut, provJump, langSelect, tablist, tabStrict, tabInclusive, policyPanel, stressChoice };
 }
 
 function selectPolicy(env, nextPolicy) {
@@ -416,4 +423,86 @@ test("css: verify-evidence.css scopes .ve-exceptions-label and ul.ve-exceptions 
   assert.match(cssSource, /\.ve-panel\s+ul\.ve-exceptions\s+code\s*\{[^}]*font-family:/s);
   assert.match(cssSource, /\.ve-panel\s+ul\.ve-exceptions\s+time\s*\{/s);
   assert.doesNotMatch(cssSource, /^\s*(ul|li|code|time)\s*\{/m, "no global element rules added");
+});
+
+const indexSource = fs.readFileSync(path.join(demoDir, "index.html"), "utf8");
+const reviewSource = fs.readFileSync(path.join(demoDir, "review.js"), "utf8");
+const MANIFEST_RE = /verify-manifest\.json/;
+const LANGS = ["en", "pt-BR", "es", "zh-Hans"];
+const CLAIMS = /deliver|entreg|送达|交付|guarant|garant|certain|certez|top\s*5|first place|primeiro lugar|primer lugar|第一名/i;
+const THREE = /\b3\b|three|três|tres|三/i;
+
+test("the three-promise check is next to the decision and respects hidden even with .btn styles", () => {
+  assert.match(indexSource, /id="paired-target"[^>]*><\/p>\s*<button\b[^>]*id="paired-check-exceptions"[^>]*\shidden\b/);
+  assert.match(cssSource, /#paired-check-exceptions\[hidden\]\s*\{[^}]*display:\s*none;/);
+  const sources = reviewSource + scriptSource;
+  for (const { prefix } of EXPECTED_LOST) {
+    const count = sources.split(prefix).length - 1;
+    assert.ok(count <= 1, `${prefix} appears ${count} times: reuse the existing list`);
+  }
+});
+
+test("paired shortcut uses the single verifier, keeps later focus and reuses the verified list", async () => {
+  let release;
+  const gate = new Promise((resolve) => { release = resolve; });
+  const requests = [];
+  const env = bootVerifyEvidence(async (url) => {
+    requests.push(url);
+    if (MANIFEST_RE.test(url)) await gate;
+    return readLocalAsset(url);
+  });
+  assert.equal(env.shortcut.hidden, false);
+  assert.deepEqual(requests, []);
+  const check = env.shortcut.click();
+  assert.equal(env.doc.activeElement?.id, env.btn.id);
+  assert.equal(env.panel.getAttribute("data-state"), "pending");
+  assert.equal(env.shortcut.getAttribute("aria-disabled"), "true");
+  env.provJump.getBoundingClientRect = () => ({ top: 100, bottom: 144 });
+  env.provJump.focus();
+  await env.shortcut.click();
+  await env.btn.click();
+  assert.equal(requests.length, 1);
+  release();
+  await check;
+  assert.equal(env.doc.activeElement?.id, env.provJump.id);
+  assertExpectedThreeExceptions(env.panel);
+  await env.shortcut.click();
+  assert.equal(env.doc.activeElement?.id, env.btn.id);
+  assert.equal(env.panel.querySelectorAll("ul.ve-exceptions").length, 1);
+  assert.equal(requests.length, 7, "one manifest and its six files");
+});
+
+test("paired shortcut follows locale, strict policy and the default shipment", async () => {
+  const env = bootVerifyEvidence(async () => ({ ok: false, status: 503 }));
+  const labels = new Set();
+  for (const lang of LANGS) {
+    env.langSelect.value = lang;
+    await env.langSelect.dispatchEvent("change");
+    const label = env.shortcut.textContent;
+    assert.match(label, THREE);
+    assert.doesNotMatch(label, CLAIMS);
+    labels.add(label);
+  }
+  assert.equal(labels.size, LANGS.length);
+  for (const [policy, scenario, visible] of [["inclusive", "0", false], ["strict", "1", false], ["strict", "0", true]]) {
+    env.stressChoice.value = scenario;
+    await selectPolicy(env, policy);
+    await new Promise(resolve => setTimeout(resolve, 0));
+    assert.equal(env.shortcut.hidden, !visible);
+  }
+  await env.shortcut.click();
+  assert.equal(env.doc.activeElement?.id, env.btn.id);
+  assert.equal(env.panel.getAttribute("data-state"), "inconclusive");
+  assert.equal(env.panel.querySelector("ul.ve-exceptions"), null);
+});
+
+test("no shortcut without the paired plan or an explicit default scenario", async () => {
+  const env = bootVerifyEvidence(readLocalAsset, { includeStress: false });
+  assert.equal(env.shortcut.hidden, true);
+  const hidden = bootVerifyEvidence(readLocalAsset);
+  hidden.paired.hidden = true;
+  await hidden.paired.dispatchEvent("toggle");
+  assert.equal(hidden.shortcut.hidden, true);
+  await hidden.shortcut.click();
+  assert.equal(hidden.panel.hidden, true);
 });

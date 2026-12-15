@@ -1,6 +1,16 @@
 /* RushProof Browser Integrity Check Component (Neon, IS50).
  * Secondary button + aria-live integrity panel, light/dark, 320px–1440px, zero external assets. */
 
+/* The base .btn rule sets display even when the native hidden attribute is present. */
+#paired-check-exceptions[hidden] {
+  display: none;
+}
+
+#paired-check-exceptions {
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+
 .btn-secondary {
   background: var(--surface-2, #efece5);
   border-color: var(--border, #ddd7cc);
