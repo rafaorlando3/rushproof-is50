@@ -5,21 +5,122 @@ import argparse
 from collections import Counter
 import json
 from pathlib import Path
+import sys
 
 from rushproof.baseline import allocate
 from rushproof.inbound_recovery import PRIORITY_SKU
 from rushproof.oracle import score_plan
 from rushproof.recovery import residual_snapshot
 from rushproof.recovery_verify import verify
-from tools.build_judge_promise_receipt import canonical_digest, verify_export
+from tools.build_judge_promise_receipt import (
+    RECEIPT_LIMIT, SNAPSHOT_LIMIT, ReceiptRefused, canonical_digest, strict_json, verify_export,
+)
+
+RISK_KIND = "rushproof_strict_risk_alternative_v1"
+PAIRED_KIND = "rushproof_paired_promise_receipt_v1"
+GET_RISK = ("Download strict-risk-alternative.json from the guide section 'Alternative with 74 fewer units at risk' "
+            "and pass it unchanged with --receipt.")
+GET_SNAPSHOT = "Export the snapshot from the SCO package as docs/judge-online.md shows and pass it with --snapshot."
+GET_SOURCE = "Run from the source checkout root or pass --root with its judge-demo folder."
+RECEIPT_FIELDS = {
+    "kind": str, "snapshot_sha256": str, "case_id": str, "source_commit": str, "policy": dict,
+    "receipt": dict, "allocation_sha256": str, "allocations": list, "outcomes": dict,
+}
+LOT_FIELDS = ("available_on", "expires_on", "id", "quantity", "sku")
+REASONS = (
+    ("Strict policy, source, snapshot", "The receipt does not match the published strict case "
+                                        "(snapshot, source, target or arrival lot differs)."),
+    ("Invalid allocation", "The receipt allocation breaks stock, shelf-life or reservation rules."),
+    ("Allocation digest mismatch", "The receipt allocation does not match its recorded digest, so the file changed."),
+    ("Risk, whole-order coverage", "The receipt totals disagree with the recomputed plan."),
+)
 
 
 def read_json(path: Path) -> dict:
     return json.loads(path.read_bytes())
 
 
+def _read(path, limit, what, next_step):
+    """Read at most limit bytes and parse strict JSON. Refusals name the cause and next step, never the path."""
+    try:
+        with open(path, "rb") as stream:
+            raw = stream.read(limit + 1)
+    except OSError:
+        raise ReceiptRefused(f"The {what} cannot be read. Check the file and permissions. {next_step}")
+    if len(raw) > limit:
+        raise ReceiptRefused(f"The {what} is too large. {next_step}")
+    try:
+        return strict_json(raw, what)
+    except ReceiptRefused as error:
+        raise ReceiptRefused(f"{error} {next_step}")
+
+
+def _well_formed(receipt):
+    if any(not isinstance(receipt.get(field), kind) for field, kind in RECEIPT_FIELDS.items()):
+        return False
+    if receipt.get("physical_expiry_confirmed") is not False or any(f not in receipt["receipt"] for f in LOT_FIELDS):
+        return False
+    return all(
+        isinstance(line, dict) and isinstance(line.get("lot_id"), str) and isinstance(line.get("order_id"), str)
+        and type(line.get("quantity")) is int
+        for line in receipt["allocations"]
+    )
+
+
+def load_risk_receipt(path):
+    """Read the chosen risk receipt and refuse, with a fixed reason, anything that is not one."""
+    receipt = _read(path, RECEIPT_LIMIT, "receipt", GET_RISK)
+    if isinstance(receipt, dict) and receipt.get("kind") == PAIRED_KIND:
+        raise ReceiptRefused("This is the paired-plan receipt (paired-promises.json), which the demo already checks. "
+                             + GET_RISK)
+    if not isinstance(receipt, dict) or receipt.get("kind") != RISK_KIND:
+        raise ReceiptRefused("The file is not a strict risk-alternative receipt. " + GET_RISK)
+    if receipt.get("physical_expiry_confirmed") is True:
+        raise ReceiptRefused("The receipt claims a confirmed physical expiry, but the arrival lot is hypothetical, "
+                             "so the file changed. " + GET_RISK)
+    if not _well_formed(receipt):
+        raise ReceiptRefused("The receipt has missing or malformed fields. " + GET_RISK)
+    return receipt
+
+
+def _checked(args):
+    receipt = load_risk_receipt(args.receipt)
+    reference = args.root / "receipts"
+    baseline = _read(reference / "strict.json", RECEIPT_LIMIT, "local strict receipt", GET_SOURCE)
+    paired = _read(reference / "paired-promises.json", RECEIPT_LIMIT, "local paired receipt", GET_SOURCE)
+    snapshot = _read(args.snapshot, SNAPSHOT_LIMIT, "snapshot", GET_SNAPSHOT)
+    if not (isinstance(snapshot, dict) and isinstance(snapshot.get("lots"), list)
+            and isinstance(snapshot.get("orders"), list)):
+        raise ReceiptRefused("The snapshot does not have the SCO export structure. " + GET_SNAPSHOT)
+    try:
+        verified_paired = verify_export(snapshot, baseline, paired)
+    except ValueError:
+        raise ReceiptRefused("The snapshot does not match the published strict and paired receipts. " + GET_SNAPSHOT)
+    except (KeyError, TypeError, AttributeError):
+        raise ReceiptRefused("The snapshot does not have the SCO export structure. " + GET_SNAPSHOT)
+    try:
+        # JSON booleans and numbers compare equal in Python. Require the same JSON types too.
+        for field in ("policy", "receipt"):
+            if canonical_digest(receipt[field]) != canonical_digest(paired[field]):
+                raise ValueError("Strict policy, source, snapshot or arrival lot differs.")
+        result = _verify_plan(snapshot, baseline, paired, receipt, verified_paired)
+        if canonical_digest(receipt["outcomes"]) != canonical_digest(result):
+            raise ValueError("Risk, whole-order coverage or result types differ.")
+        return result
+    except ValueError as error:
+        reason = next((text for prefix, text in REASONS if str(error).startswith(prefix)),
+                      "The receipt does not pass verification.")
+        raise ReceiptRefused(f"{reason} {GET_RISK}")
+    except (KeyError, TypeError, AttributeError):
+        raise ReceiptRefused("The receipt has missing or malformed fields. " + GET_RISK)
+
+
 def verify_risk_alternative(snapshot, baseline, paired, receipt):
     verified_paired = verify_export(snapshot, baseline, paired)
+    return _verify_plan(snapshot, baseline, paired, receipt, verified_paired)
+
+
+def _verify_plan(snapshot, baseline, paired, receipt, verified_paired):
     identity = ("snapshot_sha256", "case_id", "source_commit", "receipt", "policy")
     if (
         receipt["kind"] != "rushproof_strict_risk_alternative_v1"
@@ -85,18 +186,19 @@ def verify_risk_alternative(snapshot, baseline, paired, receipt):
     return outcomes
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--snapshot", type=Path, required=True)
     parser.add_argument("--root", type=Path, default=Path("judge-demo"))
     parser.add_argument("--receipt", type=Path,
                         default=Path("docs/evidence/strict-risk-alternative.json"))
-    args = parser.parse_args()
-    reference = args.root / "receipts"
-    print(json.dumps(verify_risk_alternative(
-        read_json(args.snapshot), read_json(reference / "strict.json"),
-        read_json(reference / "paired-promises.json"), read_json(args.receipt)
-    ), indent=2))
+    args = parser.parse_args(argv)
+    try:
+        outcomes = _checked(args)
+    except ReceiptRefused as error:
+        print(f"error: {error}", file=sys.stderr)
+        raise SystemExit(2)
+    print(json.dumps(outcomes, indent=2))
 
 
 if __name__ == "__main__":
