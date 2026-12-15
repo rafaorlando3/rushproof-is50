@@ -282,7 +282,12 @@
   bar.setAttribute("data-i18n-aria-label", "");
   for (const section of SECTIONS) bar.append(sectionLink(section, "tab"));
   bar.append(moreMenu("tab"));
-  page.body.append(bar);
+  // Monday panel only: the bar follows its skip link in the DOM, so the keyboard reaches the guided case before
+  // the long panel. It stays fixed at the bottom on screen, and the skip link still goes straight to the panel.
+  const mondaySkip = path === "/monday.html" ? page.getElementById("monday-skip-link") : null;
+  if (mondaySkip && mondaySkip.parentElement === page.body) mondaySkip.after(bar);
+  else if (path === "/monday.html" && header?.parentElement === page.body && typeof header.before === "function") header.before(bar);
+  else page.body.append(bar);
 
   // Back is a small arrow with the order name; large back buttons become redundant.
   if (validOrder && current?.key !== "guided") {
@@ -473,6 +478,8 @@
     // Keep the original five columns whenever labels fit.
     if (bar.scrollWidth > bar.clientWidth + 1) root.classList.add("rp-fit-bar");
     root.style.setProperty("--rp-tabbar-space", `${Math.ceil(bar.getBoundingClientRect().height)}px`);
+    // The sticky header grows with text size. Focus scrolling keeps controls below it (see shell.css).
+    root.style.setProperty("--rp-topbar-space", `${Math.ceil(header.getBoundingClientRect().height)}px`);
   }
   fit();
   if (typeof globalThis.ResizeObserver === "function") {

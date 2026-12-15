@@ -1008,13 +1008,50 @@
       clearTimeout(timeout);
       if (lotRequest === request) lotRequest = null;
       if (seq === state.requestSeq && thisLotSeq === lotSeq) {
+        const keyboardControl = keyboardFocusInCard();
         els.checkLotBtn.removeAttribute("aria-disabled");
         renderPrimaryDecisionCard(state.deterministicResult, state.deterministicError);
         syncRuleModeBadge(state.deterministicResult, state.deterministicError);
         renderInspector();
         renderCaseStatus();
+        keepFocusedControlInView(keyboardControl, seq, thisLotSeq);
       }
     }
+  }
+
+  // The lot answer can resize the decision card while a keyboard user sits on one of its controls (Next,
+  // Full analysis, Listen). Remember that control before the render. After the card settles (next frame),
+  // if it is still the focused control of the same query and now sits under the sticky header or the fixed
+  // bottom bar, bring it back with the smallest scroll. Focus is never moved, and nothing scrolls when the
+  // control is already in view.
+  function keyboardFocusInCard() {
+    const active = document.activeElement;
+    if (!active || active === document.body || !els.decisionSection?.contains?.(active)) return null;
+    return active.matches?.(":focus-visible") ? active : null;
+  }
+
+  function keepFocusedControlInView(control, seq, lotToken) {
+    if (!control) return;
+    const check = () => {
+      if (document.activeElement !== control || seq !== state.requestSeq || lotToken !== lotSeq) return;
+      if (control.hidden || !els.decisionSection?.contains?.(control)) return;
+      const box = control.getBoundingClientRect?.();
+      if (!box) return;
+      const edge = (selector, side) => {
+        const bar = document.querySelector?.(selector)?.getBoundingClientRect?.();
+        return bar && bar.height > 0 ? bar[side] : null;
+      };
+      const top = Math.max(0, edge(".topbar", "bottom") ?? 0);
+      const bottom = Math.min(globalThis.innerHeight || Infinity, edge(".rp-tabbar", "top") ?? Infinity);
+      if (box.top >= top && box.bottom <= bottom) return;
+      const reduce = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+      control.scrollIntoView?.({ block: "nearest", behavior: reduce ? "instant" : "auto" });
+    };
+    // Prevent a hidden frame when Tab and the lot result arrive together.
+    // Recheck after layout only if the same query and keyboard target still own focus.
+    check();
+    const frame = globalThis.requestAnimationFrame;
+    if (typeof frame === "function") frame(check);
   }
 
   async function runTriagePriority(scenarioId, mode, seq, signal) {

@@ -83,6 +83,43 @@
   width: auto;
 }
 
+/* Keyboard focus clears the sticky header and the fixed bottom bar, with their measured heights (shell.js).
+   Zero specificity: pages that tune their own margins keep them. It only matters when the browser scrolls. */
+:where(.rp-shell) :where(a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])) {
+  scroll-margin-block-start: calc(var(--rp-topbar-space, 4.5rem) + 8px);
+  scroll-margin-block-end: calc(var(--rp-tabbar-space, 0px) + env(safe-area-inset-bottom, 0px) + 8px);
+}
+
+/* Monday groups (groups.css) use fixed 76px and 64px margins. While the bottom bar is shown they never go
+   below the measured bars, and never below their own values. Desktop without the bar is unchanged. */
+@media (max-width: 1160px) {
+  html .rp-shell .rpg :is(button, a, input, summary, .rpg-title) {
+    scroll-margin-block-start: max(76px, calc(var(--rp-topbar-space, 0px) + 8px));
+    scroll-margin-block-end: max(calc(var(--rp-tabbar-h, 64px) + env(safe-area-inset-bottom, 0px) + 12px),
+      calc(var(--rp-tabbar-space, 0px) + env(safe-area-inset-bottom, 0px) + 12px));
+  }
+}
+
+html:is(.rp-fit-compact, .rp-fit-bar) .rp-shell .rpg :is(button, a, input, summary, .rpg-title) {
+  scroll-margin-block-start: max(76px, calc(var(--rp-topbar-space, 0px) + 8px));
+  scroll-margin-block-end: max(calc(var(--rp-tabbar-h, 64px) + env(safe-area-inset-bottom, 0px) + 12px),
+    calc(var(--rp-tabbar-space, 0px) + env(safe-area-inset-bottom, 0px) + 12px));
+}
+
+/* Keep the Monday skip link a single focusable box when its label wraps. */
+.rp-shell #monday-skip-link:focus {
+  position: fixed;
+  inset: 4px auto auto 4px;
+  z-index: 101;
+  box-sizing: border-box;
+  max-width: calc(100% - 8px);
+  padding: 8px 12px;
+  background: var(--rp-ink);
+  color: var(--rp-surface, #fff);
+  outline: 2px solid var(--rp-ink);
+  outline-offset: 2px;
+}
+
 .rp-shell .skip-link:not(:focus) {
   position: absolute;
   width: 1px;

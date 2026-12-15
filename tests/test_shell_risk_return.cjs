@@ -71,6 +71,20 @@ function makeNode(tag) {
       this.parentElement.children.splice(idx + 1, 0, ...items);
       items.forEach((x) => { if (x && typeof x === "object") x.parentElement = this.parentElement; });
     },
+    before(...items) {
+      if (!this.parentElement) return;
+      const idx = this.parentElement.children.indexOf(this);
+      this.parentElement.children.splice(idx, 0, ...items);
+      items.forEach((x) => { if (x && typeof x === "object") x.parentElement = this.parentElement; });
+    },
+    insertBefore(item, ref) {
+      if (!item || typeof item !== "object") return item;
+      const idx = ref ? this.children.indexOf(ref) : -1;
+      item.parentElement = this;
+      if (idx >= 0) this.children.splice(idx, 0, item);
+      else this.children.push(item);
+      return item;
+    },
     addEventListener(ev, fn) {
       if (!listeners.has(ev)) listeners.set(ev, []);
       listeners.get(ev).push(fn);
@@ -127,9 +141,21 @@ function bootShell({
   sessionInitial = {},
   sessionThrow = null,
   nowMs = 1_765_660_000_000,
+  withSkipLink = false,
+  skipHref = "#monday-main",
+  skipId = "monday-skip-link",
 } = {}) {
   const parsed = new URL(url);
   const body = makeNode("body");
+  let skip = null;
+  if (withSkipLink) {
+    skip = makeNode("a");
+    skip.id = skipId;
+    skip.className = "skip-link";
+    skip.href = skipHref;
+    skip.setAttribute("href", skipHref);
+    body.append(skip);
+  }
   const header = makeNode("header");
   header.className = "topbar";
   const inner = makeNode("div");
@@ -163,10 +189,11 @@ function bootShell({
     querySelector(sel) {
       if (sel === "header.topbar") return header;
       if (sel === "main") return main;
+      if (sel === ".skip-link" || sel === "a.skip-link" || sel === `#${skipId}`) return skip;
       if (sel === ".rp-back") return body.children.find((c) => c.classList.contains("rp-back")) || null;
       return null;
     },
-    getElementById() { return null; },
+    getElementById(id) { return skip && id === skip.id ? skip : null; },
     addEventListener() {},
   };
 
@@ -191,6 +218,10 @@ function bootShell({
   const mondayBack = main.children.find((c) => c.dataset?.rpReturn === "monday") || null;
 
   return {
+    body,
+    header,
+    main,
+    skip,
     mondayBack,
     sessionStorage,
     localStorage,
@@ -312,4 +343,97 @@ test("storage denied degrades cleanly without throwing and preserves mondayBack 
   assert.ok(mondayBack);
   assert.equal(mondayBack.href, "/monday.html");
   assert.doesNotThrow(() => mondayBack.dispatch("click"));
+});
+
+// IS50-PERCURSO-2243: on /monday.html only, the mobile primary navigation (nav.rp-tabbar)
+// must sit in the DOM after the skip link and before <main>, without duplicating navigation,
+// breaking hrefs, adding positive tabindex, or altering other pages.
+function walkNodes(root, out = []) {
+  if (!root || typeof root !== "object") return out;
+  out.push(root);
+  for (const child of root.children || []) walkNodes(child, out);
+  return out;
+}
+
+test("IS50-PERCURSO-2243: Monday panel places mobile primary nav after skip link and before main, with intact hrefs, no duplicates, and no positive tabindex", () => {
+  const { body, main, skip } = bootShell({
+    url: "http://127.0.0.1:8762/monday.html",
+    referrer: "",
+    withSkipLink: true,
+    skipHref: "#monday-main",
+    skipId: "monday-skip-link",
+  });
+
+  const allNodes = walkNodes(body);
+  const tabbars = allNodes.filter((n) => n.tagName === "NAV" && n.classList.contains("rp-tabbar"));
+  const topNavs = allNodes.filter((n) => n.tagName === "NAV" && n.classList.contains("rp-nav-top"));
+  assert.equal(tabbars.length, 1, "must mount exactly one mobile tabbar without duplicating navigation");
+  assert.equal(topNavs.length, 1, "must keep exactly one desktop top nav");
+
+  const bar = tabbars[0];
+  const skipIdx = body.children.indexOf(skip);
+  const barIdx = body.children.indexOf(bar);
+  const mainIdx = body.children.indexOf(main);
+  assert.ok(skipIdx >= 0 && barIdx >= 0 && mainIdx >= 0, "skip link, tabbar, and main must be direct body children");
+  assert.ok(skipIdx < barIdx, "tabbar must come after the skip link so keyboard users can still skip to main content");
+  assert.ok(barIdx < mainIdx, "on /monday.html, tabbar must precede <main> in DOM order");
+  assert.equal(skip.href, "#monday-main", "skip-to-content link must stay intact");
+
+  const tabLinks = walkNodes(bar).filter((n) => n.tagName === "A" && n.dataset?.rpSection);
+  assert.deepEqual(
+    tabLinks.map((a) => [a.dataset.rpSection, a.href]),
+    [
+      ["guided", "/"],
+      ["orders", "/queue.html"],
+      ["suppliers", "/suppliers.html"],
+      ["simulate", "/recovery.html"],
+    ],
+    "tabbar must preserve exact section hrefs without duplicating links"
+  );
+
+  const positiveTabindex = allNodes.filter((n) => {
+    const raw = n.getAttribute?.("tabindex");
+    return raw !== null && Number(raw) > 0;
+  });
+  assert.deepEqual(positiveTabindex, [], "no node may use a positive tabindex");
+});
+
+test("IS50-PERCURSO-2243: Monday panel without a skip link still places mobile primary nav before main", () => {
+  const { body, main } = bootShell({
+    url: "http://127.0.0.1:8762/monday.html",
+    referrer: "",
+    withSkipLink: false,
+  });
+  const tabbars = walkNodes(body).filter((n) => n.tagName === "NAV" && n.classList.contains("rp-tabbar"));
+  assert.equal(tabbars.length, 1);
+  const barIdx = body.children.indexOf(tabbars[0]);
+  const mainIdx = body.children.indexOf(main);
+  assert.ok(barIdx >= 0 && mainIdx >= 0 && barIdx < mainIdx,
+    "on /monday.html without skip link, tabbar must still precede <main>");
+});
+
+test("IS50-PERCURSO-2243: non-Monday pages keep mobile primary nav after main and preserve guided/return hrefs", () => {
+  const pages = [
+    { url: `http://127.0.0.1:8762/?case=${ORDER_ID}&from=monday`, expectedGuided: `/?case=${ORDER_ID}#triage-main` },
+    { url: `http://127.0.0.1:8762/triage.html?case=${ORDER_ID}`, expectedGuided: `/?case=${ORDER_ID}#triage-main` },
+    { url: "http://127.0.0.1:8762/queue.html", expectedGuided: "/" },
+    { url: `http://127.0.0.1:8762/suppliers.html?order_id=${ORDER_ID}`, expectedGuided: `/?case=${ORDER_ID}#triage-main` },
+    { url: `http://127.0.0.1:8762/recovery.html?order_id=${ORDER_ID}`, expectedGuided: `/?case=${ORDER_ID}#triage-main` },
+  ];
+  for (const spec of pages) {
+    const { body, main } = bootShell({
+      url: spec.url,
+      withSkipLink: true,
+      skipHref: "#main",
+      skipId: "page-skip-link",
+    });
+    const allNodes = walkNodes(body);
+    const tabbars = allNodes.filter((n) => n.tagName === "NAV" && n.classList.contains("rp-tabbar"));
+    assert.equal(tabbars.length, 1, spec.url);
+    const barIdx = body.children.indexOf(tabbars[0]);
+    const mainIdx = body.children.indexOf(main);
+    assert.ok(barIdx > mainIdx, `${spec.url}: non-Monday pages must keep tabbar after <main>`);
+    const guided = walkNodes(tabbars[0]).find((n) => n.tagName === "A" && n.dataset?.rpSection === "guided");
+    assert.equal(guided?.href, spec.expectedGuided, spec.url);
+  }
 });
