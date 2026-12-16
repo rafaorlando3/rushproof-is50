@@ -205,7 +205,7 @@ test("strict paired plan shows +5 orders / +10 physical baskets, 131/261 vs 126/
     en: {
       title: /131 orders/,
       noTitleBasket: /basket/i,
-      preview: /\+5 orders, \+10 physical baskets.*123\/126.*48 fewer at-risk component units/,
+      preview: /\+5 orders vs FEFO · 3\u00a0promises unmet \(123\/126 kept\).*\+10 physical baskets.*48 fewer at-risk component units/,
       outcome: /131 orders \(261 physical baskets\) vs 126 \(251\).*123\/126.*\(121 in the original plan\).*48 fewer at-risk component units/,
       target: /22 Dec order/,
       prov: /complete orders.*96 orders/,
@@ -213,7 +213,7 @@ test("strict paired plan shows +5 orders / +10 physical baskets, 131/261 vs 126/
     "pt-BR": {
       title: /131 pedidos/,
       noTitleBasket: /cesta/i,
-      preview: /\+5 pedidos, \+10 cestas f\u00edsicas.*123\/126.*48 unidades de componentes a menos em risco/,
+      preview: /\+5 pedidos vs FEFO · 3\u00a0promessas de fora \(123\/126 mantidas\).*\+10 cestas físicas.*−48 componentes em risco/,
       outcome: /131 pedidos \(261 cestas f\u00edsicas\) vs 126 \(251\).*123\/126.*\(121 no plano original\).*48 unidades de componentes a menos em risco/,
       target: /pedido de 22\/12/,
       prov: /pedidos completos.*96 pedidos/,
@@ -221,7 +221,7 @@ test("strict paired plan shows +5 orders / +10 physical baskets, 131/261 vs 126/
     es: {
       title: /131 pedidos/,
       noTitleBasket: /cesta/i,
-      preview: /\+5 pedidos, \+10 cestas f\u00edsicas.*123\/126.*48 unidades de componentes menos en riesgo/,
+      preview: /\+5 pedidos vs FEFO · 3\u00a0promesas fuera \(123\/126 cubiertas\).*\+10 cestas físicas.*−48 componentes en riesgo/,
       outcome: /131 pedidos \(261 cestas f\u00edsicas\) vs 126 \(251\).*123\/126.*\(121 en el plan original\).*48 unidades de componentes menos en riesgo/,
       target: /pedido del 22\/12/,
       prov: /pedidos completos.*96 pedidos/,
@@ -229,7 +229,7 @@ test("strict paired plan shows +5 orders / +10 physical baskets, 131/261 vs 126/
     "zh-Hans": {
       title: /131 \u7b14\u8ba2\u5355/,
       noTitleBasket: /\u793c\u7bee/,
-      preview: /\+5 \u7b14\u8ba2\u5355\u3001\+10 \u4e2a\u5b9e\u4f53\u793c\u7bee.*123\/126.*48 \u4ef6\u98ce\u9669\u7ec4\u4ef6/,
+      preview: /较 FEFO \+5 笔订单，3 项承诺未纳入（保留 123\/126）.*\+10 个实体礼篮.*少 48 件风险组件/,
       outcome: /131 \u7b14\u8ba2\u5355\uff08261 \u4e2a\u5b9e\u4f53\u793c\u7bee\uff09\u5bf9\u6bd4 FEFO 126 \u7b14\uff08251 \u4e2a\uff09.*123\/126.*48 \u4ef6\u98ce\u9669\u7ec4\u4ef6/,
       target: /12 \u6708 22 \u65e5\u7684\u8ba2\u5355/,
       prov: /\u5b8c\u6574\u8ba2\u5355.*96 \u7b14\u8ba2\u5355/,

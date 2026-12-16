@@ -821,3 +821,19 @@ test("entry stylesheet and secondary fallback ship with the page", () => {
   assert.match(css, /#paired-jump\s*\{[^}]*min-height:\s*44px/);
   assert.match(css, /#paired-jump:focus-visible/);
 });
+
+test("the collapsed paired summary names unmet FEFO promises, not the two original-plan swaps", async () => {
+  const receipt = JSON.parse(fs.readFileSync(path.join(demoDir, "receipts/paired-promises.json"), "utf8"));
+  const plan = receipt.alternative;
+  const unmet = Object.values(plan.lost_fefo_by_date).reduce((sum, count) => sum + count, 0);
+  assert.equal(unmet, receipt.fefo_orders - plan.kept_fefo);
+  assert.notEqual(unmet, plan.replaced_from_published.length);
+  const demo = await bootJudgeDemo("en");
+  for (const { code } of LANGUAGES) {
+    demo.setLanguage(code);
+    const preview = demo.el("paired-preview").textContent;
+    assert.match(preview, /\+5(?!\d)/);
+    assert.match(preview, new RegExp(`(?:^|[^0-9])${unmet}(?![0-9])`), code + ": state the FEFO shortfall without subtraction");
+    assert.doesNotMatch(preview, /[{}]/);
+  }
+});
