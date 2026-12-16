@@ -515,11 +515,12 @@
       briefEmpty: "No drafts in this snapshot",
       empty: "No supplier drafts are available for this snapshot. Nothing was invented or substituted.",
       supplierLabel: "Supplier",
-      textLabel: "Deterministic draft (copy only, nothing is sent)",
+      textLabel: "Draft only · Nothing is sent",
       copyBtn: "Copy draft",
-      copied: "Draft copied to clipboard.",
-      copyFailed: "Could not copy automatically. Select the text above and copy manually.",
-      originLine: "Scenario: {scenario} · Source: {source} · Baskets remain on hold until receiving verifies lot and expiry.",
+      copied: "Copied for {supplier}. Nothing sent.",
+      copyFailed: "Copy failed. Select the draft above and copy manually.",
+      holdNotice: "Hold until receiving verifies lot and expiry.",
+      originLine: "{scenario} · {source}",
       scenarioDefault: "projection",
       scenarioProjection: "projection",
       scenarioSimulation: "simulation",
@@ -529,9 +530,10 @@
       factItem: "{sku}: {qty} units needed by {date} · {orderCount}",
       ordersCount: "Orders: {count} ({refs})",
       ordersUnknown: "Order count unavailable",
-      ordersBanner: "Distinct orders: {count}. Do not add row counts or duplicate demand across suppliers.",
-      ordersBannerUnknown: "Order count unavailable. Do not add row counts or duplicate demand across suppliers.",
+      ordersBanner: "Distinct orders: {count}",
+      countHint: "Do not add row counts or duplicate demand across suppliers.",
       altNote: "Other suppliers: {alts}.",
+      reviewLabel: "Demand lines and alternatives ({count})",
       draftGreeting: "Hello {supplier},",
       draftIntro: "Estimated shortages ({scenario} from {source}, {asOf}). Baskets remain on hold.",
       draftRequest: "For each lot, confirm its number, available units and expiry date. How many units per pack? Can you split packs?",
@@ -544,11 +546,12 @@
       briefEmpty: "Nenhum rascunho neste snapshot",
       empty: "Não há rascunhos de fornecedores disponíveis neste snapshot. Nenhum dado foi inventado.",
       supplierLabel: "Fornecedor",
-      textLabel: "Rascunho determinístico (apenas cópia, nada é enviado)",
+      textLabel: "Só rascunho · Nada é enviado",
       copyBtn: "Copiar rascunho",
-      copied: "Rascunho copiado para a área de transferência.",
-      copyFailed: "Não foi possível copiar automaticamente. Selecione o texto acima para copiar.",
-      originLine: "Cenário: {scenario} · Origem: {source} · As cestas seguem retidas até o recebimento conferir lote e validade.",
+      copied: "Rascunho de {supplier} copiado. Nada enviado.",
+      copyFailed: "Falha ao copiar. Selecione o texto acima e copie manualmente.",
+      holdNotice: "Manter retido até conferir lote e validade no recebimento.",
+      originLine: "{scenario} · {source}",
       scenarioDefault: "projeção",
       scenarioProjection: "projeção",
       scenarioSimulation: "simulação",
@@ -558,9 +561,10 @@
       factItem: "{sku}: {qty} unidades necessárias até {date} · {orderCount}",
       ordersCount: "Pedidos: {count} ({refs})",
       ordersUnknown: "Contagem de pedidos indisponível",
-      ordersBanner: "Pedidos distintos: {count}. Não some os pedidos das linhas nem duplique a demanda entre fornecedores.",
-      ordersBannerUnknown: "Contagem de pedidos indisponível. Não some os pedidos das linhas nem duplique a demanda entre fornecedores.",
+      ordersBanner: "Pedidos distintos: {count}",
+      countHint: "Não some as linhas nem repita a demanda entre fornecedores.",
       altNote: "Alternativas: {alts}.",
+      reviewLabel: "Itens e alternativas ({count})",
       draftGreeting: "Olá, {supplier},",
       draftIntro: "Faltas estimadas ({scenario} com {source}, {asOf}). As cestas seguem retidas.",
       draftRequest: "Para cada lote, confirme o número, as unidades disponíveis e a validade. Quantas unidades por embalagem? É possível fracionar?",
@@ -573,11 +577,12 @@
       briefEmpty: "Sin borradores en esta instantánea",
       empty: "No hay borradores de proveedores disponibles en esta instantánea. No se inventó ningún dato.",
       supplierLabel: "Proveedor",
-      textLabel: "Borrador determinista (solo copia, nada se envía)",
+      textLabel: "Solo borrador · No se envía nada",
       copyBtn: "Copiar borrador",
-      copied: "Borrador copiado al portapapeles.",
-      copyFailed: "No se pudo copiar automáticamente. Seleccione el texto de arriba para copiar.",
-      originLine: "Escenario: {scenario} · Origen: {source} · Las cestas siguen retenidas hasta verificar lote y caducidad en recepción.",
+      copied: "Borrador de {supplier} copiado. Nada enviado.",
+      copyFailed: "No se pudo copiar. Seleccione el texto de arriba y cópielo manualmente.",
+      holdNotice: "Mantener en espera hasta comprobar lote y caducidad en recepción.",
+      originLine: "{scenario} · {source}",
       scenarioDefault: "proyección",
       scenarioProjection: "proyección",
       scenarioSimulation: "simulación",
@@ -587,9 +592,10 @@
       factItem: "{sku}: {qty} unidades necesarias hasta {date} · {orderCount}",
       ordersCount: "Pedidos: {count} ({refs})",
       ordersUnknown: "Recuento de pedidos no disponible",
-      ordersBanner: "Pedidos distintos: {count}. No sume los recuentos ni repita la demanda entre proveedores.",
-      ordersBannerUnknown: "Recuento de pedidos no disponible. No sume los recuentos ni repita la demanda entre proveedores.",
+      ordersBanner: "Pedidos distintos: {count}",
+      countHint: "No sume los recuentos ni duplique la demanda entre proveedores.",
       altNote: "Alternativas: {alts}.",
+      reviewLabel: "Artículos y alternativas ({count})",
       draftGreeting: "Hola, {supplier},",
       draftIntro: "Faltantes estimados ({scenario} con {source}, {asOf}). Las cestas siguen retenidas.",
       draftRequest: "Para cada lote, confirme el número, las unidades disponibles y la caducidad. ¿Cuántas unidades por empaque? ¿Se puede fraccionar?",
@@ -602,11 +608,12 @@
       briefEmpty: "此快照暂无草稿",
       empty: "此快照中没有可用的供应商草稿，未编造任何供应商或来货数据。",
       supplierLabel: "供应商",
-      textLabel: "确定性草稿（仅复制，不会自动发送）",
+      textLabel: "仅供复制，不会发送",
       copyBtn: "复制草稿",
-      copied: "草稿已复制到剪贴板。",
-      copyFailed: "无法自动复制，请手动选择上方文本进行复制。",
-      originLine: "场景：{scenario} · 来源：{source} · 在收货核实批次和保质期前，所有礼篮保持暂扣。",
+      copied: "已复制 {supplier} 的草稿，未发送。",
+      copyFailed: "复制失败。请选择上方草稿并手动复制。",
+      holdNotice: "收货时核对批次及有效期。在此之前保持暂扣。",
+      originLine: "{scenario} · {source}",
       scenarioDefault: "预测",
       scenarioProjection: "预测",
       scenarioSimulation: "模拟",
@@ -616,9 +623,10 @@
       factItem: "{sku}：需 {qty} 件，最晚 {date} · {orderCount}",
       ordersCount: "订单数：{count}（{refs}）",
       ordersUnknown: "无法统计订单数",
-      ordersBanner: "去重订单数：{count}。请勿累加各行订单数或向多家供应商重复提出相同需求。",
-      ordersBannerUnknown: "无法统计订单数。请勿累加各行订单数或向多家供应商重复提出相同需求。",
+      ordersBanner: "去重订单数：{count}",
+      countHint: "请勿累加订单数或向多家供应商重复提出相同需求。",
       altNote: "备选供应商：{alts}。",
+      reviewLabel: "需求明细与备选供应商（{count}）",
       draftGreeting: "{supplier} 您好：",
       draftIntro: "以下为预计缺口（根据 {asOf} 的{source}进行的{scenario}）。礼篮仍暂扣。",
       draftRequest: "请确认每批的批次号、可用数量和到期日。每包装多少件？可以拆包吗？",
@@ -702,6 +710,8 @@
     draftSupplierSelect: page.getElementById("monday-draft-supplier"),
     draftOrigin: page.getElementById("monday-draft-origin"),
     draftFacts: page.getElementById("monday-draft-facts"),
+    draftReview: page.getElementById("monday-draft-review"),
+    draftReviewLabel: page.getElementById("monday-draft-review-label"),
     draftTextLabel: page.getElementById("monday-draft-text-label"),
     draftText: page.getElementById("monday-draft-text"),
     draftCopyBtn: page.getElementById("monday-draft-copy"),
@@ -717,6 +727,9 @@
   let activePayload = null;
   let selectedPartIndex = 0;
   let selectedDraftSupplierId = "";
+  // A pending copy must not confirm a different supplier or a translated draft.
+  let draftCopyGen = 0;
+  let draftRecipient = "";
   let requestSeq = 0;
   let activeController = null;
   let activeTimer = null;
@@ -1242,8 +1255,17 @@
     const scenario = localizedScenario(draft.scenario);
     const source = localizedOrigin(draft);
     const union = supplierOrderUnion(draft);
-    const banner = union === null ? dmsg("ordersBannerUnknown") : dmsg("ordersBanner", { count: formatNum(union) });
-    els.draftOrigin.textContent = banner + " " + dmsg("originLine", { scenario, source });
+    const banner = union === null ? dmsg("ordersUnknown") : dmsg("ordersBanner", { count: formatNum(union) });
+    draftCopyGen += 1;
+    if (els.draftReview) els.draftReview.open = false;
+    if (els.draftReviewLabel) els.draftReviewLabel.textContent = dmsg("reviewLabel", { count: formatNum(draft.items.length) });
+    draftRecipient = draft.supplier_name || draft.supplier_id;
+    els.draftOrigin.replaceChildren(
+      el("strong", "mp-draft-total", banner),
+      el("span", "", dmsg("countHint")),
+      el("span", "mp-draft-source", dmsg("originLine", { scenario, source })),
+      el("span", "mp-draft-hold", dmsg("holdNotice")),
+    );
 
     const factNodes = (draft.items || []).map((item) => {
       const row = el("div", "mp-draft-fact-row");
@@ -1261,6 +1283,7 @@
     });
     els.draftFacts.replaceChildren(...factNodes);
     els.draftText.value = buildDeterministicDraftText(draft, payload);
+    els.draftText.scrollTop = 0;
     if (els.draftCopyStatus) els.draftCopyStatus.textContent = "";
   }
 
@@ -1277,8 +1300,12 @@
       els.draftsEmpty.textContent = dmsg("empty");
       els.draftsEmpty.hidden = false;
       els.draftsBody.hidden = true;
+      draftCopyGen += 1;
+      if (els.draftReview) els.draftReview.open = false;
+      if (els.draftCopyStatus) els.draftCopyStatus.textContent = "";
       els.draftFacts.replaceChildren();
       els.draftText.value = "";
+      draftRecipient = "";
       return;
     }
 
@@ -1941,18 +1968,27 @@
     els.draftCopyBtn.addEventListener("click", async () => {
       const text = els.draftText ? els.draftText.value : "";
       if (!text) return;
+      if (els.draftCopyBtn.getAttribute("aria-disabled") === "true") return;
+      const gen = draftCopyGen;
+      const supplier = draftRecipient;
+      els.draftCopyBtn.setAttribute("aria-disabled", "true");
+      if (els.draftCopyStatus) els.draftCopyStatus.textContent = "";
       try {
         if (globalThis.navigator?.clipboard?.writeText) {
           await globalThis.navigator.clipboard.writeText(text);
         } else if (els.draftText && typeof page.execCommand === "function") {
           els.draftText.select();
-          page.execCommand("copy");
+          if (!page.execCommand("copy")) throw new Error("Copy rejected");
         } else {
           throw new Error("Clipboard unavailable");
         }
-        if (els.draftCopyStatus) els.draftCopyStatus.textContent = dmsg("copied");
+        if (gen !== draftCopyGen) return;
+        if (els.draftCopyStatus) els.draftCopyStatus.textContent = dmsg("copied", { supplier });
       } catch {
+        if (gen !== draftCopyGen) return;
         if (els.draftCopyStatus) els.draftCopyStatus.textContent = dmsg("copyFailed");
+      } finally {
+        els.draftCopyBtn.removeAttribute("aria-disabled");
       }
     });
   }

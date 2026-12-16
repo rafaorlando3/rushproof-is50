@@ -471,9 +471,59 @@ html[data-rp-theme="night"] .mp-provenance-row {
   box-sizing: border-box;
 }
 
+#monday-draft-origin {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.mp-draft-total {
+  color: var(--text, #1c1917);
+  font-size: 1rem;
+}
+
+.mp-draft-source::first-letter {
+  text-transform: uppercase;
+}
+
+.mp-draft-hold {
+  color: var(--warn-fg, #7a4206);
+  font-weight: 600;
+}
+
+.mp-draft-review {
+  border: 1px solid var(--border, #e3ded6);
+  border-radius: 8px;
+  background: var(--surface, #ffffff);
+  color: var(--text, #1c1917);
+}
+
+.mp-draft-review summary {
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 10px 12px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.mp-draft-review summary:focus-visible {
+  outline: 2px solid var(--accent, #2c5e4f);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mp-draft-review,
+  .mp-draft-review summary {
+    scroll-behavior: auto;
+    transition: none;
+  }
+}
+
 .mp-draft-facts {
   display: grid;
   gap: 6px;
+  padding: 0 10px 10px;
 }
 
 .mp-draft-fact-row {
@@ -517,11 +567,17 @@ html[data-rp-theme="night"] .mp-draft-alt-note {
   gap: 8px 12px;
 }
 
+.mp-draft-actions .btn[aria-disabled="true"] {
+  cursor: progress;
+  opacity: 0.75;
+}
+
 .mp-draft-actions .btn {
   min-height: 44px;
 }
 
 .mp-copy-status {
+  overflow-wrap: anywhere;
   color: var(--accent, #2c5e4f);
   font-size: 0.85rem;
   font-weight: 600;

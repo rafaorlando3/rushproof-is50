@@ -186,13 +186,16 @@
               <select id="monday-draft-supplier" class="mp-draft-select"></select>
             </div>
             <p id="monday-draft-origin" class="mp-disclaimer"></p>
-            <div id="monday-draft-facts" class="mp-draft-facts"></div>
-            <label for="monday-draft-text" id="monday-draft-text-label" class="mp-draft-label">Deterministic draft (copy only, nothing is sent)</label>
-            <textarea id="monday-draft-text" class="mp-draft-text" readonly rows="8"></textarea>
+            <label for="monday-draft-text" id="monday-draft-text-label" class="mp-draft-label">Draft only · Nothing is sent</label>
+            <textarea id="monday-draft-text" class="mp-draft-text" readonly rows="5"></textarea>
             <div class="mp-draft-actions">
               <button id="monday-draft-copy" type="button" class="btn btn-primary">Copy draft</button>
               <span id="monday-draft-copy-status" class="mp-copy-status" role="status" aria-live="polite"></span>
             </div>
+            <details id="monday-draft-review" class="mp-draft-review">
+              <summary id="monday-draft-review-label"></summary>
+              <div id="monday-draft-facts" class="mp-draft-facts"></div>
+            </details>
           </div>
         </details>
       </section>

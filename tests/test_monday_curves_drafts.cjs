@@ -345,25 +345,25 @@ test("projected curves, deficit marker, supplier drafts filter & exact copy in 4
     const locales = {
       en: {
         greeting: "Hello Prairie Crunch Snacks,",
-        status: "Draft copied to clipboard.",
+        status: "Copied for Prairie Crunch Snacks. Nothing sent.",
         scenario: "projection",
         origin: "accepted announced shipment lines",
       },
       "pt-BR": {
         greeting: "Olá, Prairie Crunch Snacks,",
-        status: "Rascunho copiado para a área de transferência.",
+        status: "Rascunho de Prairie Crunch Snacks copiado. Nada enviado.",
         scenario: "projeção",
         origin: "linhas aceitas de remessas anunciadas",
       },
       es: {
         greeting: "Hola, Prairie Crunch Snacks,",
-        status: "Borrador copiado al portapapeles.",
+        status: "Borrador de Prairie Crunch Snacks copiado. Nada enviado.",
         scenario: "proyección",
         origin: "líneas aceptadas de envíos anunciados",
       },
       "zh-Hans": {
         greeting: "Prairie Crunch Snacks 您好：",
-        status: "草稿已复制到剪贴板。",
+        status: "已复制 Prairie Crunch Snacks 的草稿，未发送。",
         scenario: "预测",
         origin: "已接受的在途来货行",
       },
@@ -382,6 +382,8 @@ test("projected curves, deficit marker, supplier drafts filter & exact copy in 4
           textarea: document.getElementById('monday-draft-text').value,
           copied: window.__copiedTexts[0] || '',
           facts: [...document.querySelectorAll(".mp-draft-fact-row .mp-action-item-title")].map(e => e.textContent),
+          review: document.getElementById('monday-draft-review')?.open,
+          reviewLabel: document.getElementById('monday-draft-review-label')?.textContent,
           origin_line: document.getElementById('monday-draft-origin').textContent.trim(),
           status: document.getElementById('monday-draft-copy-status').textContent.trim(),
           alt_note: (document.querySelector('.mp-draft-alt-note')?.textContent || '').trim(),
@@ -418,6 +420,12 @@ test("projected curves, deficit marker, supplier drafts filter & exact copy in 4
       assert.equal(res.copied.includes("—"), false, `Em-dash must not appear in draft text (${loc})`);
       assert.equal(res.group_rows, 0, "The draft fixture supplies no group data");
 
+      assert.equal(res.review, false, "Internal facts start collapsed");
+      assert.ok(res.reviewLabel.includes("2"), "Show the number of demand lines");
+      assert.ok(!res.copied.includes(res.reviewLabel));
+      await chrome.evaluate(`document.getElementById('monday-draft-review-label').click()`);
+      assert.equal(await chrome.evaluate(`document.getElementById('monday-draft-review').open`), true);
+
       // Filter to second supplier (SUP-0003) and confirm facts & text update
       const secondSupplier = await chrome.evaluate(`(async () => {
         const sel = document.getElementById('monday-draft-supplier');
@@ -430,16 +438,51 @@ test("projected curves, deficit marker, supplier drafts filter & exact copy in 4
           copied: window.__copiedTexts[0],
           text: document.getElementById('monday-draft-text').value,
           origin: document.getElementById("monday-draft-origin").textContent,
+          review: document.getElementById('monday-draft-review').open,
+          status: document.getElementById('monday-draft-copy-status').textContent,
+          label: document.getElementById('monday-draft-review-label').textContent,
           has_alt: Boolean(document.querySelector('.mp-draft-alt-note')),
         };
       })()`);
       assert.equal(secondSupplier.copied, secondSupplier.text);
+      assert.equal(secondSupplier.status, expectCopy.status.replace("Prairie Crunch Snacks", "Golden Oven Bakery"));
       assert.ok(secondSupplier.text.includes("Golden Oven Bakery"));
       assert.ok(secondSupplier.text.includes("PART003"));
       assert.equal(secondSupplier.has_alt, false);
+      assert.equal(secondSupplier.review, false, "Close internal details on supplier switch");
+      assert.ok(secondSupplier.label.includes("1"));
       assert.ok(secondSupplier.origin.includes(summary + "1"), "Recalculate after switching supplier");
       assert.ok(secondSupplier.text.includes(line + "1"));
     }
+
+    // A delayed copy of supplier A cannot confirm copying supplier B.
+    const clipboardChecks = await chrome.evaluate(`(async () => {
+      const sel = document.getElementById('monday-draft-supplier');
+      const copy = document.getElementById('monday-draft-copy');
+      const status = document.getElementById('monday-draft-copy-status');
+      globalThis.HolidayRushLanguage.setLanguage("en");
+      let finish;
+      navigator.clipboard.writeText = () => new Promise(resolve => { finish = resolve; });
+      copy.click();
+      sel.value = 'SUP-0005';
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+      finish();
+      await new Promise(resolve => setTimeout(resolve, 0));
+      const late = status.textContent;
+      Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true });
+      document.execCommand = () => false;
+      copy.click();
+      const rejected = status.textContent;
+      document.execCommand = command => {
+        const field = document.getElementById('monday-draft-text');
+        return command === "copy" && field.selectionStart === 0 && field.selectionEnd === field.value.length;
+      };
+      copy.click();
+      return { late, rejected, accepted: status.textContent };
+    })()`);
+    assert.equal(clipboardChecks.late, "");
+    assert.ok(clipboardChecks.rejected.includes("manually"));
+    assert.equal(clipboardChecks.accepted, locales.en.status);
 
     // 3. Mobile 320px + dark mode: zero horizontal overflow
     await chrome.send("Emulation.setDeviceMetricsOverride", { width: 320, height: 760, deviceScaleFactor: 2, mobile: true });
