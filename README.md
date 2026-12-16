@@ -74,12 +74,12 @@ On macOS and on an Ubuntu desktop, the launcher also opens a setup page in your 
 
 If your system blocks the shortcut, open a terminal in the extracted folder and run `docker compose up --build`. After **Reviewer demo at** appears, open the panel link. Stop the demo from the same folder with `docker compose down`, or stop the **rushproof-is50** project in Docker Desktop.
 
-**Once the Monday panel opens on this computer**, try these local checks in English.
+**After the Monday panel opens on this computer** (port 8762), try these checks in English.
 
-- [Guided order](http://127.0.0.1:8762/suppliers.html?order_id=50e1fd5c-cc22-4c90-be89-cb95d2ae6820) → **Supplier performance and delivery history** → **Late delivery history**.
-- [Compare lots](http://127.0.0.1:8762/docs) → switch the ship date from Dec 13 to Dec 14.
-- [Warehouse humidity](http://127.0.0.1:8762/humidity.html) → **Show evidence** for the outdoor advisory.
-- [Dashboard receipt (JSON)](http://127.0.0.1:8762/api/warehouse-dashboard-proof) → look for `"verified": true` for supplier timing and weather alerts.
+- [Supplier on-time KPI for the guided order](http://127.0.0.1:8762/suppliers.html?order_id=50e1fd5c-cc22-4c90-be89-cb95d2ae6820) → **Supplier performance and delivery history** → **Late delivery history**.
+- [Next eligible lot](http://127.0.0.1:8762/docs) → switch from Dec 13 to Dec 14. Nothing is reserved.
+- [Outdoor humidity](http://127.0.0.1:8762/humidity.html) → **Show evidence**. Setup recorded this historical advisory in local SCO.
+- [Dashboard receipt (JSON)](http://127.0.0.1:8762/api/warehouse-dashboard-proof) → look for `"verified": true` for supplier timing and weather alerts. [Opening the dashboard](docs/native-warehouse-dashboard.md#open-it) requires separate IRIS portal access.
 
 ## Monday morning panel
 
