@@ -121,7 +121,7 @@ Developer Community articles: [English](https://community.intersystems.com/post/
 1. Match the ID in the [saved alert](http://127.0.0.1:8762/api/humidity-advisory) with the screen. Expect `IS50-HUMIDITY-dff6bb24d097206e5697c7`.
 2. Check the same warehouse and count under `open_weather_advisories` in the [dashboard receipt](http://127.0.0.1:8762/api/warehouse-dashboard-proof). Both links replay setup checks. [Verify in IRIS](docs/native-warehouse-dashboard.md).
 
-**Trace the alert** · Python checks the archived readings. [The adapter](scripts/native_humidity_advisory.py) sends a new [external issue](https://docs.intersystems.com/supplychain20261/csp/docbook/DocBook.UI.Page.cls?KEY=SCINTRO_issuemgmt) through the SCO Data API, reads it back twice and reconciles the Business KPI. Raw readings stay in the file.
+**Trace the alert** · Python checks the archived readings. [The adapter](scripts/native_humidity_advisory.py) sends a new [external issue](https://docs.intersystems.com/supplychain20261/csp/docbook/DocBook.UI.Page.cls?KEY=SCINTRO_issuemgmt) through the SCO Data API, checks the stored issue twice with SQL and reconciles the Business KPI. Raw readings stay in the file.
 
 ## Reviewer walkthrough
 
