@@ -574,6 +574,8 @@ html[data-rp-theme="night"] .mp-draft-alt-note {
 
 .mp-draft-actions .btn {
   min-height: 44px;
+  /* Leave space for the result below the focused button and above the phone navigation. */
+  scroll-margin-block-end: calc(var(--rp-tabbar-space, 0px) + env(safe-area-inset-bottom, 0px) + 5rem);
 }
 
 .mp-copy-status {

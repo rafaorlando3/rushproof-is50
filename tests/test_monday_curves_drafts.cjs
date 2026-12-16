@@ -431,6 +431,10 @@ test("projected curves, deficit marker, supplier drafts filter & exact copy in 4
         const sel = document.getElementById('monday-draft-supplier');
         sel.value = 'SUP-0003';
         sel.dispatchEvent(new Event('change', { bubbles: true }));
+        const preview = document.getElementById('monday-draft-text');
+        preview.focus();
+        const firstCharacter = preview.selectionStart;
+        const previewTop = preview.scrollTop;
         window.__copiedTexts = [];
         document.getElementById('monday-draft-copy').click();
         await new Promise((r) => setTimeout(r, 30));
@@ -440,10 +444,13 @@ test("projected curves, deficit marker, supplier drafts filter & exact copy in 4
           origin: document.getElementById("monday-draft-origin").textContent,
           review: document.getElementById('monday-draft-review').open,
           status: document.getElementById('monday-draft-copy-status').textContent,
+          firstCharacter, previewTop,
           label: document.getElementById('monday-draft-review-label').textContent,
           has_alt: Boolean(document.querySelector('.mp-draft-alt-note')),
         };
       })()`);
+      assert.equal(secondSupplier.firstCharacter, 0, "Tab starts the draft at the recipient");
+      assert.equal(secondSupplier.previewTop, 0);
       assert.equal(secondSupplier.copied, secondSupplier.text);
       assert.equal(secondSupplier.status, expectCopy.status.replace("Prairie Crunch Snacks", "Golden Oven Bakery"));
       assert.ok(secondSupplier.text.includes("Golden Oven Bakery"));

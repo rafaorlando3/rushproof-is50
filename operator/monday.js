@@ -1283,6 +1283,8 @@
     });
     els.draftFacts.replaceChildren(...factNodes);
     els.draftText.value = buildDeterministicDraftText(draft, payload);
+    // Reset the caret too: focusing a newly assigned value can jump to the signature.
+    els.draftText.setSelectionRange?.(0, 0);
     els.draftText.scrollTop = 0;
     if (els.draftCopyStatus) els.draftCopyStatus.textContent = "";
   }
