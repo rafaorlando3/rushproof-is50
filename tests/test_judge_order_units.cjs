@@ -291,6 +291,12 @@ test("physical basket constants never appear on inclusive policy or without veri
 test("stress.js uses orders (never baskets) across all 5 cases and 4 locales", async () => {
   const { ctx, doc } = await bootJudgeDemo({ lang: "en", pairedMode: "valid" });
   const host = doc.getElementById("shipment-stress");
+  const { receipt, alternative } = JSON.parse(pairedRaw);
+  const allocations = alternative.allocations.filter(row => row.lot_id === receipt.id);
+  const affected = new Set(allocations.map(row => row.order_id)).size;
+  const used = allocations.reduce((sum, row) => sum + row.quantity, 0);
+  assert.equal(used, stressData.cases[1].quantity);
+  assert.equal(receipt.sku, "PART001");
 
   for (const loc of ["en", "pt-BR", "es", "zh-Hans"]) {
     const ok = ctx.window.renderShipmentStress(host, loc, stressData);
@@ -302,8 +308,27 @@ test("stress.js uses orders (never baskets) across all 5 cases and 4 locales", a
       select.dispatch("change");
       const rendered = collectText(host);
       assert.doesNotMatch(rendered, /basket|cesta|\u793c\u7bee|\u2014/i, `found basket/em-dash in stress (${loc} case ${i}): ${rendered}`);
+      const explanation = host.querySelector("p.stress-target").textContent;
+      assert.equal(/75.*PART001.*74.*130/.test(explanation), i < 2);
+      if (i < 2) {
+        assert.equal(stressData.cases[i].target, true);
+        assert.ok(explanation.includes(String(affected)));
+        assert.ok(explanation.includes(String(used)));
+        assert.doesNotMatch(explanation, /dispatch|envios|despachos|发货/i);
+      }
       if (i === 0) assert.match(rendered, /75 .*PART001|75 \u4ef6 PART001/);
     }
+  }
+});
+
+test("no threshold when the 74-unit scenario has a different expiry or outcome", async () => {
+  const { ctx, doc } = await bootJudgeDemo({ lang: "en", pairedMode: "valid" });
+  const host = doc.getElementById("shipment-stress");
+  for (const variant of [{ expiry: "2027-01-12" }, { kept: 131, conditional: 131, removed: [] }, { quantity: 73 }]) {
+    const data = JSON.parse(JSON.stringify(stressData));
+    Object.assign(data.cases[2], variant);
+    assert.equal(ctx.window.renderShipmentStress(host, "en", data), true);
+    assert.doesNotMatch(host.querySelector("p.stress-target").textContent, /PART001/);
   }
 });
 

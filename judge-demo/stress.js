@@ -18,7 +18,7 @@
       "targetHeld": "Hold {lost} orders, including {id} (22 Dec). This shipment only covers dispatch through {last}.",
       "fefo": "Keeps {kept} of {fefo} FEFO promises. Misses {dates}.",
       "fefoCond": "Of {fefo} FEFO promises, the {n}-order plan keeps {kept}. It misses {dates}.",
-      "margin": "35 orders need 75 PART001 units, 42 below the announced quantity.",
+      "margin": "35 orders need 75 PART001 units. With 74, the plan drops to 130 orders.",
       "simulation": "Expiry unconfirmed. Check for more than 21 days at dispatch.",
       "conditional": "If the other items are available, rebuild to {n} orders."
     },
@@ -31,7 +31,7 @@
       "targetHeld": "Retenha {lost} pedidos, incluindo {id} de 22/12. A remessa só vale para envios até {last}.",
       "fefo": "Mantém {kept} de {fefo} promessas do FEFO. Ficam de fora as de {dates}.",
       "fefoCond": "O plano de {n} pedidos mantém {kept} de {fefo} promessas FEFO. Fica de fora a de {dates}.",
-      "margin": "35 pedidos usam 75 unidades de PART001, 42 a menos que o anunciado.",
+      "margin": "35 pedidos usam 75 unidades de PART001. Com 74, o plano cai para 130 pedidos.",
       "simulation": "Validade não confirmada. Exija mais de 21 dias no envio.",
       "conditional": "Se os demais itens estiverem disponíveis, o plano passa a {n} pedidos."
     },
@@ -44,7 +44,7 @@
       "targetHeld": "Retenga {lost} pedidos, incluido {id} del 22/12. El lote solo sirve para despachos hasta el {last}.",
       "fefo": "Se mantienen {kept} de {fefo} compromisos FEFO. Se pierden los del {dates}.",
       "fefoCond": "El plan de {n} pedidos conserva {kept} de {fefo} compromisos FEFO. Se pierde el del {dates}.",
-      "margin": "35 pedidos usan 75 unidades de PART001, 42 menos de las anunciadas.",
+      "margin": "35 pedidos usan 75 unidades de PART001. Con 74, el plan baja a 130 pedidos.",
       "simulation": "Caducidad sin confirmar. Exija más de 21 días al despachar.",
       "conditional": "Si los demás artículos están disponibles, el plan pasa a {n} pedidos."
     },
@@ -57,7 +57,7 @@
       "targetHeld": "暂缓 {lost} 笔订单，包括12月22日的 {id}。此批次最迟可在{last}发货。",
       "fefo": "保留 FEFO 的 {fefo} 项承诺中的 {kept} 项，未保留 {dates} 的承诺。",
       "fefoCond": "{n} 笔订单方案保留 FEFO 的 {fefo} 项承诺中的 {kept} 项，未保留 {dates} 的承诺。",
-      "margin": "35 笔订单需要 75 件 PART001，比预计到货量少 42 件。",
+      "margin": "35 笔订单需要 75 件 PART001。若只有 74 件，计划只能满足 130 笔订单。",
       "simulation": "有效期未确认。发货时须剩余超过21天。",
       "conditional": "若其他物品仍可用，可重新安排为 {n} 笔订单。"
     }
@@ -311,6 +311,12 @@
       ? new Intl.ListFormat(lang, { style: "long", type: "conjunction" }).format(items) : items.join(", "));
     const total = data.cases[0].kept;
 
+    // The threshold is local to the paired plan and the same assumed expiry.
+    const [full, limit, short] = data.cases;
+    const boundary = full.quantity === 117 && total === 131 && full.expiry === "2027-01-13" &&
+      limit.expiry === full.expiry && short.expiry === full.expiry &&
+      limit.quantity === 75 && limit.kept === total && short.quantity === 74 && short.kept === total - 1 && short.target;
+
     n.summary.textContent = copy.summary;
     n.label.textContent = copy.label;
     while (n.select.options.length > data.cases.length) n.select.remove(n.select.options.length - 1);
@@ -332,7 +338,7 @@
         id: TARGET, lost: num.format(c.removed.length), last: day.format(last)
       });
       const sep = lang === "zh-Hans" ? "" : " ";
-      if (c.kept === total) n.target.textContent += sep + copy.margin;
+      if (boundary && (c === full || c === limit)) n.target.textContent += sep + copy.margin;
       const conditional = c.conditional > c.kept;
       n.condition.textContent = copy.simulation;
       n.refill.hidden = !conditional;
@@ -345,6 +351,20 @@
     };
     if (!n.select.dataset.stressBound) {
       n.select.addEventListener("change", () => host.__stressShow && host.__stressShow());
+      // Keep the expiry warning with the decision on explicit opens only.
+      let opening = null;
+      n.summary.addEventListener("click", (event) => {
+        opening = event.isTrusted && !host.open ? event : null;
+      });
+      host.addEventListener("toggle", () => {
+        const action = opening;
+        opening = null;
+        if (!host.open || !action || action.defaultPrevented || host.hidden) return;
+        const warning = n.condition.getBoundingClientRect();
+        if (warning.height && warning.bottom > window.innerHeight) {
+          host.scrollIntoView({ block: "start", behavior: "instant" });
+        }
+      });
       n.select.dataset.stressBound = "1";
     }
     host.__stressShow = show;

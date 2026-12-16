@@ -351,3 +351,38 @@
     transition: none !important;
   }
 }
+
+/* Return the parent panel's extra padding to the native date selector at
+   large text sizes. Keep the selected date legible without shrinking type. */
+@media (max-width: 560px) {
+  #shipment-stress {
+    container: shipment-panel / inline-size;
+    margin-inline: clamp(8px - 0.85rem, 28px - 1.7rem, 0px);
+    max-inline-size: none;
+  }
+}
+
+@container shipment-panel (max-width: 10rem) {
+  #shipment-stress .stress-body,
+  #shipment-stress .stress-result,
+  #shipment-stress #stress-choice {
+    padding-inline: 6px;
+  }
+}
+
+/* macOS WebKit's native menulist can ignore min-block-size. Retain the
+   native select and keyboard behavior, drawing a chevron only in this mode. */
+@supports (-webkit-hyphens: none) {
+  @media (forced-colors: none) {
+    #shipment-stress #stress-choice {
+      -webkit-appearance: none;
+      appearance: none;
+      padding-inline-end: 24px;
+      background-image: linear-gradient(45deg, transparent 50%, currentColor 50%),
+                        linear-gradient(135deg, currentColor 50%, transparent 50%);
+      background-position: right 13px center, right 7px center;
+      background-repeat: no-repeat;
+      background-size: 6px 6px;
+    }
+  }
+}
