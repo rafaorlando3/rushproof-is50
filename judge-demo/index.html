@@ -133,12 +133,20 @@
       </section>
 
       <section id="native-proof" class="card" aria-labelledby="native-proof-heading" tabindex="-1">
-        <h2 id="native-proof-heading" class="section-title">Run the checks in your local SCO</h2>
-        <p id="native-proof-scope">This demo replays a frozen snapshot. Incoming lot expiry still needs physical confirmation.</p>
+        <h2 id="native-proof-heading" class="section-title">Local SCO checks in Docker</h2>
+        <p id="native-proof-scope">Simulation only. Confirm the incoming lot expiry on arrival.</p>
+        <details class="native-check" id="native-guide" hidden>
+          <summary id="native-recount">Check Strict in Docker · 123/126 FEFO promises kept</summary>
+          <p id="native-require">Use the source with scripts/verify_paired_units.py. Stop if it is missing. The v1.1.0 ZIP only runs the original plan.</p>
+          <p id="native-steps">Start RushProof with Docker from that folder. Once the Monday panel opens, save the Strict paired receipt beside compose.yaml. In that folder, run this in Terminal or Windows cmd.exe.</p>
+          <code dir="ltr">docker compose exec -T -w /opt/rushproof rushproof python3 -m scripts.verify_paired_units --paired - &lt; rushproof-paired-promises.json</code>
+          <p id="native-result">Expect 123 orders in both plans, 8 added and 3 missed.</p>
+        </details>
         <ol>
-          <li id="native-proof-supplier">Suppliers. Open the warehouse dashboard to compare the SCO KPI, IRIS BI pivot and direct SQL.</li>
-          <li id="native-proof-lot">Stock lot. In Guided case, use Recheck lot in SCO for a lot already in stock. Check the incoming shipment separately at receiving.</li>
-          <li id="native-proof-humidity">Warehouse humidity. Open the regional weather advisory as a prompt to check the indoor sensor.</li>
+          <li id="native-proof-supplier">Supplier KPI · Check late deliveries.</li>
+          <li id="native-proof-lot">Lot API · Compare Dec 13 with Dec 14.</li>
+          <li id="native-proof-humidity">Outdoor alert · Check the indoor sensor.</li>
+          <li id="native-proof-dashboard">IRIS BI · Compare the dashboard with SCO.</li>
         </ol>
         <p><a id="native-proof-install" href="https://github.com/rafaorlando3/rushproof-is50/releases/tag/v1.1.0">v1.1.0 release: one-click install of the original plan, keeping 121/126 FEFO promises</a></p>
       </section>
@@ -165,7 +173,7 @@
         <details id="details-disclosure" class="disclosure">
           <summary id="details-summary" class="disclosure-summary">Snapshot provenance &amp; receipt verification</summary>
           <dl id="provenance-list" class="provenance-list"></dl>
-          <p><a id="verify-link" href="https://github.com/rafaorlando3/rushproof-is50/blob/03a892ed995b1ef8a0a91b8f4bd43993f0584dbc/docs/judge-online.md#rebuild-the-receipts">Rebuild and verify the receipts</a></p>
+          <p><a id="verify-link" hidden href="#native-proof">Check the paired receipt in this version’s guide</a></p>
         </details>
       </section>
     </div>

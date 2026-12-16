@@ -99,13 +99,18 @@
       provReceiptInclusive: "Inclusive plan receipt",
       provReceiptKept: "{kept}/{fefo} FEFO promises kept",
       provVerifyHint: "Compare the digest in the JSON with the rebuilt receipt.",
-      verifyLink: "Rebuild and verify the receipts",
+      verifyLink: "Check the paired receipt in this version’s guide",
       nativeProofLink: "Local SCO checks for suppliers, lots and humidity",
-      nativeProofHeading: "Run the checks in your local SCO",
-      nativeProofScope: "This demo replays a frozen snapshot. Incoming lot expiry still needs physical confirmation.",
-      nativeProofSupplier: "Suppliers. Open the warehouse dashboard to compare the SCO KPI, IRIS BI pivot and direct SQL.",
-      nativeProofLot: "Stock lot. In Guided case, use Recheck lot in SCO for a lot already in stock. Check the incoming shipment separately at receiving.",
-      nativeProofHumidity: "Warehouse humidity. Open the regional weather advisory as a prompt to check the indoor sensor.",
+      nativeProofHeading: "Local SCO checks in Docker",
+      nativeProofScope: "Simulation only. Confirm the incoming lot expiry on arrival.",
+      nativeProofSupplier: "Supplier KPI · Check late deliveries.",
+      nativeProofLot: "Lot API · Compare Dec 13 with Dec 14.",
+      nativeProofHumidity: "Outdoor alert · Check the indoor sensor.",
+      nativeProofGuide: "Check Strict in Docker · 123/126 FEFO promises kept",
+      nativeRequire: "Use the source with scripts/verify_paired_units.py. Stop if it is missing. The v1.1.0 ZIP only runs the original plan.",
+      nativeSteps: "Start RushProof with Docker from that folder. Once the Monday panel opens, save the Strict paired receipt beside compose.yaml. In that folder, run this in Terminal or Windows cmd.exe.",
+      nativeResult: "Expect 123 orders in both plans, 8 added and 3 missed.",
+      nativeProofDashboard: "IRIS BI · Compare the dashboard with SCO.",
       nativeProofInstall: "v1.1.0 release: one-click install of the original plan, keeping 121/126 FEFO promises",
     }),
     "pt-BR": Object.freeze({
@@ -200,13 +205,18 @@
       provReceiptInclusive: "Recibo do plano inclusivo",
       provReceiptKept: "{kept}/{fefo} promessas FEFO mantidas",
       provVerifyHint: "Compare o hash no JSON com a do recibo reconstruído.",
-      verifyLink: "Reconstruir e verificar os recibos",
+      verifyLink: "Conferir o recibo pareado no guia desta versão",
       nativeProofLink: "Verificações no SCO local: fornecedores, lotes e umidade",
-      nativeProofHeading: "Execute as verificações no seu SCO local",
-      nativeProofScope: "Esta demo reproduz um snapshot congelado. A validade do lote da remessa ainda exige confirmação física.",
-      nativeProofSupplier: "Fornecedores. Abra o painel do armazém para comparar o indicador SCO, a tabela dinâmica do IRIS BI e o SQL direto.",
-      nativeProofLot: "Lote em estoque. No caso guiado, escolha conferir novamente no SCO para um lote já em estoque. Confira a remessa separadamente na chegada.",
-      nativeProofHumidity: "Umidade do armazém. Abra o alerta meteorológico regional para saber quando conferir o sensor interno.",
+      nativeProofHeading: "Conferências no SCO local com Docker",
+      nativeProofScope: "Simulação. Confirme a validade do lote no recebimento.",
+      nativeProofSupplier: "Fornecedores · Confira atrasos no indicador.",
+      nativeProofLot: "API de lotes · Compare 13 e 14 de dezembro.",
+      nativeProofHumidity: "Alerta externo · Confira o sensor interno.",
+      nativeProofGuide: "Conferir plano pareado · 123/126 promessas FEFO mantidas",
+      nativeRequire: "Use a versão com scripts/verify_paired_units.py. Se faltar esse arquivo, pare. O ZIP v1.1.0 só roda o plano original.",
+      nativeSteps: "Inicie o projeto com Docker nessa pasta. Quando o painel abrir, salve o recibo pareado da regra estrita ao lado de compose.yaml. Nessa pasta, execute no terminal ou no cmd.exe do Windows.",
+      nativeResult: "Confira 123 pedidos em comum, 8 novos e 3 de fora.",
+      nativeProofDashboard: "IRIS BI · Compare o painel com o SCO.",
       nativeProofInstall: "Versão v1.1.0: instalação em um clique do plano original, que mantém 121/126 promessas FEFO",
     }),
     es: Object.freeze({
@@ -301,13 +311,18 @@
       provReceiptInclusive: "Recibo del plan inclusivo",
       provReceiptKept: "{kept}/{fefo} compromisos FEFO mantenidos",
       provVerifyHint: "Compare la huella del JSON con la del comprobante reconstruido.",
-      verifyLink: "Reconstruir y verificar los comprobantes",
+      verifyLink: "Verificar el recibo emparejado en la guía de esta versión",
       nativeProofLink: "Comprobaciones en SCO local: proveedores, lotes y humedad",
-      nativeProofHeading: "Ejecute las comprobaciones en su SCO local",
-      nativeProofScope: "Esta demo reproduce una instantánea congelada. La caducidad del lote entrante aún requiere confirmación física.",
-      nativeProofSupplier: "Proveedores. Abra el panel del almacén para comparar el KPI de SCO, la tabla dinámica de IRIS BI y el SQL directo.",
-      nativeProofLot: "Lote en almacén. En el caso guiado, vuelva a comprobar en SCO un lote ya en almacén. Compruebe el envío por separado al recibirlo.",
-      nativeProofHumidity: "Humedad del almacén. Abra el aviso meteorológico regional para saber cuándo comprobar el sensor interior.",
+      nativeProofHeading: "Comprobaciones en SCO local con Docker",
+      nativeProofScope: "Simulación. Confirme la caducidad del lote al recibirlo.",
+      nativeProofSupplier: "Proveedores · Revise las entregas tardías.",
+      nativeProofLot: "API de lotes · Compare el 13 y el 14 de diciembre.",
+      nativeProofHumidity: "Alerta exterior · Consulte el sensor interior.",
+      nativeProofGuide: "Comprobar el plan emparejado · 123/126 promesas FEFO mantenidas",
+      nativeRequire: "Use la versión con scripts/verify_paired_units.py. Si falta ese archivo, deténgase. El ZIP v1.1.0 solo ejecuta el plan original.",
+      nativeSteps: "Inicie el proyecto con Docker en esa carpeta. Cuando se abra el panel, guarde el comprobante emparejado de la regla estricta junto a compose.yaml. Ejecute esto en esa carpeta en la terminal o en cmd.exe de Windows.",
+      nativeResult: "Compruebe 123 pedidos en común, 8 nuevos y 3 excluidos.",
+      nativeProofDashboard: "IRIS BI · Compare el panel con SCO.",
       nativeProofInstall: "Versión v1.1.0: instalación en un clic del plan original, que mantiene 121/126 promesas FEFO",
     }),
     "zh-Hans": Object.freeze({
@@ -402,13 +417,18 @@
       provReceiptInclusive: "包含边界日方案回执",
       provReceiptKept: "保留 {kept}/{fefo} 项 FEFO 承诺",
       provVerifyHint: "将 JSON 中的哈希与重新生成的凭证比对。",
-      verifyLink: "重新生成并验证凭证",
+      verifyLink: "在本版本指南中核对配对回执",
       nativeProofLink: "本地 SCO 核查：供应商、批次和湿度",
-      nativeProofHeading: "在本地 SCO 中运行检查",
-      nativeProofScope: "本演示回放冻结快照。到货批次的有效期仍需现场确认。",
-      nativeProofSupplier: "供应商。打开仓库仪表板，对照 SCO 指标、IRIS BI 透视表和直接 SQL 查询。",
-      nativeProofLot: "库存批次。在引导案例中使用 SCO 重新核查已入库的批次。来货批次需在收货时另行检查。",
-      nativeProofHumidity: "仓库湿度。查看区域天气预警，决定何时检查室内传感器。",
+      nativeProofHeading: "使用 Docker 核查本地 SCO",
+      nativeProofScope: "仅为模拟。收货时请确认来货批次的有效期。",
+      nativeProofSupplier: "供应商指标 · 查看延迟交货记录。",
+      nativeProofLot: "批次 API · 对比 12 月 13 日与 14 日。",
+      nativeProofHumidity: "室外预警 · 核对室内传感器。",
+      nativeProofGuide: "核对配对方案 · 保留 123/126 项 FEFO 承诺",
+      nativeRequire: "请使用包含 scripts/verify_paired_units.py 的版本。缺少该文件时请停止。v1.1.0 压缩包仅运行原方案。",
+      nativeSteps: "在该目录中用 Docker 启动项目。周一面板打开后，将严格规则下的配对回执保存到 compose.yaml 所在目录。在该目录中使用终端或 Windows cmd.exe 运行以下命令。",
+      nativeResult: "应有 123 个共同订单，新增 8 个，未覆盖 3 个。",
+      nativeProofDashboard: "IRIS BI · 将仪表板与 SCO 对照。",
       nativeProofInstall: "v1.1.0 版本：一键安装原方案，保留 121/126 项 FEFO 承诺",
     }),
   });
@@ -1445,6 +1465,13 @@
   function renderPairedPlan() {
     const panel = $("paired-plan");
     panel.hidden = activePolicyId !== "strict" || !pairedPlan;
+    // During an update, the previous HTML can still point at the old ZIP.
+    const guide = $("native-guide");
+    $("verify-link").hidden = panel.hidden || !guide;
+    if (guide) {
+      guide.hidden = panel.hidden;
+      if (guide.hidden) guide.open = false;
+    }
     renderPlanEntry(panel);
     renderLotSwitch(!panel.hidden);
     if (panel.hidden) {
@@ -1636,6 +1663,13 @@
     $("native-proof-supplier").textContent = t("nativeProofSupplier");
     $("native-proof-lot").textContent = t("nativeProofLot");
     $("native-proof-humidity").textContent = t("nativeProofHumidity");
+    if ($("native-guide")) {
+      $("native-recount").textContent = t("nativeProofGuide");
+      $("native-require").textContent = t("nativeRequire");
+      $("native-steps").textContent = t("nativeSteps");
+      $("native-result").textContent = t("nativeResult");
+      $("native-proof-dashboard").textContent = t("nativeProofDashboard");
+    }
     $("native-proof-install").textContent = t("nativeProofInstall");
     renderProvenance(caseData, active);
     renderPairedPlan();

@@ -171,3 +171,31 @@ test("English runtime text equals the static fallback", async () => {
   const m = nativeProofSection().match(/<a id="native-proof-install" href="[^"]+">([^<]+)<\/a>/);
   assert.equal(demo.el("native-proof-install").textContent, m[1]);
 });
+
+// The one external release must never be the paired-plan verification path.
+test("paired verification stays on the page and matches the documented command", () => {
+  const section = nativeProofSection();
+  assert.match(indexSource, /id="verify-link" hidden href="#native-proof"/);
+  assert.ok(section.includes('id="native-recount"'));
+  assert.ok(section.indexOf('id="native-recount"') < section.indexOf('id="native-proof-install"'));
+  const command = fs.readFileSync(path.join(demoDir, "../docs/judge-online.md"), "utf8")
+    .split("\n").find(line => line.includes("scripts.verify_paired_units --paired - < rushproof-paired-promises.json"));
+  assert.ok(command && section.includes(command.replace("<", "&lt;")));
+  assert.equal((section.match(/<li\b/g) || []).length, 4);
+});
+
+for (const {code} of LANGUAGES) {
+  test(code + ": paired guide names the matching source, distinct from one-click v1.1.0", async () => {
+    const demo = await bootJudgeDemo(code);
+    if (code !== "en") demo.setLanguage(code);
+    const label = id => demo.el(id).textContent;
+    assert.match(label("native-recount"), /123\/126/);
+    assert.doesNotMatch(label("native-recount"), /121\/126|v1\.1\.0/);
+    assert.match(label("native-require"), /scripts\/verify_paired_units\.py/);
+    assert.match(label("native-require"), /v1\.1\.0/);
+    assert.match(label("native-steps"), /compose\.yaml/);
+    assert.match(label("native-result"), /123.+8.+3/);
+    assert.ok(label("native-proof-dashboard").includes("IRIS BI"));
+    assert.ok(label("verify-link").length > 5);
+  });
+}

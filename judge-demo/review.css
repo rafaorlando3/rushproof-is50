@@ -1015,3 +1015,27 @@ summary:focus-visible {
   margin: 0;
 }
 #paired-lot-switch li + li { margin-block-start: 0.5rem; }
+
+/* Keep the current check distinct from the original one-click archive. */
+#native-proof { overflow-wrap: anywhere; }
+#native-proof ol { padding-inline-start: 1.5em; }
+#native-proof li + li { margin-block-start: .45rem; }
+#native-proof-install { font-size: .925rem; }
+.native-check summary {
+  min-block-size: 44px;
+  padding: .75rem;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-weight: 700;
+  cursor: pointer;
+}
+.native-check code {
+  display: block;
+  padding: .75rem;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  border-radius: 8px;
+  font: .9rem/1.5 var(--mono);
+  user-select: all;
+}
