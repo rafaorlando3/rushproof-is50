@@ -625,7 +625,7 @@ h4 {
 }
 
 .lot-caution {
-  margin: 0 0 0.85rem;
+  margin: 0.65rem 0 0.85rem;
   padding: 0.7rem 0.85rem;
   border-radius: 6px;
   border: 1px solid #eac54f;
@@ -1802,9 +1802,9 @@ h4 {
 
 .lot-outcome {
   padding: 0.75rem 0.85rem;
-  border: 1px solid #bed3c9;
+  border: 1px solid var(--border);
   border-radius: 10px;
-  background: #f3faf6;
+  background: var(--bg);
 }
 
 .lot-outcome p {
@@ -2331,4 +2331,58 @@ html[data-rp-theme="night"] .pick-lock-caveat {
     grid-column: 3;
     text-align: end;
   }
+}
+/* Leave text and controls at the user's chosen scale. */
+@media (max-width: 414px) {
+  #lot-tab-panel .panel-header { flex-direction: column; align-items: stretch; }
+  #btn-check-lot { width: 100%; }
+  .rp-shell #lot-tab-panel { padding-inline: 8px; }
+  #lot-tab-panel .lot-outcome { padding-inline: 8px; overflow-wrap: anywhere; }
+}
+
+/* At extreme text sizes keep the answer beside its control in the usable
+   viewport. Preserve the label in reading order for assistive technology. */
+@media (max-width: 11em) {
+  #lot-tab-panel .panel-header { margin-bottom: 10px; }
+  #lot-tab-panel .lot-outcome > strong {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* Large text: give controls and labels the full line and let both bars scroll away. */
+html.rp-reading body.rp-shell {
+  padding-bottom: 0;
+  overflow-wrap: anywhere;
+  --rp-space: 8px;
+  --rp-tabbar-space: 0px;
+  --rp-topbar-space: 0px;
+}
+html.rp-reading .rp-shell .topbar,
+html.rp-reading .rp-shell .rp-tabbar { position: relative; inset: auto; }
+html.rp-reading .rp-shell .rp-tabbar { display: grid; grid-template-columns: minmax(0,1fr); }
+html.rp-reading .rp-shell .rp-tabbar > * { min-width: 0; }
+html.rp-reading .rp-shell .rp-tabbar .rp-more-list { max-height: 60vh; }
+html.rp-reading .rp-shell :is(.rp-nav-link, .rp-more-list a, .brand-title, .badge, .btn, .rp-brief-more) {
+  white-space: normal;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+html.rp-reading .rp-shell :is(.topbar-inner > *, .topbar-inner, .topbar, main, main > *, .panel, .panel > *) {
+  min-width: 0;
+  max-width: 100%;
+}
+html.rp-reading .rp-shell :is(.container, .panel, .decision-card, .btn) { padding-inline: 8px; }
+html.rp-reading .rp-shell :focus { scroll-margin-block: 8px; }
+html.rp-reading .rp-shell .skip-link:focus { max-width: 100%; padding: 8px; }
+html.rp-reading .rp-shell .rp-step-dot { width: 1.3em; height: 1.3em; }
+html.rp-reading .rp-shell .rp-tabbar .rp-more-list {
+  position: static;
+  overflow-y: auto;
+  max-width: 100%;
+  min-width: 0;
 }

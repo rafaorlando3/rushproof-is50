@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="./stress.css">
   <link rel="stylesheet" href="./expiry.css">
   <link rel="stylesheet" href="./verify-evidence.css">
+  <link rel="stylesheet" href="./plan-entry.css">
 </head>
 <body>
   <a class="skip-link" id="skip-link" href="#main-content">Skip to policy comparison</a>
@@ -58,25 +59,11 @@
         </div>
 
         <div id="policy-panel" class="policy-panel" role="tabpanel" aria-live="polite">
-          <details id="paired-plan" class="paired-plan" hidden>
-            <summary id="paired-heading" aria-describedby="sim-notice">
-              <span id="paired-title"></span>
-              <span id="paired-preview" class="paired-preview"></span>
-            </summary>
-            <div class="paired-plan-body">
-              <a id="paired-download" aria-describedby="paired-condition" href="./receipts/paired-promises.json" download="rushproof-paired-promises.json"></a>
-              <p id="paired-condition"></p>
-              <p id="paired-outcome"></p>
-              <dl class="paired-changes">
-                <div><dt id="paired-restored-label"></dt><dd id="paired-restored"></dd></div>
-                <div><dt id="paired-replaced-label"></dt><dd id="paired-replaced"></dd></div>
-              </dl>
-              <p id="paired-target"></p>
-              <button id="paired-check-exceptions" type="button" class="btn btn-secondary" hidden></button>
-              <details id="shipment-stress" hidden></details>
-            </div>
-          </details>
-          <p><a id="native-proof-link" href="#native-proof">Local SCO checks for suppliers, lots and humidity</a></p>
+          <div id="plan-entry" hidden>
+            <a id="paired-jump" class="btn-secondary"></a>
+            <span id="paired-wait"></span>
+            <span id="paired-failed"></span>
+          </div>
           <p id="score-caption" class="score-caption" hidden></p>
           <div class="score-grid" role="group" aria-labelledby="score-caption">
             <div class="score-tile score-primary">
@@ -97,8 +84,6 @@
           </div>
 
           <p id="policy-takeaway" class="policy-takeaway"></p>
-          <p><a id="expiry-jump" href="#expiry-compare">Compare assumed arrival-lot expiry dates</a></p>
-
           <div class="cta-row">
             <a id="receipt-download" class="btn btn-primary" href="./receipts/strict.json" download="rushproof-strict-receipt.json">
               Download active receipt (JSON)
@@ -108,6 +93,36 @@
             <span id="protected-note" class="protected-note"></span>
           </div>
           <div id="verify-evidence-panel" class="ve-panel" aria-live="polite" hidden></div>
+          <details id="paired-plan" class="paired-plan" hidden>
+            <summary id="paired-heading" aria-describedby="sim-notice">
+              <span id="paired-title"></span>
+              <span id="paired-preview" class="paired-preview"></span>
+            </summary>
+            <div class="paired-plan-body">
+              <a id="paired-download" aria-describedby="paired-condition" href="./receipts/paired-promises.json" download="rushproof-paired-promises.json"></a>
+              <p id="paired-condition"></p>
+              <dl class="paired-changes">
+                <div><dt id="paired-restored-label"></dt><dd id="paired-restored"></dd></div>
+                <div><dt id="paired-replaced-label"></dt><dd id="paired-replaced"></dd></div>
+              </dl>
+              <p id="paired-target"></p>
+              <button id="paired-check-exceptions" type="button" class="btn btn-secondary" hidden></button>
+              <p id="paired-outcome"></p>
+              <p id="shipment-notice" role="status" hidden></p>
+              <details id="shipment-stress" hidden></details>
+              <details id="paired-lot-switch" hidden>
+                <summary id="lot-question"></summary>
+                <p id="lot-reason"></p>
+                <ul>
+                  <li id="lot-first"></li>
+                  <li id="lot-next"></li>
+                </ul>
+              </details>
+            </div>
+          </details>
+          <p><a id="native-proof-link" href="#native-proof">Local SCO checks for suppliers, lots and humidity</a></p>
+          <p><a id="expiry-jump" href="#expiry-compare">Compare assumed arrival-lot expiry dates</a></p>
+
           <p><a id="prov-jump" href="#details-disclosure">Where each number comes from</a></p>
         </div>
       </section>

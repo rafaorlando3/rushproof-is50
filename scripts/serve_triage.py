@@ -17,7 +17,7 @@ from urllib.error import URLError
 from urllib.parse import parse_qs, urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-from rushproof import group_actions
+from rushproof import group_actions, lot_docs
 from rushproof.dual_receipt import build_dual_receipt
 from rushproof.group_actions import build as build_monday_groups, preview as preview_monday_groups
 from rushproof.monday_oracle import check as check_monday_forecast
@@ -86,6 +86,9 @@ ORDER_DELTA_QUEUE_HELD = frozenset({"2d98041d-b803-43e1-8d59-f73a29ee86b4"})
 ORDER_DELTA_PANEL_HELD = frozenset({"4ffd0ee1-e22d-4116-8f83-a7521281b0ac", "b27fa38f-be41-49e0-99cf-03bb66071a39"})
 
 ASSETS = {
+    "/docs": ("lot-docs.html", "text/html; charset=utf-8"),
+    "/lot-docs.js": ("lot-docs.js", "text/javascript; charset=utf-8"),
+    "/lot-docs.css": ("lot-docs.css", "text/css; charset=utf-8"),
     "/lot-rule.js": ("lot-rule.js", "text/javascript; charset=utf-8"),
     "/lot-rule.css": ("lot-rule.css", "text/css; charset=utf-8"),
     "/arrival-example.js": ("arrival-example.js", "text/javascript; charset=utf-8"),
@@ -339,7 +342,7 @@ def with_order_delta(view, proven):
 
 def handler_for(catalog, assets, model_command=None, lot_command=None, live_budget=DEFAULT_LIVE_BUDGET, *,
                 recovery=None, supplier_coverage=None, workqueue=None, stock_snapshot=None, source_root=None,
-                voice_budget=DEFAULT_VOICE_BUDGET):
+                voice_budget=DEFAULT_VOICE_BUDGET, compose_docs=False):
     queue = workqueue["queue"] if workqueue is not None else None
     receiving_status, receiving_view = receiving_horizon_for(workqueue, stock_snapshot)
     # The independent arrival example keeps the previous rule: a valid plan source for the official snapshot.
@@ -477,6 +480,15 @@ def handler_for(catalog, assets, model_command=None, lot_command=None, live_budg
         raise ValueError("Order cases must use distinct IDs from the examples")
     scenarios = examples | order_cases
     lot_queries = {frozenset(scenario["lot_query"].items()) for scenario in scenarios.values()}
+    class_docs = {}
+    documentation = None
+    if compose_docs and lot_command:
+        try:
+            class_docs = lot_docs.catalog()
+            documentation = lot_docs.checked_spec(class_docs["RushProof.LotREST"])
+        except (OSError, KeyError, TypeError, ValueError, lot_docs.ElementTree.ParseError):
+            logging.exception("Invalid lot documentation. Explorer disabled.")
+    docs_slot = BoundedSemaphore(1)
     live_requests = 0
     hosted_voice_requests = 0
     budget_lock = Lock()
@@ -616,6 +628,26 @@ def handler_for(catalog, assets, model_command=None, lot_command=None, live_budg
                 return
             self.send_json(200, view)
 
+        def send_lot_example(self, query):
+            try:
+                example = lot_docs.resolve(documentation, parse_qs(
+                    query, keep_blank_values=True, strict_parsing=True, max_num_fields=4))
+            except ValueError:
+                self.send_json(400, {"status": "unknown_lot_query"})
+                return
+            if not docs_slot.acquire(blocking=False):
+                self.send_json(503, {"status": "busy"})
+                return
+            try:
+                reply = lot_lookup(example, lot_command)
+                lot_docs.validate_reply(example, reply)
+            except (OSError, ValueError, OverflowError, subprocess.SubprocessError):
+                self.send_json(503, {"status": "sco_unavailable"})
+                return
+            finally:
+                docs_slot.release()
+            self.send_json(200, reply)
+
         def do_GET(self):
             url = urlsplit(self.path)
             if url.path == "/api/scenarios":
@@ -745,6 +777,25 @@ def handler_for(catalog, assets, model_command=None, lot_command=None, live_budg
                     self.send_json(200, with_carrier_priority(supplier_coverage, workqueue))
             elif url.path == "/api/supplier-delivery-evidence":
                 self.send_supplier_delivery_evidence(url.query)
+            elif url.path.startswith("/docs/classes/"):
+                name, _, suffix = url.path[len("/docs/classes/"):].partition("/")
+                if not documentation or name not in class_docs or suffix not in ("", "openapi.json"):
+                    self.send_json(404, {"status": "unknown_class"})
+                elif suffix:
+                    self.send_json(200, class_docs[name])
+                else:
+                    try:
+                        preview = lot_docs.preview(class_docs[name], url.query)
+                    except (KeyError, TypeError, ValueError):
+                        self.send_json(400, {"status": "invalid_example"})
+                        return
+                    self.send_data(200, "text/html; charset=utf-8", preview.encode())
+            elif url.path in ("/docs/openapi.json", "/docs/lot") and not documentation:
+                self.send_json(404, {"status": "docs_require_compose"})
+            elif url.path == "/docs/openapi.json":
+                self.send_json(200, documentation)
+            elif url.path == "/docs/lot":
+                self.send_lot_example(url.query)
             elif url.path == "/api/lot":
                 query = parse_qs(url.query, keep_blank_values=True)
                 selection = {key: values[0] for key, values in query.items() if len(values) == 1}
@@ -1135,7 +1186,7 @@ def main():
         catalog, assets, model_command,
         shlex.split(args.lot_command) if args.lot_command else None, args.live_budget,
         recovery=recovery, supplier_coverage=supplier, workqueue=workqueue, stock_snapshot=stock_snapshot,
-        source_root=assets.parent, voice_budget=args.voice_budget,
+        source_root=assets.parent, voice_budget=args.voice_budget, compose_docs=args.compose_bind,
     )
     try:
         server = (ReviewerHTTPServer(("0.0.0.0", args.port), routes) if args.compose_bind

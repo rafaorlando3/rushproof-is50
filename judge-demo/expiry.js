@@ -79,6 +79,9 @@
     return normalizeLocale(document.documentElement.lang || navigator.language || "en");
   }
 
+  // Generated evidence for this replay, independent of the announced physical expiry.
+  const expirySHA = "48476a917f24d6a12f8e812258d7032ce92d60f690ea1000b42d155eeb2fc7fb";
+  const receiptSHA = "40fb4e09ebd72d56ca616943b5ad9cc0390e1874c68fbb9a115754b1b8a4455c";
   const scenarioDates = ["2027-01-11", "2027-01-12", "2027-01-13"];
 
   function validatePayload(data) {
@@ -114,6 +117,13 @@
 
     let locale = readLocale();
     let state = { kind: "loading" };
+    let pending;
+    Object.defineProperty(globalThis, "RushProofExpiryPending", {
+      get: () => state.kind === "loading" ? pending : null,
+    });
+    Object.defineProperty(globalThis, "RushProofExpiryEvidence", {
+      get: () => state.kind === "ready" ? state.evidence : null,
+    });
 
     function t(key, vars) {
       const dict = COPY[locale] || COPY.en;
@@ -153,7 +163,7 @@
         );
         const btn = el("button", "exp-retry", t("retry"));
         btn.type = "button";
-        btn.addEventListener("click", load);
+        btn.addEventListener("click", startLoad);
         box.append(btn);
         host.append(box);
         return;
@@ -204,15 +214,33 @@
       host.append(foot);
     }
 
+    function startLoad() {
+      pending = load();
+    }
+
     async function load() {
       state = { kind: "loading" };
       render();
+      let failure = "fetch";
       try {
         const resp = await fetch("./expiry.json", { cache: "no-store" });
+        failure = "HTTP " + resp.status;
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-        const json = await resp.json();
-        state = { kind: "ready", data: validatePayload(json) };
+        failure = "response bytes";
+        const bytes = await resp.arrayBuffer();
+        let evidence = null;
+        if (globalThis.crypto?.subtle) {
+          failure = "digest";
+          const digest = await crypto.subtle.digest("SHA-256", bytes);
+          const sha256 = Array.from(new Uint8Array(digest), (n) => n.toString(16).padStart(2, "0")).join("");
+          if (sha256 !== expirySHA) throw new Error("Expiry scenarios differ from this build");
+          evidence = Object.freeze({ sha256, receiptSHA });
+        }
+        failure = "invalid JSON or scenario data";
+        const data = validatePayload(JSON.parse(new TextDecoder().decode(bytes)));
+        state = { kind: "ready", data, evidence };
       } catch {
+        console.warn("RushProof expiry comparison unavailable:", failure);
         state = { kind: "error" };
       }
       render();
@@ -226,7 +254,7 @@
       });
     }
 
-    load();
+    startLoad();
   }
 
   if (document.readyState === "loading") {

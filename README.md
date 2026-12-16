@@ -1,12 +1,17 @@
-# Holiday Rush · SCO Monday Panel & Dispatch Triage
+# RushProof · What can Sam ship?
 
-[Open demo (no login)](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=2d58769#paired-plan) · [66-second tour](https://youtu.be/5Daqf0q-K04)
+[Open demo (no login)](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=2d58769#paired-plan) · [66-second tour](https://youtu.be/5Daqf0q-K04) · [Install with Docker](https://github.com/rafaorlando3/rushproof-is50#start-rushproof)
 
-**Strict (> 21 days)** · **131 complete orders vs 126 FEFO (+5)** out of 389. The paired plan keeps **123/126 FEFO promises**.
+**Sam’s shift in Docker**
 
-**Inclusive** (≥21 days) · 144 orders each.
+- [Supplier KPI](https://github.com/rafaorlando3/rushproof-is50#review-inbound-supplier-evidence) tracks punctuality.
+- [Next lot API](https://github.com/rafaorlando3/rushproof-is50#reviewer-demo-with-native-lot-lookup) skips ≤21 days at dispatch (defaults to as-of).
+- [High outdoor humidity](https://github.com/rafaorlando3/rushproof-is50#warehouse-humidity) opens an issue.
+- [Warehouse dashboard](https://github.com/rafaorlando3/rushproof-is50/blob/main/docs/native-warehouse-dashboard.md) shows delays and humidity.
 
-**Simulation.** The +5 assumes the incoming lot expires Jan 13, 2027. Expiry unconfirmed in SCO.
+**Replay · Strict (>21 days)** · Assuming PART001 expires **Jan 13, 2027** (unconfirmed in SCO), 131 orders vs 126 FEFO of 389 (**+5**). Three due Dec 17–19 drop out. **123/126 FEFO promises kept**, eight added.
+
+**Inclusive (≥21 days)** · 144 each.
 
 ## Verify the result in three steps
 
@@ -18,7 +23,7 @@ Look for `rushproof-paired-promises.json`. The 6-of-6 result confirms file integ
 
 **RushProof vs FEFO under Strict** · Of the same 389 open orders, eight are covered only by the paired plan and three only by FEFO. The paired plan leaves 48 fewer component units at risk than FEFO.
 
-The live demo (`v=2d58769`) says `131 baskets`. This checkout says `131 orders`. Both count **131 complete orders**. In **physical baskets**, that’s **261 vs 251** with FEFO (**+10**) out of **787**. Nothing is dispatched. Confirm expiry in SCO before acting.
+The replay counts orders. In **physical baskets**, that’s **261 vs 251** with FEFO (**+10**) out of **787**. Nothing is dispatched. Confirm expiry in SCO before acting.
 
 [Two earlier promises return](docs/judge-online.md#keep-131-and-restore-two-earlier-promises) · Compared with the original plan, Dec 18 and 19 replace Dec 20 and 21. [Separate risk alternative](docs/judge-online.md#alternative-with-74-fewer-units-at-risk) · [Technical article](https://community.intersystems.com/post/same-131-baskets-two-more-fefo-promises-kept)
 
@@ -186,11 +191,13 @@ If a scenario remains blocked, the final plan shown preserves the original cover
 
 ## Review inbound supplier evidence
 
+Choose **Suppliers** on a blocked order with a single shortage, then **Late delivery history**. Compare the promised date with the delivery date before deciding whom to call. An overdue shipment still in transit is excluded from the completed-delivery rate.
+
 The blocked order queue shows 24 results at a time. Search and cause filters cover the full queue. **Show more orders** adds the next set, and returning from an order restores the visible results and focus.
 
 For a single-item shortage, open **Next: incoming stock** and expand **More shipment details**, or choose **Suppliers** in its queue row to inspect shipped purchase-order lines. The list uses ETA from the dated SCO snapshot and shows the shipment, purchase order and supplier together. Ask the supplier to confirm the arriving lot and expiry. ETA alone provides no allocatable stock.
 
-On-time delivery compares each completed shipment with its committed calendar date. Open overdue shipments remain visible in exclusions. The standard SCO review install builds the `IS50SupplierDelivery` analytics cube for the official warehouse and snapshot. The cube links supply shipments to purchase orders, and the `RushProofSupplierPunctuality` Business KPI returns counts for the warehouse and each supplier. The app verifies those counts against a separate shipment query before it marks the figures as verified. Supplier names are display labels from the pinned official dataset. Use **Late delivery history** in a supplier row to view up to five recent late arrivals for that supplier across the warehouse, with verified purchase order IDs and promised and delivered dates.
+On-time delivery compares each completed shipment with its committed calendar date. Open overdue shipments remain visible in exclusions. The standard SCO review install builds the `IS50SupplierDelivery` analytics cube for the official warehouse and snapshot. The cube links supply shipments to purchase orders, and the `RushProofSupplierPunctuality` Business KPI returns counts for the warehouse and each supplier. The app verifies those counts against a separate shipment query before it marks the figures as verified. Supplier names are display labels from the pinned official dataset. The history shows up to five late arrivals per supplier, with verified purchase order IDs.
 
 ## Initial recovery study
 
@@ -210,18 +217,21 @@ The uncapped window displaces three orders for a further 15-unit reduction in th
 
 | Bonus Title | Proof | Added |
 | --- | --- | :---: |
-| Build Your Own Dataset |  |  |
+| Build Your Own Dataset | [Christmas Eve inventory](sco/christmas-eve.md) · Six synthetic lots in SCO. Two dispatch dates make the same lot pass at 22 days and fail at 21. | + |
 | Business Intelligence Visualization |  |  |
-| Embedded Python |  |  |
+| Embedded Python | [Run the next lot check in IRIS](sco/christmas-eve.md) · Compare the Python decision with the native selector in the same SC namespace. | + |
 | Docker Container Usage | [Compose](compose.yaml) · [Dockerfile](Dockerfile). Run `docker compose up --build` in the project folder. Open the URL printed after **Reviewer demo at** and select **Start guided case** to see why the basket is on hold. | + |
 | IPM Package Deployment |  |  |
-| Online Demo | [Open the dispatch case](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=2d58769#paired-plan) without signing in. Under **Strict**, open **Compare paired plan · 131 baskets** (older label for 131 complete orders). Select **Verify published evidence** to check six files. This interactive replay uses a recorded SCO snapshot. Run Docker for the full SCO workflow. | + |
-| Implement an InterSystems Community Idea |  |  |
+| Online Demo | [Open Sam’s case](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=2d58769#paired-plan) · working replay demo of a captured SCO run, no login. Select **Strict**, **Compare paired plan · 131**, then **Verify published evidence**. Use Docker for native SCO. | + |
+| Implement an InterSystems Community Idea | [DPI-I-767](https://ideas.intersystems.com/ideas/DPI-I-767) · [Try two dates in the local API explorer](#reviewer-demo-with-native-lot-lookup). Docker only, outside the public replay. Sam sees the first lot drop from 22 to 21 days and a replacement with 31 days left. | + |
 | Find a Bug in Supply Chain Orchestrator |  |  |
 | Complete the Survey |  |  |
 | First Article on Developer Community | [Can a single receipt recover more holiday orders in SCO?](https://community.intersystems.com/post/can-single-receipt-recover-more-holiday-orders-sco) | + |
 | Second Article on Developer Community | [O lote chega a tempo. A cesta já pode sair?](https://pt.community.intersystems.com/post/o-lote-chega-tempo-cesta-j%C3%A1-pode-sair) | + |
 | Video | [Sam’s Monday shift, 76 seconds](https://youtu.be/sN6hGfBTZEA) · [Captions in four languages](docs/project-gallery.md#walkthrough-languages). Can an incoming lot cover a held basket? Sam checks its ETA and expiry in the guided simulation and keeps the basket on hold at the cutoff. | + |
+
+## Christmas Eve in SCO
+Run these optional checks only in the disposable contest container after startup. Leave real inventory alone. No external services are needed. See [the synthetic inventory and lot decision](sco/christmas-eve.md).
 
 ## Reproduce
 
@@ -271,6 +281,20 @@ Open `operator-view.html`, compare the plans and inspect allocation rows by orde
 
 ### Reviewer demo with native lot lookup
 
+**Can Sam ship the same lot one day later?** After Compose reports ready, open [the local API explorer](http://127.0.0.1:8762/docs). On the contest snapshot, the first PART004 lot has 22 days left at dispatch on Dec 13. Choose **2026-12-14**. The first lot now has exactly 21 days left, so the RushProof lookup selects another lot with 31 days left. Expand the JSON receipt to check expiry, quantity and the full lot ID. This lookup reserves nothing.
+
+For [Community Idea DPI-I-767](https://ideas.intersystems.com/ideas/DPI-I-767), RushProof generates [OpenAPI](http://127.0.0.1:8762/docs/openapi.json) at startup from the [REST class](sco/iris/RushProof.LotREST.cls) and its annotated GET route. The local UI builds its choices from that document. The automatic explorer runs within the RushProof Compose application. Only two read-only examples can reach the private service through this explorer. The hosted replay has no access to it.
+
+Each class in `sco/iris` that directly extends `%CSP.REST` and annotates a literal GET route with `/// @openapi` gets a [request preview](http://127.0.0.1:8762/docs/classes/RushProof.LotREST) at `/docs/classes/<class>` and a matching `/openapi.json` suffix on startup. Use the same UrlMap format and string query examples as the lot class. Rebuild and restart Compose after editing the source. New classes get a local request builder only. Automatic documentation never grants permission to execute a new route.
+
+In Docker, open **Guided case** → **Start guided case** → **Show why** → **Lot check**. Check the first eligible lot in stock. An expected shipment is not on hand.
+
+`GET /is50/lot` on the private IRIS gateway accepts `sku`, `warehouse`, and ISO `as_of`, plus optional `ship_by` (defaults to `as_of`). It returns the first on-hand lot expiring strictly after `ship_by + 21 days`, with stable lot ID as a tie-breaker. It returns `no_eligible_lot` with null lot fields when the cutoff rules out every lot. Inventory or gateway errors surface as errors.
+
+For a Dec 11 ship date, a lot expiring Jan 1 has exactly 21 days left and fails this strict check. Jan 2 clears the date rule. The Inclusive comparison in the replay does not change the API.
+
+**Optional setup for a separate native run**
+
 After the native run, keep the isolated container and `snapshot.json`. In the project root, set a locally generated password in the environment for the dedicated read-only IRIS service account. The install script requires an isolated container with no network or published ports. The reader role has database read access and a table-level `SELECT` grant for SCO inventory. The installer checks that grant and refuses a reader with broader inventory privileges before loading the endpoint. Use the same credential if you reinstall in an existing proof container.
 
 ```sh
@@ -284,8 +308,6 @@ python3 -m scripts.serve_triage triage-scenarios.json \
 ```
 
 Open `http://127.0.0.1:8762/`. The bundle works with fixed rules and an authenticated live SCO lookup. To opt in to model comparisons, configure `IS50_MODEL_COMMAND` on the demo server. It must read a request on stdin and emit one JSON object with an allowed `action_id` and its exact `evidence_ids`. Supply provider credentials through the demo server's secret store. `--live-budget` limits model calls for each demo process and defaults to 16. The prototype display shows live or fallback status and elapsed model time.
-
-`GET /is50/lot` on the private IRIS gateway accepts `sku`, `warehouse`, and ISO `as_of`, plus optional `ship_by` (defaults to `as_of`). It returns the first on-hand lot expiring strictly after `ship_by + 21 days`, with stable lot ID as a tie-breaker. It returns `no_eligible_lot` with null lot fields when the cutoff rules out every lot. Inventory or gateway errors surface as errors.
 
 ```sh
 python3 -m unittest discover -s tests -q

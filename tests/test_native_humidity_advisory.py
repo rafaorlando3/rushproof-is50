@@ -21,6 +21,7 @@ def _write_fixture(directory, feed, as_of_utc, *, declared_sha256=None):
     raw = json.dumps(feed).encode("utf-8")
     (directory / "kmdt-historical-local-replay.json").write_bytes(raw)
     origin = {
+        "station_url": STATION,
         "reduced_sha256": sha256(raw).hexdigest() if declared_sha256 is None else declared_sha256,
         "adapter_as_of_utc": as_of_utc,
     }
@@ -180,7 +181,10 @@ class NativeHumidityAdvisoryTests(unittest.TestCase):
                 }
             }],
         }
+        high = json.loads(json.dumps(normal_feed))
+        high["features"][0]["properties"]["relativeHumidity"]["value"] = 80.0
         for label, feed, expected_state in (
+            ("high_without_hour", high, "unavailable"),
             ("normal", normal_feed, "no_advisory"),
             ("insufficient_stale", stale_feed, "unavailable"),
         ):

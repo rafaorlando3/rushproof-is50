@@ -28,6 +28,18 @@
     });
   }
 
+  function scopeLine(schemaVersion, sku, scenarioInputs, text) {
+    const hasQuantity = Boolean(scenarioInputs) && Object.hasOwn(scenarioInputs, "quantity");
+    if (!hasQuantity) return schemaVersion === 3 ? false : null;
+    const originalQuantity = scenarioInputs.quantity;
+    if (!positive(originalQuantity)) return false;
+    return text(originalQuantity === 1
+      ? "This check covers only the fixed group from the first simulation ({count} unit of {sku}). The full FEFO queue was not recalculated with these changes."
+      : "This check covers only the fixed group from the first simulation ({count} units of {sku}). The full FEFO queue was not recalculated with these changes.", {
+      count: originalQuantity, sku,
+    });
+  }
+
   function shortageLine(shortage, text) {
     if (!token(shortage?.sku) || !positive(shortage.required_units) || !positive(shortage.shortfall_units)
       || !Number.isSafeInteger(shortage.assignable_units) || shortage.assignable_units < 0
@@ -77,6 +89,8 @@
     const first = shipmentLine("First shipment", reference.sku, inputs?.primary_quantity, reference.scenario?.inputs, text);
     const second = shipmentLine("Second shipment", lead?.sku, inputs?.secondary?.quantity, inputs?.secondary, text);
     if (!first || !second) return null;
+    const scope = scopeLine(receipt.schema_version, reference.sku, reference.scenario?.inputs, text);
+    if (scope === false) return null;
     const complete = result.status === "cohort_complete";
     let shortageLines;
     if (complete && result.shortages === null) {
@@ -99,6 +113,7 @@
       simulation,
       text("Orders tested in this group: {count}. Previously reserved orders kept: {protected}.",
         {count: cohort.length, protected: protectedCount}),
+      ...(scope ? [scope] : []),
       "",
       text("Hypothetical receiving quantities and dates"),
       first,

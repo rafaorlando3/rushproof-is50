@@ -2,6 +2,7 @@
  * Secondary button + aria-live integrity panel, light/dark, 320px–1440px, zero external assets. */
 
 /* The base .btn rule and inline-flex controls can override the native hidden attribute. */
+.ve-panel[hidden],
 #paired-return[hidden],
 #paired-check-exceptions[hidden] {
   display: none;
@@ -118,7 +119,13 @@
   border-inline-start: 3px solid var(--warn-border);
 }
 
+.ve-panel .ve-exceptions-label:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
 .ve-panel .ve-exceptions-label {
+  scroll-margin-block: 8px;
   margin: 2px 0 0;
   font-size: 0.82rem;
   font-weight: 600;

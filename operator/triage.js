@@ -322,25 +322,35 @@
   }
 
   const lotChangeAction = "Keep this basket on hold. Rebuild the pick plan from current SCO stock.";
-  const lotScope = ["sku", "warehouse", "as_of", "ship_by", "cutoff_exclusive"];
   const lotFacts = ["status", "lot_id", "expires_on", "quantity"];
 
-  function validLotFacts(lot) {
+  function civilDate(value) {
+    if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith("0000")) return null;
+    const date = new Date(value + "T00:00:00Z");
+    return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value ? date : null;
+  }
+
+  // SCO's native stock check always excludes the exact 21-day boundary.
+  function validLiveLot(lot, query) {
+    if (!lot || ["sku", "warehouse", "as_of"].some((key) =>
+      typeof lot[key] !== "string" || !lot[key].trim() || lot[key] !== query.get(key))) return false;
+    const day = civilDate(lot.as_of);
+    if (!day || lot.ship_by !== lot.as_of || !civilDate(lot.cutoff_exclusive)) return false;
+    day.setUTCDate(day.getUTCDate() + 21);
+    if (day.toISOString().slice(0, 10) !== lot.cutoff_exclusive) return false;
     if (lot.status === "no_eligible_lot") {
       return lot.lot_id === null && lot.expires_on === null && lot.quantity === null;
     }
     return lot.status === "eligible" && typeof lot.lot_id === "string" && Boolean(lot.lot_id.trim())
-      && typeof lot.expires_on === "string" && /^\d{4}-\d{2}-\d{2}$/.test(lot.expires_on)
-      && Number.isFinite(lot.quantity) && lot.quantity > 0;
+      && Boolean(civilDate(lot.expires_on)) && lot.expires_on > lot.cutoff_exclusive
+      && Number.isSafeInteger(lot.quantity) && lot.quantity > 0;
   }
 
   function compareLotEvidence(expected, actual, query) {
-    if (!expected) return;
-    if (!actual || !validLotFacts(expected) || !validLotFacts(actual)
-      || lotScope.some((field) => typeof expected[field] !== "string" || expected[field] !== actual[field])
-      || ["sku", "warehouse", "as_of"].some((field) => expected[field] !== query.get(field))) {
+    if (!validLiveLot(actual, query) || (expected != null && !validLiveLot(expected, query))) {
       throw new Error("SCO lot evidence could not be verified against this case.");
     }
+    if (expected == null) return;
     const changedFields = lotFacts.filter((field) => actual[field] !== expected[field]);
     state.lotChange = changedFields.length ? {
       status: "changed",
@@ -361,9 +371,30 @@
     els.lotFreshnessBanner.hidden = !state.lotChange;
   }
 
+  // IS50-LOTE-1955. Both lot actions name the ingredient that the SCO lot read actually queries: the case's
+  // lot_query SKU, and only when the form holds that same SKU. Never the group or the first component. Without it
+  // the generic labels stay. Visible text is the accessible name, and showCopy keeps it across language changes.
+  const LOT_SKU = /^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$/;
+  function lotQuerySku(query) {
+    const sku = typeof query?.sku === "string" ? query.sku.trim() : "";
+    return LOT_SKU.test(sku) && els.lotSku?.value.trim() === sku ? sku : "";
+  }
+
+  function renderLotActionLabels(query) {
+    const sku = lotQuerySku(query);
+    if (sku) {
+      showCopy(els.openLotCheckBtn, "Open lot check for {sku}", {sku});
+      if (els.checkLotBtn) showCopy(els.checkLotBtn, "Recheck {sku} in SCO", {sku});
+    } else {
+      showCopy(els.openLotCheckBtn, "Open lot check");
+      if (els.checkLotBtn) showCopy(els.checkLotBtn, "Recheck lot in SCO");
+    }
+  }
+
   function renderCaseStatus() {
     const scenario = state.activeScenario;
     const query = scenario?.lot_query;
+    renderLotActionLabels(query);
     els.openLotCheckBtn.hidden = !(state.lotError && query?.sku && query?.warehouse && query?.as_of);
     els.guidedDecisionStep.hidden = els.supplierLink.hidden;
     // Guided view keeps one basket on screen; other cases stay reachable from Orders and search.
@@ -893,12 +924,37 @@
     }
   }
 
+  // Read-only fields can still become stale during an asynchronous retry.
+  function displayedLotQueryMatches(query) {
+    return Boolean(query && query.sku && query.warehouse && query.as_of &&
+      query.sku === els.lotSku.value && query.warehouse === els.lotWarehouse.value &&
+      query.as_of === els.lotAsOf.value);
+  }
+
+  // A date-qualified physical lot is not a free balance. Only join it to
+  // the saved allocation if compareLotEvidence matched this exact reading.
+  function savedPlanHasNoFreeUnits(scenario, component, data) {
+    const cert = scenario?.certificate;
+    return Boolean(scenario?.frozen_lot_check && !state.lotChange && component &&
+      component.sku === data.sku && data.sku === lotQuerySku(scenario.lot_query) &&
+      scenario.id && cert?.order_id === scenario.id && cert.ship_by === data.ship_by &&
+      cert.min_shelf_life_days === 21 && cert.expiry_cutoff_exclusive === data.cutoff_exclusive &&
+      Number.isSafeInteger(component.required) && component.required > 0 &&
+      component.short_after_allocation === component.required &&
+      component.eligible_after_allocation === 0 &&
+      Number.isSafeInteger(component.eligible_at_origin) && component.eligible_at_origin >= data.quantity &&
+      component.held_by_other_orders === component.eligible_at_origin);
+  }
+
   function renderLotResult(data, errorMsg) {
     const components = state.activeScenario?.certificate?.components;
-    const eligibleAfter = Array.isArray(components)
-      ? components.find((part) => part.sku === els.lotSku.value)?.eligible_after_allocation
-      : undefined;
-    showCopy(els.lotResPickPlan, Number.isInteger(eligibleAfter) ? formatValue(eligibleAfter) : "Unavailable");
+    const sku = data?.sku || lotQuerySku(state.activeScenario?.lot_query);
+    const matches = displayedLotQueryMatches(state.activeScenario?.lot_query) && sku === els.lotSku.value && Array.isArray(components)
+      ? components.filter(part => part?.sku === sku) : [];
+    const component = matches.length === 1 ? matches[0] : null;
+    const eligibleAfter = component?.eligible_after_allocation;
+    showCopy(els.lotResPickPlan, Number.isSafeInteger(eligibleAfter) && eligibleAfter >= 0
+      ? formatValue(eligibleAfter) : "Unavailable");
 
     els.lotErrorBanner.classList.add("hidden");
     els.lotErrorDetails.hidden = !errorMsg;
@@ -934,12 +990,15 @@
       return;
     }
 
-    if (data.status === "eligible") {
-      setBadge(els.lotStatusBadge, "Lot check: eligible (1 item only)", "ok");
-      showCopy(els.lotResStatus, "Eligible lot found for this single ingredient (basket still blocked)");
+    if (data.status === "eligible" && savedPlanHasNoFreeUnits(state.activeScenario, component, data)) {
+      setBadge(els.lotStatusBadge, "Saved plan: fully allocated", "warn");
+      showCopy(els.lotResStatus, "0 units free in the saved plan. Other orders use all eligible stock for this ingredient.");
+    } else if (data.status === "eligible") {
+      setBadge(els.lotStatusBadge, "Free stock unconfirmed", "warn");
+      showCopy(els.lotResStatus, "Shelf life is sufficient. Free stock unconfirmed. Keep this basket on hold.");
     } else if (data.status === "no_eligible_lot") {
       setBadge(els.lotStatusBadge, "Lot check: no eligible lot", "warn");
-      showCopy(els.lotResStatus, "No eligible lot past the 3-week shelf-life cutoff");
+      showCopy(els.lotResStatus, "No eligible lot. Expiry must be after {date}.", {date: data.cutoff_exclusive});
     } else {
       setBadge(els.lotStatusBadge, "Lot check: {status}", "neutral", {status: formatValue(data.status)});
       showCopy(els.lotResStatus, formatValue(data.status));
@@ -971,7 +1030,12 @@
     }
   }
 
-  async function runLotQuery(sku, warehouse, asOf, seq) {
+  async function runLotQuery(sku, warehouse, asOf, seq, activation = "auto") {
+    // If the decision above changes height, preserve the clicked location.
+    // Some browsers leave focus on the body or the previous control.
+    // Preserve the focus actually observed at submit, without forcing focus.
+    const focusAtClick = activation === "pointer" ? document.activeElement : null;
+    const anchor = activation === "pointer" ? els.checkLotBtn.getBoundingClientRect?.().top : null;
     cancelLotRequest();
     const thisLotSeq = lotSeq;
     state.lotResult = null;
@@ -984,6 +1048,17 @@
     els.checkLotBtn.setAttribute("aria-disabled", "true");
     const request = new AbortController();
     lotRequest = request;
+    // Only follow an explicit keyboard retry. A new user action during a
+    // slow read cancels the scroll, never the evidence request itself.
+    const reveal = activation === "keyboard" && focusedLotControl() === els.checkLotBtn;
+    const watch = (reveal || activation === "pointer") ? new AbortController() : null;
+    let interrupted = false;
+    if (watch) {
+      const stop = () => { interrupted = true; watch.abort(); };
+      for (const type of ["wheel", "touchmove", "pointerdown", "keydown", "blur"]) {
+        globalThis.addEventListener?.(type, stop, { capture: true, passive: true, signal: watch.signal });
+      }
+    }
     const timeout = setTimeout(() => request.abort(), 15000);
     try {
       const params = new URLSearchParams({
@@ -993,6 +1068,11 @@
       });
       const data = await fetchJson("/api/lot?" + params.toString(), { method: "GET", signal: request.signal });
       if ((seq !== undefined && seq !== state.requestSeq) || thisLotSeq !== lotSeq) return;
+      const query = state.activeScenario.lot_query;
+      if (!displayedLotQueryMatches(query) ||
+          ["sku", "warehouse", "as_of"].some(key => query[key] !== params.get(key))) {
+        throw new Error("SCO lot evidence could not be verified against this case.");
+      }
       compareLotEvidence(state.activeScenario.frozen_lot_check, data, params);
       state.lotResult = data;
       state.lotError = null;
@@ -1006,35 +1086,48 @@
       renderLotResult(null, state.lotError);
     } finally {
       clearTimeout(timeout);
+      watch?.abort();
       if (lotRequest === request) lotRequest = null;
       if (seq === state.requestSeq && thisLotSeq === lotSeq) {
-        const keyboardControl = keyboardFocusInCard();
+        const keyboardControl = focusedLotControl();
+        const retainedClick = Number.isFinite(anchor) && !interrupted && document.activeElement === focusAtClick;
         els.checkLotBtn.removeAttribute("aria-disabled");
         renderPrimaryDecisionCard(state.deterministicResult, state.deterministicError);
         syncRuleModeBadge(state.deterministicResult, state.deterministicError);
         renderInspector();
         renderCaseStatus();
-        keepFocusedControlInView(keyboardControl, seq, thisLotSeq);
+        if (retainedClick && (document.activeElement === focusAtClick ||
+            (document.activeElement === document.body && focusAtClick?.isConnected === false))) {
+          const change = els.checkLotBtn.getBoundingClientRect().top - anchor;
+          if (Math.abs(change) >= 1) globalThis.scrollBy?.({ top: change, behavior: "instant" });
+        }
+        if (activation !== "pointer" && (!interrupted || keyboardControl !== els.checkLotBtn)) {
+          keepFocusedControlInView(keyboardControl, seq, thisLotSeq, reveal);
+        }
       }
     }
   }
 
-  // The lot answer can resize the decision card while a keyboard user sits on one of its controls (Next,
+  // The lot answer can move the retry button as well as controls on the decision card (Next,
   // Full analysis, Listen). Remember that control before the render. After the card settles (next frame),
   // if it is still the focused control of the same query and now sits under the sticky header or the fixed
-  // bottom bar, bring it back with the smallest scroll. Focus is never moved, and nothing scrolls when the
-  // control is already in view.
-  function keyboardFocusInCard() {
+  // bottom bar, bring it back with the smallest scroll. For a keyboard retry,
+  // include as much of the priority answer as fits without losing the button.
+  function isLotControl(control) {
+    return control === els.checkLotBtn || els.decisionSection?.contains?.(control);
+  }
+
+  function focusedLotControl() {
     const active = document.activeElement;
-    if (!active || active === document.body || !els.decisionSection?.contains?.(active)) return null;
+    if (!active || active === document.body || !isLotControl(active)) return null;
     return active.matches?.(":focus-visible") ? active : null;
   }
 
-  function keepFocusedControlInView(control, seq, lotToken) {
+  function keepFocusedControlInView(control, seq, lotToken, reveal) {
     if (!control) return;
     const check = () => {
       if (document.activeElement !== control || seq !== state.requestSeq || lotToken !== lotSeq) return;
-      if (control.hidden || !els.decisionSection?.contains?.(control)) return;
+      if (control.hidden || !isLotControl(control)) return;
       const box = control.getBoundingClientRect?.();
       if (!box) return;
       const edge = (selector, side) => {
@@ -1043,6 +1136,21 @@
       };
       const top = Math.max(0, edge(".topbar", "bottom") ?? 0);
       const bottom = Math.min(globalThis.innerHeight || Infinity, edge(".rp-tabbar", "top") ?? Infinity);
+      // The retry button sits outside the card. Native nearest scrolling cannot
+      // account for the fixed bars when the button is inside the viewport.
+      if (control === els.checkLotBtn && typeof globalThis.scrollBy === "function") {
+        const pad = 4;
+        const start = top + pad;
+        const end = bottom - pad;
+        if (!box.height || end <= start) return;
+        const target = state.lotError ? els.lotErrorBanner
+          : state.lotChange ? els.lotFreshnessBanner : els.lotResStatus;
+        const reply = reveal && target?.getBoundingClientRect?.();
+        const required = Math.max(box.bottom, reply?.bottom ?? box.bottom) - end;
+        const shift = Math.min(box.top - start, Math.max(0, required));
+        if (Math.abs(shift) >= 1) globalThis.scrollBy({ top: shift, behavior: "instant" });
+        return;
+      }
       if (box.top >= top && box.bottom <= bottom) return;
       const reduce = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
       control.scrollIntoView?.({ block: "nearest", behavior: reduce ? "instant" : "auto" });
@@ -1319,7 +1427,13 @@
     }
   });
 
+  // A mouse click on an already focused button can retain :focus-visible.
+  // The native submit event lacks the click detail, so consume it once.
+  let pointerRetry = false;
+  els.checkLotBtn.addEventListener("click", event => { pointerRetry = event.detail > 0; });
   els.lotForm.addEventListener("submit", (event) => {
+    const activation = pointerRetry ? "pointer" : "keyboard";
+    pointerRetry = false;
     event.preventDefault();
     if (els.checkLotBtn.disabled || els.checkLotBtn.getAttribute("aria-disabled") === "true") return;
     const sku = els.lotSku.value.trim();
@@ -1329,7 +1443,7 @@
       renderLotResult(null, "Ingredient code, warehouse, and ship date are required.");
       return;
     }
-    runLotQuery(sku, warehouse, asOf, state.requestSeq);
+    runLotQuery(sku, warehouse, asOf, state.requestSeq, activation);
   });
 
   function showReviewerHome() {

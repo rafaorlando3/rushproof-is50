@@ -37,9 +37,12 @@ def fake_pair():
         receipt = {"source_commit": demo.SOURCE_COMMIT, "snapshot_sha256": "s", "receipt": lot,
                    "protected_order_ids": ["a", "b"], "simulation": simulation,
                    "totals": {"rushproof": after[0], "fefo": fefo[0], "risk_delta": after[1] - fefo[1]}}
+        inclusive = policy_id == "inclusive"
+        rule = {"id": policy_id, "minimum_days": 21, "accept_day_21": inclusive}
+        receipt["policy"] = {**rule, "allocator_rule": f"expires_on > ship_by + {20 if inclusive else 21} days"}
         receipt["receipt_sha256"] = json_sha256(receipt)
         receipts[policy_id] = receipt
-        entries.append({"id": policy_id, "rushproof": after[0], "fefo": fefo[0], "risk_delta": after[1] - fefo[1],
+        entries.append({**rule, "rushproof": after[0], "fefo": fefo[0], "risk_delta": after[1] - fefo[1],
                         "rushproof_only": only, "fefo_only": fefo_rows, "receipt_url": f"receipts/{policy_id}.json",
                         "receipt_sha256": receipt["receipt_sha256"]})
     case = {"case_id": "x", "source_commit": demo.SOURCE_COMMIT, "snapshot_sha256": "s", "protected_count": 2,
@@ -52,6 +55,35 @@ def reseal(receipt):
 
 
 class PureTests(unittest.TestCase):
+    def test_case_cannot_swap_policy_ids(self):
+        case, receipts = fake_pair()
+        case["policies"][0]["id"] = "inclusive"
+        with self.assertRaisesRegex(ValueError, "strict: inconsistent shelf-life policy in case"):
+            demo.check(case, receipts)
+
+    def test_rule_must_agree_even_with_recomputed_digest(self):
+        for i, name in enumerate(("strict", "inclusive")):
+            for key, value in (("minimum_days", 20), ("minimum_days", 21.0),
+                               ("accept_day_21", not bool(i)), ("accept_day_21", i)):
+                for target in ("case", "receipt"):
+                    with self.subTest(name=name, key=key, value=value, target=target):
+                        case, receipts = fake_pair()
+                        entry, receipt = case["policies"][i], receipts[name]
+                        (entry if target == "case" else receipt["policy"])[key] = value
+                        reseal(receipt)
+                        entry["receipt_sha256"] = receipt["receipt_sha256"]
+                        with self.assertRaises(ValueError):
+                            demo.check(case, receipts)
+            for key in ("allocator_rule", "id"):
+                with self.subTest(name=name, key=key):
+                    case, receipts = fake_pair()
+                    receipt = receipts[name]
+                    receipt["policy"][key] = "wrong"
+                    reseal(receipt)
+                    case["policies"][i]["receipt_sha256"] = receipt["receipt_sha256"]
+                    with self.assertRaises(ValueError):
+                        demo.check(case, receipts)
+
     def test_exclusive_orders_start_with_the_earliest_promise(self):
         ship_by = {"b": "2026-12-19", "a": "2026-12-19", "c": "2026-12-17"}
         self.assertEqual(demo.promises({"a", "b", "c"}, ship_by),

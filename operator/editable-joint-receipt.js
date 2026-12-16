@@ -21,49 +21,87 @@
   const result = element("result");
   const assumptions = element("assumptions");
   const expiryRecovery = element("expiry-recovery");
+  const expiryUseButton = element("expiry-use");
+  const detailsPanel = element("details");
   const dateWindow = element("window");
   const latestArrival = element("latest-arrival");
   const earliestExpiry = element("earliest-expiry");
   const download = element("download");
   const handoffButton = element("handoff");
+  const dispatchContext = element("dispatch-context");
+  const firstLegend = element("first-legend");
+  const secondLegend = element("second-legend");
   const firstQuantity = element("first-quantity");
   const secondQuantity = element("second-quantity");
   const secondArrival = element("second-arrival");
   const secondExpiry = element("second-expiry");
+  const civilDates = [
+    [secondArrival, element("second-arrival-civil")],
+    [secondExpiry, element("second-expiry-civil")],
+  ];
   const digest = /^[a-f0-9]{64}$/;
   const positive = (value) => Number.isSafeInteger(value) && value > 0;
   const sameInputs = (first, second) => ["quantity", "arrival", "expiry"].every((key) => first?.[key] === second[key]);
+  const formValues = () => [firstQuantity, secondQuantity, secondArrival, secondExpiry].map((field) => String(field.value ?? ""));
+  const sameFormValues = (first, second) => Boolean(first && second) && first.every((value, index) => value === second[index]);
+  const staleCopy = "Values changed. Keep the basket on hold and run the rehearsal again.";
   let current = null;
   let pending = null;
   let receipt = null;
   let handoff = null;
+  let activeValues = null;
+  let staleNotice = false;
+  let suggestedExpiry = null;
 
   function announce(message, repeatHold = false) {
     statusHold.hidden = !repeatHold;
     showCopy(statusDetail, message);
   }
 
-  function clearResult() {
+  function syncDispatchContext() {
+    if (!dispatchContext) return;
+    const refQuantity = receipt?.reference?.scenario?.inputs?.quantity;
+    if (!receipt || !positive(refQuantity)) {
+      dispatchContext.hidden = true;
+      showCopy(dispatchContext, "");
+      return;
+    }
+    showCopy(dispatchContext, "First simulation · Qty {qty}", {qty: refQuantity});
+    dispatchContext.hidden = !panel.open;
+  }
+
+  function clearResult(preserveStale = false) {
     pending?.abort();
     pending = null;
     receipt = null;
     handoff = null;
+    suggestedExpiry = null;
     download.hidden = true;
     if (handoffButton) handoffButton.hidden = true;
+    if (expiryUseButton) {
+      expiryUseButton.hidden = true;
+      showCopy(expiryUseButton, "");
+    }
+    if (detailsPanel) detailsPanel.open = false;
     result.hidden = true;
     assumptions.replaceChildren();
     expiryRecovery.hidden = true;
     showCopy(expiryRecovery, "");
     renderDateLimits(null);
+    syncDispatchContext();
     submit.removeAttribute("aria-disabled");
     secondExpiry.removeAttribute("aria-invalid");
     secondExpiry.removeAttribute("aria-describedby");
-    announce("");
+    if (!preserveStale) {
+      staleNotice = false;
+      announce("");
+    }
   }
 
   function load(data, source) {
     clearResult();
     current = null;
+    activeValues = null;
     panel.open = false;
     panel.hidden = true;
     if (!data?.joint_receipt_option) return;
@@ -76,8 +114,10 @@
       || !["sku", "shipment_id", "purchase_order_id", "supplier_name", "eta"].every((key) => lead[key] === terms[key])
       || !positive(reference.inputs.quantity) || !positive(reference.ingredient_fit?.cohort_order_count)) return;
     current = {source, lead, reference};
-    element("first-sku").textContent = source.sku;
-    element("second-sku").textContent = lead.sku;
+    if (firstLegend) showCopy(firstLegend, "First shipment ({sku})", {sku: source.sku});
+    else if (element("first-sku")) element("first-sku").textContent = source.sku;
+    if (secondLegend) showCopy(secondLegend, "Second shipment ({sku})", {sku: lead.sku});
+    else if (element("second-sku")) element("second-sku").textContent = lead.sku;
     showCopy(element("supplier"), "{supplier} announced {count} units for {date}.", {
       supplier: lead.supplier_name,
       count: lead.quantity,
@@ -97,7 +137,38 @@
     secondArrival.min = source.as_of;
     secondArrival.value = lead.eta;
     secondExpiry.value = "";
+    showCivilDates();
+    activeValues = formValues();
     panel.hidden = false;
+  }
+
+  function formatCivilDay(value) {
+    const formatDay = globalThis.EditableReceipt?.civilDay;
+    return typeof formatDay === "function" ? formatDay(value) : (canonicalDay(value) ? value : "");
+  }
+
+  function renderExpiryUseButton() {
+    if (!expiryUseButton) return;
+    if (!suggestedExpiry || !receipt || !canonicalDay(suggestedExpiry)) {
+      expiryUseButton.hidden = true;
+      showCopy(expiryUseButton, "");
+      return;
+    }
+    const labelDate = formatCivilDay(suggestedExpiry) || suggestedExpiry;
+    showCopy(expiryUseButton, "Use {date} in simulation", {date: labelDate});
+    expiryUseButton.hidden = false;
+  }
+
+  function showCivilDates() {
+    for (const [field, time] of civilDates) {
+      if (!time) continue;
+      const value = String(field.value ?? "");
+      const day = formatCivilDay(value);
+      if (time.textContent !== day) time.textContent = day;
+      if (day) time.setAttribute("datetime", value);
+      else time.removeAttribute("datetime");
+    }
+    renderExpiryUseButton();
   }
 
   function canonicalDay(day) {
@@ -210,11 +281,47 @@
     assumptions.replaceChildren(...rows);
   }
 
-  form.addEventListener("input", clearResult);
+  function invalidateFromEdit() {
+    const hadActive = Boolean(receipt || pending);
+    if (hadActive) {
+      clearResult(true);
+      if (!staleNotice) {
+        staleNotice = true;
+        announce(staleCopy);
+      }
+      return;
+    }
+    if (staleNotice) {
+      secondExpiry.removeAttribute("aria-invalid");
+      secondExpiry.removeAttribute("aria-describedby");
+      return;
+    }
+    clearResult();
+  }
+
+  function handleInput() {
+    showCivilDates();
+    activeValues = formValues();
+    invalidateFromEdit();
+  }
+
+  function handleChange() {
+    showCivilDates();
+    const next = formValues();
+    if (sameFormValues(next, activeValues)) return;
+    activeValues = next;
+    invalidateFromEdit();
+  }
+
+  document.addEventListener("holidayrush:languagechange", showCivilDates);
+  panel.addEventListener("toggle", syncDispatchContext);
+  form.addEventListener("input", handleInput);
+  form.addEventListener("change", handleChange);
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (!current || pending || !form.reportValidity()) return;
     clearResult();
+    activeValues = formValues();
     if (secondExpiry.valueAsNumber <= secondArrival.valueAsNumber) {
       announce("Keep this basket on hold. Enter an expiry after the second arrival.");
       secondExpiry.setAttribute("aria-invalid", "true");
@@ -281,13 +388,16 @@
       const laterExpiry = readExpiryRecovery(data, submitted, basis);
       if (laterExpiry) {
         showCopy(expiryRecovery,
-          "Verify physical stock and keep on hold. With the tested arrival dates and quantities fixed, the simulated group needs a second-lot expiry on or after {earliest} (tested: {tested}).",
+          "Same arrivals and quantities. Second lot valid until {earliest} or later (tested: {tested}).",
           laterExpiry);
       }
       expiryRecovery.hidden = laterExpiry === null;
+      suggestedExpiry = laterExpiry?.earliest ?? null;
       receipt = data;
+      renderExpiryUseButton();
       result.hidden = false;
       download.hidden = false;
+      syncDispatchContext();
       if (handoffButton) {
         try {
           handoff = globalThis.JointHandoff?.build(data) ?? null;
@@ -324,6 +434,20 @@
     anchor.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
+
+  expiryUseButton?.addEventListener("click", () => {
+    if (!suggestedExpiry || !receipt || !canonicalDay(suggestedExpiry)) return;
+    if (!sameFormValues(formValues(), activeValues)) {
+      invalidateFromEdit();
+      return;
+    }
+    const nextExpiry = suggestedExpiry;
+    secondExpiry.value = nextExpiry;
+    activeValues = formValues();
+    invalidateFromEdit();
+    showCivilDates();
+    submit.focus();
+  });
 
   download.addEventListener("click", () => {
     if (!receipt) return;

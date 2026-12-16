@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Lot lookup API · RushProof</title>
+  <link rel="stylesheet" href="/lot-docs.css">
+  <script src="/lot-docs.js" defer></script>
+</head>
+<body>
+  <a class="ld-skip" href="#ld-main" data-t="skip">Skip to main content</a>
+  <header class="ld-top">
+    <div class="ld-top-inner">
+      <div>
+        <p class="ld-eyebrow">RushProof · SCO</p>
+        <h1 data-t="title">Next eligible lot API</h1>
+      </div>
+      <label class="ld-lang">
+        <span class="ld-sr" data-t="language">Language</span>
+        <select id="ld-language">
+          <option value="en" lang="en">English</option>
+          <option value="pt-BR" lang="pt-BR">Português</option>
+          <option value="es" lang="es">Español</option>
+          <option value="zh-Hans" lang="zh-Hans">简体中文</option>
+        </select>
+      </label>
+    </div>
+  </header>
+
+  <main id="ld-main" class="ld-main" tabindex="-1">
+    <p class="ld-lead" data-t="lead">One documented request, answered by SCO. Only the values listed in the OpenAPI file can be sent.</p>
+
+    <section class="ld-card" aria-labelledby="ld-request-title">
+      <h2 class="ld-sr" id="ld-request-title" data-t="request">Request</h2>
+      <p id="ld-spec-status" class="ld-status" role="status"></p>
+      <dl id="ld-params" class="ld-params"></dl>
+      <details class="ld-request-data">
+        <summary data-t="inspect">View API request</summary>
+      <p class="ld-source">
+        <span data-t="source">Parameters from</span>
+        <a href="/docs/openapi.json"><code>/docs/openapi.json</code></a>
+      </p>
+      <p class="ld-call"><span class="ld-method">GET</span> <code id="ld-url">/docs/lot</code></p>
+      </details>
+    </section>
+
+    <section id="ld-response-card" class="ld-card" aria-labelledby="ld-response-title" aria-busy="false">
+      <h2 class="ld-sr" id="ld-response-title" data-t="response">Response</h2>
+      <p id="ld-live" class="ld-status" role="status" aria-live="polite"></p>
+      <p id="ld-error" class="ld-error" role="alert" hidden></p>
+      <div id="ld-result" hidden>
+        <p id="ld-verdict" class="ld-verdict"></p>
+        <p id="ld-previous" class="ld-previous" hidden></p>
+        <dl id="ld-fields" class="ld-fields"></dl>
+        <p class="ld-note" data-t="noReserve">Read-only lookup. No stock is reserved, moved or dispatched.</p>
+        <details class="ld-receipt">
+          <summary data-t="receipt">JSON receipt, as received</summary>
+          <pre id="ld-json" tabindex="0"></pre>
+          <p id="ld-digest" class="ld-digest" hidden></p>
+        </details>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

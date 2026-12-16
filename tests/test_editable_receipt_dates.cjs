@@ -385,6 +385,10 @@ test("editing while pending drops both late failure and late success", async () 
     editor.field("second-quantity").value = "3";
     editor.edit();
     assert.equal(signal.aborted, true);
+    const notice = "Values changed. Keep the basket on hold and run the rehearsal again.";
+    assert.equal(editor.field("status-detail").textContent, notice);
+    assert.equal(editor.field("result").hidden, true);
+    assert.equal(editor.field("download").hidden, true);
     let attemptedRender = false;
     reply({ ...busyResponse(), get ok() { attemptedRender = true; return ok; } });
     await operation;
@@ -392,7 +396,8 @@ test("editing while pending drops both late failure and late success", async () 
     assert.equal(attemptedRender, false);
     assert.equal(editor.field("second-quantity").value, "3");
     assert.equal(editor.field("status-hold").hidden, true);
-    assert.equal(editor.field("status-detail").textContent, "");
+    assert.equal(editor.field("status-detail").textContent, notice);
+    assert.equal(editor.field("result").hidden, true);
     assert.equal(editor.field("download").hidden, true);
     assert.equal(editor.field("submit").getAttribute("aria-disabled"), null);
   }
@@ -1639,4 +1644,377 @@ test("risk texts follow edits and state changes without leaving an old label", a
   await editor.submit();
   assert.equal(editor.requests.at(-1).body.quantity, 116);
   assert.deepEqual(riskTexts(editor), Array(2).fill("Without this receipt: 116453. FEFO with it: 116300."));
+});
+
+test("IS50-DATAS-1440: recovery.html wires civil <time> labels for both second-shipment dates using existing classes", () => {
+  const html = fs.readFileSync(path.join(__dirname, "../operator/recovery.html"), "utf8");
+  for (const [suffix, labelText] of [
+    ["second-arrival", "Second shipment arrival date"],
+    ["second-expiry", "Second shipment expiry date"],
+  ]) {
+    const re = new RegExp(
+      `<label\\s+for="editable-joint-receipt-${suffix}"\\s+class="editable-receipt-date-label">` +
+      `<span\\s+data-i18n>${labelText}<\\/span>\\s+` +
+      `<time\\s+id="editable-joint-receipt-${suffix}-civil"\\s+class="editable-receipt-civil"><\\/time><\\/label>`
+    );
+    assert.match(html, re, `missing civil <time> label for ${suffix}`);
+  }
+});
+
+test("IS50-DATAS-1440: second-shipment civil dates reuse EditableReceipt.civilDay in UTC across load, input, change, invalid/empty, language switch (without invalidating receipt), and legacy markup", async () => {
+  const jointSrc = fs.readFileSync(path.join(__dirname, "../operator/editable-joint-receipt.js"), "utf8");
+  const firstSrc = fs.readFileSync(path.join(__dirname, "../operator/editable-receipt.js"), "utf8");
+
+  function bootPaired(missing = []) {
+    const nodes = new Map();
+    const docListeners = new Map();
+    let lang = "en";
+    let focused = null;
+    const el = (id) => {
+      if (missing.includes(id)) return null;
+      if (!nodes.has(id)) {
+        const attrs = new Map();
+        nodes.set(id, {
+          id, value: "", textContent: "", hidden: true, open: false, events: new Map(),
+          addEventListener(t, fn) { this.events.set(t, fn); },
+          setAttribute: (k, v) => attrs.set(k, String(v)),
+          removeAttribute: (k) => attrs.delete(k),
+          getAttribute: (k) => attrs.get(k) ?? null,
+          focus() { focused = id; },
+          querySelector: () => el("submit-button"),
+          reportValidity: () => true,
+          replaceChildren() {},
+          append() {},
+          appendChild() {},
+          get valueAsNumber() {
+            return id.endsWith("-quantity") ? Number(this.value) : Date.parse(this.value);
+          },
+        });
+      }
+      return nodes.get(id);
+    };
+    const language = {
+      getLanguage: () => lang,
+      setLanguage(next) {
+        lang = next;
+        for (const fn of docListeners.get("holidayrush:languagechange") || []) fn();
+      },
+      message(target, source, values = {}) {
+        target.textContent = source.replace(/\{([A-Za-z]+)\}/g, (p, k) => (Object.hasOwn(values, k) ? String(values[k]) : p));
+      },
+    };
+    let nextFetch = busyResponse;
+    const sandbox = {
+      document: {
+        getElementById: el,
+        createElement: () => ({}),
+        addEventListener(t, fn) {
+          if (!docListeners.has(t)) docListeners.set(t, []);
+          docListeners.get(t).push(fn);
+        },
+      },
+      fetch: (...args) => nextFetch(...args),
+      AbortController,
+      Intl,
+      RecoveryQuantity: { summarizeRecovery: () => ({ targetStatus: "neither" }) },
+      HolidayRushLanguage: language,
+    };
+    // Load in the exact recovery.html order: editable-joint-receipt.js BEFORE editable-receipt.js
+    vm.runInNewContext(jointSrc, sandbox);
+    vm.runInNewContext(firstSrc, sandbox);
+    assert.equal(typeof sandbox.EditableReceipt.civilDay, "function");
+    return {
+      el, sandbox, language,
+      setFetch: (fn) => { nextFetch = fn; },
+      focused: () => focused,
+      input: () => el("editable-joint-receipt-form").events.get("input")(),
+      change: () => el("editable-joint-receipt-form").events.get("change")(),
+      submit: () => el("editable-joint-receipt-form").events.get("submit")({ preventDefault() {} }),
+    };
+  }
+
+  const fixture = jointFixture();
+  const app = bootPaired();
+  app.sandbox.JointReceipt.load(fixture.data, fixture.source);
+
+  const arrTime = app.el("editable-joint-receipt-second-arrival-civil");
+  const expTime = app.el("editable-joint-receipt-second-expiry-civil");
+  const arrInput = app.el("editable-joint-receipt-second-arrival");
+  const expInput = app.el("editable-joint-receipt-second-expiry");
+
+  // 1. Load shows ETA (2026-12-14) in UTC with year and keeps empty expiry blank
+  assert.equal(arrTime.textContent, app.sandbox.EditableReceipt.civilDay("2026-12-14"));
+  assert.match(arrTime.textContent, /2026/);
+  assert.equal(arrTime.getAttribute("datetime"), "2026-12-14");
+  assert.equal(expTime.textContent, "");
+  assert.equal(expTime.getAttribute("datetime"), null);
+
+  // 2. input and change update civil dates (including 2027-01-08 with full year)
+  expInput.value = "2027-01-08";
+  app.input();
+  assert.equal(expTime.textContent, app.sandbox.EditableReceipt.civilDay("2027-01-08"));
+  assert.match(expTime.textContent, /2027/);
+  assert.equal(expTime.getAttribute("datetime"), "2027-01-08");
+
+  expInput.value = "2027-01-07";
+  app.change();
+  assert.equal(expTime.textContent, app.sandbox.EditableReceipt.civilDay("2027-01-07"));
+  assert.equal(expTime.getAttribute("datetime"), "2027-01-07");
+
+  // 3. Invalid or empty date clears textContent and removes datetime
+  for (const bad of ["", "2027-02-30", "not-a-date"]) {
+    expInput.value = bad;
+    app.input();
+    assert.equal(expTime.textContent, "", `bad=${bad}`);
+    assert.equal(expTime.getAttribute("datetime"), null, `bad=${bad}`);
+  }
+
+  // 4. Verified joint result survives language switch while both civil dates re-format in UTC without moving focus
+  app.el("editable-joint-receipt-second-quantity").value = "2";
+  expInput.value = "2027-01-08";
+  app.input();
+  app.setFetch(async (_route, opts) => {
+    const req = JSON.parse(opts.body);
+    return {
+      ok: true, status: 200,
+      json: async () => ({
+        kind: "operator_joint_receipt", mode: "hypothetical", schema_version: 3, receipt_sha256: "d".repeat(64),
+        reference: { order_id: fixture.source.order_id, sku: fixture.source.sku, evidence_sha256: fixture.source.evidence_sha256, scenario: fixture.data.scenario },
+        inputs: { primary_quantity: req.primary_quantity, secondary: req.secondary },
+        secondary_lead: fixture.data.joint_receipt_option,
+        result: {
+          status: "cohort_complete", cohort_order_ids: [fixture.source.order_id],
+          protected_count: 1, protected_plan_sha256: "e".repeat(64),
+          shortages: null, secondary_date_limits: null,
+          allocation: [{ order_id: fixture.source.order_id, lot_id: "lot-1", quantity: 1 }],
+        },
+      }),
+    };
+  });
+  await app.submit();
+  assert.equal(app.el("editable-joint-receipt-result").hidden, false);
+  assert.equal(app.el("editable-joint-receipt-download").hidden, false);
+  const focusBefore = app.focused();
+
+  for (const locale of ["pt-BR", "es", "zh-Hans", "en"]) {
+    app.language.setLanguage(locale);
+    assert.equal(arrTime.textContent, app.sandbox.EditableReceipt.civilDay("2026-12-14"), locale);
+    assert.equal(expTime.textContent, app.sandbox.EditableReceipt.civilDay("2027-01-08"), locale);
+    assert.equal(app.el("editable-joint-receipt-result").hidden, false, `${locale}: language switch must not invalidate receipt`);
+    assert.equal(app.el("editable-joint-receipt-download").hidden, false, `${locale}: language switch must not hide download`);
+    assert.equal(app.focused(), focusBefore, `${locale}: language switch must not move focus`);
+  }
+
+  // 5. Legacy markup without the two <time> nodes works without throwing
+  const legacy = bootPaired([
+    "editable-joint-receipt-second-arrival-civil",
+    "editable-joint-receipt-second-expiry-civil",
+  ]);
+  legacy.sandbox.JointReceipt.load(fixture.data, fixture.source);
+  legacy.el("editable-joint-receipt-second-expiry").value = "2027-01-08";
+  legacy.input();
+  legacy.change();
+  legacy.language.setLanguage("pt-BR");
+});
+
+test("IS50-PERCURSO-1459: compact joint result puts decision/shortage and expiry-use action first, keeps downloads outside collapsed details, and preserves all IDs", () => {
+  const html = fs.readFileSync(path.join(__dirname, "../operator/recovery.html"), "utf8");
+  const resultStart = html.indexOf('id="editable-joint-receipt-result"');
+  const detailsStart = html.indexOf('id="editable-joint-receipt-details"');
+  const detailsEnd = html.indexOf("</details>", detailsStart);
+  assert.ok(resultStart > 0 && detailsStart > resultStart && detailsEnd > detailsStart);
+  const beforeDetails = html.slice(resultStart, detailsStart);
+  const insideDetails = html.slice(detailsStart, detailsEnd);
+
+  // Primary decision, shortages, expiry recovery, action button, window, and downloads stay outside collapsed details.
+  for (const id of [
+    "editable-joint-receipt-decision",
+    "editable-joint-receipt-shortages",
+    "editable-joint-receipt-expiry-recovery",
+    "editable-joint-receipt-expiry-use",
+    "editable-joint-receipt-window",
+    "editable-joint-receipt-download",
+    "editable-joint-receipt-handoff",
+  ]) {
+    assert.ok(beforeDetails.includes(`id="${id}"`), `${id} must stay directly visible before collapsed details`);
+  }
+  assert.ok(!beforeDetails.includes(" open"), "details panel must start collapsed");
+  // Secondary summary, coverage, protected count, and assumptions list live inside collapsed details with preserved IDs.
+  for (const id of [
+    "editable-joint-receipt-summary",
+    "editable-joint-receipt-coverage",
+    "editable-joint-receipt-protected",
+    "editable-joint-receipt-assumptions-heading",
+    "editable-joint-receipt-assumptions",
+  ]) {
+    assert.ok(insideDetails.includes(`id="${id}"`), `${id} must be preserved inside collapsed details`);
+  }
+});
+
+test("IS50-PERCURSO-1459: #editable-joint-receipt-expiry-use applies validated expiry without auto-submit, localizes across 4 languages, and blocks silent/invalid/complete/legacy misuse", async () => {
+  const jointSrc = fs.readFileSync(path.join(__dirname, "../operator/editable-joint-receipt.js"), "utf8");
+  const firstSrc = fs.readFileSync(path.join(__dirname, "../operator/editable-receipt.js"), "utf8");
+  const messagesSrc = fs.readFileSync(path.join(__dirname, "../operator/messages.js"), "utf8");
+  const langSrc = fs.readFileSync(path.join(__dirname, "../operator/language.js"), "utf8");
+
+  function bootFull(missing = []) {
+    const nodes = new Map();
+    const docListeners = new Map();
+    const requests = [];
+    let focused = null;
+    const el = (id) => {
+      if (missing.includes(id)) return null;
+      if (!nodes.has(id)) {
+        const attrs = new Map();
+        nodes.set(id, {
+          id, isConnected: true, value: "", textContent: "", hidden: true, open: false, events: new Map(), dataset: {},
+          addEventListener(t, fn) { this.events.set(t, fn); },
+          setAttribute: (k, v) => attrs.set(k, String(v)),
+          removeAttribute: (k) => attrs.delete(k),
+          getAttribute: (k) => attrs.get(k) ?? null,
+          hasAttribute: (k) => attrs.has(k),
+          focus() { focused = id; },
+          querySelector: () => el("submit-button"),
+          reportValidity: () => true,
+          replaceChildren() {},
+          append() {},
+          appendChild() {},
+          get valueAsNumber() {
+            return id.endsWith("-quantity") ? Number(this.value) : Date.parse(this.value);
+          },
+        });
+      }
+      return nodes.get(id);
+    };
+    let nextFetch = busyResponse;
+    const sandbox = {
+      window: { location: { search: "" }, setTimeout() {}, addEventListener() {} },
+      document: {
+        documentElement: el("html"),
+        getElementById: el,
+        createElement: () => ({ setAttribute() {}, hasAttribute: () => false }),
+        querySelectorAll: (sel) => (sel.includes("[data-i18n-message]") ? [...nodes.values()].filter((n) => n.hasAttribute("data-i18n-message")) : []),
+        addEventListener(t, fn) {
+          if (!docListeners.has(t)) docListeners.set(t, []);
+          docListeners.get(t).push(fn);
+        },
+        dispatchEvent(ev) {
+          for (const fn of docListeners.get(ev.type) || []) fn(ev);
+        },
+      },
+      localStorage: { getItem: () => null, setItem() {} },
+      URLSearchParams,
+      CustomEvent: class { constructor(type, detail) { this.type = type; this.detail = detail; } },
+      fetch: (route, opts) => {
+        requests.push(JSON.parse(opts.body));
+        return nextFetch(route, opts);
+      },
+      AbortController,
+      Intl,
+      RecoveryQuantity: { summarizeRecovery: () => ({ targetStatus: "neither" }) },
+    };
+    sandbox.globalThis = sandbox;
+    vm.runInNewContext(messagesSrc, sandbox);
+    vm.runInNewContext(langSrc, sandbox);
+    vm.runInNewContext(jointSrc, sandbox);
+    vm.runInNewContext(firstSrc, sandbox);
+    return {
+      el, sandbox, requests,
+      setFetch: (fn) => { nextFetch = fn; },
+      focused: () => focused,
+      input: () => el("editable-joint-receipt-form").events.get("input")(),
+      submit: () => el("editable-joint-receipt-form").events.get("submit")({ preventDefault() {} }),
+      clickUse: () => el("editable-joint-receipt-expiry-use").events.get("click")(),
+    };
+  }
+
+  const fixture = jointFixture();
+  const makeShortageResp = (recovery) => async (_route, opts) => {
+    const req = JSON.parse(opts.body);
+    return {
+      ok: true, status: 200,
+      json: async () => ({
+        kind: "operator_joint_receipt", mode: "hypothetical", schema_version: 3, receipt_sha256: "d".repeat(64),
+        reference: { order_id: fixture.source.order_id, sku: fixture.source.sku, evidence_sha256: fixture.source.evidence_sha256, scenario: fixture.data.scenario },
+        inputs: { primary_quantity: req.primary_quantity, secondary: req.secondary },
+        secondary_lead: fixture.data.joint_receipt_option,
+        result: {
+          status: "cohort_shortage", allocation: null, cohort_order_ids: [fixture.source.order_id],
+          protected_count: 1, protected_plan_sha256: "e".repeat(64),
+          shortages: [{ sku: "PART004", required_units: 3, assignable_units: 1, shortfall_units: 2, first_short_date: "2026-12-24" }],
+          secondary_date_limits: null,
+          ...(recovery !== undefined ? { secondary_expiry_recovery: recovery } : {}),
+        },
+      }),
+    };
+  };
+
+  const app = bootFull();
+  app.sandbox.JointReceipt.load(fixture.data, fixture.source);
+  const useBtn = app.el("editable-joint-receipt-expiry-use");
+  assert.equal(useBtn.hidden, true);
+
+  // 1. Valid shortage with recovery shows button in all 4 languages without em dashes
+  app.el("editable-joint-receipt-second-quantity").value = "120";
+  app.el("editable-joint-receipt-second-expiry").value = "2027-01-07";
+  app.input();
+  app.setFetch(makeShortageResp({ tested_expiry_day: "2027-01-07", earliest_completing_expiry_day: "2027-01-08" }));
+  await app.submit();
+  assert.equal(useBtn.hidden, false);
+  for (const [locale, expected] of [
+    ["en", /^Use .*2027 in simulation$/],
+    ["pt-BR", /^Usar .*2027 na simulação$/],
+    ["es", /^Usar .*2027 en la simulación$/],
+    ["zh-Hans", /^在模拟中使用 .*2027.*$/],
+  ]) {
+    app.sandbox.HolidayRushLanguage.setLanguage(locale);
+    assert.match(useBtn.textContent, expected, locale);
+    assert.doesNotMatch(useBtn.textContent, /\u2014/);
+  }
+  app.sandbox.HolidayRushLanguage.setLanguage("en");
+
+  // 2. Clicking button fills ONLY second-expiry, updates civil date, invalidates result, announces rerun, focuses submit, NO auto-submit
+  const reqCountBefore = app.requests.length;
+  app.clickUse();
+  assert.equal(app.el("editable-joint-receipt-second-expiry").value, "2027-01-08");
+  assert.equal(app.el("editable-joint-receipt-first-quantity").value, 58);
+  assert.equal(app.el("editable-joint-receipt-second-quantity").value, "120");
+  assert.equal(app.el("editable-joint-receipt-second-arrival").value, "2026-12-14");
+  assert.equal(app.el("editable-joint-receipt-second-expiry-civil").getAttribute("datetime"), "2027-01-08");
+  assert.equal(app.el("editable-joint-receipt-result").hidden, true);
+  assert.equal(app.el("editable-joint-receipt-download").hidden, true);
+  assert.equal(useBtn.hidden, true);
+  assert.equal(app.el("editable-joint-receipt-status-detail").textContent, "Values changed. Keep the basket on hold and run the rehearsal again.");
+  assert.equal(app.focused(), "editable-joint-receipt-submit");
+  assert.equal(app.requests.length, reqCountBefore, "must NOT auto-submit");
+
+  // 3. Silent field change blocks applying stale suggestion and invalidates instead
+  app.el("editable-joint-receipt-second-expiry").value = "2027-01-07";
+  app.input();
+  await app.submit();
+  assert.equal(useBtn.hidden, false);
+  app.el("editable-joint-receipt-second-quantity").value = "1"; // silent mutation without input/change
+  app.clickUse();
+  assert.equal(app.el("editable-joint-receipt-second-expiry").value, "2027-01-07", "silent edit must prevent applying stale suggestion");
+  assert.equal(useBtn.hidden, true);
+  assert.equal(app.el("editable-joint-receipt-result").hidden, true);
+
+  // 4. Invalid/absent recovery keeps button hidden
+  app.el("editable-joint-receipt-second-quantity").value = "120";
+  app.el("editable-joint-receipt-second-expiry").value = "2027-01-07";
+  app.input();
+  app.setFetch(makeShortageResp(undefined));
+  await app.submit();
+  assert.equal(useBtn.hidden, true);
+
+  // 5. Legacy HTML without #editable-joint-receipt-expiry-use and #editable-joint-receipt-details works cleanly
+  const legacy = bootFull(["editable-joint-receipt-expiry-use", "editable-joint-receipt-details"]);
+  legacy.sandbox.JointReceipt.load(fixture.data, fixture.source);
+  legacy.el("editable-joint-receipt-second-quantity").value = "120";
+  legacy.el("editable-joint-receipt-second-expiry").value = "2027-01-07";
+  legacy.input();
+  legacy.setFetch(makeShortageResp({ tested_expiry_day: "2027-01-07", earliest_completing_expiry_day: "2027-01-08" }));
+  await legacy.submit();
+  assert.equal(legacy.el("editable-joint-receipt-result").hidden, false);
+  assert.equal(legacy.el("editable-joint-receipt-download").hidden, false);
 });

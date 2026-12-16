@@ -48,23 +48,60 @@
     }));
   }
 
+  function showDue(node, value) {
+    const day = new Date(value + "T00:00:00Z");
+    const valid = Number.isFinite(day.getTime()) && day.toISOString().slice(0, 10) === value;
+    const date = valid ? new Intl.DateTimeFormat(language.getLanguage?.() || "en", {
+      day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
+    }).format(day) : value;
+    message(node, "Ship by {date}", {date});
+  }
+
   function orderRow(order) {
     const item = field("li", "lookup-order");
     const info = field("div", "lookup-order-info");
     const id = field("strong", "lookup-order-id");
-    id.textContent = order.order_id;
+    const code = order.order_id.slice(0, 8);
+    // Resolve against the entire loaded queue, even if the current filter hides a collision.
+    const short = canonicalOrder.test(order.order_id) &&
+      rows.filter(row => row.order_id.toLowerCase().includes(code.toLowerCase())).length === 1;
+    if (short) {
+      message(id, "Order {order}", {order: code});
+      id.title = order.order_id;
+    } else {
+      id.textContent = order.order_id;
+    }
     const facts = field("p", "lookup-order-facts");
     const reason = document.createElement("span");
     const due = document.createElement("span");
     message(reason, causeNames[order.cause] || "Unavailable");
-    message(due, "Ship by {date}", {date: order.ship_by});
-    facts.append(reason, due);
-    info.append(id, facts);
+    due.setAttribute("data-ship-date", order.ship_by);
+    showDue(due, order.ship_by);
+    reason.className = "lookup-reason";
+    due.className = "lookup-due";
+    const icon = globalThis.RushProofIcon;
+    if (icon) {
+      const heading = field("div", "lookup-heading");
+      heading.append(icon("cube"), id);
+      const dispatch = field("span", "lookup-dispatch");
+      dispatch.append(icon("calendar"), due);
+      facts.append(reason, dispatch);
+      info.append(heading, facts);
+    } else {
+      facts.append(reason, due);
+      info.append(id, facts);
+    }
 
     const link = field("a", "btn btn-secondary lookup-open");
     link.href = "/?" + new URLSearchParams({case: order.order_id}) + "#triage-main";
     link.setAttribute("data-order-id", order.order_id);
-    message(link, "Open order");
+    if (icon) {
+      const label = field("span", "lookup-open-label");
+      message(label, "Open order");
+      link.append(label, icon("guided"));
+    } else {
+      message(link, "Open order");
+    }
     localizeOrderLink(link);
     link.addEventListener("click", (event) => {
       if (!plainActivation(event)) return;
@@ -78,7 +115,21 @@
     return item;
   }
 
+  // A select cannot wrap its selected text. Keep the native control and its semantics.
+  const choice = field("span", "lookup-choice");
+  function syncChoice() {
+    choice.textContent = cause.selectedOptions?.[0]?.textContent || "";
+  }
+  if (cause.parentElement) {
+    const wrap = field("div", "lookup-choice-wrap");
+    choice.setAttribute("aria-hidden", "true");
+    cause.parentElement.insertBefore(wrap, cause);
+    wrap.append(cause, choice);
+    cause.addEventListener("input", syncChoice);
+  }
+
   function render(focusIndex) {
+    syncChoice();
     const needle = query.value.trim().toLowerCase();
     const reason = cause.value;
     clearButton.hidden = !needle && reason === "all";
@@ -135,6 +186,7 @@
       if (!plainActivation(event)) return;
       event.preventDefault();
       opener = link;
+      syncChoice();
       dialog.showModal();
       query.focus();
       load();
@@ -145,7 +197,13 @@
     if (!dialog.open) {
       request?.abort();
       request = null;
-      opener?.focus();
+      // Native focus restoration precedes the queued close event. A quick Tab
+      // may already have moved to the language menu or another page control.
+      const active = document.activeElement;
+      if (!active || active === document.body || active === document.documentElement ||
+          dialog.contains(active)) {
+        opener?.focus();
+      }
       opener = null;
     }
   });
@@ -223,6 +281,11 @@
   document.addEventListener("holidayrush:languagechange", () => {
     // Live messages update in place. Refresh the accessible link labels without moving focus.
     if (!dialog.open) return;
-    for (const row of results.children) localizeOrderLink(row.lastElementChild);
+    syncChoice();
+    for (const row of results.children) {
+      localizeOrderLink(row.lastElementChild);
+      const due = row.querySelector?.(".lookup-due");
+      if (due) showDue(due, due.getAttribute("data-ship-date"));
+    }
   });
 })();

@@ -40,7 +40,13 @@ class FakeElement {
       contains: (name) => element.className.split(/\s+/).includes(name),
     };
   }
-  append(...nodes) { this.children.push(...nodes); }
+  append(...nodes) {
+    // Text appended around a <wbr> contributes to textContent, not Element.children.
+    for (const node of nodes) {
+      if (typeof node === "string") this.textContent += node;
+      else this.children.push(node);
+    }
+  }
   prepend(...nodes) { this.children.unshift(...nodes); }
   replaceChildren(...nodes) { this.children = [...nodes]; }
   after() {}
@@ -1013,6 +1019,7 @@ test("step 3 card states the verified totals, draws the comparison and narrates 
   assert.equal(figure.hidden, false);
   const all = (node) => [node, ...node.children.flatMap(all)];
   const texts = all(figure).map((node) => node.textContent).filter(Boolean);
+  assert.ok(texts.includes("FEFO") && texts.includes("RushProof"));
   assert.ok(texts.includes("+5 orders"));
   assert.ok(texts.includes("126 orders") && texts.includes("131 orders"));
   assert.ok(texts.includes("22 fewer remaining units at risk than FEFO."));

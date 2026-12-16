@@ -31,6 +31,7 @@ from rushproof.monday import _accept_lines, _day, build_monday
 from rushproof.monday_oracle import check
 from scripts.build_supplier_coverage import read_monday_inputs
 from scripts.monday_decisions import INPUT_FILES, incoming_lots, main, run
+from scripts.supplier_inputs import _load_inbound_via_sqlite
 
 SNAPSHOT = os.environ.get("IS50_NATIVE_SNAPSHOT", "")
 DATASET = os.environ.get("IS50_DATASET", "")
@@ -88,7 +89,8 @@ class CsvReplayClient:
                              "SHIPMENT_ID": shipment["ID"], "PURCHASE_ORDER_ID": order["ID"],
                              "SUPPLIER_ID": shipment["SupplierId"], "STATUS": shipment["Status"],
                              "SKU": line["ProductId"], "WAREHOUSE_ID": warehouse, "ETA": shipment["ETA"],
-                             "QUANTITY": line["Quantity"]})
+                             "QUANTITY": line["Quantity"], "SHIPMENT_UOM": line["UoM"],
+                             "PURCHASE_UOM": order_line["UoM"]})
             return rows
         if "SC_Data.SupplyShipment" in sql:
             (warehouse,) = parameters
@@ -146,13 +148,31 @@ class FullListReplayTests(unittest.TestCase):
         self.assertEqual(self.report["min_life_all_baskets"], self.forecast["min_life_all_baskets"])
 
     def test_announced_lines_match_the_reader_line_by_line(self):
-        accepted, identity = _accept_lines(self.inputs["inbound"], _day(self.snapshot["as_of"], "as_of"))
+        as_of_date = _day(self.snapshot["as_of"], "as_of")
+        accepted, identity = _accept_lines(self.inputs["inbound"], as_of_date)
         engine = {line["shipment_line_id"]: (line["sku"], line["quantity"], line["eta"].isoformat()) for line in accepted}
         script = {lot["id"].removeprefix("incoming-"): (lot["sku"], lot["quantity"], lot["available_on"])
-                  for lot in incoming_lots(DATASET, _day(self.snapshot["as_of"], "as_of"), self.life)}
+                  for lot in incoming_lots(DATASET, as_of_date, self.life)}
         self.assertEqual(identity["accepted_lines"], len(engine))
         self.assertEqual(engine, script, "the decision script and the production reader must see the same lines")
         self.assertTrue(any("SC_Data.SupplyShipmentLine" in sql for sql in self.client.queries))
+
+        # Offline SQLite replay of the production 4-CSV SQL join (not a live SCO execution).
+        sqlite_inbound = _load_inbound_via_sqlite(Path(DATASET), self.snapshot["as_of"], {})
+        self.assertEqual(len(sqlite_inbound), len(self.inputs["inbound"]))
+        replay_by_id = {row["shipment_line_id"]: row for row in self.inputs["inbound"]}
+        sqlite_by_id = {row["shipment_line_id"]: row for row in sqlite_inbound}
+        self.assertEqual(len(sqlite_by_id), len(sqlite_inbound))
+        self.assertEqual(set(sqlite_by_id), set(replay_by_id))
+        for line_id, row in sqlite_by_id.items():
+            self.assertEqual(row, replay_by_id[line_id], f"SQLite 4-CSV mismatch for line {line_id}")
+        sqlite_accepted, sqlite_identity = _accept_lines(sqlite_inbound, as_of_date)
+        sqlite_map = {
+            line["shipment_line_id"]: (line["sku"], line["quantity"], line["eta"].isoformat())
+            for line in sqlite_accepted
+        }
+        self.assertEqual(sqlite_identity, identity)
+        self.assertEqual(sqlite_map, script, "SQLite 4-CSV production SQL must match the 2-CSV decision script line by line")
 
     def test_inputs_are_not_changed(self):
         self.assertEqual(self.snapshot, self.pristine)

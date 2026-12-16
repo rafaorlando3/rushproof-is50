@@ -43,6 +43,31 @@ class Page(HTMLParser):
             self.heading = None
 
 
+def supplier_entry(html):
+    """Require the actual recovery link, not an unrelated occurrence of the copy."""
+    class Link(Page):
+        active = False
+
+        def handle_starttag(self, tag, attrs):
+            super().handle_starttag(tag, attrs)
+            if tag == "a":
+                self.active = dict(attrs).get("id") == "supplier-recovery-link"
+
+        def handle_data(self, data):
+            if self.active:
+                label.append(data)
+
+        def handle_endtag(self, tag):
+            if tag == "a":
+                self.active = False
+
+    label = []
+    parser = Link()
+    parser.feed(html)
+    return " ".join("".join(label).split()) in (
+        "Simulate this shipment", "Simulate inbound recovery for this order")
+
+
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
@@ -84,11 +109,11 @@ def check_contextual_walkthrough(fetch, record, *, native_kpi=False):
            )))
     for page, text in (
         ("queue.html", b"Find a Blocked Order"),
-        ("suppliers.html", b"Simulate inbound recovery for this order"),
+        ("suppliers.html", None),
         ("recovery.html", b"Order &amp; Inbound Purchase Lead"),
     ):
         raw = fetch(page)
-        record(f"{page} entry surface", text in raw)
+        record(f"{page} entry surface", supplier_entry(raw.decode()) if text is None else text in raw)
         parsed = Page()
         parsed.feed(raw.decode())
         for asset in parsed.assets:

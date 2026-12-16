@@ -25,7 +25,8 @@ SELECT l.uid AS shipment_line_id, pol.uid AS purchase_order_line_id,
        s.uid AS shipment_id, po.uid AS purchase_order_id, po.supplierId AS supplier_id,
        s.status AS status, l.productId AS sku,
        s.destinationLocationId AS warehouse_id, s.estimatedTimeOfArrival AS eta,
-       l.quantityShipped AS quantity
+       l.quantityShipped AS quantity,
+       l.unitOfMeasure AS shipment_uom, pol.unitOfMeasure AS purchase_uom
 FROM SC_Data.SupplyShipmentLine l
 JOIN SC_Data.SupplyShipment s ON s.uid = l.supplyShipmentId
 JOIN SC_Data.PurchaseOrder po ON po.uid = l.purchaseOrderId AND po.supplierId = s.supplierId
@@ -50,6 +51,14 @@ def _units(value):
     return int(units)
 
 
+def _require_each(row):
+    shipment_uom = row.pop("shipment_uom", None)
+    purchase_uom = row.pop("purchase_uom", None)
+    for uom in (shipment_uom, purchase_uom):
+        if not isinstance(uom, str) or uom.strip().upper() != "EACH":
+            raise ValueError("Inbound shipment and purchase order lines require Each unit of measure")
+
+
 def receipt_performance(client, warehouse, as_of, supplier_names):
     receipts = [_normalized(row) for row in client.query(" ".join(SHIPMENTS.split()), [warehouse])]
     if not receipts:
@@ -67,6 +76,7 @@ def pending_by_sku(client, warehouse, supplier_names, sku=None):
     grouped = defaultdict(list)
     for raw in client.query(" ".join(sql.split()), params):
         row = _normalized(raw)
+        _require_each(row)
         row["supplier_name"] = supplier_names.get(row["supplier_id"], row["supplier_id"])
         row["eta"] = _date(row["eta"])
         row["quantity"] = _units(row["quantity"])

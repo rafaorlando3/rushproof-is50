@@ -17,7 +17,8 @@
       pageTitle: "Monday morning panel",
       metaTemplate: "Read-only SCO snapshot · As of {date}",
       metaNoDate: "Read-only SCO snapshot.",
-      simPill: "Simulation: +{recoverable} baskets if arriving lots have {days}+ days shelf life (to confirm)",
+      simPill: "Simulation · {net}/{total} orders on time ({stock} from stock, +{recoverable} inbound). Assume {days} days of shelf life, no delay.",
+      simPillOne: "Simulation · {net}/{total} order on time ({stock} from stock, +{recoverable} inbound). Assume {days} days of shelf life, no delay.",
       loadingTitle: "Loading Monday panel…",
       loadingDetail: "Checking open baskets, incoming shipments, and expiry limits.",
       emptyTitle: "No open baskets in this snapshot",
@@ -33,45 +34,55 @@
       deliveryShort: "Delivery {id}",
       deliveryFrom: "{supplier} · {skus} · arrives {date}",
       deliveryFromRef: "{supplier} · shipment {id} · {skus} · arrives {date}",
-      basketLine: "Basket {id}",
-      sameDelivery: "Other baskets waiting on this delivery ({count})",
+      basketLine: "Example order {id}",
+      sameDeliveryOne: "1 more guided example on this delivery",
+      sameDelivery: "{count} more guided examples on this delivery",
       briefAria: "Monday first-action summary",
       briefLabelShipment: "Supplier & shipment",
-      briefLabelBaskets: "Linked baskets",
+      briefLabelBaskets: "Linked orders",
       briefLabelExpiry: "Lot expiry",
-      briefBasketsSaved: "{basket} · Simulation: up to {count} baskets (pending confirmation)",
-      briefBasketsWaiting: "{basket} · {count} baskets use this shipment in the simulation",
-      briefBasketsWaitingNoId: "{count} baskets use this shipment in the simulation",
-      briefBasketsSameDelivery: "{basket} + {extra} more on this delivery (simulation, pending confirmation)",
-      briefBasketSingle: "{basket} (simulation, pending confirmation)",
+      briefBasketsSaved: "{basket} · {count} orders in simulation (pending confirmation, non-additive)",
+      briefBasketsWaiting: "{basket} · {count} orders use this shipment in simulation",
+      briefBasketsWaitingOne: "{basket} · {count} order uses this shipment in simulation",
+      briefBasketsWaitingNoId: "{count} orders use this shipment in simulation",
+      briefBasketsWaitingNoIdOne: "{count} order uses this shipment in simulation",
+      briefBasketsSameDelivery: "{basket} + {extra} more guided examples on this delivery (simulation)",
+      briefBasketsSameDeliveryOne: "{basket} + 1 more guided example on this delivery (simulation)",
+      briefBasketSingle: "{basket} (guided example, simulation)",
       briefExpiryVerified: "Verified lot expiry: {date}",
-      briefExpiryRequired: "Require expiry after {date}. Confirm the lot at receiving.",
-      briefExpiryCheck: "Not in shipment record — confirm lot and expiry with supplier or at receiving (open guided case).",
+      briefExpiryRequired: "This order requires expiry after {date}. Verify on arrival.",
+      briefExpiryCheck: "Not in shipment record. Verify lot and expiry on arrival.",
       openQueue: "Open order queue",
       openHumidity: "Check warehouse humidity",
-      primaryFallbackTitle: "Review held baskets before dispatch",
-      primaryFallbackCopy: "No ranked action was returned for this snapshot. Open the order queue to inspect held baskets.",
+      primaryFallbackTitle: "Review held orders before dispatch",
+      primaryFallbackCopy: "No ranked action was returned for this snapshot. Open the order queue to inspect held orders.",
       actionKindConfirmLot: "Confirm arriving lot and shelf life",
       actionKindExpedite: "Check incoming shipment timing",
-      actionKindNotify: "Review baskets without inbound recovery",
+      actionKindNotify: "Review orders without inbound recovery",
       actionKindHumidity: "Check indoor humidity sensor",
-      actionBasketsSaved: "Simulation: up to {count} baskets (pending supplier confirmation)",
-      wfHeading: "Basket waterfall",
+      actionBasketsSaved: "{count} orders in simulation (pending confirmation, non-additive)",
+      wfHeading: "Order waterfall",
       wfBrief: "{served} complete today · {blocked} held",
       inboundHeading: "Incoming shipments",
-      inboundBrief: "{count} shipments tracked",
+      inboundBriefOne: "{count} shipment shown",
+      inboundBrief: "{count} shipments shown",
       partsHeading: "Critical parts",
       partsBrief: "{sku} short from {date}",
       partsBriefCovered: "{sku} covered",
       cliffHeading: "Expiry cliff",
       cliffBrief: "{units} units ineligible today",
       whatifHeading: "What-if simulation",
-      whatifBrief: "Conditional on lot shelf life",
+      whatifBrief: "Independent shelf-life and delay scenarios",
       whatifDisclaimer: "Simulated gains only: baskets stay on hold until receiving verifies lot, quantity, and expiry.",
-      whatifShelfLabel: "Assumed shelf life of arriving lots",
-      whatifShelfCaption: "baskets on time if arriving lots have {value} {unit} (simulation)",
-      whatifDelayLabel: "Supplier arrival delay",
-      whatifDelayCaption: "baskets on time with {value} {unit} delay (simulation)",
+      whatifDisclaimerOrders: "Simulated orders only: orders stay on hold until receiving verifies lot, quantity, and expiry. Independent controls: shelf life assumes zero delay, and delay keeps the model expiry date fixed.",
+      whatifDisclaimerOrdersDays: "Each chart changes one assumption. Expiry stays fixed at the original ETA plus {days} days when delayed. Verify lot, quantity and expiry before dispatch.",
+      whatifShelfLabel: "Assumed shelf life from expected arrival (no delay)",
+      whatifShelfCaption: "orders on time · {value} {unit} of shelf life, no delay",
+      whatifShelfCaptionOne: "order on time · {value} {unit} of shelf life, no delay",
+      whatifDelayLabel: "Supplier arrival delay (model expiry date fixed)",
+      whatifDelayCaption: "orders on time · {value} {unit} late, expiry fixed at original ETA + {days} {daysUnit}",
+      whatifDelayCaptionOne: "order on time · {value} {unit} late, expiry fixed at original ETA + {days} {daysUnit}",
+      unitDay: "day",
       unitDays: "days",
       customersHeading: "Customers at risk",
       customersBrief: "{count} orders at risk",
@@ -97,11 +108,17 @@
       provCoverageTerm: "Coverage & expiry",
       provCoverageDesc: "RushProof uses the SCO inventory snapshot and applies FEFO to whole baskets. Units at risk are projected from the lots left in stock.",
       provInboundTerm: "Announced shipments",
-      provInboundDesc: "In-transit shipment and purchase-order records from the SCO snapshot; arriving lot expiry is simulated and unconfirmed until physical receiving.",
+      provInboundDesc: "SCO lists shipments and purchase orders. Expiry is hypothetical until receipt. One order can use several shipments. Reallocate before estimating losses.",
       provSimTerm: "What-if & group simulations",
       provSimDesc: "Conditional model scenarios over the same snapshot; no physical stock is moved or re-allocated and orders stay on hold.",
       provNativeTerm: "Local SCO checks",
       provNativeDesc: "Supplier punctuality KPIs, stock lot recheck, and regional weather advisory run as separate local SCO checks (no live indoor sensor).",
+      supCheckSummary: "Expiry simulation · {supplier}",
+      supCheckLead: "What if both lines expire on {date}? Expiry is unconfirmed.",
+      supCheckLine: "{sku} · {id} · {qty} units · ETA {eta}",
+      supCheckStrict: "Strict rule (>21d): {before}/{total} to {after}/{total} single-shipment omission scenarios keep the same {orders} orders on time.",
+      supCheckInclusive: "Inclusive rule (>=21d): {before}/{total} to {after}/{total} single-shipment omission scenarios keep the same {orders} orders on time.",
+      supCheckNote: "Other lines (ETA + {days} days, zero delay, one shipment absent at a time). Stock holds stay protected. These are not extra orders gained. No release or guarantee.",
     }),
     "pt-BR": Object.freeze({
       docTitle: "Painel da segunda-feira — RushProof",
@@ -109,7 +126,8 @@
       pageTitle: "Painel da segunda-feira",
       metaTemplate: "Snapshot SCO somente leitura · Base {date}",
       metaNoDate: "Snapshot SCO somente leitura.",
-      simPill: "Simulação: +{recoverable} cestas se os lotes chegarem com {days}+ dias de validade (a confirmar)",
+      simPill: "Simulação · {net}/{total} pedidos no prazo ({stock} com estoque, +{recoverable} com remessas). Hipótese de {days} dias de validade, sem atraso.",
+      simPillOne: "Simulação · {net}/{total} pedido no prazo ({stock} com estoque, +{recoverable} com remessas). Hipótese de {days} dias de validade, sem atraso.",
       loadingTitle: "Carregando painel da segunda-feira…",
       loadingDetail: "Conferindo cestas abertas, remessas a caminho e limites de validade.",
       emptyTitle: "Nenhuma cesta aberta neste snapshot",
@@ -125,48 +143,58 @@
       deliveryShort: "Entrega {id}",
       deliveryFrom: "{supplier} · {skus} · chega {date}",
       deliveryFromRef: "{supplier} · remessa {id} · {skus} · chega {date}",
-      basketLine: "Cesta {id}",
-      sameDelivery: "Outras cestas desta entrega ({count})",
+      basketLine: "Pedido de exemplo {id}",
+      sameDeliveryOne: "Mais 1 exemplo guiado desta remessa",
+      sameDelivery: "Mais {count} exemplos guiados desta remessa",
       briefAria: "Resumo da primeira ação de segunda-feira",
       briefLabelShipment: "Fornecedor e remessa",
-      briefLabelBaskets: "Cestas vinculadas",
+      briefLabelBaskets: "Pedidos vinculados",
       briefLabelExpiry: "Validade do lote",
-      briefBasketsSaved: "{basket} · Simulação: até {count} cestas (aguardando confirmação)",
-      briefBasketsWaiting: "{basket} · {count} cestas usam esta remessa na simulação",
-      briefBasketsWaitingNoId: "{count} cestas usam esta remessa na simulação",
-      briefBasketsSameDelivery: "{basket} + {extra} nesta entrega (simulação, aguardando confirmação)",
-      briefBasketSingle: "{basket} (simulação, aguardando confirmação)",
+      briefBasketsSaved: "{basket} · {count} pedidos na simulação (aguardando confirmação, sem somar)",
+      briefBasketsWaiting: "{basket} · {count} pedidos usam esta remessa na simulação",
+      briefBasketsWaitingOne: "{basket} · {count} pedido usa esta remessa na simulação",
+      briefBasketsWaitingNoId: "{count} pedidos usam esta remessa na simulação",
+      briefBasketsWaitingNoIdOne: "{count} pedido usa esta remessa na simulação",
+      briefBasketsSameDelivery: "{basket} + {extra} exemplos guiados desta remessa (simulação)",
+      briefBasketsSameDeliveryOne: "{basket} + 1 exemplo guiado desta remessa (simulação)",
+      briefBasketSingle: "{basket} (exemplo guiado, simulação)",
       briefExpiryVerified: "Validade verificada do lote: {date}",
-      briefExpiryRequired: "Exigir validade após {date}. Confirme o lote no recebimento.",
-      briefExpiryCheck: "Não consta na remessa — confirme lote e validade com o fornecedor ou no recebimento (abra o caso guiado).",
+      briefExpiryRequired: "Para este pedido, o lote deve vencer após {date}. Confirme na chegada.",
+      briefExpiryCheck: "Não consta na remessa. Confira lote e validade na chegada.",
       openQueue: "Abrir fila de pedidos",
       openHumidity: "Conferir umidade do armazém",
-      primaryFallbackTitle: "Revisar cestas retidas antes da expedição",
-      primaryFallbackCopy: "Nenhuma ação ranqueada veio neste snapshot. Abra a fila de pedidos para inspecionar as cestas retidas.",
+      primaryFallbackTitle: "Revisar pedidos retidos antes da expedição",
+      primaryFallbackCopy: "Nenhuma ação ranqueada veio neste snapshot. Abra a fila de pedidos para inspecionar os pedidos retidos.",
       actionKindConfirmLot: "Confirmar lote e validade na chegada",
       actionKindExpedite: "Conferir prazo da remessa em trânsito",
-      actionKindNotify: "Revisar cestas sem recuperação por remessa",
+      actionKindNotify: "Revisar pedidos sem recuperação por remessa",
       actionKindHumidity: "Conferir sensor interno de umidade",
-      actionBasketsSaved: "Simulação: até {count} cestas (depende de confirmação do fornecedor)",
-      wfHeading: "Cascata de cestas",
-      wfBrief: "{served} completas hoje · {blocked} retidas",
-      wfOneComplete: "{served} completa hoje · {blocked} retidas",
-      wfOneHeld: "{served} completas hoje · {blocked} retida",
-      wfOneEach: "{served} completa hoje · {blocked} retida",
+      actionBasketsSaved: "{count} pedidos na simulação (aguardando confirmação, sem somar)",
+      wfHeading: "Cascata de pedidos",
+      wfBrief: "{served} completos hoje · {blocked} retidos",
+      wfOneComplete: "{served} completo hoje · {blocked} retidos",
+      wfOneHeld: "{served} completos hoje · {blocked} retido",
+      wfOneEach: "{served} completo hoje · {blocked} retido",
       inboundHeading: "Remessas a caminho",
-      inboundBrief: "{count} remessas acompanhadas",
+      inboundBriefOne: "{count} remessa exibida",
+      inboundBrief: "{count} remessas exibidas",
       partsHeading: "Peças críticas",
       partsBrief: "{sku} em falta a partir de {date}",
       partsBriefCovered: "{sku} coberta",
       cliffHeading: "Penhasco de validade",
       cliffBrief: "{units} unidades inelegíveis hoje",
       whatifHeading: "Simulação “E se…”",
-      whatifBrief: "Condicionada à validade do lote",
+      whatifBrief: "Cenários independentes de validade e atraso",
       whatifDisclaimer: "Apenas simulação: as cestas seguem retidas até o recebimento confirmar lote, quantidade e validade.",
-      whatifShelfLabel: "Validade assumida dos lotes que chegam",
-      whatifShelfCaption: "cestas no prazo se os lotes tiverem {value} {unit} (simulação)",
-      whatifDelayLabel: "Atraso na chegada do fornecedor",
-      whatifDelayCaption: "cestas no prazo com {value} {unit} de atraso (simulação)",
+      whatifDisclaimerOrders: "Apenas simulação de pedidos: seguem retidos até o recebimento confirmar lote, quantidade e validade. Controles independentes: a validade usa atraso zero e o atraso mantém fixa a data de vencimento do modelo.",
+      whatifDisclaimerOrdersDays: "Cada gráfico muda uma hipótese. No atraso, o vencimento fica na chegada prevista original mais {days} dias. Confira lote, quantidade e validade antes do envio.",
+      whatifShelfLabel: "Validade hipotética a partir da data prevista (sem atraso)",
+      whatifShelfCaption: "pedidos no prazo · validade de {value} {unit}, sem atraso",
+      whatifShelfCaptionOne: "pedido no prazo · validade de {value} {unit}, sem atraso",
+      whatifDelayLabel: "Atraso na chegada do fornecedor (vencimento do modelo fixo)",
+      whatifDelayCaption: "pedidos no prazo · atraso de {value} {unit}, vencimento na data prevista + {days} {daysUnit}",
+      whatifDelayCaptionOne: "pedido no prazo · atraso de {value} {unit}, vencimento na data prevista + {days} {daysUnit}",
+      unitDay: "dia",
       unitDays: "dias",
       customersHeading: "Clientes em risco",
       customersBrief: "{count} pedidos em risco",
@@ -192,11 +220,17 @@
       provCoverageTerm: "Cobertura e validade",
       provCoverageDesc: "O RushProof usa a base de estoque do SCO e aplica FEFO a cestas completas. O risco é calculado sobre os lotes que sobram.",
       provInboundTerm: "Remessas anunciadas",
-      provInboundDesc: "Registros de remessas em trânsito e pedidos de compra do snapshot SCO; a validade do lote na chegada é simulada e não confirmada até o recebimento físico.",
+      provInboundDesc: "O SCO registra remessas e pedidos de compra. A validade é hipotética até o recebimento. Um pedido pode usar várias remessas. Recalcule o plano antes de estimar perdas.",
       provSimTerm: "Simulações “E se…” e grupos",
       provSimDesc: "Cenários condicionais do modelo sobre o mesmo snapshot; nenhum estoque físico é movido ou remanejado e os pedidos seguem retidos.",
       provNativeTerm: "Verificações locais no SCO",
       provNativeDesc: "Indicadores de pontualidade de fornecedores, conferência de lote em estoque e alerta regional de umidade rodam como verificações locais separadas no SCO (sem sensor interno).",
+      supCheckSummary: "Simular validade · {supplier}",
+      supCheckLead: "E se as duas linhas vencerem em {date}? Validade não confirmada.",
+      supCheckLine: "{sku} · {id} · {qty} un. · ETA {eta}",
+      supCheckStrict: "Regra estrita (>21d): de {before}/{total} para {after}/{total} cenários de ausência de uma remessa mantêm os mesmos {orders} pedidos no prazo.",
+      supCheckInclusive: "Regra inclusiva (>=21d): de {before}/{total} para {after}/{total} cenários de ausência de uma remessa mantêm os mesmos {orders} pedidos no prazo.",
+      supCheckNote: "Demais linhas (ETA + {days} dias, atraso zero, uma ausência por vez). Reservas de estoque protegidas. Não são pedidos ganhos, validade não confirmada, sem liberação nem garantia.",
     }),
     es: Object.freeze({
       docTitle: "Panel del lunes — RushProof",
@@ -204,7 +238,8 @@
       pageTitle: "Panel del lunes",
       metaTemplate: "Instantánea SCO de solo lectura · Fecha {date}",
       metaNoDate: "Instantánea SCO de solo lectura.",
-      simPill: "Simulación: +{recoverable} cestas si los lotes llegan con {days}+ días de vida útil (por confirmar)",
+      simPill: "Simulación · {net}/{total} pedidos a tiempo ({stock} con existencias, +{recoverable} con envíos). Vida útil supuesta de {days} días, sin retraso.",
+      simPillOne: "Simulación · {net}/{total} pedido a tiempo ({stock} con existencias, +{recoverable} con envíos). Vida útil supuesta de {days} días, sin retraso.",
       loadingTitle: "Cargando panel del lunes…",
       loadingDetail: "Revisando cestas abiertas, envíos entrantes y límites de caducidad.",
       emptyTitle: "No hay cestas abiertas en esta instantánea",
@@ -220,48 +255,58 @@
       deliveryShort: "Entrega {id}",
       deliveryFrom: "{supplier} · {skus} · llega {date}",
       deliveryFromRef: "{supplier} · envío {id} · {skus} · llega {date}",
-      basketLine: "Cesta {id}",
-      sameDelivery: "Otras cestas de esta entrega ({count})",
+      basketLine: "Pedido de ejemplo {id}",
+      sameDeliveryOne: "1 ejemplo guiado más de este envío",
+      sameDelivery: "{count} ejemplos guiados más de este envío",
       briefAria: "Resumen de la primera acción del lunes",
       briefLabelShipment: "Proveedor y envío",
-      briefLabelBaskets: "Cestas vinculadas",
+      briefLabelBaskets: "Pedidos vinculados",
       briefLabelExpiry: "Caducidad del lote",
-      briefBasketsSaved: "{basket} · Simulación: hasta {count} cestas (pendiente de confirmación)",
-      briefBasketsWaiting: "{basket} · {count} cestas usan este envío en la simulación",
-      briefBasketsWaitingNoId: "{count} cestas usan este envío en la simulación",
-      briefBasketsSameDelivery: "{basket} + {extra} en esta entrega (simulación, pendiente de confirmación)",
-      briefBasketSingle: "{basket} (simulación, pendiente de confirmación)",
+      briefBasketsSaved: "{basket} · {count} pedidos en simulación (pendiente de confirmación, no acumulable)",
+      briefBasketsWaiting: "{basket} · {count} pedidos usan este envío en la simulación",
+      briefBasketsWaitingOne: "{basket} · {count} pedido usa este envío en la simulación",
+      briefBasketsWaitingNoId: "{count} pedidos usan este envío en la simulación",
+      briefBasketsWaitingNoIdOne: "{count} pedido usa este envío en la simulación",
+      briefBasketsSameDelivery: "{basket} + {extra} ejemplos guiados de este envío (simulación)",
+      briefBasketsSameDeliveryOne: "{basket} + 1 ejemplo guiado de este envío (simulación)",
+      briefBasketSingle: "{basket} (ejemplo guiado, simulación)",
       briefExpiryVerified: "Caducidad verificada del lote: {date}",
-      briefExpiryRequired: "Exigir una caducidad posterior al {date}. Confirme el lote al recibirlo.",
-      briefExpiryCheck: "No consta en el envío — confirme lote y caducidad con el proveedor o en recepción (abra el caso guiado).",
+      briefExpiryRequired: "Para este pedido, el lote debe vencer después del {date}. Verifica al recibirlo.",
+      briefExpiryCheck: "No consta en el envío. Verifica lote y caducidad al recibirlo.",
       openQueue: "Abrir cola de pedidos",
       openHumidity: "Revisar humedad del almacén",
-      primaryFallbackTitle: "Revisar cestas retenidas antes del despacho",
-      primaryFallbackCopy: "No se devolvió ninguna acción priorizada. Abra la cola de pedidos para revisar las cestas retenidas.",
+      primaryFallbackTitle: "Revisar pedidos retenidos antes del despacho",
+      primaryFallbackCopy: "No se devolvió ninguna acción priorizada. Abra la cola de pedidos para revisar los pedidos retenidos.",
       actionKindConfirmLot: "Confirmar lote y caducidad al llegar",
       actionKindExpedite: "Revisar plazo del envío en tránsito",
-      actionKindNotify: "Revisar cestas sin recuperación entrante",
+      actionKindNotify: "Revisar pedidos sin recuperación entrante",
       actionKindHumidity: "Revisar el sensor interno de humedad",
-      actionBasketsSaved: "Simulación: hasta {count} cestas (pendiente de confirmación del proveedor)",
-      wfHeading: "Cascada de cestas",
-      wfBrief: "{served} completas hoy · {blocked} retenidas",
-      wfOneComplete: "{served} completa hoy · {blocked} retenidas",
-      wfOneHeld: "{served} completas hoy · {blocked} retenida",
-      wfOneEach: "{served} completa hoy · {blocked} retenida",
+      actionBasketsSaved: "{count} pedidos en simulación (pendiente de confirmación, no acumulable)",
+      wfHeading: "Cascada de pedidos",
+      wfBrief: "{served} completos hoy · {blocked} retenidos",
+      wfOneComplete: "{served} completo hoy · {blocked} retenidos",
+      wfOneHeld: "{served} completos hoy · {blocked} retenido",
+      wfOneEach: "{served} completo hoy · {blocked} retenido",
       inboundHeading: "Envíos entrantes",
-      inboundBrief: "{count} envíos seguidos",
+      inboundBriefOne: "{count} envío mostrado",
+      inboundBrief: "{count} envíos mostrados",
       partsHeading: "Piezas críticas",
       partsBrief: "{sku} en falta desde {date}",
       partsBriefCovered: "{sku} cubierta",
       cliffHeading: "Caída por caducidad",
       cliffBrief: "{units} unidades no aptas hoy",
       whatifHeading: "Simulación “Qué pasa si…”",
-      whatifBrief: "Condicionada a la vida útil del lote",
+      whatifBrief: "Escenarios independientes de vida útil y retraso",
       whatifDisclaimer: "Solo simulación: las cestas siguen retenidas hasta confirmar lote, cantidad y caducidad en recepción.",
-      whatifShelfLabel: "Vida útil supuesta de los lotes entrantes",
-      whatifShelfCaption: "cestas a tiempo si los lotes tienen {value} {unit} (simulación)",
-      whatifDelayLabel: "Retraso del proveedor",
-      whatifDelayCaption: "cestas a tiempo con {value} {unit} de retraso (simulación)",
+      whatifDisclaimerOrders: "Solo simulación de pedidos: siguen retenidos hasta confirmar lote, cantidad y caducidad en recepción. Controles independientes: la vida útil usa retraso cero y el retraso mantiene fija la fecha de caducidad del modelo.",
+      whatifDisclaimerOrdersDays: "Cada gráfico cambia una hipótesis. Con retraso, la caducidad sigue en la fecha prevista original más {days} días. Verifica lote, cantidad y caducidad antes del envío.",
+      whatifShelfLabel: "Vida útil hipotética desde la fecha prevista (sin retraso)",
+      whatifShelfCaption: "pedidos a tiempo · vida útil de {value} {unit}, sin retraso",
+      whatifShelfCaptionOne: "pedido a tiempo · vida útil de {value} {unit}, sin retraso",
+      whatifDelayLabel: "Retraso del proveedor (caducidad del modelo fija)",
+      whatifDelayCaption: "pedidos a tiempo · retraso de {value} {unit}, caducidad en fecha prevista + {days} {daysUnit}",
+      whatifDelayCaptionOne: "pedido a tiempo · retraso de {value} {unit}, caducidad en fecha prevista + {days} {daysUnit}",
+      unitDay: "día",
       unitDays: "días",
       customersHeading: "Clientes en riesgo",
       customersBrief: "{count} pedidos en riesgo",
@@ -287,11 +332,17 @@
       provCoverageTerm: "Cobertura y caducidad",
       provCoverageDesc: "RushProof usa la instantánea de existencias de SCO y aplica FEFO a cestas completas. El riesgo se calcula con los lotes sobrantes.",
       provInboundTerm: "Envíos anunciados",
-      provInboundDesc: "Registros de envíos en tránsito y órdenes de compra de la instantánea SCO; la caducidad del lote entrante es simulada y no confirmada hasta la recepción física.",
+      provInboundDesc: "El SCO registra envíos y órdenes de compra. La caducidad es hipotética hasta la recepción. Un pedido puede usar varios envíos. Recalcula el plan antes de estimar pérdidas.",
       provSimTerm: "Simulaciones “Qué pasa si…” y grupos",
       provSimDesc: "Escenarios condicionales del modelo sobre la misma instantánea; no se mueve ni reasigna inventario físico y los pedidos siguen retenidos.",
       provNativeTerm: "Comprobaciones locales en SCO",
       provNativeDesc: "Los KPI de puntualidad de proveedores, la comprobación de lote en almacén y el aviso regional de humedad se ejecutan como verificaciones locales separadas en SCO (sin sensor interior).",
+      supCheckSummary: "Simular caducidad · {supplier}",
+      supCheckLead: "¿Y si ambas líneas vencen el {date}? Caducidad sin confirmar.",
+      supCheckLine: "{sku} · {id} · {qty} uds. · ETA {eta}",
+      supCheckStrict: "Regla estricta (>21d): de {before}/{total} a {after}/{total} escenarios sin un envío mantienen los mismos {orders} pedidos a tiempo.",
+      supCheckInclusive: "Regla inclusiva (>=21d): de {before}/{total} a {after}/{total} escenarios sin un envío mantienen los mismos {orders} pedidos a tiempo.",
+      supCheckNote: "Otras líneas (ETA + {days} días, retraso cero, una ausencia por vez). Reservas de stock protegidas. No son pedidos ganados, caducidad sin confirmar, sin liberación ni garantía.",
     }),
     "zh-Hans": Object.freeze({
       docTitle: "周一运营面板 — RushProof",
@@ -299,7 +350,8 @@
       pageTitle: "周一晨间面板",
       metaTemplate: "只读 SCO 快照 · 基准日 {date}",
       metaNoDate: "只读 SCO 快照。",
-      simPill: "模拟结果：若到货批次保质期达到 {days}+ 天，可恢复 +{recoverable} 个礼篮（待确认）",
+      simPill: "模拟 · {net}/{total} 个订单按时完成（库存满足 {stock}，到货增加 {recoverable}）。假设保质期为 {days} 天且无延迟。",
+      simPillOne: "模拟 · {net}/{total} 个订单按时完成（库存满足 {stock}，到货增加 {recoverable}）。假设保质期为 {days} 天且无延迟。",
       loadingTitle: "正在加载周一面板…",
       loadingDetail: "正在检查未完成礼篮、在途来货和保质期边界。",
       emptyTitle: "此快照中没有待处理礼篮",
@@ -315,45 +367,55 @@
       deliveryShort: "到货 {id}",
       deliveryFrom: "{supplier} · {skus} · {date} 到货",
       deliveryFromRef: "{supplier} · 货单 {id} · {skus} · {date} 到货",
-      basketLine: "礼篮 {id}",
-      sameDelivery: "等待此到货的其他礼篮（{count}）",
+      basketLine: "示例订单 {id}",
+      sameDeliveryOne: "此到货的另外 1 个引导示例",
+      sameDelivery: "此到货的另外 {count} 个引导示例",
       briefAria: "周一首要操作摘要",
       briefLabelShipment: "供应商与货单",
-      briefLabelBaskets: "关联礼篮",
+      briefLabelBaskets: "关联订单",
       briefLabelExpiry: "批次保质期",
-      briefBasketsSaved: "{basket} · 模拟：最多 {count} 个礼篮（待确认）",
-      briefBasketsWaiting: "{basket} · 模拟中有 {count} 个礼篮使用这批来货",
-      briefBasketsWaitingNoId: "模拟中有 {count} 个礼篮使用这批来货",
-      briefBasketsSameDelivery: "{basket} 及同批另外 {extra} 个礼篮（模拟，待确认）",
-      briefBasketSingle: "{basket}（模拟，待确认）",
+      briefBasketsSaved: "{basket} · 模拟中 {count} 个订单（待确认，不可相加）",
+      briefBasketsWaiting: "{basket} · 模拟中有 {count} 个订单使用这批货物",
+      briefBasketsWaitingOne: "{basket} · 模拟中有 {count} 个订单使用这批货物",
+      briefBasketsWaitingNoId: "模拟中有 {count} 个订单使用这批货物",
+      briefBasketsWaitingNoIdOne: "模拟中有 {count} 个订单使用这批货物",
+      briefBasketsSameDelivery: "{basket} 及此到货另外 {extra} 个引导示例（模拟）",
+      briefBasketsSameDeliveryOne: "{basket} 及此到货另外 1 个引导示例（模拟）",
+      briefBasketSingle: "{basket}（引导示例，模拟）",
       briefExpiryVerified: "已核实批次保质期：{date}",
-      briefExpiryRequired: "有效期须晚于 {date}，请在收货时核实批次。",
-      briefExpiryCheck: "货单未提供保质期 — 请向供应商或在收货处核实批次与效期（打开引导案例）。",
+      briefExpiryRequired: "此订单要求批次在 {date} 之后到期。收货时请核实。",
+      briefExpiryCheck: "货单未提供保质期。请在收货时核实批次与有效期。",
       openQueue: "打开订单队列",
       openHumidity: "检查仓库湿度",
-      primaryFallbackTitle: "发货前复核暂扣礼篮",
-      primaryFallbackCopy: "此快照未返回排序操作。请打开订单队列查看暂扣礼篮。",
+      primaryFallbackTitle: "发货前复核暂扣订单",
+      primaryFallbackCopy: "此快照未返回排序操作。请打开订单队列查看暂扣订单。",
       actionKindConfirmLot: "确认到货批次和保质期",
       actionKindExpedite: "核查在途来货时间",
-      actionKindNotify: "复核无在途来货覆盖的礼篮",
+      actionKindNotify: "复核无在途来货覆盖的订单",
       actionKindHumidity: "检查仓库室内湿度传感器",
-      actionBasketsSaved: "模拟：最多 {count} 个礼篮（待供应商确认）",
-      wfHeading: "礼篮瀑布图",
+      actionBasketsSaved: "模拟中 {count} 个订单（待确认，不可相加）",
+      wfHeading: "订单瀑布图",
       wfBrief: "今日可完成 {served} · 暂扣 {blocked}",
       inboundHeading: "在途来货",
-      inboundBrief: "跟踪 {count} 票来货",
+      inboundBriefOne: "已展示 {count} 票来货",
+      inboundBrief: "已展示 {count} 票来货",
       partsHeading: "关键缺口物料",
       partsBrief: "{sku} 自 {date} 起短缺",
       partsBriefCovered: "{sku} 库存充足",
       cliffHeading: "保质期悬崖",
       cliffBrief: "今日已失效 {units} 件",
       whatifHeading: "情景模拟",
-      whatifBrief: "以到货保质期为前提",
+      whatifBrief: "保质期与延迟两项控制相互独立",
       whatifDisclaimer: "仅为模拟结果：在收货核实批次、数量和保质期前，所有礼篮保持暂扣。",
-      whatifShelfLabel: "到货批次假设保质期",
-      whatifShelfCaption: "个礼篮按期完成（假设到货保质期 {value} {unit}，模拟）",
-      whatifDelayLabel: "供应商到货延迟",
-      whatifDelayCaption: "个礼篮按期完成（延迟 {value} {unit}，模拟）",
+      whatifDisclaimerOrders: "仅为订单模拟：在收货核实批次、数量和保质期前，订单保持暂扣。两项控制相互独立：保质期图按零延迟计算，延迟图保持模型到期日不变。",
+      whatifDisclaimerOrdersDays: "各图单独模拟。延迟到货时，到期日仍为原预计到货日加 {days} 天。发货前请核实批次、数量和有效期。",
+      whatifShelfLabel: "自预计到货起的假设保质期（无延迟）",
+      whatifShelfCaption: "个订单按时完成 · 保质期 {value} {unit}，无延迟",
+      whatifShelfCaptionOne: "个订单按时完成 · 保质期 {value} {unit}，无延迟",
+      whatifDelayLabel: "供应商到货延迟（模型到期日固定）",
+      whatifDelayCaption: "个订单按时完成 · 延迟 {value} {unit}，到期日为原预计到货日加 {days} {daysUnit}",
+      whatifDelayCaptionOne: "个订单按时完成 · 延迟 {value} {unit}，到期日为原预计到货日加 {days} {daysUnit}",
+      unitDay: "天",
       unitDays: "天",
       customersHeading: "风险客户订单",
       customersBrief: "{count} 笔订单有风险",
@@ -379,11 +441,17 @@
       provCoverageTerm: "覆盖与保质期",
       provCoverageDesc: "RushProof 使用 SCO 库存快照，按完整礼篮应用 FEFO。风险库存根据剩余批次估算。",
       provInboundTerm: "在途来货",
-      provInboundDesc: "来自 SCO 快照的在途货单与采购订单记录；到货批次保质期为模拟假设，在收货现场核实前未经确认。",
+      provInboundDesc: "SCO 记录货运与采购订单。收货前的到期日为假设值。一个订单可能使用多批货物。请先重新分配，再估算损失。",
       provSimTerm: "情景与分组模拟",
       provSimDesc: "基于同一快照的条件模型推演；不会移动或重配实体库存，所有订单保持暂扣。",
       provNativeTerm: "本地 SCO 核查",
       provNativeDesc: "供应商准时率指标、库存批次复核与区域天气预警作为独立的本地 SCO 检查运行（无室内实时传感器）。",
+      supCheckSummary: "效期模拟 · {supplier}",
+      supCheckLead: "若两行货品都于 {date} 到期会怎样？效期未核实。",
+      supCheckLine: "{sku} · {id} · {qty} 件 · ETA {eta}",
+      supCheckStrict: "严格规则（>21天）：单票缺货情景中维持同样 {orders} 个订单按时的比例从 {before}/{total} 升至 {after}/{total}。",
+      supCheckInclusive: "宽松规则（>=21天）：单票缺货情景中维持同样 {orders} 个订单按时的比例从 {before}/{total} 升至 {after}/{total}。",
+      supCheckNote: "其他货品（ETA + {days} 天，零延迟，每次仅缺一票来货）。既有库存预留受保护；并非新增订单，效期未核实，无放行或保证。",
     }),
   });
 
@@ -788,7 +856,7 @@
     if (els.partsHeading) els.partsHeading.textContent = msg("partsHeading");
     if (els.cliffHeading) els.cliffHeading.textContent = msg("cliffHeading");
     if (els.whatifHeading) els.whatifHeading.textContent = msg("whatifHeading");
-    if (els.whatifDisclaimer) els.whatifDisclaimer.textContent = msg("whatifDisclaimer");
+    if (els.whatifDisclaimer) els.whatifDisclaimer.textContent = msg("whatifDisclaimerOrders");
     if (els.draftsHeading) els.draftsHeading.textContent = dmsg("heading");
     if (els.draftSupplierLabel) els.draftSupplierLabel.textContent = dmsg("supplierLabel");
     if (els.draftTextLabel) els.draftTextLabel.textContent = dmsg("textLabel");
@@ -873,9 +941,10 @@
     const simulated = primary.simulated_baskets_using_shipment;
     if (Number.isInteger(simulated) && simulated > 0) {
       const count = formatNum(simulated);
-      return basketLabel
-        ? msg("briefBasketsWaiting", { basket: basketLabel, count })
-        : msg("briefBasketsWaitingNoId", { count });
+      if (basketLabel) {
+        return msg(simulated === 1 ? "briefBasketsWaitingOne" : "briefBasketsWaiting", { basket: basketLabel, count });
+      }
+      return msg(simulated === 1 ? "briefBasketsWaitingNoIdOne" : "briefBasketsWaitingNoId", { count });
     }
     if (Number.isInteger(primary.baskets_saved) && primary.baskets_saved > 0) {
       return basketLabel
@@ -883,7 +952,10 @@
         : msg("actionBasketsSaved", { count: formatNum(primary.baskets_saved) });
     }
     if (sameDelivery && rest.length > 0 && basketLabel) {
-      return msg("briefBasketsSameDelivery", { basket: basketLabel, extra: formatNum(rest.length) });
+      return msg(rest.length === 1 ? "briefBasketsSameDeliveryOne" : "briefBasketsSameDelivery", {
+        basket: basketLabel,
+        extra: formatNum(rest.length),
+      });
     }
     if (basketLabel) {
       return msg("briefBasketSingle", { basket: basketLabel });
@@ -964,7 +1036,8 @@
       els.secondaryActions.replaceChildren();
       return;
     }
-    els.moreActionsSummary.textContent = msg(sameDelivery ? "sameDelivery" : "moreActions", { count: formatNum(rest.length) });
+    const summaryKey = sameDelivery ? (rest.length === 1 ? "sameDeliveryOne" : "sameDelivery") : "moreActions";
+    els.moreActionsSummary.textContent = msg(summaryKey, { count: formatNum(rest.length) });
     const items = rest.map((act) => {
       const li = el("li", "mp-action-item");
       const textWrap = el("div", "mp-action-item-text");
@@ -1543,6 +1616,90 @@
     if (els.foldCustomers) els.foldCustomers.open = false;
   }
 
+  function validSupplierCheck(payload, scope, counts) {
+    if (!payload || typeof payload !== "object" || !scope || scope.noLines || !counts || !counts.inbound) return null;
+    if (payload.mode !== "simulation" || payload.release_allowed !== false) return null;
+    const projection = payload.projection;
+    if (!projection || projection.expiry_unconfirmed !== true || projection.shelf_life_verified !== false
+        || projection.delay_days !== 0 || projection.assumed_life_days !== 60 || payload.assumed_life_days !== 60
+        || payload.inbound_identity?.accepted_lines !== 93 || counts.net !== 366 || counts.total !== 389
+        || payload.waterfall.served_today !== 95 || payload.waterfall.recoverable_inbound !== 271) return null;
+
+    // This disclosure is one pinned experiment. Reject even plausible edits and older payloads.
+    const sc = payload.projection_reasons?.supplier_check;
+    if (!sc || Object.keys(sc).length !== 11 || sc.mode !== "simulation" || sc.release_allowed !== false
+        || sc.expiry_verified !== false || sc.snapshot_sha256 !== payload.snapshot_sha256
+        || sc.snapshot_sha256 !== "c8b3f84a8cdf0557f59820021637b744f62cf765127c6f146865b2700dacc734"
+        || sc.proof_sha256 !== "a99a687c6ff75a364bc8973ee38133453df666d57bf8dfac3b257959a94d3820"
+        || sc.supplier !== "SUP-0003" || sc.expiry_min !== "2027-02-12" || sc.total !== 62
+        || !Array.isArray(sc.lines) || sc.lines.length !== 2) return null;
+    const line = (row, sku, id, units, eta) => row && Object.keys(row).length === 4 && row.sku === sku
+      && row.line_id === id && row.line_quantity === units && row.eta === eta;
+    const rule = (r, before, after, orders) => r && Object.keys(r).length === 3
+      && r.before === before && r.after === after && r.orders === orders;
+    if (!line(sc.lines[0], "PART001", "b4983ee8-64a8-4888-93c9-6b1ad13c527f-10", 151, "2026-12-13")
+        || !line(sc.lines[1], "PART012", "be9cb7cb-6875-4cc7-b13c-61eb7257cbc2-30", 150, "2026-12-12")
+        || !rule(sc.strict, 60, 62, 366) || !rule(sc.inclusive, 58, 60, 371)) return null;
+    return sc;
+  }
+
+  function formatFullDay(iso) {
+    try {
+      return new Intl.DateTimeFormat(currentLocale(), {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        timeZone: "UTC",
+      }).format(new Date(String(iso).slice(0, 10) + "T00:00:00Z")).replace(/\./g, "");
+    } catch {
+      return String(iso || "").slice(0, 10);
+    }
+  }
+
+  function appendSupplierCheck(container, payload, scope, counts, assumedLife) {
+    const sc = validSupplierCheck(payload, scope, counts);
+    if (!sc || !container) return;
+    const details = el("details", "mp-supplier-check");
+    details.id = "monday-supplier-check";
+    const summary = el("summary", "mp-supplier-check-summary", msg("supCheckSummary", { supplier: sc.supplier }));
+    const body = el("div", "mp-supplier-check-body");
+    const targetDate = formatFullDay(sc.expiry_min);
+    body.append(el("p", "mp-supplier-check-lead", msg("supCheckLead", {
+      supplier: sc.supplier,
+      date: targetDate,
+    })));
+    const list = el("ul", "mp-supplier-check-lines");
+    for (const line of sc.lines) {
+      const li = el("li", "mp-supplier-check-line", msg("supCheckLine", {
+        sku: line.sku,
+        id: line.line_id.slice(0, 8) + "…" + line.line_id.slice(-3),
+        qty: formatNum(line.line_quantity),
+        eta: formatDay(line.eta),
+        date: targetDate,
+      }));
+      li.title = line.line_id;
+      list.append(li);
+    }
+    body.append(list);
+    body.append(el("p", "mp-supplier-check-rule", msg("supCheckStrict", {
+      before: formatNum(sc.strict.before),
+      after: formatNum(sc.strict.after),
+      total: formatNum(sc.total),
+      orders: formatNum(sc.strict.orders),
+    })));
+    body.append(el("p", "mp-supplier-check-rule", msg("supCheckInclusive", {
+      before: formatNum(sc.inclusive.before),
+      after: formatNum(sc.inclusive.after),
+      total: formatNum(sc.total),
+      orders: formatNum(sc.inclusive.orders),
+    })));
+    body.append(el("p", "mp-supplier-check-note", msg("supCheckNote", {
+      days: formatNum(assumedLife),
+    })));
+    details.append(summary, body);
+    container.append(details);
+  }
+
   function renderPayload(payload, preserveFoldState) {
     const charts = globalThis.RushProofMondayCharts;
     applyStaticCopy();
@@ -1569,7 +1726,8 @@
 
     const assumedLife = Number.isInteger(payload.assumed_life_days) ? payload.assumed_life_days : 60;
     if (!scope.noLines && Number.isInteger(wf.recoverable_inbound) && wf.recoverable_inbound > 0) {
-      els.simPill.textContent = msg("simPill", {
+      els.simPill.textContent = msg(counts.total === 1 ? "simPillOne" : "simPill", {
+        stock: formatNum(counts.served), net: formatNum(counts.net), total: formatNum(counts.total),
         recoverable: formatNum(wf.recoverable_inbound),
         days: formatNum(assumedLife),
       });
@@ -1594,8 +1752,11 @@
 
     if (Array.isArray(payload.inbound) && payload.inbound.length) {
       els.inboundCard.hidden = false;
-      els.inboundBrief.textContent = msg("inboundBrief", { count: formatNum(payload.inbound.length) });
+      els.inboundBrief.textContent = msg(payload.inbound.length === 1 ? "inboundBriefOne" : "inboundBrief", {
+        count: formatNum(payload.inbound.length),
+      });
       charts.renderInbound(els.inbound, payload.inbound);
+      appendSupplierCheck(els.inbound, payload, scope, counts, assumedLife);
     } else {
       els.inboundCard.hidden = true;
     }
@@ -1622,13 +1783,18 @@
     if (!scope.noLines && (shelfSeries.length || delaySeries.length)) {
       els.whatifCard.hidden = false;
       els.whatifBrief.textContent = msg("whatifBrief");
+      if (els.whatifDisclaimer) {
+        els.whatifDisclaimer.textContent = msg("whatifDisclaimerOrdersDays", { days: formatNum(assumedLife) });
+      }
       if (shelfSeries.length) {
         const startIdx = Math.max(0, shelfSeries.findIndex((p) => p.days === assumedLife));
         charts.renderWhatIf(els.whatifShelf, shelfSeries, {
           key: "days",
           unit: msg("unitDays"),
+          unitOne: msg("unitDay"),
           label: msg("whatifShelfLabel"),
           caption: msg("whatifShelfCaption"),
+          captionOne: msg("whatifShelfCaptionOne"),
           startIndex: startIdx >= 0 ? startIdx : 0,
         });
         els.whatifShelf.hidden = false;
@@ -1639,8 +1805,11 @@
         charts.renderWhatIf(els.whatifDelay, delaySeries, {
           key: "delay_days",
           unit: msg("unitDays"),
+          unitOne: msg("unitDay"),
           label: msg("whatifDelayLabel"),
           caption: msg("whatifDelayCaption"),
+          captionOne: msg("whatifDelayCaptionOne"),
+          modelDays: formatNum(assumedLife),
           startIndex: 0,
         });
         els.whatifDelay.hidden = false;

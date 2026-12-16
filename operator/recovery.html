@@ -376,9 +376,7 @@
               </p>
               <form id="editable-joint-receipt-form" class="editable-joint-receipt-form">
                 <fieldset class="editable-joint-receipt-fieldset">
-                  <legend class="editable-joint-receipt-legend">
-                    First shipment (<span id="editable-joint-receipt-first-sku"></span>)
-                  </legend>
+                  <legend id="editable-joint-receipt-first-legend" class="editable-joint-receipt-legend">First shipment</legend>
                   <p id="editable-joint-receipt-reference" class="editable-joint-receipt-reference"></p>
                   <div class="editable-joint-receipt-field">
                     <label for="editable-joint-receipt-first-quantity" data-i18n>First shipment quantity</label>
@@ -386,9 +384,7 @@
                   </div>
                 </fieldset>
                 <fieldset class="editable-joint-receipt-fieldset">
-                  <legend class="editable-joint-receipt-legend">
-                    Second shipment (<span id="editable-joint-receipt-second-sku"></span>)
-                  </legend>
+                  <legend id="editable-joint-receipt-second-legend" class="editable-joint-receipt-legend">Second shipment</legend>
                   <p id="editable-joint-receipt-supplier" class="editable-joint-receipt-reference"></p>
                   <div class="editable-joint-receipt-grid">
                     <div class="editable-joint-receipt-field">
@@ -396,17 +392,17 @@
                       <input id="editable-joint-receipt-second-quantity" name="second_quantity" type="number" step="1" min="0" required />
                     </div>
                     <div class="editable-joint-receipt-field">
-                      <label for="editable-joint-receipt-second-arrival" data-i18n>Second shipment arrival date</label>
+                      <label for="editable-joint-receipt-second-arrival" class="editable-receipt-date-label"><span data-i18n>Second shipment arrival date</span> <time id="editable-joint-receipt-second-arrival-civil" class="editable-receipt-civil"></time></label>
                       <input id="editable-joint-receipt-second-arrival" name="second_arrival" type="date" required />
                     </div>
                     <div class="editable-joint-receipt-field">
-                      <label for="editable-joint-receipt-second-expiry" data-i18n>Second shipment expiry date</label>
+                      <label for="editable-joint-receipt-second-expiry" class="editable-receipt-date-label"><span data-i18n>Second shipment expiry date</span> <time id="editable-joint-receipt-second-expiry-civil" class="editable-receipt-civil"></time></label>
                       <input id="editable-joint-receipt-second-expiry" name="second_expiry" type="date" required />
                     </div>
                   </div>
                 </fieldset>
                 <div class="editable-joint-receipt-actions">
-                  <button id="editable-joint-receipt-submit" type="submit" class="btn btn-primary editable-joint-receipt-submit" data-i18n>Run two-receipt rehearsal</button>
+                  <button id="editable-joint-receipt-submit" type="submit" class="btn btn-primary editable-joint-receipt-submit" data-i18n>Simulate both receipts</button>
                 </div>
               </form>
               <p id="editable-joint-receipt-status" class="editable-joint-receipt-status" role="status" aria-live="polite" aria-atomic="true">
@@ -414,41 +410,36 @@
                 <span id="editable-joint-receipt-status-detail"></span>
               </p>
               <div id="editable-joint-receipt-result" class="editable-joint-receipt-result" hidden>
-                <p id="editable-joint-receipt-summary" class="editable-joint-receipt-summary"></p>
-                <p id="editable-joint-receipt-assumptions-heading" class="editable-joint-receipt-summary" data-i18n>Receipt assumptions used</p>
-                <ul id="editable-joint-receipt-assumptions" class="editable-joint-receipt-assumptions" aria-labelledby="editable-joint-receipt-assumptions-heading"></ul>
-                <section id="editable-joint-receipt-window" class="editable-joint-receipt-window" hidden aria-labelledby="editable-joint-receipt-window-heading">
-                  <h5 id="editable-joint-receipt-window-heading" class="editable-joint-receipt-window-heading" data-i18n>Conditional date limits for the second shipment</h5>
-                  <p class="editable-joint-receipt-window-note" data-i18n>Keep the other date and quantity shown for each check. If both dates change, the same orders may no longer fit. Run a new rehearsal.</p>
-                  <p id="editable-joint-receipt-latest-arrival" class="editable-joint-receipt-window-line"></p>
-                  <p id="editable-joint-receipt-earliest-expiry" class="editable-joint-receipt-window-line"></p>
-                </section>
-                <p id="editable-joint-receipt-expiry-recovery" class="editable-joint-receipt-summary" hidden></p>
-                <dl class="quantity-metrics editable-joint-receipt-metrics">
+                <p class="rp-joint-hold" data-i18n>Simulation only. Keep on hold.</p>
+                <dl class="quantity-metrics editable-joint-receipt-metrics editable-joint-receipt-primary-metrics">
                   <div class="quantity-metric">
                     <dt data-i18n>Decision</dt>
                     <dd id="editable-joint-receipt-decision"></dd>
-                  </div>
-                  <div class="quantity-metric">
-                    <dt data-i18n>Orders tested</dt>
-                    <dd id="editable-joint-receipt-coverage"></dd>
-                  </div>
-                  <div class="quantity-metric">
-                    <dt data-i18n>Protected orders kept</dt>
-                    <dd id="editable-joint-receipt-protected"></dd>
                   </div>
                   <div class="quantity-metric">
                     <dt data-i18n>Remaining shortages</dt>
                     <dd id="editable-joint-receipt-shortages"></dd>
                   </div>
                 </dl>
+                <p id="editable-joint-receipt-expiry-recovery" class="editable-joint-receipt-summary" hidden></p>
+                <button
+                  id="editable-joint-receipt-expiry-use"
+                  type="button"
+                  class="btn btn-secondary editable-joint-receipt-expiry-use"
+                  hidden></button>
+                <section id="editable-joint-receipt-window" class="editable-joint-receipt-window" hidden aria-labelledby="editable-joint-receipt-window-heading">
+                  <h5 id="editable-joint-receipt-window-heading" class="editable-joint-receipt-window-heading" data-i18n>Conditional date limits for the second shipment</h5>
+                  <p class="editable-joint-receipt-window-note" data-i18n>Keep the other date and quantity shown for each check. If both dates change, the same orders may no longer fit. Run a new rehearsal.</p>
+                  <p id="editable-joint-receipt-latest-arrival" class="editable-joint-receipt-window-line"></p>
+                  <p id="editable-joint-receipt-earliest-expiry" class="editable-joint-receipt-window-line"></p>
+                </section>
                 <button
                   id="editable-joint-receipt-download"
                   type="button"
                   class="btn btn-secondary editable-joint-receipt-download"
                   hidden
                  data-i18n>
-                  Download two-receipt rehearsal proof
+                  Download joint proof (JSON)
                 </button>
                 <button
                   id="editable-joint-receipt-handoff"
@@ -456,10 +447,27 @@
                   class="btn btn-secondary editable-joint-receipt-handoff"
                   hidden
                  data-i18n>
-                  Download shift handoff (.txt)
+                  Download shift notes (TXT)
                 </button>
+                <details id="editable-joint-receipt-details" class="editable-joint-receipt-details">
+                  <summary class="editable-joint-receipt-details-toggle" data-i18n>Assumptions and group details</summary>
+                  <p id="editable-joint-receipt-summary" class="editable-joint-receipt-summary"></p>
+                  <dl class="quantity-metrics editable-joint-receipt-metrics">
+                    <div class="quantity-metric">
+                      <dt data-i18n>Orders tested</dt>
+                      <dd id="editable-joint-receipt-coverage"></dd>
+                    </div>
+                    <div class="quantity-metric">
+                      <dt data-i18n>Protected orders kept</dt>
+                      <dd id="editable-joint-receipt-protected"></dd>
+                    </div>
+                  </dl>
+                  <p id="editable-joint-receipt-assumptions-heading" class="editable-joint-receipt-summary" data-i18n>Receipt assumptions used</p>
+                  <ul id="editable-joint-receipt-assumptions" class="editable-joint-receipt-assumptions" aria-labelledby="editable-joint-receipt-assumptions-heading"></ul>
+                </details>
               </div>
             </details>
+            <p id="editable-joint-receipt-dispatch-context" class="editable-receipt-scope" hidden></p>
             <div class="editable-dispatch-groups">
               <div class="editable-dispatch-group" role="group" aria-labelledby="editable-dispatch-alt-heading">
                 <h4 id="editable-dispatch-alt-heading" class="editable-dispatch-group-title" data-i18n>Only in the alternative</h4>

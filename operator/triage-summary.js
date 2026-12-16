@@ -1416,14 +1416,16 @@
     const high = Math.ceil((Math.max(totals.plan, totals.fefo) + 3) / 5) * 5;
     const pct = (value) => ((value - low) / Math.max(high - low, 1)) * 100;
     const grid = element("div", "rp-cmp");
+    grid.dataset.scaleOrigin = low > 0 ? "offset" : "zero";
     grid.setAttribute("aria-hidden", "true");
-    for (const [name, sub, value, kind] of [
-      ["FEFO", "Earliest expiry first", totals.fefo, "fefo"],
-      ["RushProof", "Includes this basket", totals.plan, "plan"],
+    // A soft break keeps the brand readable when large text no longer fits in one line.
+    for (const [nameParts, sub, value, kind] of [
+      [["FEFO"], "Earliest expiry first", totals.fefo, "fefo"],
+      [["Rush", element("wbr"), "Proof"], "Includes this basket", totals.plan, "plan"],
     ]) {
       const label = element("div", "rp-cmp-label");
       const title = element("span", "rp-cmp-name");
-      title.textContent = name;
+      title.append(...nameParts);
       label.append(title, element("span", "rp-cmp-sub", sub));
       const track = element("div", "rp-cmp-track");
       const bar = element("div", "rp-cmp-bar rp-cmp-bar-" + kind);
@@ -1431,7 +1433,12 @@
       track.append(bar);
       if (low > 0) track.append(element("span", "rp-cmp-break"));
       const amount = element("div", "rp-cmp-value");
-      amount.textContent = fill("{count} orders", { count: value });
+      const longValue = element("span", "rp-cmp-long");
+      longValue.textContent = fill("{count} orders", { count: value });
+      const shortValue = element("span", "rp-cmp-short");
+      shortValue.textContent = String(value);
+      shortValue.setAttribute("aria-hidden", "true");
+      amount.append(longValue, shortValue);
       grid.append(label, amount, track);
     }
     if (totals.gain !== 0) {
@@ -1459,8 +1466,9 @@
     grid.append(axis);
     figure.append(grid);
     const caption = element("figcaption", "rp-cmp-note");
+    if (low > 0) caption.className += " rp-scale-offset";
     caption.textContent = low > 0
-      ? fill("Completed orders. The axis starts at {start} to show the difference.", { start: low })
+      ? fill("Scale starts at {start} orders.", { start: low })
       : fill("Completed orders.");
     figure.append(caption);
     const delta = Number.parseInt(riskDelta || "", 10);

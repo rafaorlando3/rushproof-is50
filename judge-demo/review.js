@@ -15,6 +15,9 @@
       loadingTitle: "Loading verified SCO case…",
       expiryJump: "Compare assumed arrival-lot expiry dates",
       pairedHeading: "Compare paired plan · {orders} orders",
+      entryCompare: "Compare paired plan",
+      entryWait: "Checking paired plan…",
+      entryFailed: "Paired plan unverified",
       pairedPreview: "+{orderDelta} orders, +{basketDelta} physical baskets vs FEFO · {kept}/{fefo} FEFO promises · {risk} fewer at-risk component units",
       scoreCaption: "Original RushProof plan vs FEFO",
       pairedCondition: "Simulation. Expiry {expiry} not confirmed in SCO.",
@@ -22,8 +25,23 @@
       pairedOutcome: "{pairedOrders} orders ({pairedBaskets} physical baskets) vs {fefoOrders} ({fefoBaskets}) in FEFO. {kept}/{fefo} FEFO promises kept ({before} in the original plan). {risk} fewer at-risk component units due by 31 Jan.",
       pairedRestored: "Back on plan",
       pairedReplaced: "Leave the original plan",
-      pairedTarget: "The 22 Dec order stays covered. {lost} FEFO promises still fall outside this plan.",
+      pairedTarget: "The 22 Dec order stays covered.",
+      lotQuestion: "PART004 · Why a different lot on {ship}?",
+      lotReason: "Paired plan before adjustments. Lot {lot} has {days} days left on {ship}. Strict requires more than {min} at shipment. Inclusive would allow {min} for this lot.",
+      lotExample: "{ship} · {state} · {days} days left\nOrder {order} · {qty} units\nLot {lot} · Expires {expiry}",
+      lotValid: "First lot",
+      lotSwitch: "Other lot",
+      replayOffline: "Shipment scenarios unavailable. You can still check the paired plan.",
       pairedDownload: "Download the paired-plan receipt (JSON)",
+      pairedLanesSummary: "See the difference",
+      pairedLanesHeading: "{common} orders in common",
+      pairedLanesUnit: "orders",
+      pairedLanesExit: "simulated exit, closed",
+      pairedLanesOnlyFefo: "+{count} FEFO only",
+      pairedLanesOnlyRp: "+{count} RushProof only",
+      pairedLanesAria: "{name}: {common} common orders in {tens} blocks of 10 and {rem} in the last block, plus {extra} exclusive orders. Total {total} orders. Simulated exit closed.",
+      pairedLanesNote: "Blocks of 10 plus {rem} in the last block. Exclusive: +{fefoOnly} FEFO, +{rpOnly} RushProof. Hypothetical expiry {expiry}. Inclusive ties at {incRp} orders.",
+      pairedLanesNoteNoInc: "Blocks of 10 plus {rem} in the last block. Exclusive: +{fefoOnly} FEFO, +{rpOnly} RushProof. Hypothetical expiry {expiry}.",
       loadingDetail: "Reading the frozen snapshot comparison from case.json.",
       errorTitle: "Could not load case.json",
       errorDetail: "No figures were substituted. Confirm case.json is served beside this page and retry.",
@@ -43,17 +61,18 @@
       unitOrders: "complete orders",
       unitRisk: "vs FEFO",
       takeawayGain: "RushProof completes {rp} orders vs {fefo} with FEFO ({delta} units at risk) while keeping all {prot} orders from the initial plan covered.",
-      takeawayTie: "Equal volume ({rp} vs {fefo}, {delta} units at risk) still swaps {rpOnly} RushProof-only and {fefoOnly} FEFO-only promises while keeping {prot} orders from the initial plan covered.",
+      takeawayTie: "Same order count ({rp} vs {fefo}, {delta} units at risk). RushProof alone covers {rpOnly} orders and FEFO alone covers {fefoOnly}. The {prot} protected orders stay covered.",
       takeawayOther: "RushProof: {rp} vs FEFO: {fefo} ({delta} units at risk) with {prot} orders from the initial plan still covered.",
       unitRiskStrict: "original plan vs FEFO",
       takeawayGainStrict: "Original plan: {rp} orders vs {fefo} with FEFO ({delta} units at risk), keeping all {prot} orders from the initial plan covered.",
-      takeawayTieStrict: "Original plan: equal volume ({rp} vs {fefo}, {delta} units at risk) still swaps {rpOnly} RushProof-only and {fefoOnly} FEFO-only promises, keeping {prot} orders from the initial plan covered.",
+      takeawayTieStrict: "Original plan: same order count ({rp} vs {fefo}, {delta} units at risk) still swaps {rpOnly} RushProof-only and {fefoOnly} FEFO-only promises, keeping {prot} orders from the initial plan covered.",
       takeawayOtherStrict: "Original plan: {rp} vs FEFO: {fefo} ({delta} units at risk) with {prot} orders from the initial plan still covered.",
       downloadStrict: "Download original strict-plan receipt (JSON)",
       downloadInclusive: "Download inclusive-plan receipt (JSON)",
       protectedNote: "{prot} orders from the initial plan stay covered · hold stays until physical receiving confirms lot and expiry.",
       promisesHeading: "Exclusive promises by earliest ship-by date",
       promisesSummary: "Sorted earliest ship-by first so you can inspect which customer promises change under {policy}.",
+      inclusiveExclusivesNote: "Across the {count} exclusive orders on each side, RushProof covers {rp} physical baskets vs {fefo} in FEFO ({delta} baskets).",
       fefoOnlyHeading: "FEFO only ({count})",
       rpOnlyHeading: "RushProof only ({count})",
       earlierFefoNote: "Earliest exclusive promises: {count} FEFO-only order(s) ship earlier than the RushProof-only set.",
@@ -97,6 +116,9 @@
       loadingTitle: "Carregando caso SCO verificado…",
       expiryJump: "Comparar hipóteses de validade do lote",
       pairedHeading: "Comparar plano pareado · {orders} pedidos",
+      entryCompare: "Comparar plano pareado",
+      entryWait: "Conferindo o plano…",
+      entryFailed: "Plano sem verificação",
       pairedPreview: "+{orderDelta} pedidos, +{basketDelta} cestas físicas vs FEFO · {kept}/{fefo} promessas FEFO · {risk} unidades de componentes a menos em risco",
       scoreCaption: "Plano RushProof original frente ao FEFO",
       pairedCondition: "Simulação. Validade {expiry} não confirmada.",
@@ -104,8 +126,23 @@
       pairedOutcome: "{pairedOrders} pedidos ({pairedBaskets} cestas físicas) vs {fefoOrders} ({fefoBaskets}) no FEFO. {kept}/{fefo} promessas FEFO mantidas ({before} no plano original). {risk} unidades de componentes a menos em risco até 31/01.",
       pairedRestored: "Voltam ao plano",
       pairedReplaced: "Saem do plano original",
-      pairedTarget: "O pedido de 22/12 continua coberto. {lost} promessas do FEFO ainda ficam de fora.",
+      pairedTarget: "Mantém o pedido de 22/12.",
+      lotQuestion: "PART004 · Por que outro lote em {ship}?",
+      lotReason: "Plano pareado antes dos ajustes. No envio de {ship} o lote {lot} teria {days} dias de validade. A regra estrita exige mais de {min} no envio. A inclusiva aceitaria {min} para esse lote.",
+      lotExample: "{ship} · {state} · {days} dias no envio\nPedido {order} · {qty} unidades\nLote {lot} · Vence em {expiry}",
+      lotValid: "Primeiro lote",
+      lotSwitch: "Outro lote",
+      replayOffline: "Cenários da remessa indisponíveis. Você ainda pode conferir o plano pareado.",
       pairedDownload: "Baixar o recibo do plano pareado (JSON)",
+      pairedLanesSummary: "Ver a diferença",
+      pairedLanesHeading: "{common} pedidos em comum",
+      pairedLanesUnit: "pedidos",
+      pairedLanesExit: "saída simulada, fechada",
+      pairedLanesOnlyFefo: "+{count} só FEFO",
+      pairedLanesOnlyRp: "+{count} só RushProof",
+      pairedLanesAria: "{name}: {common} pedidos em comum em {tens} blocos de 10 e {rem} no último bloco, mais {extra} pedidos exclusivos. Total {total} pedidos. Saída simulada fechada.",
+      pairedLanesNote: "Blocos de 10 mais {rem} no último bloco. Exclusivos: +{fefoOnly} FEFO, +{rpOnly} RushProof. Validade hipotética {expiry}. Na inclusiva, empate em {incRp} pedidos.",
+      pairedLanesNoteNoInc: "Blocos de 10 mais {rem} no último bloco. Exclusivos: +{fefoOnly} FEFO, +{rpOnly} RushProof. Validade hipotética {expiry}.",
       loadingDetail: "Lendo a comparação congelada em case.json.",
       errorTitle: "Não foi possível carregar case.json",
       errorDetail: "Nenhum número foi substituído. Verifique se case.json está disponível ao lado desta página e tente novamente.",
@@ -125,17 +162,18 @@
       unitOrders: "pedidos completos",
       unitRisk: "vs FEFO",
       takeawayGain: "RushProof completa {rp} pedidos contra {fefo} do FEFO ({delta} unidades em risco), preservando os {prot} pedidos já cobertos pelo plano inicial.",
-      takeawayTie: "Empate em volume ({rp} vs {fefo}, {delta} unidades em risco) ainda troca {rpOnly} promessas exclusivas do RushProof por {fefoOnly} do FEFO, mantendo os {prot} pedidos do plano inicial.",
+      takeawayTie: "Empate em número de pedidos ({rp} vs {fefo}, {delta} unidades em risco) ainda troca {rpOnly} promessas exclusivas do RushProof por {fefoOnly} do FEFO, mantendo os {prot} pedidos do plano inicial.",
       takeawayOther: "RushProof: {rp} vs FEFO: {fefo} ({delta} unidades em risco) com os {prot} pedidos do plano inicial preservados.",
       unitRiskStrict: "plano original vs FEFO",
       takeawayGainStrict: "Plano original: {rp} pedidos contra {fefo} do FEFO ({delta} unidades em risco), preservando os {prot} pedidos já cobertos pelo plano inicial.",
-      takeawayTieStrict: "Plano original: empate em volume ({rp} vs {fefo}, {delta} unidades em risco) ainda troca {rpOnly} promessas exclusivas do RushProof por {fefoOnly} do FEFO, mantendo os {prot} pedidos do plano inicial.",
+      takeawayTieStrict: "Plano original: empate em número de pedidos ({rp} vs {fefo}, {delta} unidades em risco) ainda troca {rpOnly} promessas exclusivas do RushProof por {fefoOnly} do FEFO, mantendo os {prot} pedidos do plano inicial.",
       takeawayOtherStrict: "Plano original: {rp} vs FEFO: {fefo} ({delta} unidades em risco) com os {prot} pedidos do plano inicial preservados.",
       downloadStrict: "Baixar recibo do plano estrito original (JSON)",
       downloadInclusive: "Baixar recibo do plano inclusivo (JSON)",
       protectedNote: "{prot} pedidos do plano inicial preservados · retenção mantida até o recebimento físico confirmar lote e validade.",
       promisesHeading: "Promessas exclusivas por data mais cedo",
       promisesSummary: "Ordenadas pela menor data de envio para mostrar quais promessas mudam na política {policy}.",
+      inclusiveExclusivesNote: "Nos {count} pedidos exclusivos de cada lado, o RushProof soma {rp} cestas físicas contra {fefo} do FEFO ({delta} cestas).",
       fefoOnlyHeading: "Somente FEFO ({count})",
       rpOnlyHeading: "Somente RushProof ({count})",
       earlierFefoNote: "O FEFO cobre {count} pedidos com prazo anterior ao primeiro pedido exclusivo do RushProof.",
@@ -179,6 +217,9 @@
       loadingTitle: "Cargando caso SCO verificado…",
       expiryJump: "Comparar supuestos de caducidad del lote",
       pairedHeading: "Comparar plan pareado · {orders} pedidos",
+      entryCompare: "Comparar plan pareado",
+      entryWait: "Comprobando el plan…",
+      entryFailed: "Plan sin verificar",
       pairedPreview: "+{orderDelta} pedidos, +{basketDelta} cestas físicas vs FEFO · {kept}/{fefo} promesas FEFO · {risk} unidades de componentes menos en riesgo",
       scoreCaption: "Plan RushProof original frente a FEFO",
       pairedCondition: "Simulación. Caducidad {expiry} no confirmada en SCO.",
@@ -186,8 +227,23 @@
       pairedOutcome: "{pairedOrders} pedidos ({pairedBaskets} cestas físicas) vs {fefoOrders} ({fefoBaskets}) en FEFO. {kept}/{fefo} compromisos FEFO mantenidos ({before} en el plan original). {risk} unidades de componentes menos en riesgo hasta el 31/01.",
       pairedRestored: "Vuelven al plan",
       pairedReplaced: "Salen del plan original",
-      pairedTarget: "El pedido del 22/12 sigue cubierto. {lost} compromisos FEFO aún quedan fuera.",
+      pairedTarget: "Se mantiene el pedido del 22/12.",
+      lotQuestion: "PART004 · ¿Por qué otro lote el {ship}?",
+      lotReason: "Plan pareado antes de los ajustes. Al enviar el {ship} al lote {lot} le quedarían {days} días. La regla estricta exige más de {min} al enviar. La inclusiva admitiría {min} para este lote.",
+      lotExample: "{ship} · {state} · {days} días al enviar\nPedido {order} · {qty} unidades\nLote {lot} · Vence el {expiry}",
+      lotValid: "Primer lote",
+      lotSwitch: "Otro lote",
+      replayOffline: "Escenarios del envío no disponibles. Aún puedes verificar el plan pareado.",
       pairedDownload: "Descargar el recibo del plan pareado (JSON)",
+      pairedLanesSummary: "Ver la diferencia",
+      pairedLanesHeading: "{common} pedidos en común",
+      pairedLanesUnit: "pedidos",
+      pairedLanesExit: "salida simulada, cerrada",
+      pairedLanesOnlyFefo: "+{count} solo FEFO",
+      pairedLanesOnlyRp: "+{count} solo RushProof",
+      pairedLanesAria: "{name}: {common} pedidos en común en {tens} bloques de 10 y {rem} en el último bloque, más {extra} pedidos exclusivos. Total {total} pedidos. Salida simulada cerrada.",
+      pairedLanesNote: "Bloques de 10 más {rem} en el último bloque. Exclusivos: +{fefoOnly} FEFO, +{rpOnly} RushProof. Vencimiento hipotético {expiry}. En la inclusiva, empate en {incRp} pedidos.",
+      pairedLanesNoteNoInc: "Bloques de 10 más {rem} en el último bloque. Exclusivos: +{fefoOnly} FEFO, +{rpOnly} RushProof. Vencimiento hipotético {expiry}.",
       loadingDetail: "Leyendo la comparación congelada desde case.json.",
       errorTitle: "No se pudo cargar case.json",
       errorDetail: "No se sustituyó ningún dato. Verifique que case.json esté servido junto a esta página e intente de nuevo.",
@@ -207,17 +263,18 @@
       unitOrders: "pedidos completos",
       unitRisk: "vs FEFO",
       takeawayGain: "RushProof completa {rp} pedidos frente a {fefo} con FEFO ({delta} unidades en riesgo), preservando los {prot} pedidos del plan inicial.",
-      takeawayTie: "Un empate en volumen ({rp} vs {fefo}, {delta} unidades en riesgo) sigue cambiando {rpOnly} promesas exclusivas de RushProof por {fefoOnly} de FEFO, conservando los {prot} pedidos del plan inicial.",
+      takeawayTie: "Un empate en número de pedidos ({rp} vs {fefo}, {delta} unidades en riesgo) sigue cambiando {rpOnly} promesas exclusivas de RushProof por {fefoOnly} de FEFO, conservando los {prot} pedidos del plan inicial.",
       takeawayOther: "RushProof: {rp} vs FEFO: {fefo} ({delta} unidades en riesgo) con los {prot} pedidos del plan inicial protegidos.",
       unitRiskStrict: "plan original vs FEFO",
       takeawayGainStrict: "Plan original: {rp} pedidos frente a {fefo} con FEFO ({delta} unidades en riesgo), preservando los {prot} pedidos del plan inicial.",
-      takeawayTieStrict: "Plan original: empate en volumen ({rp} vs {fefo}, {delta} unidades en riesgo) que sigue cambiando {rpOnly} promesas exclusivas de RushProof por {fefoOnly} de FEFO, conservando los {prot} pedidos del plan inicial.",
+      takeawayTieStrict: "Plan original: empate en número de pedidos ({rp} vs {fefo}, {delta} unidades en riesgo) que sigue cambiando {rpOnly} promesas exclusivas de RushProof por {fefoOnly} de FEFO, conservando los {prot} pedidos del plan inicial.",
       takeawayOtherStrict: "Plan original: {rp} vs FEFO: {fefo} ({delta} unidades en riesgo) con los {prot} pedidos del plan inicial protegidos.",
       downloadStrict: "Descargar recibo del plan estricto original (JSON)",
       downloadInclusive: "Descargar recibo del plan inclusivo (JSON)",
       protectedNote: "{prot} pedidos del plan inicial protegidos · retención vigente hasta confirmar lote y caducidad en recepción.",
       promisesHeading: "Promesas exclusivas por fecha más temprana",
       promisesSummary: "Ordenadas por fecha de envío más próxima para ver qué promesas cambian bajo {policy}.",
+      inclusiveExclusivesNote: "En los {count} pedidos exclusivos de cada lado, RushProof suma {rp} cestas físicas frente a {fefo} de FEFO ({delta} cestas).",
       fefoOnlyHeading: "Solo FEFO ({count})",
       rpOnlyHeading: "Solo RushProof ({count})",
       earlierFefoNote: "Promesas más tempranas: {count} pedido(s) exclusivos de FEFO salen antes que el grupo exclusivo de RushProof.",
@@ -261,6 +318,9 @@
       loadingTitle: "正在加载已验证的 SCO 案例…",
       expiryJump: "比较批次有效期假设",
       pairedHeading: "比较配对方案 · {orders} 笔订单齐套",
+      entryCompare: "比较配对方案",
+      entryWait: "正在核验配对方案…",
+      entryFailed: "配对方案未核验",
       pairedPreview: "较 FEFO +{orderDelta} 笔订单、+{basketDelta} 个实体礼篮 · 保留 {kept}/{fefo} 项 FEFO 承诺 · 少 {risk} 件风险组件",
       scoreCaption: "RushProof 原方案与 FEFO 对比",
       pairedCondition: "模拟。假设到货批次有效期为 {expiry}，SCO 尚未确认。",
@@ -268,8 +328,23 @@
       pairedOutcome: "{pairedOrders} 笔订单（{pairedBaskets} 个实体礼篮）对比 FEFO {fefoOrders} 笔（{fefoBaskets} 个）。保留 {kept}/{fefo} 项 FEFO 承诺（原方案 {before} 项），截至 1 月 31 日少 {risk} 件风险组件。",
       pairedRestored: "恢复到计划",
       pairedReplaced: "移出原计划",
-      pairedTarget: "12 月 22 日的订单仍可齐套。另有 {lost} 笔 FEFO 承诺未纳入此方案。",
+      pairedTarget: "12 月 22 日的订单仍可齐套。",
+      lotQuestion: "PART004 · {ship}为何更换批次？",
+      lotReason: "调整前的配对方案。{ship}批次 {lot} 仅剩 {days} 天。严格规则要求发货时剩余超过 {min} 天，按含边界规则，该批次剩余 {min} 天也符合要求。",
+      lotExample: "{ship} · {state} · 发货时剩 {days} 天\n订单 {order} · {qty} 件\n批次 {lot} · {expiry}到期",
+      lotValid: "原批次",
+      lotSwitch: "另一批次",
+      replayOffline: "发货情景暂不可用。仍可核验配对方案。",
       pairedDownload: "下载配对方案回执（JSON）",
+      pairedLanesSummary: "查看差异",
+      pairedLanesHeading: "共有 {common} 笔订单",
+      pairedLanesUnit: "笔订单",
+      pairedLanesExit: "模拟出口，已关闭",
+      pairedLanesOnlyFefo: "+{count} 仅 FEFO",
+      pairedLanesOnlyRp: "+{count} 仅 RushProof",
+      pairedLanesAria: "{name}：共有 {common} 笔订单（{tens} 组每组 10 笔，最后一组 {rem} 笔），另有 {extra} 笔独有订单，共 {total} 笔。模拟出口已关闭。",
+      pairedLanesNote: "每组 10 笔，最后一组 {rem} 笔。独有订单：FEFO +{fefoOnly}，RushProof +{rpOnly}。假设效期 {expiry}。包容规则下订单数持平（{incRp} 笔）。",
+      pairedLanesNoteNoInc: "每组 10 笔，最后一组 {rem} 笔。独有订单：FEFO +{fefoOnly}，RushProof +{rpOnly}。假设效期 {expiry}。",
       loadingDetail: "正在从 case.json 读取冻结快照对比数据。",
       errorTitle: "无法加载 case.json",
       errorDetail: "未以固定数字替代。请确认 case.json 与本页位于同一目录后重试。",
@@ -289,17 +364,18 @@
       unitOrders: "完整订单",
       unitRisk: "较 FEFO",
       takeawayGain: "RushProof 完成 {rp} 笔订单，FEFO 完成 {fefo} 笔（风险件数 {delta}），同时保留初始方案覆盖的全部 {prot} 笔订单。",
-      takeawayTie: "总量持平（{rp} 对 {fefo}，风险件数 {delta}）仍会互换 {rpOnly} 笔 RushProof 独有承诺与 {fefoOnly} 笔 FEFO 独有承诺，同时保留初始方案覆盖的 {prot} 笔订单。",
+      takeawayTie: "订单数相同（{rp} 对 {fefo}，风险件数 {delta}）仍会互换 {rpOnly} 笔 RushProof 独有承诺与 {fefoOnly} 笔 FEFO 独有承诺，同时保留初始方案覆盖的 {prot} 笔订单。",
       takeawayOther: "RushProof：{rp} 对 FEFO：{fefo}（风险件数 {delta}），保留初始方案覆盖的 {prot} 笔订单。",
       unitRiskStrict: "原方案较 FEFO",
       takeawayGainStrict: "原方案：完成 {rp} 笔订单，FEFO 完成 {fefo} 笔（风险件数 {delta}），同时保留初始方案覆盖的全部 {prot} 笔订单。",
-      takeawayTieStrict: "原方案：总量持平（{rp} 对 {fefo}，风险件数 {delta}）仍会互换 {rpOnly} 笔 RushProof 独有承诺与 {fefoOnly} 笔 FEFO 独有承诺，同时保留初始方案覆盖的 {prot} 笔订单。",
+      takeawayTieStrict: "原方案：订单数相同（{rp} 对 {fefo}，风险件数 {delta}）仍会互换 {rpOnly} 笔 RushProof 独有承诺与 {fefoOnly} 笔 FEFO 独有承诺，同时保留初始方案覆盖的 {prot} 笔订单。",
       takeawayOtherStrict: "原方案：{rp} 对 FEFO：{fefo}（风险件数 {delta}），保留初始方案覆盖的 {prot} 笔订单。",
       downloadStrict: "下载原严格规则方案回执（JSON）",
       downloadInclusive: "下载包含边界日方案回执（JSON）",
       protectedNote: "保留初始方案覆盖的 {prot} 笔订单 · 在收货处核实批次与效期前保持暂扣。",
       promisesHeading: "按最早发货日排序的独有承诺",
       promisesSummary: "按最早发货日升序排列，直观查看 {policy} 策略下哪些客户承诺发生变化。",
+      inclusiveExclusivesNote: "各自独有的 {count} 笔订单中，RushProof 包含 {rp} 个实体礼篮，FEFO 包含 {fefo} 个（差值 {delta} 个礼篮）。",
       fefoOnlyHeading: "仅 FEFO 覆盖（{count}）",
       rpOnlyHeading: "仅 RushProof 覆盖（{count}）",
       earlierFefoNote: "更早承诺提示：有 {count} 笔仅 FEFO 覆盖的订单发货日早于 RushProof 独有集合。",
@@ -352,9 +428,15 @@
   }
 
   let locale = detectLocale();
+  let languageChosen = false;
   let caseData = null;
   let activePolicyId = "strict";
   let pairedPlan = null;
+  let pairedPending = true;
+  let pairedLanesActivation = null;
+  let pairedMotionRuns = 0;
+  let pairedMotionRaf = null;
+  let pairedLanesBound = false;
   let stressCases = null;
 
   // SHA-256 of receipts/paired-promises.json, the digest listed for it in verify-manifest.json.
@@ -389,22 +471,278 @@
 
   // This separate local replay is tied to the exact paired receipt, verified before
   // pairedPlan is set. It is deliberately outside the original six-file verification result.
+  // Only the verified plan can opt into the shortcut without a scenario selector.
+  // The shortcut opens the independent six-file check. It never confirms a shortage.
+  function replayUnavailable(candidate, reason) {
+    if (pairedPlan !== candidate) return;
+    stressCases = null;
+    const stress = $("shipment-stress");
+    if (stress) {
+      stress.hidden = true;
+      stress.replaceChildren();
+      delete stress.__stressShow;
+    }
+    console.warn("RushProof: shipment scenarios unavailable", reason);
+    pairedPanel.setAttribute("data-replay", "unavailable:" + PAIRED_RECEIPT_SHA256);
+    renderReplayNotice();
+  }
+
+  function renderReplayNotice() {
+    const notice = $("shipment-notice");
+    if (!notice) return;
+    notice.hidden = !pairedPanel.getAttribute("data-replay");
+    notice.textContent = notice.hidden ? "" : t("replayOffline");
+  }
+
   async function loadStress(candidate) {
+    if (pairedPlan !== candidate) return;
+    if (typeof window.renderShipmentStress !== "function") return replayUnavailable(candidate, "renderer missing");
+    const controller = typeof AbortController === "function" ? new AbortController() : null;
+    const timer = controller && setTimeout(() => controller.abort(), 8000);
     try {
-      if (typeof window.renderShipmentStress !== "function" || pairedPlan !== candidate) return;
-      const response = await fetch("./stress.json", { cache: "no-store", credentials: "omit", redirect: "error" });
-      if (!response.ok) return;
+      const response = await fetch("./stress.json", {
+        cache: "no-store", credentials: "omit", redirect: "error", signal: controller?.signal,
+      });
+      if (!response.ok) return replayUnavailable(candidate, "HTTP " + response.status);
       const bytes = await response.arrayBuffer();
-      if (await sha256Hex(bytes) !== "ee30d0677c248261c81f21052f82ca7c196ee93a03f310ab98bb5566d1056b04" ||
-          pairedPlan !== candidate) return;
+      if (await sha256Hex(bytes) !== "ee30d0677c248261c81f21052f82ca7c196ee93a03f310ab98bb5566d1056b04") {
+        return replayUnavailable(candidate, "digest mismatch");
+      }
+      if (pairedPlan !== candidate) return;
       stressCases = JSON.parse(new TextDecoder().decode(bytes));
       renderPairedPlan();
     } catch {
-      // A stale or unavailable optional replay must not block the original proof.
+      replayUnavailable(candidate, controller?.signal.aborted ? "timeout" : "read error");
+    } finally {
+      if (controller) clearTimeout(timer);
     }
   }
   let recordedLead = null;
   let leadRequested = false;
+  let caseRawBytes = null;
+  let inclusiveExclusivesGen = 0;
+  let inclusiveExclusivesVerified = null;
+  let inclusiveExclusivesNoteEl = null;
+
+  let inclusiveObserver = null;
+  // Exclusive quantities from the pinned product/order CSVs, sorted by UUID.
+  // Rebuild the exact signed-off bytes from the case instead of duplicating IDs.
+  function inclusiveSupplement(view) {
+    const quantities = (rows, units) => {
+      const ids = rows.map(({ id }) => id).sort();
+      if (ids.length !== units.length) throw new Error("coverage");
+      return Object.fromEntries(ids.map((id, i) => [id, units[i]]));
+    };
+    return JSON.stringify({
+      case_sha256: INCLUSIVE_PINS.case_sha256,
+      csv_sha256: INCLUSIVE_PINS.csv_sha256,
+      delta: -4,
+      fefo_only: quantities(view.fefo_only, [2, 3, 3, 3, 3, 3, 3, 3]),
+      products_sha256: INCLUSIVE_PINS.products_sha256,
+      receipt_sha256: INCLUSIVE_PINS.receipt_sha256,
+      rushproof_only: quantities(view.rushproof_only, [2, 3, 3, 1, 2, 2, 3, 3]),
+    });
+  }
+
+  const INCLUSIVE_PINS = Object.freeze({
+    case_sha256: "a205a2a3cec72ce0516b5877c6cb61a1948d5469a63eb9ee1f57e00b3150ce19",
+    receipt_sha256: "7b7477b8af48d497bef8017a22274bc56e357d1ba631e8f0c149a2f54f9e35f1",
+    csv_sha256: "3f3366b587f2eb19a53517fe208662f3e0b62023d812f618ec6ce438ece23496",
+    products_sha256: "f94d761d56e7a3d0efee4edc5bdb36565413592c5e1f941d370077978b98de52",
+    proof_sha256: "89be012e11b651be56027d38d79c348bda555a250b122c2cf73a73e670b62ea0",
+  });
+
+  // One choice for this document, including moves between sections. Save
+  // on the active entry for Back and reload. A fresh link starts strict.
+  // The verifier runs in a separate script. A new token is published only
+  // after rendering the pinned case, even when browser history is unavailable.
+  let activeCase = null;
+  Object.defineProperty(globalThis, "RushProofActiveCase", { get: () => activeCase });
+
+  function rememberView() {
+    if (!caseData || !activeCase) return;
+    try {
+      const h = window.history;
+      if (!h?.replaceState) return;
+      const state = h.state;
+      if (state !== null && Object.prototype.toString.call(state) !== "[object Object]") return;
+      const rushProofView = { policy: activePolicyId, locale, version: INCLUSIVE_PINS.case_sha256 };
+      const saved = state?.rushProofView;
+      if (saved?.policy === activePolicyId && saved.locale === locale &&
+          saved.version === rushProofView.version) return;
+      h.replaceState({ ...state, rushProofView }, "");
+    } catch {
+      console.warn("RushProof could not save this view in browser history.");
+    }
+  }
+
+  async function pinnedCase(bytes) {
+    if (!bytes || !globalThis.crypto?.subtle) return null;
+    try {
+      const sha256 = await sha256Hex(bytes);
+      return sha256 === INCLUSIVE_PINS.case_sha256 ? Object.freeze({ sha256 }) : null;
+    } catch {
+      console.warn("RushProof could not verify the displayed case.");
+      return null;
+    }
+  }
+
+  function previousView() {
+    try {
+      if (!window.history) return null;
+      const view = window.history.state?.rushProofView;
+      if (view?.version !== INCLUSIVE_PINS.case_sha256 ||
+          typeof view.locale !== "string" ||
+          !["strict", "inclusive"].includes(view.policy) ||
+          !Object.prototype.hasOwnProperty.call(COPY, view.locale)) return null;
+      return view;
+    } catch {
+      console.warn("RushProof could not restore this view. Using the original rule.");
+      return null;
+    }
+  }
+
+  // Following an in-page link creates a new entry without a state object.
+  // popstate can precede hashchange and a fast reload can preempt the latter.
+  window.addEventListener?.("popstate", rememberView);
+  window.addEventListener?.("hashchange", rememberView);
+
+  function utf8Bytes(text) {
+    if (typeof TextEncoder === "function") return new TextEncoder().encode(text);
+    return Uint8Array.from(text, (ch) => ch.charCodeAt(0));
+  }
+
+  function ensureInclusiveExclusivesNote() {
+    if (inclusiveExclusivesNoteEl && inclusiveExclusivesNoteEl.parentNode) return inclusiveExclusivesNoteEl;
+    const summary = $("promises-summary");
+    const parent = summary && summary.parentNode ? summary.parentNode : null;
+    if (!parent) return null;
+    const note = document.createElement("p");
+    note.id = "inclusive-exclusives-note";
+    note.className = "section-sub";
+    note.hidden = true;
+    const idx = Array.prototype.indexOf.call(parent.children, summary);
+    const nextEl = idx >= 0 ? parent.children[idx + 1] : null;
+    if (nextEl && parent.insertBefore) parent.insertBefore(note, nextEl);
+    else parent.appendChild(note);
+    inclusiveExclusivesNoteEl = note;
+    return note;
+  }
+
+  function clearInclusiveExclusivesNote() {
+    if (!inclusiveExclusivesNoteEl) return;
+    inclusiveExclusivesNoteEl.textContent = "";
+    inclusiveExclusivesNoteEl.hidden = true;
+  }
+
+  function renderInclusiveExclusivesNote(verified) {
+    const note = ensureInclusiveExclusivesNote();
+    if (!note || !verified) return;
+    note.textContent = t("inclusiveExclusivesNote", {
+      count: verified.count,
+      rp: verified.rp,
+      fefo: verified.fefo,
+      delta: formatSigned(verified.delta),
+    });
+    note.hidden = false;
+  }
+
+  function stopInclusiveObserver() {
+    inclusiveObserver?.disconnect();
+    inclusiveObserver = null;
+  }
+
+  function updateInclusiveExclusives(data, active) {
+    stopInclusiveObserver();
+    const run = ++inclusiveExclusivesGen;
+    if (!data || !active || active.id !== "inclusive") {
+      clearInclusiveExclusivesNote();
+      return;
+    }
+    if (inclusiveExclusivesVerified && inclusiveExclusivesVerified.data === data) {
+      renderInclusiveExclusivesNote(inclusiveExclusivesVerified);
+      return;
+    }
+    clearInclusiveExclusivesNote();
+    if (!caseRawBytes || typeof crypto === "undefined" || !crypto || !crypto.subtle || typeof crypto.subtle.digest !== "function") {
+      return;
+    }
+    const anchor = $("promises-summary");
+    if (!anchor?.parentNode) return;
+    if (typeof IntersectionObserver !== "function") {
+      void verifyInclusiveExclusives(data, active, run);
+      return;
+    }
+    // Load only when this section comes into view. Tab navigation stays local.
+    const observer = new IntersectionObserver((entries) => {
+      if (observer !== inclusiveObserver || !entries.some((entry) => entry.isIntersecting)) return;
+      stopInclusiveObserver();
+      void verifyInclusiveExclusives(data, active, run);
+    });
+    inclusiveObserver = observer;
+    observer.observe(anchor);
+  }
+
+  async function verifyInclusiveExclusives(data, view, run) {
+    try {
+      const response = await fetch("./receipts/inclusive.json", {
+        cache: "no-store",
+        credentials: "omit",
+        redirect: "error",
+      });
+      if (!response.ok || typeof response.arrayBuffer !== "function") return;
+      const receiptBytes = await response.arrayBuffer();
+      const supplement = inclusiveSupplement(view);
+      const suppBytes = utf8Bytes(supplement);
+      const [caseHash, receiptHash, suppHash] = await Promise.all([
+        sha256Hex(caseRawBytes),
+        sha256Hex(receiptBytes),
+        sha256Hex(suppBytes),
+      ]);
+      if (run !== inclusiveExclusivesGen || caseData !== data || activePolicyId !== "inclusive") return;
+      if (caseHash !== INCLUSIVE_PINS.case_sha256 ||
+          receiptHash !== INCLUSIVE_PINS.receipt_sha256 ||
+          suppHash !== INCLUSIVE_PINS.proof_sha256) return;
+      const r = JSON.parse(new TextDecoder().decode(receiptBytes));
+      const p = JSON.parse(supplement);
+      if (p.case_sha256 !== INCLUSIVE_PINS.case_sha256 ||
+          p.receipt_sha256 !== INCLUSIVE_PINS.receipt_sha256 ||
+          p.csv_sha256 !== INCLUSIVE_PINS.csv_sha256 ||
+          p.products_sha256 !== INCLUSIVE_PINS.products_sha256) return;
+      if (view !== data.policies.find((a) => a.id === "inclusive") || view.receipt_sha256 !== r.receipt_sha256 ||
+          r.policy?.id !== "inclusive" || r.policy.accept_day_21 !== true ||
+          r.case_id !== data.case_id || view.rushproof !== view.fefo) return;
+      const used = new Set();
+      const sums = ["rushproof_only", "fefo_only"].map((k) => {
+        if (!Array.isArray(view[k]) || !Array.isArray(r[k]) || !p[k] || typeof p[k] !== "object") {
+          throw new Error("coverage");
+        }
+        if (view[k].length !== Object.keys(p[k]).length || view[k].length !== r[k].length) {
+          throw new Error("coverage");
+        }
+        return view[k].reduce((sum, { id, ship_by }) => {
+          if (!r[k].some((x) => x.id === id && x.ship_by === ship_by) ||
+              used.has(id) || !Number.isSafeInteger(p[k][id]) || p[k][id] < 1) {
+            throw new Error("membership");
+          }
+          used.add(id);
+          return sum + p[k][id];
+        }, 0);
+      });
+      if (sums[0] - sums[1] !== p.delta) return;
+      if (run !== inclusiveExclusivesGen || caseData !== data || activePolicyId !== "inclusive") return;
+      inclusiveExclusivesVerified = {
+        data,
+        count: view.rushproof_only.length,
+        rp: sums[0],
+        fefo: sums[1],
+        delta: p.delta,
+      };
+      renderInclusiveExclusivesNote(inclusiveExclusivesVerified);
+    } catch {
+      if (run === inclusiveExclusivesGen) clearInclusiveExclusivesNote();
+    }
+  }
 
   const $ = (id) => document.getElementById(id);
 
@@ -434,10 +772,21 @@
     if (!data.case_id || !data.receipt || !Array.isArray(data.policies) || data.policies.length === 0) {
       throw new Error("Missing required case.json fields");
     }
-    if (data.policies.map((policy) => policy?.id).join(",") !== "strict,inclusive") {
+    // A mislabeled tab would attach the wrong day-21 rule to a valid receipt.
+    const expected = [
+      { id: "strict", minimum_days: 21, accept_day_21: false },
+      { id: "inclusive", minimum_days: 21, accept_day_21: true },
+    ];
+    if (data.policies.length !== expected.length) {
       throw new Error("Expected strict and inclusive policies");
     }
-    for (const p of data.policies) {
+    for (const [i, p] of data.policies.entries()) {
+      const want = expected[i];
+      for (const key of Object.keys(want)) {
+        if (p?.[key] !== want[key]) {
+          throw new Error(`Invalid ${want.id} policy field in case.json: ${key}`);
+        }
+      }
       if (!Number.isInteger(p.rushproof) || !Number.isInteger(p.fefo)
           || p.receipt_url !== `receipts/${p.id}.json`) {
         throw new Error("Invalid policy entry in case.json");
@@ -620,6 +969,7 @@
         btn.addEventListener("click", () => {
           if (activePolicyId === p.id) return;
           activePolicyId = p.id;
+          rememberView();
           renderCase();
         });
         btn.addEventListener("keydown", (ev) => {
@@ -633,6 +983,7 @@
             const nextId = policies[nextIdx].id;
             if (activePolicyId !== nextId) {
               activePolicyId = nextId;
+              rememberView();
               renderCase();
             }
             const target = $(`tab-${activePolicyId}`);
@@ -673,13 +1024,435 @@
     $("paired-condition").textContent = `${base}${sep}${leadSentence}`;
   }
 
+  function svgEl(tag, attrs = {}) {
+    const el = typeof document.createElementNS === "function"
+      ? document.createElementNS("http://www.w3.org/2000/svg", tag)
+      : document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+    return el;
+  }
+
+  function setCssVar(el, name, val) {
+    if (el && el.style && typeof el.style.setProperty === "function") {
+      el.style.setProperty(name, String(val));
+    }
+  }
+
+  function prefersReducedMotion() {
+    try {
+      return typeof window.matchMedia === "function" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches === true;
+    } catch {
+      return false;
+    }
+  }
+
+  function stopPairedMotion() {
+    if (pairedMotionRaf !== null && typeof window.cancelAnimationFrame === "function") {
+      window.cancelAnimationFrame(pairedMotionRaf);
+    }
+    pairedMotionRaf = null;
+    const lanes = $("paired-lanes");
+    if (lanes) lanes.setAttribute("data-motion", "static");
+  }
+
+  function playPairedMotion() {
+    stopPairedMotion();
+    const disc = $("paired-lanes-disclosure");
+    const lanes = $("paired-lanes");
+    if (!disc || !disc.open || !lanes || activePolicyId !== "strict" || !pairedPlan) return;
+    if (prefersReducedMotion()) {
+      lanes.setAttribute("data-motion", "static");
+      return;
+    }
+    const trigger = () => {
+      pairedMotionRaf = null;
+      if (!disc.open || activePolicyId !== "strict" || !pairedPlan) return;
+      pairedMotionRuns += 1;
+      lanes.setAttribute("data-motion-runs", String(pairedMotionRuns));
+      lanes.setAttribute("data-motion", "playing");
+    };
+    if (typeof window.requestAnimationFrame === "function") {
+      pairedMotionRaf = window.requestAnimationFrame(trigger);
+    } else {
+      trigger();
+    }
+  }
+
+  function buildSummaryIcon() {
+    const icon = svgEl("svg", {
+      viewBox: "0 0 24 24",
+      width: "16",
+      height: "16",
+      class: "paired-summary-icon",
+      "aria-hidden": "true",
+      focusable: "false",
+    });
+    icon.appendChild(svgEl("path", { d: "M12 3L2 8l10 5 10-5-10-5z", fill: "none", stroke: "currentColor", "stroke-width": "1.8" }));
+    icon.appendChild(svgEl("path", { d: "M2 13l10 5 10-5", fill: "none", stroke: "currentColor", "stroke-width": "1.8" }));
+    icon.appendChild(svgEl("path", { d: "M2 17.5l10 5 10-5", fill: "none", stroke: "currentColor", "stroke-width": "1.8" }));
+    return icon;
+  }
+
+  function ensurePairedLanesDisclosure() {
+    const existing = $("paired-lanes-disclosure");
+    const outcome = $("paired-outcome");
+    const parent = outcome && outcome.parentNode ? outcome.parentNode : null;
+    if (existing && existing.parentNode) return existing;
+    if (!parent) return null;
+
+    const disc = document.createElement("details");
+    disc.id = "paired-lanes-disclosure";
+    disc.className = "paired-lanes-disclosure";
+    disc.open = false;
+
+    const summary = document.createElement("summary");
+    summary.id = "paired-lanes-summary";
+    summary.className = "paired-lanes-summary";
+    const summaryText = document.createElement("span");
+    summaryText.id = "paired-lanes-summary-text";
+    summary.append(buildSummaryIcon(), summaryText);
+
+    const container = document.createElement("div");
+    container.id = "paired-lanes";
+    container.className = "paired-lanes";
+    container.setAttribute("role", "region");
+    container.setAttribute("aria-labelledby", "paired-lanes-heading");
+    container.setAttribute("aria-describedby", "paired-lanes-note");
+    container.setAttribute("data-motion", "static");
+    container.setAttribute("data-motion-runs", String(pairedMotionRuns));
+
+    disc.append(summary, container);
+
+    const stress = $("shipment-stress");
+    const checkBtn = $("paired-check-exceptions");
+    if (stress && stress.parentNode === parent && parent.insertBefore) {
+      parent.insertBefore(disc, stress);
+    } else if (checkBtn && checkBtn.parentNode === parent) {
+      const idx = Array.prototype.indexOf.call(parent.children, checkBtn);
+      const nextEl = idx >= 0 ? parent.children[idx + 1] : null;
+      if (nextEl && parent.insertBefore) parent.insertBefore(disc, nextEl);
+      else parent.appendChild(disc);
+    } else {
+      parent.appendChild(disc);
+    }
+
+    if (!pairedLanesBound) {
+      pairedLanesBound = true;
+      // Native Enter and Space also dispatch click. Check cancellation after propagation.
+      summary.addEventListener("click", (event) => {
+        pairedLanesActivation = event.isTrusted && !disc.open ? event : null;
+      });
+      disc.addEventListener("toggle", () => {
+        if (!disc.open) {
+          pairedLanesActivation = null;
+          stopPairedMotion();
+          return;
+        }
+        const explicit = pairedLanesActivation && !pairedLanesActivation.defaultPrevented;
+        pairedLanesActivation = null;
+        if (explicit && activePolicyId === "strict" && pairedPlan && pairedPanel.open) {
+          // Keep both conveyors in view before starting, without moving keyboard focus.
+          const bounds = disc.getBoundingClientRect?.();
+          if (bounds && (bounds.bottom > window.innerHeight || bounds.top < 0)) {
+            disc.scrollIntoView({ block: "start", behavior: "instant" });
+          }
+          playPairedMotion();
+        } else stopPairedMotion();
+      });
+    }
+    return disc;
+  }
+
+  function buildCrateGroup(w, h, d, remValue) {
+    const partial = remValue > 0;
+    const g = svgEl("g");
+    g.appendChild(svgEl("ellipse", { cx: w / 2, cy: h + 1, rx: w / 2 + 1, ry: 1.8, class: "p6-sh" }));
+    g.appendChild(svgEl("path", { d: `M0 0 l${d} ${-d} h${w} l${-d} ${d}z`, class: "p6-f-s3" }));
+    g.appendChild(svgEl("path", { d: `M${w} 0 l${d} ${-d} v${h} l${-d} ${d}z`, class: "p6-f-s2" }));
+    g.appendChild(svgEl("rect", { x: 0, y: 0, width: w, height: h, rx: 2.5, class: "p6-f-s" }));
+    if (partial) {
+      g.appendChild(svgEl("rect", { x: 1.4, y: (h * 0.4).toFixed(1), width: w - 2.8, height: (h * 0.6 - 1.4).toFixed(1), rx: 1.5, class: "p6-f-s3" }));
+    } else {
+      g.appendChild(svgEl("path", { d: `M2.5 ${h / 2} H${w - 2.5}`, class: "p6-st p6-s-line", "stroke-width": 1.2 }));
+    }
+    const outlineAttrs = { x: 0.75, y: 0.75, width: w - 1.5, height: h - 1.5, rx: 2, class: "p6-st p6-s-ink", "stroke-width": 1.3 };
+    if (partial) outlineAttrs["stroke-dasharray"] = "2.5 2";
+    g.appendChild(svgEl("rect", outlineAttrs));
+    if (partial) {
+      const txt = svgEl("text", { x: w / 2, y: h - 3, "text-anchor": "middle", class: "p6-crate-rem" });
+      txt.textContent = String(remValue);
+      g.appendChild(txt);
+    }
+    return g;
+  }
+
+  function buildMiniBasketGroup(isRp) {
+    const g = svgEl("g");
+    const strokeCls = isRp ? "p6-s-b" : "p6-s-ink";
+    const fillCls = isRp ? "p6-f-b" : "p6-f-bm";
+    g.appendChild(svgEl("path", { d: "M-6 -11 a6 6 0 0 1 12 0", class: `p6-st ${strokeCls}`, "stroke-width": 1.6 }));
+    g.appendChild(svgEl("path", { d: "M-9 -11 h18 l-2.4 11 h-13.2z", class: fillCls }));
+    g.appendChild(svgEl("path", { d: "M-8 -6.5 h16 M-7 -2.8 h14", class: "p6-st p6-s-on", "stroke-width": 1, opacity: 0.55 }));
+    g.appendChild(svgEl("path", { d: "M-9 -11 h18 l-2.4 11 h-13.2z", class: `p6-st ${strokeCls}`, "stroke-width": 1.2 }));
+    return g;
+  }
+
+  function buildPairedLaneSvg(laneKey, nameText, totalCount, commonCount, extraCount, extraLabel) {
+    const isRp = laneKey === "rushproof";
+    const tens = Math.floor(commonCount / 10);
+    const rem = commonCount % 10;
+    const totalCrates = tens + (rem > 0 ? 1 : 0);
+
+    const svg = svgEl("svg", {
+      viewBox: "0 0 160 156",
+      class: "paired-lane-svg",
+      role: "img",
+      "aria-label": t("pairedLanesAria", {
+        name: nameText,
+        common: commonCount,
+        tens,
+        rem,
+        extra: extraCount,
+        total: totalCount,
+      }),
+    });
+
+    const exitTxt = svgEl("text", { x: 158, y: 9, "text-anchor": "end", class: "p6-exit-label" });
+    exitTxt.textContent = t("pairedLanesExit");
+    svg.appendChild(exitTxt);
+
+    const stage = svgEl("g", { transform: "translate(0 12)" });
+    // Conveyor belt + 7 rollers
+    stage.appendChild(svgEl("rect", { x: 0, y: 20, width: 143, height: 10, rx: 5, class: "p6-f-s3" }));
+    for (let i = 0; i < 7; i++) {
+      stage.appendChild(svgEl("circle", { cx: 10 + i * 20, cy: 25, r: 2, class: "p6-f-line", "data-roller": i }));
+    }
+    // Closed gate
+    const gate = svgEl("g", { "aria-hidden": "true", "data-gate": "closed" });
+    gate.appendChild(svgEl("rect", { x: 145, y: 8, width: 12, height: 26, rx: 2, class: "p6-f-s3" }));
+    gate.appendChild(svgEl("rect", { x: 145.6, y: 8.6, width: 10.8, height: 24.8, rx: 1.6, class: "p6-st p6-s-ink", "stroke-width": 1.2 }));
+    gate.appendChild(svgEl("path", { d: "M149.2 10 V32 M152.8 10 V32", class: "p6-st p6-s-line", "stroke-width": 1.1 }));
+    gate.appendChild(svgEl("path", { d: "M145.6 21 H156.4", class: "p6-st p6-s-ink", "stroke-width": 1.2 }));
+    stage.appendChild(gate);
+
+    // Shelf baseline
+    stage.appendChild(svgEl("path", { d: "M2 138 H158", class: "p6-st p6-s-line", "stroke-width": 2 }));
+
+    // Common crates (staggered ~100ms + k*75ms, dur 620ms)
+    for (let k = 0; k < totalCrates; k++) {
+      const x = 10 + (k % 5) * 29;
+      const y = 120 - Math.floor(k / 5) * 26;
+      const isPartial = rem > 0 && k === totalCrates - 1;
+      const posG = svgEl("g", { transform: `translate(${x} ${y})` });
+      const animG = svgEl("g", {
+        class: "paired-crate-anim",
+        "data-crate": k,
+        "data-block": isPartial ? "rem" : "ten",
+      });
+      setCssVar(animG, "--paired-delay", `${100 + k * 75}ms`);
+      setCssVar(animG, "--paired-dx", `${-(x + 28)}px`);
+      setCssVar(animG, "--paired-dy", `${4 - y}px`);
+      animG.appendChild(buildCrateGroup(22, 16, 5, isPartial ? rem : 0));
+      posG.appendChild(animG);
+      stage.appendChild(posG);
+    }
+
+    // Exclusive frame + individual mini-baskets (staggered ~1650ms + j*110ms, dur 520ms -> ~2.94s total)
+    const gap = extraCount > 8 ? Math.max(12, Math.floor(144 / extraCount)) : 18;
+    const frameW = Math.min(152, Math.max(32, extraCount * gap + 8));
+    const frameG = svgEl("g", { class: "paired-extra-frame-anim", "data-extra-frame": laneKey });
+    setCssVar(frameG, "--paired-delay", "1550ms");
+    if (isRp) {
+      frameG.appendChild(svgEl("rect", { x: 4, y: 36, width: frameW, height: 26, rx: 6, class: "p6-st p6-s-b", "stroke-width": 1.3 }));
+      frameG.appendChild(svgEl("rect", { x: 6.5, y: 38.5, width: frameW - 5, height: 21, rx: 4, class: "p6-st p6-s-b", "stroke-width": 1 }));
+    } else {
+      frameG.appendChild(svgEl("rect", { x: 4, y: 36, width: frameW, height: 26, rx: 6, class: "p6-st p6-s-ink", "stroke-width": 1.2, "stroke-dasharray": "3 2.5" }));
+    }
+    const exLabel = svgEl("text", { x: 4, y: 13, class: isRp ? "p6-ex-label p6-ex-label-rp" : "p6-ex-label" });
+    exLabel.textContent = extraLabel;
+    frameG.appendChild(exLabel);
+    stage.appendChild(frameG);
+
+    for (let j = 0; j < extraCount; j++) {
+      const bx = 17 + j * gap;
+      const posG = svgEl("g", { transform: `translate(${bx} 58)` });
+      const animG = svgEl("g", { class: "paired-extra-anim", "data-extra": laneKey });
+      setCssVar(animG, "--paired-delay", `${1650 + j * 110}ms`);
+      setCssVar(animG, "--paired-dx", `${-(bx + 20)}px`);
+      setCssVar(animG, "--paired-dy", "-28px");
+      animG.appendChild(buildMiniBasketGroup(isRp));
+      posG.appendChild(animG);
+      stage.appendChild(posG);
+    }
+
+    svg.appendChild(stage);
+    return svg;
+  }
+
+  function buildPairedLaneRow(laneKey, nameText, totalCount, commonCount, extraCount, extraLabelKey) {
+    const row = document.createElement("div");
+    row.className = "paired-lane";
+    row.setAttribute("data-lane", laneKey);
+
+    const head = document.createElement("div");
+    head.className = "paired-lane-head";
+    const nameEl = document.createElement("span");
+    nameEl.className = "paired-lane-name";
+    nameEl.textContent = nameText;
+    const numEl = document.createElement("span");
+    numEl.className = "paired-lane-num";
+    numEl.textContent = String(totalCount);
+    const unitEl = document.createElement("span");
+    unitEl.className = "paired-lane-unit";
+    unitEl.textContent = t("pairedLanesUnit");
+    head.append(nameEl, numEl, unitEl);
+
+    const extraLabel = t(extraLabelKey, { count: extraCount });
+    const svg = buildPairedLaneSvg(laneKey, nameText, totalCount, commonCount, extraCount, extraLabel);
+    row.append(head, svg);
+    return row;
+  }
+
+  function renderPairedLanes() {
+    const disc = ensurePairedLanesDisclosure();
+    if (!disc) return;
+    const container = $("paired-lanes");
+    const summaryText = $("paired-lanes-summary-text");
+    stopPairedMotion();
+    if (activePolicyId !== "strict" || !pairedPlan) {
+      disc.hidden = true;
+      disc.open = false;
+      if (container) container.replaceChildren();
+      return;
+    }
+    disc.hidden = false;
+    if (summaryText) summaryText.textContent = t("pairedLanesSummary");
+
+    const { alternative: plan, fefo_orders: fefo, receipt } = pairedPlan;
+    const common = plan.kept_fefo;
+    const rpTotal = plan.orders;
+    const fefoOnly = fefo - common;
+    const rpOnly = rpTotal - common;
+    const rem = common % 10;
+
+    const heading = document.createElement("p");
+    heading.id = "paired-lanes-heading";
+    heading.className = "paired-lanes-heading";
+    heading.textContent = t("pairedLanesHeading", { common });
+
+    const grid = document.createElement("div");
+    grid.className = "paired-lanes-grid";
+    grid.append(
+      buildPairedLaneRow("fefo", "FEFO", fefo, common, fefoOnly, "pairedLanesOnlyFefo"),
+      buildPairedLaneRow("rushproof", "RushProof", rpTotal, common, rpOnly, "pairedLanesOnlyRp"),
+    );
+
+    const note = document.createElement("p");
+    note.id = "paired-lanes-note";
+    note.className = "paired-lanes-note";
+    const inc = caseData && Array.isArray(caseData.policies)
+      ? caseData.policies.find((p) => p.id === "inclusive")
+      : null;
+    const inclusiveActuallyTies = Boolean(inc && inc.rushproof === inc.fefo);
+    const expiryText = formatPairedDate(receipt.expires_on, true);
+    note.textContent = inclusiveActuallyTies
+      ? t("pairedLanesNote", { rem, fefoOnly, rpOnly, expiry: expiryText, incRp: inc.rushproof })
+      : t("pairedLanesNoteNoInc", { rem, fefoOnly, rpOnly, expiry: expiryText });
+
+    container.replaceChildren(heading, grid, note);
+  }
+
+  function pairedOrderNodes(rows) {
+    return rows.map(({ id, ship_by }) => {
+      const item = document.createElement("span");
+      item.className = "paired-restored-item";
+      const dateEl = document.createElement("span");
+      dateEl.className = "paired-restored-date";
+      dateEl.textContent = formatPairedDate(ship_by);
+      const code = document.createElement("code");
+      code.className = "paired-order-code";
+      code.textContent = id.slice(0, 8);
+      code.title = id;
+      item.append(dateEl, code);
+      return item;
+    });
+  }
+
+  function renderPlanEntry(panel) {
+    const entry = $("plan-entry");
+    if (!entry) return;
+    const jump = $("paired-jump");
+    entry.hidden = activePolicyId !== "strict";
+    const ready = !entry.hidden && !panel.hidden && !!pairedPlan;
+    if (ready) jump.setAttribute("href", "#paired-plan");
+    else jump.removeAttribute("href");
+    const shown = ready ? "paired-jump" : pairedPending ? "paired-wait" : "paired-failed";
+    for (const [id, key] of [["paired-jump","entryCompare"],["paired-wait","entryWait"],["paired-failed","entryFailed"]]) {
+      const node = $(id);
+      node.textContent = t(key);
+      node.hidden = id !== shown;
+      node.setAttribute("data-current", String(id === shown));
+    }
+  }
+
+  // Only this pinned receipt and snapshot support these two shipment and expiry dates.
+  // Index, order and lot IDs come from alternative.allocations. Dates come from SCO.
+  function renderLotSwitch(visible) {
+    const box = $("paired-lot-switch");
+    if (!box) return;
+    box.hidden = true;
+    if (!visible) {
+      box.open = false;
+      return;
+    }
+    box.setAttribute("data-reason", "trail-stale");
+    if (PAIRED_RECEIPT_SHA256 !== "36e5f21192a9b6f3f89777fba04232ea284f73bae25289e7537c8bfea3f04e18" ||
+        pairedPlan.snapshot_sha256 !== "c8b3f84a8cdf0557f59820021637b744f62cf765127c6f146865b2700dacc734") {
+      box.open = false;
+      return;
+    }
+    const rows = pairedPlan.alternative.allocations;
+    const examples = [
+      { id: "lot-first", row: rows[113], ship: "2026-12-13", expiry: "2027-01-04",
+        order: "d83a06f7-8eab-4355-ba7e-ecbe4485a123", lot: "7c6c1fec-05e8-4c04-864c-c1be8d6d942e" },
+      { id: "lot-next", row: rows[140], ship: "2026-12-14", expiry: "2027-01-14",
+        order: "917afa56-cfd3-4259-81b5-6e661ead71fc", lot: "258f96f8-0007-4008-9ec4-00623a2778ea" },
+    ];
+    const days = (expiry, ship) => (Date.parse(expiry) - Date.parse(ship)) / 86400000;
+    if (!examples.every(({ row, order, lot }) => row?.order_id === order && row.lot_id === lot)) return;
+    const [first, next] = examples;
+    const cutoff = pairedPlan.policy.minimum_days;
+    if (days(first.expiry, next.ship) !== cutoff ||
+        examples.some(({ ship, expiry }) => !(days(expiry, ship) > cutoff))) return;
+    box.removeAttribute("data-reason");
+    $("lot-question").textContent = t("lotQuestion", { ship: formatPairedDate(next.ship) });
+    $("lot-reason").textContent = t("lotReason", {
+      ship: formatPairedDate(next.ship), lot: first.lot.slice(0, 8),
+      days: days(first.expiry, next.ship),
+      min: cutoff,
+    });
+    for (const { id, row, ship, expiry } of examples) {
+      $(id).textContent = t("lotExample", {
+        state: t(row === first.row ? "lotValid" : "lotSwitch"),
+        order: row.order_id.slice(0, 8), lot: row.lot_id.slice(0, 8), qty: row.quantity,
+        ship: formatPairedDate(ship), expiry: formatPairedDate(expiry), days: days(expiry, ship),
+      });
+    }
+    box.hidden = false;
+  }
+
   function renderPairedPlan() {
     const panel = $("paired-plan");
     panel.hidden = activePolicyId !== "strict" || !pairedPlan;
-    if (panel.hidden) return;
+    renderPlanEntry(panel);
+    renderLotSwitch(!panel.hidden);
+    if (panel.hidden) {
+      stopPairedMotion();
+      return;
+    }
 
     const { alternative: plan, published_plan: before, fefo_orders: fefo } = pairedPlan;
-    const dates = (rows) => rows.map(({ ship_by }) => formatPairedDate(ship_by)).join(" · ");
     $("paired-title").textContent = t("pairedHeading", { orders: plan.orders });
     $("paired-preview").textContent = t("pairedPreview", {
       orderDelta: plan.orders - fefo,
@@ -700,28 +1473,23 @@
       risk: -plan.risk_delta_vs_fefo,
     });
     $("paired-restored-label").textContent = t("pairedRestored");
-    const restoredEl = $("paired-restored");
-    restoredEl.textContent = "";
-    const restoredNodes = plan.restored_fefo.map(({ id, ship_by }) => {
-      const item = document.createElement("span");
-      item.className = "paired-restored-item";
-      const dateEl = document.createElement("span");
-      dateEl.className = "paired-restored-date";
-      dateEl.textContent = formatPairedDate(ship_by);
-      const code = document.createElement("code");
-      code.className = "paired-order-code";
-      code.textContent = id.slice(0, 8);
-      code.title = id;
-      item.append(dateEl, code);
-      return item;
-    });
-    restoredEl.replaceChildren(...restoredNodes);
+    $("paired-restored").replaceChildren(...pairedOrderNodes(plan.restored_fefo));
     $("paired-replaced-label").textContent = t("pairedReplaced");
-    $("paired-replaced").textContent = dates(plan.replaced_from_published);
-    $("paired-target").textContent = t("pairedTarget", { lost: fefo - plan.kept_fefo });
+    $("paired-replaced").replaceChildren(...pairedOrderNodes(plan.replaced_from_published));
+    $("paired-target").textContent = t("pairedTarget");
     $("paired-download").textContent = t("pairedDownload");
+    renderPairedLanes();
     const stress = $("shipment-stress");
-    if (stress && stressCases) window.renderShipmentStress(stress, locale, stressCases);
+    renderReplayNotice();
+    if (stress && stressCases) {
+      try {
+        if (window.renderShipmentStress(stress, locale, stressCases) === false) {
+          replayUnavailable(pairedPlan, "scenario rejected");
+        }
+      } catch {
+        replayUnavailable(pairedPlan, "render error");
+      }
+    }
   }
 
   async function loadPairedPlan(data) {
@@ -741,8 +1509,14 @@
       const uuidPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
       const hasDates = (value) => Array.isArray(value) && value.length === 2 &&
         value.every(({ ship_by }) => datePattern.test(ship_by) && Number.isFinite(Date.parse(ship_by)));
-      const hasRestored = (value) => hasDates(value) &&
+      const hasOrders = (value) => hasDates(value) &&
         value.every(({ id }) => typeof id === "string" && uuidPattern.test(id));
+      const swapsDistinct = (a, b) => {
+        const rows = [...a, ...b];
+        const ids = rows.map(({ id }) => id.toLowerCase());
+        const keys = rows.map(({ id, ship_by }) => id.slice(0, 8).toLowerCase() + "|" + ship_by);
+        return new Set(ids).size === ids.length && new Set(keys).size === keys.length;
+      };
       if (caseData !== data || !reference || !plan || !before ||
           candidate.kind !== "rushproof_paired_promise_receipt_v1" ||
           candidate.case_id !== data.case_id || candidate.snapshot_sha256 !== data.snapshot_sha256 ||
@@ -755,14 +1529,23 @@
           before.risk_delta_vs_fefo !== reference.risk_delta || plan.orders !== before.orders ||
           plan.kept_fefo !== before.kept_fefo + 2 || plan.kept_fefo > candidate.fefo_orders ||
           !Number.isInteger(plan.risk_delta_vs_fefo) || plan.risk_delta_vs_fefo >= before.risk_delta_vs_fefo ||
-          plan.target_complete !== true || !hasRestored(plan.restored_fefo) || !hasDates(plan.replaced_from_published)) return;
+          plan.target_complete !== true || !hasOrders(plan.restored_fefo) || !hasOrders(plan.replaced_from_published) ||
+          !swapsDistinct(plan.restored_fefo, plan.replaced_from_published)) return;
       pairedPlan = candidate;
+      pairedPanel.removeAttribute("data-replay");
+      pairedPanel.setAttribute("data-plan-sha", PAIRED_RECEIPT_SHA256);
       renderPairedPlan();
+      revealPairedArrival?.();
       renderProvenance(data, data.policies.find(({ id }) => id === activePolicyId) || data.policies[0]);
       if (pairedPanel.open && activePolicyId === "strict") void loadRecordedLead(data);
       void loadStress(candidate);
     } catch {
       // The reference case remains available if its optional comparison cannot load.
+    } finally {
+      if (caseData === data) {
+        pairedPending = false;
+        renderPlanEntry($("paired-plan"));
+      }
     }
   }
 
@@ -828,6 +1611,7 @@
 
     $("promises-heading").textContent = t("promisesHeading");
     $("promises-summary").textContent = t("promisesSummary", { policy: policyShortName(active) });
+    updateInclusiveExclusives(caseData, active);
     $("fefo-only-heading").textContent = t("fefoOnlyHeading", { count: fefoSorted.length });
     $("rp-only-heading").textContent = t("rpOnlyHeading", { count: rpSorted.length });
 
@@ -899,11 +1683,75 @@
 
   const disclosure = $("details-disclosure");
   const pairedPanel = $("paired-plan");
+
+  // Keep native fragment history and modified clicks. Only a deliberate
+  // activation of the shortcut opens the plan, never an incoming deep link.
+  const pairedJump = $("paired-jump");
+  pairedJump?.addEventListener("click", event => {
+    if (!event.isTrusted || event.defaultPrevented || event.button !== 0 ||
+        event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ||
+        pairedJump.getAttribute("href") !== "#paired-plan") return;
+
+    window.requestAnimationFrame(() => {
+      if (event.defaultPrevented || location.hash !== "#paired-plan" ||
+          activePolicyId !== "strict" || !pairedPlan || pairedPanel.hidden ||
+          pairedJump.getAttribute("href") !== "#paired-plan") return;
+      const summary = $("paired-heading");
+      // A later focus change takes priority over this deferred action.
+      if (!summary || ![document.body, pairedJump, pairedPanel, summary].includes(document.activeElement)) return;
+      pairedPanel.open = true;
+      summary.focus({ preventScroll: true });
+    });
+  });
+
+  // The browser cannot reach a hidden fragment before its receipt arrives.
+  // Only handle a fresh visit. Input or restored position takes precedence.
+  function preparePairedArrival() {
+    if (location.hash !== "#paired-plan" ||
+        window.performance?.getEntriesByType?.("navigation")[0]?.type !== "navigate" ||
+        window.scrollY !== 0 || document.activeElement !== document.body) return null;
+
+    const events = ["pointerdown", "wheel", "touchstart", "keydown", "focusin",
+      "scroll", "hashchange", "popstate", "pagehide"];
+    let armed = true;
+    function cancel(event) {
+      // A nested scroller can move during layout without moving the reader.
+      if (event?.type === "scroll" && event.target !== event.currentTarget &&
+          event.target !== document) return;
+      armed = false;
+      clearTimeout(deadline);
+      for (const type of events) window.removeEventListener(type, cancel, true);
+    }
+    const deadline = setTimeout(cancel, 8000);
+    for (const type of events) window.addEventListener(type, cancel, { capture: true, passive: true });
+
+    return () => {
+      if (!armed) return;
+      window.requestAnimationFrame(() => {
+        if (!armed) return;
+        cancel();
+        const heading = $("paired-heading");
+        if (location.hash !== "#paired-plan" || window.scrollY !== 0 ||
+            document.activeElement !== document.body || pairedPanel.open ||
+            heading.closest("[hidden]")) return;
+        const box = heading.getBoundingClientRect();
+        if (box.top >= 0 && box.bottom <= window.innerHeight) return;
+        // Align the container. Targeting the summary skips it on the next Tab in Chromium.
+        pairedPanel.scrollIntoView({ block: "start", behavior: "instant" });
+      });
+    };
+  }
+  const revealPairedArrival = preparePairedArrival();
+
   disclosure.addEventListener("toggle", () => {
     if (disclosure.open && caseData) void loadRecordedLead(caseData);
   });
   pairedPanel.addEventListener("toggle", () => {
-    if (!pairedPanel.open || activePolicyId !== "strict" || !caseData) return;
+    if (!pairedPanel.open) {
+      stopPairedMotion();
+      return;
+    }
+    if (activePolicyId !== "strict" || !caseData) return;
     // Keep the summary, download and condition together on short screens.
     // Move only on opening, never when the optional shipment response arrives.
     const outcome = $("paired-outcome").getBoundingClientRect?.();
@@ -924,23 +1772,46 @@
     renderStaticChrome();
     showState("loading");
     pairedPlan = null;
+    pairedPanel.removeAttribute("data-plan-sha");
+    pairedPanel.removeAttribute("data-replay");
     stressCases = null;
     if ($("shipment-stress")) $("shipment-stress").hidden = true;
     recordedLead = null;
     leadRequested = false;
+    activeCase = null;
+    caseRawBytes = null;
+    inclusiveExclusivesVerified = null;
+    stopInclusiveObserver();
+    inclusiveExclusivesGen += 1;
+    clearInclusiveExclusivesNote();
     try {
       const resp = await fetch("./case.json", { cache: "no-store" });
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-      const json = await resp.json();
-      caseData = validateCasePayload(json);
-      activePolicyId = caseData.policies.some((p) => p.id === "strict")
-        ? "strict"
-        : caseData.policies[0].id;
+      let json;
+      if (typeof resp.arrayBuffer === "function") {
+        caseRawBytes = await resp.arrayBuffer();
+        json = JSON.parse(new TextDecoder().decode(caseRawBytes));
+      } else {
+        json = await resp.json();
+      }
+      const data = validateCasePayload(json);
+      const token = await pinnedCase(caseRawBytes);
+      const view = token ? previousView() : null;
+      caseData = data;
+      activePolicyId = view?.policy ?? "strict";
+      // The language picker is already usable while the case is loading.
+      if (!languageChosen && view && view.locale !== locale) {
+        locale = view.locale;
+        renderStaticChrome();
+      }
       renderCase();
+      activeCase = token;
+      if (languageChosen) rememberView();
       void loadPairedPlan(caseData);
       if (location.hash === "#details-disclosure") disclosure.open = true;
       if (disclosure.open) void loadRecordedLead(caseData);
     } catch (err) {
+      activeCase = null;
       caseData = null;
       showState("error", err && err.message ? err.message : "fetch_failed");
     }
@@ -950,6 +1821,8 @@
     const next = ev.target.value;
     if (Object.prototype.hasOwnProperty.call(COPY, next)) {
       locale = next;
+      languageChosen = true;
+      rememberView();
       renderStaticChrome();
       if (caseData) renderCase();
       else showState($("status-card").getAttribute("data-state") || "loading");

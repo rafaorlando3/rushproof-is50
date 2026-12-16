@@ -207,6 +207,10 @@ function bootVerifyEvidence(fetchImpl, { lang = "en", policy = "strict", include
     btn.after(declared);
     byId.set(declared.id, declared);
   }
+  const stress = makeElement("details", "shipment-stress");
+  stress.hidden = !includeStress;
+  paired.append(stress);
+  byId.set(stress.id, stress);
   let stressChoice = null;
   if (includeStress) {
     stressChoice = makeElement("select", "stress-choice");
@@ -239,6 +243,7 @@ function bootVerifyEvidence(fetchImpl, { lang = "en", policy = "strict", include
     },
   };
 
+  const releaseFiles = JSON.parse(fs.readFileSync(path.join(demoDir, "verify-manifest.json"), "utf8")).files;
   const sandbox = {
     window: { innerHeight: 720, history, matchMedia: (q) => ({ matches: reducedMotion && /reduce/.test(q), media: q, addEventListener() {}, removeEventListener() {} }) },
     history,
@@ -246,6 +251,11 @@ function bootVerifyEvidence(fetchImpl, { lang = "en", policy = "strict", include
     document: doc,
     fetch: fetchImpl,
     crypto: webcrypto,
+    RushProofActiveCase: Object.freeze({ sha256: releaseFiles["case.json"] }),
+    RushProofExpiryEvidence: Object.freeze({
+      sha256: releaseFiles["expiry.json"],
+      receiptSHA: releaseFiles["receipts/expiry-evidence.json"],
+    }),
     AbortController,
     setTimeout(fn, ms) {
       const t = setTimeout(fn, ms);
@@ -270,7 +280,7 @@ function bootVerifyEvidence(fetchImpl, { lang = "en", policy = "strict", include
 
   sandbox.matchMedia = sandbox.window.matchMedia;
   vm.runInNewContext(scriptSource, sandbox);
-  return { scrolls, history, location: sandbox.location, doc, body, btn, panel, paired, shortcut, provJump, langSelect, tablist, tabStrict, tabInclusive, policyPanel, stressChoice };
+  return { win: sandbox.window, scrolls, history, location: sandbox.location, doc, body, btn, panel, paired, shortcut, provJump, langSelect, tablist, tabStrict, tabInclusive, policyPanel, stressChoice };
 }
 
 function selectPolicy(env, nextPolicy) {
@@ -611,4 +621,133 @@ test("VOLTA-0237: a failed check never suggests the list was confirmed", async (
   assert.deepEqual([env.panel.getAttribute("data-state"), env.panel.querySelector("ul.ve-exceptions")], ["inconclusive", null]);
   const back = findReturn(env);
   if (shown(back)) assert.doesNotMatch(label(back), CONFIRMED, "return copy claims no confirmation");
+});
+
+test("the empty integrity panel does not reserve a blank row before verification", () => {
+  assert.match(indexSource, /id="verify-evidence-panel"[^>]*\shidden/);
+  assert.match(cssSource, /\.ve-panel\[hidden\][^{]*\{[^}]*display:\s*none;/);
+});
+
+function clipPromises(env) {
+  const create = env.doc.createElement;
+  env.doc.createElement = (tag) => {
+    const el = create(tag);
+    if (tag === "li") el.getBoundingClientRect = () => ({ top: 950, bottom: 1010 });
+    return el;
+  };
+}
+
+test("an explicit request brings clipped promises and their expiry caveat together, also on repeat", async () => {
+  const requests = [];
+  const env = bootVerifyEvidence(recording(requests));
+  clipPromises(env);
+  await viaShortcut(env);
+  const { label } = getExceptionsElements(env.panel);
+  assert.equal(env.doc.activeElement, label);
+  assert.equal(label.getAttribute("tabindex"), "-1");
+  assert.equal(env.scrolls.at(-1).options.behavior, "instant");
+  await findReturn(env).click();
+  assert.equal(env.doc.activeElement, env.shortcut);
+  const n = requests.length;
+  await viaShortcut(env);
+  assert.equal(env.doc.activeElement, label);
+  assert.equal(requests.length, n);
+});
+
+test("a wheel during verification cancels the jump even if focus did not move", async () => {
+  const env = bootVerifyEvidence(recording([]));
+  const events = new Map();
+  env.win.addEventListener = (type, fn) => events.set(type, fn);
+  env.win.removeEventListener = (type, fn) => { if (events.get(type) === fn) events.delete(type); };
+  clipPromises(env);
+  env.paired.open = true;
+  const pending = env.shortcut.click();
+  events.get("wheel")();
+  await pending;
+  assertExpectedThreeExceptions(env.panel);
+  assert.equal(env.doc.activeElement, env.btn);
+  assert.equal(events.size, 0);
+});
+
+test("the 3 second attention limit never cancels verification or blocks a fresh shortcut", async () => {
+  let clock = 0;
+  const env = bootVerifyEvidence(async (url) => {
+    clock = 3001;
+    return readLocalAsset(url);
+  });
+  clipPromises(env);
+  env.win.performance = { now: () => clock };
+  await viaShortcut(env);
+  assertExpectedThreeExceptions(env.panel);
+  assert.equal(env.doc.activeElement, env.btn);
+  await viaShortcut(env);
+  assert.equal(env.doc.activeElement, getExceptionsElements(env.panel).label);
+});
+
+test("the single return travels to distant exceptions and survives rerender, close and retry", async () => {
+  const env = bootVerifyEvidence(recording([]));
+  clipPromises(env);
+  const back = findReturn(env);
+  back.getBoundingClientRect = () => ({ top: 8, bottom: 62 });
+  const create = env.doc.createElement;
+  env.doc.createElement = (tag) => {
+    const node = create(tag);
+    if (tag === "ul") node.getBoundingClientRect = () => ({ top: 412, bottom: 651 });
+    return node;
+  };
+  await viaShortcut(env);
+  assert.equal(back.parentNode, env.panel);
+  const { label } = getExceptionsElements(env.panel);
+  assert.equal(env.panel.children.indexOf(back) + 1, env.panel.children.indexOf(label));
+  assert.equal(env.doc.activeElement, label);
+  assert.equal(nextTabStop(env, env.btn), back);
+  back.focus();
+  await env.langSelect.dispatchEvent("change");
+  assert.equal(env.doc.activeElement, back);
+  assert.equal(back.parentNode, env.btn.parentNode);
+  env.win.visualViewport = { height: 400 };
+  await viaShortcut(env);
+  assert.equal(back.parentNode, env.btn.parentNode);
+  env.win.visualViewport = { height: 720 };
+  assert.equal(back.getAttribute("aria-live"), null);
+  await viaShortcut(env);
+  assert.equal(back.parentNode, env.panel);
+  env.paired.open = false;
+  await env.paired.dispatchEvent("toggle");
+  assert.equal(back.parentNode, env.btn.parentNode);
+  assert.ok(back.hidden);
+  await viaShortcut(env);
+  await back.click();
+  assert.equal(back.parentNode, env.btn.parentNode);
+  assert.equal(env.doc.activeElement, env.shortcut);
+  assert.ok(back.hidden);
+});
+
+
+test("only a terminal failure for this paired receipt can replace the optional selector for navigation", async () => {
+  const env = bootVerifyEvidence(readLocalAsset, { includeStress: false });
+  const sha = JSON.parse(fs.readFileSync(path.join(demoDir, "verify-manifest.json"))).files["receipts/paired-promises.json"];
+  const refresh = () => env.paired.dispatchEvent("toggle");
+  env.paired.open = true;
+  env.paired.setAttribute("data-plan-sha", sha);
+  await refresh();
+  assert.equal(env.shortcut.hidden, true, "still loading");
+  env.paired.setAttribute("data-replay", "unavailable:other");
+  await refresh();
+  assert.equal(env.shortcut.hidden, true, "different receipt");
+  env.paired.setAttribute("data-replay", "unavailable:" + sha);
+  const replay = env.doc.getElementById("shipment-stress");
+  replay.hidden = false;
+  await refresh();
+  assert.equal(env.shortcut.hidden, true, "a visible scenario needs a real selection");
+  replay.hidden = true;
+  await refresh();
+  assert.equal(env.shortcut.hidden, false);
+  assert.equal(env.panel.hidden, true);
+  await env.shortcut.click();
+  assertExpectedThreeExceptions(env.panel);
+  assert.equal(env.panel.querySelector(".ve-gap"), null);
+  env.tabStrict.setAttribute("aria-selected", "false");
+  await refresh();
+  assert.equal(env.shortcut.hidden, true);
 });

@@ -6,6 +6,7 @@
   const state = {
     snapshot: null,
     orders: [],
+    codeOwners: new Map(),
     searchQuery: "",
     causeFilter: "all",
     limit: PAGE_SIZE,
@@ -171,12 +172,25 @@
     appendRows(filtered.slice(0, state.limit));
   }
 
-  function appendRows(orders) {
-    const prefixes = new Map();
-    for (const row of state.orders) {
-      const prefix = String(row.order_id || "").slice(0, 8).toLowerCase();
-      prefixes.set(prefix, (prefixes.get(prefix) || 0) + 1);
+  // Match the drawer's case-insensitive substring search across the entire snapshot.
+  // Index only potential prefixes, once per load. Repeats in one ID count as one row.
+  function countCodeOwners(orders) {
+    const ids = orders.map(row => String(row.order_id || "").toLowerCase());
+    const codeOwners = new Map();
+    for (const id of ids) codeOwners.set(id.slice(0, 8), 0);
+    for (const id of ids) {
+      const seen = new Set();
+      for (let i = 0; i + 8 <= id.length; i++) {
+        const code = id.slice(i, i + 8);
+        if (!codeOwners.has(code) || seen.has(code)) continue;
+        seen.add(code);
+        codeOwners.set(code, codeOwners.get(code) + 1);
+      }
     }
+    return codeOwners;
+  }
+
+  function appendRows(orders) {
     for (const row of orders) {
       const tr = document.createElement("tr");
       tr.setAttribute("role", "row");
@@ -188,8 +202,8 @@
       triageLink.className = "queue-order-link";
       triageLink.href = "/?case=" + encodedId;
       const isUuid = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(orderId);
-      const prefix = orderId.slice(0, 8);
-      triageLink.textContent = isUuid && prefixes.get(prefix.toLowerCase()) === 1 ? prefix : orderId;
+      const code = orderId.slice(0, 8).toLowerCase();
+      triageLink.textContent = isUuid && state.codeOwners.get(code) === 1 ? orderId.slice(0, 8) : orderId;
       if (triageLink.textContent !== orderId) triageLink.title = orderId;
       labelAction(triageLink, "Open order {order} in triage", orderId);
       tdId.appendChild(triageLink);
@@ -281,6 +295,7 @@
 
       state.snapshot = payload.snapshot;
       state.orders = payload.orders;
+      state.codeOwners = countCodeOwners(state.orders);
       state.orderDelta = payload.order_delta;
       renderSummary();
       renderTable();
@@ -305,6 +320,7 @@
     } catch {
       state.snapshot = null;
       state.orders = [];
+      state.codeOwners.clear();
       state.orderDelta = null;
       setBanner(els.banner, "Could not load orders. Try again.", "err");
     } finally {

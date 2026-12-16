@@ -1,6 +1,9 @@
 """HTTP contract for the historical regional advisory and its optional SCO dashboard."""
 
 import copy
+from hashlib import sha256
+import tempfile
+from unittest.mock import patch
 from http.server import ThreadingHTTPServer
 import json
 from pathlib import Path
@@ -175,12 +178,48 @@ class WeatherEvidenceHTTPTests(unittest.TestCase):
     def test_no_advisory_does_not_carry_an_open_issue(self):
         bare = {k: VALID_ADVISORY[k] for k in ("scope", "station_id", "warehouse_uid", "observed_at_utc")}
         bare["state"] = "no_advisory"
-        base = self.serve(advisory=bare)
-        self.assertEqual(self.fetch_json(base + "/api/humidity-advisory"), bare)
+        # This timestamp in the real KMDT replay has an active advisory.
+        base = self.serve(advisory=bare, dashboard=VALID_DASHBOARD)
+        self.assertEqual(self.fetch_json(base + "/api/humidity-advisory"), MINIMAL_UNAVAILABLE)
+        self.fetch_json(base + "/api/warehouse-dashboard-proof", 404)
         for extra in ({"receipt": VALID_ADVISORY["receipt"]}, {"kpi": VALID_ADVISORY["kpi"]}):
             base = self.serve(advisory={**bare, **extra}, dashboard=VALID_DASHBOARD)
             self.assertEqual(self.fetch_json(base + "/api/humidity-advisory"), MINIMAL_UNAVAILABLE)
             self.fetch_json(base + "/api/warehouse-dashboard-proof", 404)
+
+    def test_negative_requires_fresh_low_reading_and_matching_replay(self):
+        card = {k: VALID_ADVISORY[k] for k in ("scope", "station_id", "warehouse_uid", "observed_at_utc")}
+        card["state"] = "no_advisory"
+        at = card["observed_at_utc"]
+        station = VALID_ADVISORY["weather_source"]
+        with tempfile.TemporaryDirectory() as tmp, patch("scripts.weather_evidence.IRIS", Path(tmp) / "iris"):
+            folder = Path(tmp) / "weather"
+            folder.mkdir()
+            for case in ("low", "high", "wrong_station", "bad_digest", "stale_time", "extra", "missing_source", "space"):
+                with self.subTest(case=case):
+                    reading = {"station": station, "timestamp": at, "relativeHumidity": {
+                        "value": 80 if case == "high" else 79.99, "unitCode": "wmoUnit:percent", "qualityControl": "V"}}
+                    raw = json.dumps({"type": "FeatureCollection", "features": [{"properties": reading}]}).encode()
+                    origin = {"station_url": station, "adapter_as_of_utc": at, "reduced_sha256": sha256(raw).hexdigest()}
+                    candidate = card.copy()
+                    if case == "wrong_station":
+                        origin["station_url"] = "elsewhere"
+                    if case == "bad_digest":
+                        origin["reduced_sha256"] = "0" * 64
+                    if case == "missing_source":
+                        del origin["station_url"]
+                    if case == "stale_time":
+                        candidate["observed_at_utc"] = "2026-11-29T08:55:00+00:00"
+                    if case == "space":
+                        candidate["station_id"] = "KMDT "
+                    if case == "extra":
+                        candidate["stock_action"] = "unexpected"
+                    (folder / "provenance.json").write_text(json.dumps(origin), encoding="utf-8")
+                    (folder / "kmdt-historical-local-replay.json").write_bytes(raw)
+                    base = self.serve(advisory=candidate)
+                    self.assertEqual(self.fetch_json(base + "/api/humidity-advisory"),
+                                     card if case == "low" else MINIMAL_UNAVAILABLE)
+                    self.fetch_json(base + "/api/warehouse-dashboard-proof", 404)
 
     # --- Negative controls (fail closed on contradictions) ---
 

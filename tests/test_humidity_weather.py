@@ -138,6 +138,18 @@ class HumidityWeatherTests(unittest.TestCase):
         newest = [feature(60, 90), feature(30, 90), feature(0, 90), feature(0, 40)]
         self.assertEqual(evaluate(*newest), evaluate(*reversed(newest)))
 
+    def test_unplaceable_station_sample_blocks_only_the_negative_confirmation(self):
+        low = feature(12, 53)
+        high = [feature(i, 91) for i in (60, 30, 0)]
+        for malformed in (None, "bad", "2026-11-29T10:00:00"):
+            unknown = feature(0, 95)
+            unknown["properties"]["timestamp"] = malformed
+            for samples in ((low, unknown), (unknown, low)):
+                self.assertFalse(evaluate(*samples)["confirmed_below_threshold"])
+            self.assertTrue(evaluate(*high, unknown)["advisory"])
+            unknown["properties"]["station"] = "other"
+            self.assertTrue(evaluate(low, unknown)["confirmed_below_threshold"])
+
     def test_empty_feed_is_insufficient(self):
         result = evaluate()
         self.assertEqual(result["status"], INSUFFICIENT_DATA)
@@ -178,6 +190,30 @@ class HumidityWeatherTests(unittest.TestCase):
         self.assertFalse(payload["measures_indoor_environment"])
         self.assertFalse(payload["creates_native_record"])
         self.assertFalse(payload["releases_stock"])
+
+
+class NegativeEvidenceTests(unittest.TestCase):
+    def test_newer_unusable_reading_cannot_preserve_a_negative(self):
+        good = feature(10, 70)
+        for rejected in (None, float("nan"), -0.1, 100.1, "70", True):
+            for samples in ((good, feature(0, rejected)), (feature(0, rejected), good)):
+                with self.subTest(rejected=rejected):
+                    self.assertFalse(evaluate(*samples)["confirmed_below_threshold"])
+        self.assertFalse(evaluate(good, feature(0, 72, quality="X"))["confirmed_below_threshold"])
+        self.assertTrue(evaluate(good, feature(11, None))["confirmed_below_threshold"])
+
+    def test_negative_precision_and_station(self):
+        for samples, expected in (
+            ([feature(45, 79.999)], True),
+            ([feature(45 + 1 / 60, 79.999)], False),
+            ([feature(0, 80)], False),
+            ([feature(-5, 70)], False),
+            ([feature(0, 75), feature(0, 78)], False),
+            ([feature(0, 75), feature(0, 75)], True),
+            ([feature(2, 70), feature(0, None, source="elsewhere")], True),
+        ):
+            with self.subTest(samples=samples):
+                self.assertIs(evaluate(*samples)["confirmed_below_threshold"], expected)
 
 
 if __name__ == "__main__":

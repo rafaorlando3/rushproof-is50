@@ -40,6 +40,7 @@ function makeElement(tag, doc, id = "") {
     parentNode: null,
     ownerDocument: doc,
     get firstChild() { return this.childNodes[0] || null; },
+    removeAttribute(k) { attrs.delete(k); },
     setAttribute(k, v) { attrs.set(k, String(v)); },
     getAttribute(k) {
       if (k === "href") return this.href || attrs.get(k) || "";
@@ -131,7 +132,7 @@ function collectText(node) {
   return [own, kids].filter(Boolean).join(" ");
 }
 
-async function bootJudgeDemo({ lang = "en", pairedMode = "valid" } = {}) {
+async function bootJudgeDemo({ lang = "en", pairedMode = "valid", script = reviewSrc } = {}) {
   const byId = new Map();
   const doc = {
     documentElement: { lang },
@@ -188,7 +189,7 @@ async function bootJudgeDemo({ lang = "en", pairedMode = "valid" } = {}) {
   ctx.globalThis = ctx;
 
   vm.runInContext(stressSrc, ctx, { filename: "stress.js" });
-  vm.runInContext(reviewSrc, ctx, { filename: "review.js" });
+  vm.runInContext(script, ctx, { filename: "review.js" });
   for (let i = 0; i < 40; i += 1) {
     await new Promise((r) => setTimeout(r, 15));
     if (pairedMode !== "valid" || !doc.getElementById("paired-plan").hidden) break;
@@ -330,13 +331,30 @@ test("strict risk card and takeaway name the original plan in 4 locales, apart f
   }
 });
 
+test("inclusive ties refer to order counts, not physical volume, in each language", async () => {
+  const cases = {
+    en: /^Same order count/,
+    "pt-BR": /^Empate em número de pedidos/,
+    es: /^Un empate en número de pedidos/,
+    "zh-Hans": /^订单数相同/,
+  };
+  for (const [lang, label] of Object.entries(cases)) {
+    const { doc } = await bootJudgeDemo({ lang, pairedMode: "valid" });
+    doc.getElementById("policy-tablist").children.find(b => b.id === "tab-inclusive").dispatch("click");
+    const text = doc.getElementById("policy-takeaway").textContent;
+    assert.match(text, label, lang);
+    assert.equal(text.match(/144/g)?.length, 2, lang);
+    assert.doesNotMatch(text, /volume|volumen|总量持平/i, lang);
+  }
+});
+
 test("inclusive keeps its risk unit and takeaway, and strict keeps the label without a verified paired receipt", async () => {
   const { doc } = await bootJudgeDemo({ lang: "en", pairedMode: "valid" });
   const inclusiveTab = doc.getElementById("policy-tablist").children.find((b) => b.id === "tab-inclusive");
   inclusiveTab.dispatch("click");
   assert.equal(doc.getElementById("unit-risk").textContent, "vs FEFO");
   const inclusive = doc.getElementById("policy-takeaway").textContent;
-  assert.match(inclusive, /^Equal volume \(144 vs 144/);
+  assert.match(inclusive, /^Same order count \(144 vs 144/);
   assert.doesNotMatch(inclusive, /original plan/i);
   const strictTab = doc.getElementById("policy-tablist").children.find((b) => b.id === "tab-strict");
   strictTab.dispatch("click");
@@ -408,4 +426,51 @@ test("IS50-RETOMADA-0005: paired-restored binds localized dates to restored_fefo
   tabs.find((b) => b.id === "tab-strict").dispatch("click");
   assert.equal(doc.getElementById("paired-plan").hidden, false, "strict restores paired-plan");
   assert.ok(collectText(restoredEl).includes(expectedPairs[0].short), "strict keeps restored_fefo code after tab round-trip");
+});
+
+test("strict paired trace shows the dated PART004 switch, never for a missing or altered plan", async () => {
+  const rows = JSON.parse(pairedRaw).alternative.allocations;
+  for (const [lang, label] of [["en", "lot"], ["pt-BR", "lote"], ["es", "lote"], ["zh-Hans", "批次"]]) {
+    const { doc } = await bootJudgeDemo({ lang });
+    const box = doc.getElementById("paired-lot-switch");
+    assert.equal(box.hidden, false);
+    assert.equal(box.open, false);
+    assert.ok(doc.getElementById("lot-question").textContent.includes(label));
+    const why = doc.getElementById("lot-reason").textContent;
+    assert.match(why, /21/);
+    assert.ok(why.includes(rows[113].lot_id.slice(0, 8)));
+    const labels = { en: ["First lot", "Other lot"], "pt-BR": ["Primeiro lote", "Outro lote"], es: ["Primer lote", "Otro lote"], "zh-Hans": ["原批次", "另一批次"] };
+    for (const [index, days, id] of [[113, 22, "lot-first"], [140, 31, "lot-next"]]) {
+      const text = doc.getElementById(id).textContent;
+      for (const field of ["order_id", "lot_id"]) assert.ok(text.includes(rows[index][field].slice(0, 8)));
+      assert.ok(text.includes(labels[lang][index === 113 ? 0 : 1]));
+      assert.ok(text.includes(String(days)));
+      assert.ok(text.includes(String(rows[index].quantity)));
+    }
+    box.open = true;
+    doc.getElementById("policy-tablist").children.find(b => b.id === "tab-inclusive").dispatch("click");
+    assert.equal(box.hidden, true);
+    assert.equal(box.open, false);
+  }
+  for (const pairedMode of ["missing", "tampered"]) {
+    const { doc } = await bootJudgeDemo({ pairedMode });
+    assert.equal(doc.getElementById("paired-plan").hidden, true);
+    assert.equal(doc.getElementById("lot-first").textContent, "");
+  }
+});
+
+test("a stale expiry or snapshot suppresses the illustration without hiding the verified plan", async () => {
+  for (const [current, updated] of [
+    ['expiry: "2027-01-04"', 'expiry: "2027-01-05"'],
+    ['pairedPlan.snapshot_sha256 !== "c8b3', 'pairedPlan.snapshot_sha256 !== "08b3'],
+    ['PAIRED_RECEIPT_SHA256 !== "36e5', 'PAIRED_RECEIPT_SHA256 !== "26e5'],
+  ]) {
+    assert.ok(reviewSrc.includes(current));
+    const { doc } = await bootJudgeDemo({ script: reviewSrc.replace(current, updated) });
+    const box = doc.getElementById("paired-lot-switch");
+    assert.equal(doc.getElementById("paired-plan").hidden, false);
+    assert.equal(box.hidden, true);
+    assert.equal(box.getAttribute("data-reason"), "trail-stale");
+    assert.equal(doc.getElementById("lot-reason").textContent, "");
+  }
 });

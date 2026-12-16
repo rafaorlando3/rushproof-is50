@@ -63,6 +63,9 @@
       reasonManifest: "Manifest verify-manifest.json is missing, unreadable, or invalid.",
       reasonFetch: "One or more published files could not be fetched.",
       reasonMismatch: "At least one file's SHA-256 differs from the manifest; no partial pass is granted.",
+      reasonActiveCase: "The displayed case could not be matched to the checked files. Reload the page and check again.",
+      reasonExpiry: "The expiry scenarios or their receipt could not be verified. Reload the page and check again.",
+      reasonExpiryLoading: "The expiry scenarios are still loading. Wait a moment and check again.",
       fileMatch: "Match · {short}",
       fileMismatch: "Mismatch · got {short}",
       fileMissing: "Unavailable ({reason})",
@@ -96,6 +99,9 @@
       reasonManifest: "O manifesto verify-manifest.json está ausente, ilegível ou inválido.",
       reasonFetch: "Um ou mais arquivos publicados não puderam ser lidos.",
       reasonMismatch: "Pelo menos um arquivo diverge do manifesto; nenhum sucesso parcial é concedido.",
+      reasonActiveCase: "Não foi possível vincular o caso na tela aos arquivos conferidos. Recarregue a página e confira de novo.",
+      reasonExpiry: "Não foi possível conferir os cenários de validade ou o recibo. Recarregue a página e confira de novo.",
+      reasonExpiryLoading: "Os cenários de validade ainda estão carregando. Aguarde um instante e confira de novo.",
       fileMatch: "Confere · {short}",
       fileMismatch: "Diverge · obtido {short}",
       fileMissing: "Indisponível ({reason})",
@@ -129,6 +135,9 @@
       reasonManifest: "El manifiesto verify-manifest.json falta, no se puede leer o no es válido.",
       reasonFetch: "No se pudieron obtener uno o más archivos publicados.",
       reasonMismatch: "Al menos un archivo difiere del manifiesto; nunca se otorga éxito parcial.",
+      reasonActiveCase: "No se pudo vincular el caso en pantalla con los archivos verificados. Recarga la página y vuelve a verificar.",
+      reasonExpiry: "No se pudieron verificar los escenarios de caducidad o el recibo. Recarga la página y vuelve a verificar.",
+      reasonExpiryLoading: "Los escenarios de caducidad aún se están cargando. Espera un momento y vuelve a verificar.",
       fileMatch: "Coincide · {short}",
       fileMismatch: "Difiere · obtenido {short}",
       fileMissing: "No disponible ({reason})",
@@ -162,6 +171,9 @@
       reasonManifest: "清单 verify-manifest.json 缺失、无法读取或格式无效。",
       reasonFetch: "一个或多个已发布文件无法读取。",
       reasonMismatch: "至少一个文件的 SHA-256 与清单不符；不给予部分通过。",
+      reasonActiveCase: "无法将屏幕上的案例与已校验的文件对应。请重新加载页面后再次校验。",
+      reasonExpiry: "无法核对效期情景或其凭证。请重新加载页面后再次校验。",
+      reasonExpiryLoading: "效期情景仍在加载。请稍候再校验。",
       fileMatch: "一致 · {short}",
       fileMismatch: "不符 · 实际 {short}",
       fileMissing: "不可用（{reason}）",
@@ -520,7 +532,7 @@
       return true;
     }
 
-    // The paired shortcut and the pre-computed shortage both require explicit controls: the strict tab selected and the default scenario.
+    // The shortage detail requires an explicit default scenario, even if the shortcut is available.
     function isStrictDefaultScenario() {
       const strictTab = document.getElementById("tab-strict");
       const choice = document.getElementById("stress-choice");
@@ -528,7 +540,12 @@
     }
 
     function canShowPairedShortcut() {
-      return Boolean(pairedPanel && !pairedPanel.hidden && isStrictDefaultScenario());
+      if (!pairedPanel || pairedPanel.hidden) return false;
+      if (document.getElementById("stress-choice")) return isStrictDefaultScenario();
+      return document.getElementById("tab-strict")?.getAttribute("aria-selected") === "true" &&
+        pairedPanel.getAttribute("data-plan-sha") === PAIRED_SHA &&
+        pairedPanel.getAttribute("data-replay") === "unavailable:" + PAIRED_SHA &&
+        document.getElementById("shipment-stress")?.hidden === true;
     }
 
     function syncShortcut() {
@@ -545,10 +562,24 @@
         shortcut.isConnected !== false && pairedPanel?.open && canShowPairedShortcut());
     }
 
+    // The one return button normally follows Verify. Rescue it before clearing
+    // the live panel, including language changes and closing the paired plan.
+    function restoreReturn() {
+      if (returnBtn && returnBtn.parentNode === panel) {
+        const keepFocus = document.activeElement === returnBtn && canShowPairedReturn();
+        returnBtn.removeAttribute("aria-live");
+        btn.after(returnBtn);
+        if (keepFocus) returnBtn.focus();
+      }
+    }
+
     function syncReturn() {
       if (!returnBtn) return;
       const visible = canShowPairedReturn();
-      if (!visible) returnAvailable = false;
+      if (!visible) {
+        returnAvailable = false;
+        restoreReturn();
+      }
       returnBtn.hidden = !visible;
       returnBtn.textContent = t("pairedReturn");
     }
@@ -676,6 +707,7 @@
     }
 
     function render() {
+      restoreReturn();
       btn.textContent = running ? t("btnBusy") : t("btnIdle");
       // Native disabled drops keyboard focus. runCheck blocks duplicate activations.
       if (running) btn.setAttribute("aria-disabled", "true");
@@ -770,6 +802,8 @@
 
     async function runCheck() {
       if (running) return;
+      const displayed = globalThis.RushProofActiveCase;
+      const expiryAtClick = globalThis.RushProofExpiryEvidence;
       running = true;
       state = { kind: "pending", reasonKey: "", items: [], reconcile: null };
       render();
@@ -783,8 +817,11 @@
 
       const controller = typeof AbortController === "function" ? new AbortController() : null;
       let timedOut = false;
+      let endWait;
+      const deadline = new Promise((resolve) => { endWait = resolve; });
       const timer = setTimeout(() => {
         timedOut = true;
+        endWait();
         if (controller) controller.abort();
       }, TIMEOUT_MS);
 
@@ -832,6 +869,29 @@
         if (timedOut) {
           state = { kind: "inconclusive", reasonKey: "reasonTimeout", items, reconcile: null };
         } else if (items.every((it) => it.ok) && items.length === FIXED_PATHS.length) {
+          // A consistent second download alone cannot attest to the first render.
+          const checkedCase = items.find((it) => it.path === "case.json");
+          if (!displayed || displayed !== globalThis.RushProofActiveCase ||
+              !checkedCase || displayed.sha256 !== checkedCase.computed) {
+            state = { kind: "inconclusive", reasonKey: "reasonActiveCase", items: [], reconcile: null };
+            return;
+          }
+          // Reuse the initial request if the user checked before the table loaded.
+          // Its wait shares the original timeout and never fetches a seventh file.
+          const pending = globalThis.RushProofExpiryPending;
+          if (pending) await Promise.race([pending, deadline]);
+          if (timedOut) {
+            state = { kind: "inconclusive", reasonKey: "reasonExpiryLoading", items: [], reconcile: null };
+            return;
+          }
+          const expiry = globalThis.RushProofExpiryEvidence;
+          if (!expiry || (expiryAtClick && expiryAtClick !== expiry) ||
+              displayed !== globalThis.RushProofActiveCase ||
+              expiry.sha256 !== expectedMap["expiry.json"] ||
+              expiry.receiptSHA !== expectedMap["receipts/expiry-evidence.json"]) {
+            state = { kind: "inconclusive", reasonKey: "reasonExpiry", items: [], reconcile: null };
+            return;
+          }
           let reconcile = null;
           let exceptions = null;
           let gap = false;
@@ -906,17 +966,58 @@
 
     btn.addEventListener("click", runCheck);
     if (shortcut) {
-      shortcut.addEventListener("click", () => {
+      shortcut.addEventListener("click", async () => {
         if (running || !canShowPairedShortcut()) return;
+        restoreReturn();
         returnAvailable = true;
         syncReturn();
         if (typeof btn.focus === "function") btn.focus({ preventScroll: true });
-        if (typeof btn.scrollIntoView === "function") btn.scrollIntoView({ block: "start" });
-        if (state.kind === "verified" && state.reconcile && state.exceptions) {
-          syncExceptions();
-          return;
+        if (typeof btn.scrollIntoView === "function") btn.scrollIntoView({ block: "start", behavior: "instant" });
+
+        // Follow only this explicit request. Never interrupt reading or navigation
+        // while verification is pending, including a user who tabs away and back.
+        // A screen reader's virtual cursor can move without DOM events. Don't
+        // pull it back to a late result. Verification itself keeps its full timeout.
+        const followUntil = window.performance?.now() + 3000;
+        const origin = window.scrollY;
+        const language = locale;
+        let interrupted = false;
+        const cancel = () => { interrupted = true; };
+        const events = ["pointerdown", "keydown", "wheel", "touchstart", "blur", "hashchange"];
+        try {
+          if (state.kind === "verified" && state.reconcile && state.exceptions) {
+            syncExceptions();
+          } else {
+            for (const type of events) {
+              window.addEventListener?.(type, cancel, { capture: true, passive: true });
+            }
+            await runCheck();
+          }
+          if (interrupted || window.performance?.now() > followUntil ||
+              document.activeElement !== btn || window.scrollY !== origin ||
+              language !== locale || !canShowPairedReturn() || !returnBtn || returnBtn.hidden || !exNodes) return;
+
+          // At large text sizes the requested list can start a full screen below
+          // the verifier. Keep the expiry caveat with it. Shift+Tab returns to the plan link.
+          const [label, list] = exNodes;
+          const first = list.children[0];
+          const height = window.visualViewport?.height ?? window.innerHeight;
+          if (!first || !first.getBoundingClientRect || first.getBoundingClientRect().bottom <= height) return;
+          label.setAttribute("tabindex", "-1");
+          label.focus({ preventScroll: true });
+          // Shift+Tab and touch reach the same control. Never displace the
+          // last promise below the viewport just to make room for the button.
+          if (recNode?.after && btn.after && list.getBoundingClientRect) {
+            returnBtn.setAttribute("aria-live", "off");
+            recNode.after(returnBtn);
+            const span = list.getBoundingClientRect().bottom - returnBtn.getBoundingClientRect().top;
+            if (span + 16 > height) restoreReturn();
+          }
+          const start = returnBtn.parentNode === panel ? returnBtn : label;
+          start.scrollIntoView({ block: "start", behavior: "instant" });
+        } finally {
+          for (const type of events) window.removeEventListener?.(type, cancel, true);
         }
-        return runCheck();
       });
     }
     if (returnBtn) {
@@ -944,7 +1045,7 @@
       }
       if (typeof MutationObserver === "function") {
         const planObserver = new MutationObserver(queueSync);
-        planObserver.observe(pairedPanel, { attributes: true, attributeFilter: ["hidden", "open"] });
+        planObserver.observe(pairedPanel, { attributes: true, attributeFilter: ["hidden", "open", "data-plan-sha", "data-replay"] });
         // If the origin is removed, retire its return control as well.
         if (shortcut?.parentNode) planObserver.observe(shortcut.parentNode, { childList: true });
       }
@@ -952,7 +1053,7 @@
     // The optional scenario selector may arrive after the paired receipt.
     const stress = document.getElementById("shipment-stress");
     if (stress && typeof MutationObserver === "function") {
-      new MutationObserver(queueSync).observe(stress, { childList: true, subtree: true });
+      new MutationObserver(queueSync).observe(stress, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
     }
     const tablist = document.getElementById("policy-tablist");
     if (tablist && typeof tablist.addEventListener === "function") {

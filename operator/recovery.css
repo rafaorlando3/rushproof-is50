@@ -2063,6 +2063,25 @@ html[data-rp-theme="night"] #rp-brief-recovery-shipment {
   }
 }
 
+/* Use both columns for the numeric scale where enlarged labels would crowd the ticks. */
+@media (min-width: 760px) {
+  @container (13rem < width <= 24rem) {
+    #recovery-compare .rp-cmp {
+      grid-template-columns: minmax(0, 1fr) max-content;
+      grid-auto-flow: row;
+      row-gap: 6px;
+    }
+
+    #recovery-compare .rp-cmp-value {
+      grid-column: 2;
+    }
+
+    #recovery-compare :is(.rp-cmp-track, .rp-cmp-delta, .rp-cmp-axis) {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
 /* Too narrow for name and value side by side (320 px with enlarged text): the value goes under the name. */
 @container (max-width: 13rem) {
   #recovery-compare .rp-cmp {
@@ -2076,6 +2095,54 @@ html[data-rp-theme="night"] #rp-brief-recovery-shipment {
 
   #recovery-compare .rp-cmp-value {
     text-align: start;
+  }
+}
+
+.rp-cmp-short {
+  display: none;
+}
+
+#recovery-compare .rp-cmp:has(.rp-cmp-break) .rp-cmp-delta {
+  margin-top: 0;
+}
+
+/* Narrow 320px at 200% text: keep name and short number side by side without shrinking type; unit stays in scale caption. */
+@container (max-width: 13rem) {
+  #recovery-compare .rp-cmp:has(.rp-cmp-short) {
+    grid-template-columns: minmax(0, 1fr) max-content;
+    grid-auto-flow: row;
+    gap: 2px 6px;
+  }
+
+  #recovery-compare .rp-cmp:has(.rp-cmp-short) .rp-cmp-label {
+    display: contents;
+  }
+
+  #recovery-compare .rp-cmp:has(.rp-cmp-short) .rp-cmp-name {
+    grid-column: 1;
+    overflow-wrap: anywhere;
+  }
+
+  #recovery-compare .rp-cmp:has(.rp-cmp-short) .rp-cmp-sub {
+    grid-column: 1 / -1;
+  }
+
+  #recovery-compare .rp-cmp-value:has(.rp-cmp-short) {
+    grid-column: 2;
+    grid-row: 1;
+    text-align: end;
+  }
+
+  #recovery-compare .rp-cmp-value ~ .rp-cmp-value:has(.rp-cmp-short) {
+    grid-row: 4;
+  }
+
+  #recovery-compare .rp-cmp-value:has(.rp-cmp-short) .rp-cmp-long {
+    display: none;
+  }
+
+  #recovery-compare .rp-cmp-value:has(.rp-cmp-short) .rp-cmp-short {
+    display: inline;
   }
 }
 
@@ -2237,4 +2304,349 @@ html[data-rp-theme="night"] .pick-lock-caveat {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
   border-radius: 4px;
+}
+
+/* Reclaim nested horizontal padding on mobile (320-390px at 200% text size) for joint-receipt buttons. */
+@media (max-width: 600px) {
+  #editable-receipt[open] {
+    padding-inline: 6px;
+  }
+
+  .editable-dispatch-impact,
+  .editable-joint-receipt {
+    padding-inline: 4px;
+  }
+
+  .btn.editable-joint-receipt-submit,
+  .btn.editable-joint-receipt-download,
+  .btn.editable-joint-receipt-handoff {
+    padding-inline: 6px;
+    max-width: 100%;
+    box-sizing: border-box;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  /* Leave room for rerun guidance when tabbing past a changed delivery. */
+  #editable-joint-receipt:has(#editable-joint-receipt-status-detail:not(:empty))
+    #editable-joint-receipt-submit:focus-visible {
+    scroll-margin-bottom: calc(var(--rp-tabbar-space, var(--rp-tabbar-h, 64px)) + env(safe-area-inset-bottom, 0px) + min(10rem, 40vh));
+  }
+
+  .btn.editable-joint-receipt-expiry-use {
+    width: 100%;
+    padding-inline: 6px;
+  }
+}
+
+.editable-joint-receipt-expiry-use {
+  margin: 0 0 0.65rem;
+  min-height: 44px;
+  max-width: 100%;
+  box-sizing: border-box;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.editable-joint-receipt-expiry-use[hidden] {
+  display: none;
+}
+
+.editable-joint-receipt-expiry-use:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.editable-joint-receipt-details {
+  margin-top: 0.65rem;
+  border-top: 1px solid var(--border);
+  padding-top: 0.45rem;
+  min-width: 0;
+}
+
+.editable-joint-receipt-details-toggle {
+  display: list-item;
+  min-height: 44px;
+  align-content: center;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.editable-joint-receipt-details-toggle:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Keep the complete live announcement. The result carries the visible decision. */
+#editable-joint-receipt-status:has(+ #editable-joint-receipt-result:not([hidden])) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.rp-joint-hold {
+  margin: .5rem 0;
+  font-weight: 650;
+}
+#receiving-horizon-lines {
+  padding-inline-start: 1.2rem;
+}
+#receiving-horizon-fallback > p + p {
+  border-top: 1px solid currentColor;
+  padding-top: .7rem;
+}
+
+#receiving-horizon-shipment {
+  border: 1px solid var(--muted);
+  border-radius: 10px;
+  background: var(--rp-surface, #fff);
+  color: var(--text);
+  padding-inline: .45rem;
+}
+
+/* IS50-V0-1600: with a wide font (Verdana) at 320 px and 200% text the plan name split mid-word. In the same narrow
+   container the name stays whole and the short value moves under it when both do not fit. Type size is unchanged. */
+@container (max-width: 13rem) {
+  #recovery-compare .rp-cmp:has(.rp-cmp-short) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 6px;
+    row-gap: 2px;
+  }
+
+  #recovery-compare .rp-cmp:has(.rp-cmp-short) > *,
+  #recovery-compare .rp-cmp:has(.rp-cmp-short) .rp-cmp-sub {
+    flex: 0 0 100%;
+  }
+
+  #recovery-compare .rp-cmp:has(.rp-cmp-short) .rp-cmp-name {
+    flex: 1 0 auto;
+    overflow-wrap: normal;
+  }
+
+  #recovery-compare .rp-cmp:has(.rp-cmp-short) > .rp-cmp-value {
+    flex: 0 0 auto;
+    margin-inline-start: auto;
+  }
+
+  /* Reading order per row: name, value, description, track. Children are label, value, track twice, then the rest. */
+  #recovery-compare .rp-cmp > :nth-child(1) .rp-cmp-name { order: 1; }
+  #recovery-compare .rp-cmp > :nth-child(2) { order: 2; }
+  #recovery-compare .rp-cmp > :nth-child(1) .rp-cmp-sub { order: 3; }
+  #recovery-compare .rp-cmp > :nth-child(3) { order: 4; }
+  #recovery-compare .rp-cmp > :nth-child(4) .rp-cmp-name { order: 5; }
+  #recovery-compare .rp-cmp > :nth-child(5) { order: 6; }
+  #recovery-compare .rp-cmp > :nth-child(4) .rp-cmp-sub { order: 7; }
+  #recovery-compare .rp-cmp > :nth-child(n+6) { order: 8; }
+}
+
+/* IS50-ESCALA-1610: at 250% text zoom on narrow screens (container <= 7.4rem), keep every tick, the gain label and the
+   plan name inside #recovery-compare without shrinking font size or hiding scale marks. */
+@container (max-width: 7.4rem) {
+  #recovery-compare .rp-cmp:has(.rp-cmp-short) .rp-cmp-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: break-word;
+  }
+
+  #recovery-compare .rp-cmp-delta {
+    height: auto;
+    min-height: max(34px, calc(13px + 0.9rem * 1.35));
+    padding-top: 13px;
+  }
+
+  #recovery-compare .rp-cmp-delta-label {
+    position: static;
+    display: block;
+    transform: none;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
+  }
+
+  #recovery-compare .rp-cmp-axis {
+    height: calc(10px + 0.74rem * 1.5 * 2);
+  }
+
+  #recovery-compare .rp-cmp-axis span:nth-child(even) {
+    top: calc(8px + 0.74rem * 1.5);
+  }
+}
+
+/* Card 2: decorative simulated dashed pallet + forklift (scoped, light/dark, 112x63..320x180) */
+@keyframes rpSimPalletMove {
+  0% { transform: translate(0px, 0px); }
+  45% { transform: translate(140px, 0px); }
+  64% { transform: translate(140px, -48px); }
+  82% { transform: translate(164px, -48px); }
+  100% { transform: translate(164px, -48px); }
+}
+
+@keyframes rpSimCarryMove {
+  0% { transform: translateX(0px); }
+  45% { transform: translateX(140px); }
+  64% { transform: translateX(140px); }
+  82% { transform: translateX(152px); }
+  100% { transform: translateX(126px); }
+}
+
+@keyframes rpSimForkMove {
+  0% { transform: translateY(0px); }
+  45% { transform: translateY(0px); }
+  64% { transform: translateY(-48px); }
+  82% { transform: translateY(-48px); }
+  100% { transform: translateY(0px); }
+}
+
+@keyframes rpSimWheelMove {
+  0% { transform: rotate(0deg); }
+  45% { transform: rotate(1000deg); }
+  64% { transform: rotate(1000deg); }
+  82% { transform: rotate(1086deg); }
+  100% { transform: rotate(900deg); }
+}
+
+.rp-sim-pallet-stage {
+  --p-surface: var(--rp-surface, var(--surface, #ffffff));
+  --p-surface-2: var(--rp-surface-2, #efebe5);
+  --p-surface-3: var(--rp-line, var(--border, #dcd8d0));
+  --p-line: var(--rp-line, var(--border, #c9c3b8));
+  --p-ink: var(--rp-ink, #14231f);
+  --p-muted: var(--rp-ink-soft, var(--muted, #57534e));
+  --p-brand: var(--rp-accent, var(--accent, #0f5c4d));
+  --p-brand-soft: var(--rp-accent-soft, #e3efe9);
+  --p-brand-mid: #6da396;
+  display: inline-block;
+  vertical-align: middle;
+  width: 100%;
+  min-width: 112px;
+  max-width: 320px;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: 8px;
+  background: var(--p-surface);
+  overflow: hidden;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-rp-theme]) .rp-sim-pallet-stage {
+    --p-surface: #1c211f;
+    --p-surface-2: #242b28;
+    --p-surface-3: #323c38;
+    --p-line: #495651;
+    --p-ink: #f3f1ec;
+    --p-muted: #b5b0a6;
+    --p-brand: #54b89c;
+    --p-brand-soft: #1f3a33;
+    --p-brand-mid: #3a7c6a;
+  }
+}
+
+.rp-sim-pallet-stage .rp-sim-p-tb { transform-box: fill-box; transform-origin: center; }
+.rp-sim-pallet-stage .rp-sim-p-sh { fill: var(--p-line); opacity: 0.45; }
+.rp-sim-pallet-stage .rp-sim-p-f-s { fill: var(--p-surface); }
+.rp-sim-pallet-stage .rp-sim-p-f-s2 { fill: var(--p-surface-2); }
+.rp-sim-pallet-stage .rp-sim-p-f-s3 { fill: var(--p-surface-3); }
+.rp-sim-pallet-stage .rp-sim-p-f-line { fill: var(--p-line); }
+.rp-sim-pallet-stage .rp-sim-p-f-ink { fill: var(--p-ink); }
+.rp-sim-pallet-stage .rp-sim-p-f-b { fill: var(--p-brand); }
+.rp-sim-pallet-stage .rp-sim-p-f-bs { fill: var(--p-brand-soft); }
+.rp-sim-pallet-stage .rp-sim-p-f-bm { fill: var(--p-brand-mid); }
+.rp-sim-pallet-stage .rp-sim-p-st { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.rp-sim-pallet-stage .rp-sim-p-s-line { stroke: var(--p-line); }
+.rp-sim-pallet-stage .rp-sim-p-s-ink { stroke: var(--p-ink); }
+.rp-sim-pallet-stage .rp-sim-p-s-muted { stroke: var(--p-muted); }
+.rp-sim-pallet-stage .rp-sim-p-s-b { stroke: var(--p-brand); }
+.rp-sim-pallet-stage .rp-sim-p-s-s3 { stroke: var(--p-surface-3); }
+
+/* Final resting pose when static, instant=true, stopped, or reduced motion */
+.rp-sim-pallet-stage [data-pallet] { transform: translate(164px, -48px); }
+.rp-sim-pallet-stage [data-carry] { transform: translateX(126px); }
+.rp-sim-pallet-stage [data-fork] { transform: translateY(0px); }
+
+.rp-sim-pallet-stage[data-pallet-motion="playing"] [data-pallet] {
+  animation-name: rpSimPalletMove;
+  animation-duration: 1200ms;
+  animation-timing-function: cubic-bezier(0.3, 1.12, 0.5, 1);
+  animation-iteration-count: 1;
+  animation-fill-mode: both;
+}
+
+.rp-sim-pallet-stage[data-pallet-motion="playing"] [data-carry] {
+  animation-name: rpSimCarryMove;
+  animation-duration: 1200ms;
+  animation-timing-function: cubic-bezier(0.3, 1.12, 0.5, 1);
+  animation-iteration-count: 1;
+  animation-fill-mode: both;
+}
+
+.rp-sim-pallet-stage[data-pallet-motion="playing"] [data-fork] {
+  animation-name: rpSimForkMove;
+  animation-duration: 1200ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation-iteration-count: 1;
+  animation-fill-mode: both;
+}
+
+.rp-sim-pallet-stage[data-pallet-motion="playing"] [data-wheel] {
+  animation-name: rpSimWheelMove;
+  animation-duration: 1200ms;
+  animation-timing-function: cubic-bezier(0.3, 1.12, 0.5, 1);
+  animation-iteration-count: 1;
+  animation-fill-mode: both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rp-sim-pallet-stage[data-pallet-motion="playing"] [data-pallet],
+  .rp-sim-pallet-stage[data-pallet-motion="playing"] [data-carry],
+  .rp-sim-pallet-stage[data-pallet-motion="playing"] [data-fork],
+  .rp-sim-pallet-stage[data-pallet-motion="playing"] [data-wheel] {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Keep the existing action and decision above the illustration. */
+.rp-arrival-art {
+  display: block;
+  float: inline-end;
+  margin: 2px 4px 0 6px;
+  width: min(112px, 42%);
+  aspect-ratio: 112 / 48;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.rp-arrival-art .rp-sim-pallet-stage {
+  display: block;
+  min-width: 0;
+  margin-top: -9%;
+}
+.editable-receipt-scope.rp-sim-scope {
+  min-height: 52px;
+  line-height: 1.25;
+  padding-block: 4px;
+  border-inline-start-style: dashed;
+}
+.rp-sim-scope + * { clear: both; }
+@media print { .rp-arrival-art { display: none; } }
+.rp-arrival-art .rp-sim-p-st { stroke-width: 3; }
+.rp-arrival-art [data-pallet] .rp-sim-p-s-b { stroke-dasharray: 6 5; }
+html[data-rp-theme="night"] .rp-arrival-art .rp-sim-pallet-stage {
+  --p-line: #718492;
+  --p-surface-3: #526975;
+  --p-brand: #70ddce;
+  --p-brand-soft: #2f5456;
+}
+/* Reclaim spacing around the simulation label before the summary is measured.
+   Otherwise the added height can trigger an unnecessary full viewport scroll. */
+.editable-receipt-result:has(> .rp-arrival-art) {
+  padding-top: .25rem;
+  margin-top: .35rem;
 }

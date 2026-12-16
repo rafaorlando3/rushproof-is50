@@ -342,23 +342,23 @@
         aria-labelledby="lot-tab" tabindex="0" hidden>
         <div class="panel-header">
           <h3 id="lot-heading" data-i18n>Check the lot in SCO</h3>
-          <button id="btn-check-lot" form="lot-query-form" type="submit" class="btn btn-secondary" data-i18n>Recheck lot in SCO</button>
+          <button id="btn-check-lot" aria-describedby="lot-scope" form="lot-query-form" type="submit" class="btn btn-secondary" data-i18n>Recheck lot in SCO</button>
         </div>
 
-        <p class="lot-caution" role="note" data-i18n>This check covers one ingredient. Keep the basket on hold.</p>
-
         <div id="lot-error-banner" class="banner banner-err hidden" role="alert" aria-live="assertive"></div>
-        <details id="lot-error-details" class="case-load-error" hidden>
-          <summary data-i18n>Technical details</summary>
-          <p id="lot-error-detail"></p>
-        </details>
-
         <p id="lot-freshness-banner" class="lot-freshness-banner" hidden role="status" aria-live="polite" aria-atomic="true"></p>
 
         <div class="lot-outcome">
           <strong data-i18n>Result</strong>
           <p id="lot-res-status" role="status" aria-live="polite" data-i18n>Not checked yet</p>
         </div>
+        <p id="lot-scope" class="lot-caution" role="note" data-i18n>This check covers one ingredient. Keep the basket on hold.</p>
+
+        <details id="lot-error-details" class="case-load-error" hidden>
+          <summary data-i18n>Technical details</summary>
+          <p id="lot-error-detail"></p>
+        </details>
+
         <dl id="lot-result-grid" class="lot-result-grid">
           <div class="summary-item">
             <dt data-i18n>Lot ID</dt>

@@ -36,8 +36,14 @@ def timestamp(value):
 
 
 def observations(features, as_of):
+    return _scan(features, as_of)[:2]
+
+
+def _scan(features, as_of):
     values = {}
     unusable = 0
+    last_rejected = None
+    unknown_time = False
     for feature in features:
         fields = feature.get("properties") if isinstance(feature, dict) else None
         if not isinstance(fields, dict) or fields.get("station") != SOURCE:
@@ -46,6 +52,8 @@ def observations(features, as_of):
         try:
             at = timestamp(fields.get("timestamp"))
         except ValueError:
+            # We cannot establish that this station sample predates a low reading.
+            unknown_time = True
             unusable += 1
             continue
         if not as_of - LOOKBACK <= at <= as_of:
@@ -54,10 +62,13 @@ def observations(features, as_of):
         val = reading.get("value") if isinstance(reading, dict) else None
         if (type(val) not in (int, float) or not 0 <= val <= 100
                 or reading.get("unitCode") != "wmoUnit:percent" or reading.get("qualityControl") != QUALITY):
+            # A later failed sample at this station makes an earlier low reading
+            # inconclusive. Ignore different stations and times outside the replay.
+            last_rejected = at if last_rejected is None else max(at, last_rejected)
             unusable += 1
             continue
         values.setdefault(at, set()).add(val)
-    return values, unusable
+    return values, unusable, last_rejected, unknown_time
 
 
 def analyze(feed, as_of):
@@ -67,7 +78,10 @@ def analyze(feed, as_of):
     sample gap above 45 minutes, lasting at least one hour. It becomes a
     regional warning only when the newest accepted sample is still inside that
     same gap. A fresh feed with a unique latest value but no active warning
-    is normal. A stale or absent feed provides insufficient data. Different
+    is normal for the alert engine. A negative reviewer card additionally
+    needs a fresh reading strictly below the threshold. A short high run
+    does not prove that condition. A stale or absent feed provides
+    insufficient data. Different
     accepted readings at the latest instant also provide insufficient data,
     even if both exceed the threshold. current_feed measures freshness only.
     """
@@ -76,7 +90,7 @@ def analyze(feed, as_of):
     as_of = as_of.astimezone(timezone.utc)
     if not isinstance(feed, dict) or feed.get("type") != "FeatureCollection" or not isinstance(feed.get("features"), list):
         raise ValueError("Expected the NWS GeoJSON observation collection")
-    values, unusable = observations(feed["features"], as_of)
+    values, unusable, last_rejected, unknown_time = _scan(feed["features"], as_of)
     conflicts = sum(len(candidates) > 1 for candidates in values.values())
     latest = max(values, default=None)
     run_start = None
@@ -119,6 +133,11 @@ def analyze(feed, as_of):
         "unusable_count": unusable,
         "conflicts": conflicts,
         "current_feed": fresh,
+        "confirmed_below_threshold": (
+            fresh and not latest_conflict and not unknown_time
+            and (last_rejected is None or last_rejected < latest)
+            and next(iter(values[latest])) < THRESHOLD
+        ),
         "advisory": advisory,
         "status": status,
         "qualified_window_utc": [at.isoformat() for at in latest_qualified] if latest_qualified else None,

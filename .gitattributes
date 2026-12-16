@@ -15,3 +15,10 @@ judge-demo/receipts/strict.json text eol=lf
 judge-demo/receipts/inclusive.json text eol=lf
 judge-demo/receipts/expiry-evidence.json text eol=lf
 judge-demo/receipts/paired-promises.json text eol=lf
+# Preserve the shipment replay digest and static demo across CRLF checkouts.
+judge-demo/stress.json text eol=lf
+judge-demo/context.json text eol=lf
+judge-demo/index.html text eol=lf
+judge-demo/*.js text eol=lf
+judge-demo/*.css text eol=lf
+judge-demo/favicon.ico -text

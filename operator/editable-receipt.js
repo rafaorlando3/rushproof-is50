@@ -328,7 +328,158 @@
     }
   }
 
+  // Additional conditions for the illustration only. inspect() still owns the receipt contract.
+  function palletEligible(sim, request, source, verified) {
+    const lead = source?.native_lead;
+    const lot = sim?.proposal?.lot;
+    const id = value => typeof value === "string" && value !== "" && value === value.trim();
+    if (verified !== true || !lot || !request || !lead ||
+        sim.mode !== "simulation" || sim.status !== "recoverable" || sim.after?.target_complete !== true ||
+        sim.proposal_kind !== "confirmed_receipt" || sim.proposal.kind !== sim.proposal_kind ||
+        sim.saved_example || sim.alternative_balance != null || sim.origin && sim.origin !== "hypothetical_receipt" ||
+        !Array.isArray(sim.violations) || sim.violations.length !== 0) return false;
+    if (![source.order_id, source.sku, lead.shipment_id, lead.purchase_order_id, source.snapshot_sha256].every(id) ||
+        request.order_id !== source.order_id || sim.order_id !== source.order_id ||
+        sim.snapshot_sha256 !== source.snapshot_sha256 || lead.shelf_life_verified !== false ||
+        !Number.isSafeInteger(lead.quantity) || !Number.isSafeInteger(request.quantity) ||
+        request.quantity < 1 || request.quantity > lead.quantity) return false;
+    const cutoff = source.expiry_cutoff_exclusive;
+    return [source.as_of, source.ship_by, lead.eta, cutoff, request.arrival, request.expiry].every(canonicalDate) &&
+      source.as_of <= lead.eta && lead.eta <= source.ship_by &&
+      source.as_of <= request.arrival && request.arrival <= source.ship_by &&
+      source.ship_by < cutoff && cutoff < request.expiry &&
+      sim.proposal.evidence_ref === `hypothetical:${lead.shipment_id}:${lead.purchase_order_id}:operator_receipt` &&
+      lot.id === `hypothetical:${source.order_id}:operator_receipt` &&
+      lot.sku === source.sku && lot.quantity === request.quantity &&
+      lot.available_on === request.arrival && lot.expires_on === request.expiry;
+  }
+
+  let palletScene = null;
+  let userActivated = false;
+  // A programmatic requestSubmit can itself fire a trusted submit event.
+  // Keyboard activation of the submit button also fires a trusted click.
+  form.addEventListener("click", event => {
+    if (!event.isTrusted || event.target !== submit) return;
+    userActivated = true;
+    setTimeout(() => { userActivated = false; }, 0);
+  });
+  function clearPallet() {
+    if (!palletScene) return;
+    palletScene.stop();
+    palletScene.art.remove();
+    receiptScope.classList.remove("rp-sim-scope");
+    palletScene = null;
+  }
+  function showPallet(count) {
+    const art = document.createElement("span");
+    art.className = "rp-arrival-art";
+    art.setAttribute("aria-hidden", "true");
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    const motion = drawSimulatedPallet(art, !reduce || reduce.matches);
+    const stop = () => {
+      motion.stop();
+      reduce?.removeEventListener?.("change", stop);
+    };
+    reduce?.addEventListener?.("change", stop);
+    palletScene = {art, stop};
+    receiptScope.before(art);
+    receiptScope.classList.add("rp-sim-scope");
+    showCopy(receiptScope, "Simulation · {qty} units. Stock unchanged.", {qty: count});
+  }
+  document.addEventListener?.("holidayrush:languagechange", () => palletScene?.stop());
+  panel.addEventListener?.("toggle", () => { if (!panel.open) palletScene?.stop(); });
+
+  // Card 2: decorative simulated pallet (always dashed, forklift to shelf, no event wiring).
+  function palletSvgEl(tag, attrs) {
+    const el = typeof document.createElementNS === "function"
+      ? document.createElementNS("http://www.w3.org/2000/svg", tag)
+      : document.createElement(tag);
+    if (attrs) {
+      for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+    }
+    return el;
+  }
+
+  function palletReducedMotion() {
+    try {
+      return typeof window !== "undefined" &&
+        typeof window.matchMedia === "function" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches === true;
+    } catch {
+      return false;
+    }
+  }
+
+  function buildPalletWheel(cx, cy, rOuter, rInner, spokeY, spokeLen) {
+    const g = palletSvgEl("g", { "data-wheel": "", class: "rp-sim-p-tb" });
+    g.appendChild(palletSvgEl("circle", { cx, cy, r: rOuter, class: "rp-sim-p-f-ink" }));
+    g.appendChild(palletSvgEl("circle", { cx, cy, r: rInner, class: "rp-sim-p-f-s3" }));
+    g.appendChild(palletSvgEl("path", { d: `M${cx} ${spokeY}v${spokeLen}`, class: "rp-sim-p-st rp-sim-p-s-s3", "stroke-width": 1.6 }));
+    return g;
+  }
+
+  function drawSimulatedPallet(root, instant) {
+    if (!root) return { stop() {} };
+    while (root.firstChild) root.removeChild(root.firstChild);
+
+    const shouldAnimate = instant !== true && !palletReducedMotion();
+    const svg = palletSvgEl("svg", {
+      viewBox: "0 0 320 180",
+      class: "rp-sim-pallet-stage",
+      "aria-hidden": "true",
+      focusable: "false",
+      "data-pallet-motion": shouldAnimate ? "playing" : "static",
+    });
+
+    // Floor and dashed staging zone (no text labels or numbers)
+    svg.appendChild(palletSvgEl("rect", { x: 0, y: 150, width: 320, height: 30, class: "rp-sim-p-f-s2" }));
+    svg.appendChild(palletSvgEl("path", { d: "M0 150 H320", class: "rp-sim-p-st rp-sim-p-s-line", "stroke-width": 1.5 }));
+    svg.appendChild(palletSvgEl("rect", { x: 12, y: 132, width: 98, height: 18, rx: 4, class: "rp-sim-p-st rp-sim-p-s-muted", "stroke-width": 1.2, "stroke-dasharray": "3 3" }));
+
+    // No solid crate here. The simulation provides no evidence of physical stock.
+    const rack = palletSvgEl("g");
+    rack.appendChild(palletSvgEl("rect", { x: 226, y: 30, width: 5, height: 120, rx: 2, class: "rp-sim-p-f-s3" }));
+    rack.appendChild(palletSvgEl("rect", { x: 300, y: 30, width: 5, height: 120, rx: 2, class: "rp-sim-p-f-s3" }));
+    rack.appendChild(palletSvgEl("rect", { x: 222, y: 52, width: 88, height: 5, rx: 2, class: "rp-sim-p-f-line" }));
+    rack.appendChild(palletSvgEl("rect", { x: 222, y: 98, width: 88, height: 5, rx: 2, class: "rp-sim-p-f-line" }));
+    svg.appendChild(rack);
+
+    // Simulated pallet (always dashed outline so it is never mistaken for real stock)
+    const pallet = palletSvgEl("g", { "data-pallet": "" });
+    pallet.appendChild(palletSvgEl("rect", { x: 74, y: 139, width: 46, height: 6, rx: 1.5, class: "rp-sim-p-f-s3" }));
+    pallet.appendChild(palletSvgEl("rect", { x: 78, y: 139, width: 6, height: 6, class: "rp-sim-p-f-line" }));
+    pallet.appendChild(palletSvgEl("rect", { x: 94, y: 139, width: 6, height: 6, class: "rp-sim-p-f-line" }));
+    pallet.appendChild(palletSvgEl("rect", { x: 110, y: 139, width: 6, height: 6, class: "rp-sim-p-f-line" }));
+    pallet.appendChild(palletSvgEl("path", { d: "M78 115 l5 -5 h38 l-5 5z", class: "rp-sim-p-f-bs", opacity: 0.8 }));
+    pallet.appendChild(palletSvgEl("rect", { x: 78, y: 115, width: 38, height: 24, rx: 2.5, class: "rp-sim-p-f-bs", opacity: 0.75 }));
+    pallet.appendChild(palletSvgEl("rect", { x: 78.75, y: 115.75, width: 36.5, height: 22.5, rx: 2, class: "rp-sim-p-st rp-sim-p-s-b", "stroke-width": 1.7, "stroke-dasharray": "4 3" }));
+    pallet.appendChild(palletSvgEl("path", { d: "M83 110 h38 M116 115 l5 -5", class: "rp-sim-p-st rp-sim-p-s-b", "stroke-width": 1.4, "stroke-dasharray": "3 3" }));
+    svg.appendChild(pallet);
+
+    // Forklift carrying pallet to the shelf
+    const carry = palletSvgEl("g", { "data-carry": "" });
+    carry.appendChild(palletSvgEl("ellipse", { cx: 44, cy: 153, rx: 36, ry: 3.5, class: "rp-sim-p-sh" }));
+    carry.appendChild(palletSvgEl("rect", { x: 66, y: 64, width: 6, height: 84, rx: 2, class: "rp-sim-p-f-s3" }));
+    const fork = palletSvgEl("g", { "data-fork": "" });
+    fork.appendChild(palletSvgEl("rect", { x: 70, y: 126, width: 5, height: 22, rx: 1.5, class: "rp-sim-p-f-ink" }));
+    fork.appendChild(palletSvgEl("rect", { x: 70, y: 145, width: 52, height: 3, rx: 1.5, class: "rp-sim-p-f-ink" }));
+    carry.appendChild(fork);
+    carry.appendChild(palletSvgEl("path", { d: "M22 110 V80 q0 -4 4 -4 H62", class: "rp-sim-p-st rp-sim-p-s-ink", "stroke-width": 3 }));
+    carry.appendChild(palletSvgEl("rect", { x: 8, y: 116, width: 14, height: 26, rx: 6, class: "rp-sim-p-f-bm" }));
+    carry.appendChild(palletSvgEl("rect", { x: 12, y: 108, width: 56, height: 34, rx: 8, class: "rp-sim-p-f-b" }));
+    carry.appendChild(palletSvgEl("rect", { x: 30, y: 100, width: 15, height: 9, rx: 3, class: "rp-sim-p-f-ink" }));
+    carry.appendChild(palletSvgEl("rect", { x: 50, y: 113, width: 12, height: 9, rx: 2.5, class: "rp-sim-p-f-bs" }));
+    carry.appendChild(buildPalletWheel(28, 145, 8, 3, 139, 2.4));
+    carry.appendChild(buildPalletWheel(58, 146, 7, 2.6, 140.6, 2.2));
+    svg.appendChild(carry);
+
+    root.appendChild(svg);
+
+    return {stop() { svg.setAttribute("data-pallet-motion", "static"); }};
+  }
+
   function resetResult() {
+    clearPallet();
     closeNext();
     if (nextFeedback) {
       nextFeedback.hidden = true;
@@ -822,6 +973,8 @@
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
+    const animate = userActivated && event.isTrusted && event.submitter === submit;
+    userActivated = false;
     if (!context || controller || !form.reportValidity()) return;
     resetResult();
     if (expiry.valueAsNumber <= arrival.valueAsNumber) {
@@ -864,6 +1017,7 @@
         throw new Error("This simulation is unavailable. Try again.");
       }
       const sim = inspect(data, request, source);
+      let verified = false;
       const hasWebCrypto = Boolean(globalThis.crypto?.subtle);
       const matchesDigest = globalThis.RecoveryQuantity?.matchesDigest;
       if (hasWebCrypto && typeof matchesDigest !== "function") {
@@ -883,6 +1037,7 @@
         };
         const inputsOk = await matchesDigest(inputsBody, data.scenario.inputs_sha256, globalThis.crypto);
         if (controller !== pending) return;
+        verified = hasWebCrypto && simOk === true && inputsOk === true;
         if (inputsOk === false || (hasWebCrypto && inputsOk !== true)) {
           throw new Error("The simulation could not be verified for this order and input.");
         }
@@ -937,6 +1092,11 @@
       result.hidden = false;
       download.hidden = false;
       showCopy(status, decision);
+      if (animate && receiptScope && controller === pending && context === source && panel.open &&
+          quantity.valueAsNumber === request.quantity && arrival.value === request.arrival &&
+          expiry.value === request.expiry && palletEligible(sim, request, source, verified)) {
+        showPallet(request.quantity);
+      }
       revealSummary(startY);
       if (complete && origin === "monday") void offerNext(checkRecord(receipt));
     } catch (error) {
@@ -1007,5 +1167,5 @@
     window.setTimeout(() => URL.revokeObjectURL(documentUrl), 1000);
   });
 
-  globalThis.EditableReceipt = {load};
+  globalThis.EditableReceipt = {load, civilDay};
 })();

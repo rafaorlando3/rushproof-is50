@@ -107,3 +107,73 @@ test("unbound, inapplicable, or non-calendar advice is omitted without hiding th
     assert.ok(build(data).text.includes("Action: Keep the basket on hold."));
   });
 });
+
+test("IS50-PROMESSAS-1310: TXT handoff states fixed-group scope with original quantity and SKU in complete and shortage outcomes across 4 languages", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const vm = require("node:vm");
+  const msgCtx = { globalThis: {} };
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../operator/messages.js"), "utf8"), msgCtx);
+  const dict = msgCtx.globalThis.HolidayRushMessages;
+  const idx = { en: -1, "pt-BR": 0, es: 1, "zh-Hans": 2 };
+  const makeText = (lang) => (source, values = {}) => {
+    const template = lang === "en" ? source : dict[source]?.[idx[lang]];
+    assert.equal(typeof template, "string", `missing ${lang} translation for ${source}`);
+    return template.replace(/\{([A-Za-z]+)\}/g, (p, k) => (Object.hasOwn(values, k) ? String(values[k]) : p));
+  };
+
+  for (const complete of [true, false]) {
+    const data = receipt(complete, 3);
+    data.inputs.primary_quantity = 59;
+    data.reference.scenario.inputs.quantity = 58;
+    for (const [lang, expectedScope] of [
+      ["en", "This check covers only the fixed group from the first simulation (58 units of PART001). The full FEFO queue was not recalculated with these changes."],
+      ["pt-BR", "Este teste cobre apenas o grupo fixo da primeira simulação (58 unidades de PART001). A fila FEFO completa não foi recalculada com essas mudanças."],
+      ["es", "Esta prueba cubre solo el grupo fijo de la primera simulación (58 unidades de PART001). La cola FEFO completa no se recalculó con estos cambios."],
+      ["zh-Hans", "本次只核对首次模拟中的固定订单组（PART001，58 件）。未按这些变更重新计算整个 FEFO 队列。"],
+    ]) {
+      const out = build(data, makeText(lang));
+      assert.ok(out, `${lang} complete=${complete}`);
+      assert.ok(out.text.includes(expectedScope), `${lang}: ${out.text}`);
+      assert.ok(out.text.includes("59"), `${lang}: revised primary quantity preserved`);
+      assert.ok(out.text.endsWith(makeText(lang)("JSON receipt SHA-256: {hash}", { hash: stockHash }) + "\n"));
+      assert.doesNotMatch(out.text, /\u2014/);
+      if (lang === "en") {
+        assert.deepEqual(out.text.split("\n").slice(0, 3), [
+          "Two-receipt rehearsal handoff", "Action: Keep the basket on hold.", "Order: order-1",
+        ]);
+      }
+    }
+  }
+
+  const singular = receipt(true, 3);
+  singular.reference.scenario.inputs.quantity = 1;
+  assert.ok(build(singular).text.includes(
+    "This check covers only the fixed group from the first simulation (1 unit of PART001). The full FEFO queue was not recalculated with these changes."
+  ));
+});
+
+test("IS50-PROMESSAS-1310: preserves legacy schemas when original quantity is absent and rejects missing v3 or invalid quantities", () => {
+  for (const version of [1, 2]) {
+    const legacy = receipt(true, version);
+    delete legacy.reference.scenario.inputs.quantity;
+    const out = build(legacy);
+    assert.ok(out, `schema v${version} without original quantity remains valid`);
+    assert.ok(!out.text.includes("This check covers only the fixed group"));
+    assert.deepEqual(out.text.split("\n").slice(0, 3), [
+      "Two-receipt rehearsal handoff", "Action: Keep the basket on hold.", "Order: order-1",
+    ]);
+  }
+
+  const missingV3 = receipt(true, 3);
+  delete missingV3.reference.scenario.inputs.quantity;
+  assert.equal(build(missingV3), null);
+
+  for (const version of [1, 2, 3]) {
+    for (const badQty of [0, -5, "58", 1.5, null, NaN]) {
+      const bad = receipt(false, version);
+      bad.reference.scenario.inputs.quantity = badQty;
+      assert.equal(build(bad), null, `v${version} qty=${String(badQty)}`);
+    }
+  }
+});

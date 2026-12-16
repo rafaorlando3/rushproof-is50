@@ -382,3 +382,39 @@ test("IS50-ORIENTACAO-2139: non-matching 409, non-JSON 409, or 503 with same sta
     assert.equal(element("supplier-cta-row").hidden, true, label);
   }
 });
+
+test("only an unambiguous in-window shipment on a held basket can expose the forecast", async () => {
+  const id = "50e1fd5c-cc22-4c90-be89-cb95d2ae6820";
+  for (const mutate of [
+    null,
+    (row) => { delete row.status; },
+    (row) => { row.status = "Delivered"; },
+    (row) => { row.quantity = 0; },
+    (row) => { row.shelf_life_verified = true; },
+    (row) => { row.eta = "2026-12-13"; },
+    (row) => { row.eta = "2026-12-10"; },
+    (row) => { row.sku = "PART012"; },
+    (row, data) => { data.case.release_allowed = true; },
+    (row, data) => { data.shipments.push({ ...row }); },
+  ]) {
+    const data = makeVerifiedPayload(id);
+    const row = data.shipments[0];
+    row.status = "Shipped";
+    if (mutate) mutate(row, data);
+    const run = boot("?order_id=" + id, Promise.resolve({
+      ok: true, status: 200, text: async () => JSON.stringify(data),
+    }));
+    await new Promise(setImmediate);
+    const flatten = node => [node, ...node.children.flatMap(flatten)];
+    const all = flatten(run.element("shipments-body"));
+    const buttons = all.filter(node => node.className?.includes("rp-forecast-toggle"));
+    assert.equal(buttons.length, mutate ? 0 : 1);
+    if (mutate) continue;
+    const [button] = buttons;
+    assert.equal(button.type, "button");
+    assert.equal(button.getAttribute("aria-expanded"), "false");
+    assert.ok(button.getAttribute("aria-label").includes(button.textContent));
+    assert.ok(button.getAttribute("aria-label").includes(row.supplier_name));
+    assert.ok(all.find(node => node.id === button.getAttribute("aria-controls")).hidden);
+  }
+});

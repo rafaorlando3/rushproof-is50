@@ -1,7 +1,7 @@
 "use strict";
 
 const assert = require("node:assert/strict");
-const { webcrypto } = require("node:crypto");
+const { webcrypto, createHash } = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
 const { test } = require("node:test");
@@ -92,7 +92,15 @@ async function bootJudgeDemo(lang = "en", options = {}) {
     const rel = String(url).replace(/^\.\//, "");
     const full = path.join(demoDir, rel);
     if (!fs.existsSync(full)) return { ok: false, status: 404 };
-    const buf = fs.readFileSync(full);
+    let raw = fs.readFileSync(full);
+    if (options.response) raw = await options.response(rel, raw);
+
+    if (rel === "case.json" && options.editPolicy) {
+      const data = JSON.parse(raw);
+      options.editPolicy(data.policies);
+      raw = Buffer.from(JSON.stringify(data));
+    }
+    const buf = options.changed && rel === "case.json" ? Buffer.concat([raw, Buffer.from(" ")]) : raw;
     return {
       ok: true,
       status: 200,
@@ -105,6 +113,7 @@ async function bootJudgeDemo(lang = "en", options = {}) {
 
   const sandbox = {
     document: {
+      body,
       documentElement: { lang },
       title: "",
       get activeElement() { return focusState.active; },
@@ -112,14 +121,16 @@ async function bootJudgeDemo(lang = "en", options = {}) {
       createElement: (tag) => makeElement(tag),
     },
     window: {
+      history: options.history,
       renderShipmentStress() {},
       scrollTo() { focusState.scrollTo += 1; },
       scrollBy() { focusState.scrollTo += 1; },
     },
     navigator: { language: lang },
-    location: { search: "", hash: "" },
+    location: { search: "", hash: options.hash || "" },
     fetch: localFetch,
     crypto: webcrypto,
+    setTimeout, clearTimeout, AbortController, Uint8Array,
     TextDecoder,
     URLSearchParams,
     Intl,
@@ -133,13 +144,28 @@ async function bootJudgeDemo(lang = "en", options = {}) {
     Promise,
   };
   sandbox.window.document = sandbox.document;
+  if (options.setup) options.setup(sandbox, getById);
   vm.runInNewContext(reviewSource, sandbox);
-
-  // Wait for case.json + paired-promises.json SHA-256 verification microtasks.
-  for (let i = 0; i < 15; i += 1) {
-    await new Promise((resolve) => setImmediate(resolve));
+  if (options.verify) {
+    for (const asset of ["expiry.js", "verify-evidence.js"]) {
+      vm.runInNewContext(fs.readFileSync(path.join(demoDir, asset), "utf8"), sandbox);
+    }
+  }
+  if (options.languageDuringLoad) {
+    const select = getById("lang-select");
+    select.value = options.languageDuringLoad;
+    select.dispatch("change", { target: select });
   }
 
+  // A stored view checks the case digest off the event loop before mounting the tabs.
+  // The paired receipt has its own readiness condition (and may remain hidden).
+  await until(() => liveTabs({ el: getById }).length === 2 ||
+    getById("status-card").getAttribute("data-state") === "error", "case policies or error");
+
+  if (options.verify) {
+    await until(() => getById("expiry-compare").children.some((node) =>
+      ["exp-table", "exp-error"].includes(node.className)), "expiry table or error");
+  }
   return {
     el: getById,
     byId,
@@ -528,4 +554,270 @@ test("ABAS-0252 counterproof: activation without focus or by language change doe
   assert.equal(focused(), "lang-select", "language change keeps focus on the picker");
   assertTabs(demo, "inclusive", "language");
   assert.deepEqual([focusState.scrolls, focusState.scrollTo], [[], 0], "no jump");
+});
+
+test("judge returns to the selected rule and language only for this exact case and history entry", async () => {
+  const history = { state: { other: 17 }, replaceState(state) { this.state = state; } };
+  const demo = await bootJudgeDemo("en", { history });
+  demo.setLanguage("es");
+  await pointerClick(liveTab(demo, "inclusive"));
+  const back = await bootJudgeDemo("en", { history });
+  assertTabs(back, "inclusive", "restored");
+  assert.equal(back.el("receipt-download").href, "./receipts/inclusive.json");
+  assert.equal(back.el("lang-select").value, "es");
+  assert.equal(back.el("paired-plan").hidden, true);
+  assert.equal(history.state.other, 17);
+  const explicit = await bootJudgeDemo("en", { history, languageDuringLoad: "pt-BR" });
+  assertTabs(explicit, "inclusive", "restore only the rule");
+  assert.equal(explicit.el("lang-select").value, "pt-BR");
+  assert.equal(history.state.rushProofView.locale, "pt-BR");
+  assert.ok(!JSON.stringify(history.state).includes("50e1fd5c"));
+  assertTabs(await bootJudgeDemo("en", { history, changed: true }), "strict", "case bytes changed");
+  const unpinned = { state: null, replaceState(state) { this.state = state; } };
+  const different = await bootJudgeDemo("en", { history: unpinned, changed: true });
+  await pointerClick(liveTab(different, "inclusive"));
+  assert.equal(unpinned.state, null, "a different case must not write a preference for this one");
+  assertTabs(await bootJudgeDemo(), "strict", "new visit");
+  const reset = await bootJudgeDemo("en", { history });
+  await pointerClick(liveTab(reset, "strict"));
+  assertTabs(await bootJudgeDemo("en", { history }), "strict", "explicit reset");
+});
+
+test("inconsistent shelf-life metadata never labels a receipt with another policy", async () => {
+  for (const { code } of LANGUAGES) {
+    for (const i of [0, 1]) {
+      for (const [field, change] of [
+        ["accept_day_21", p => { p.accept_day_21 = !p.accept_day_21; }],
+        ["accept_day_21", p => { p.accept_day_21 = Number(p.accept_day_21); }],
+        ["accept_day_21", p => { delete p.accept_day_21; }],
+        ["minimum_days", p => { p.minimum_days = 20; }],
+        ["minimum_days", p => { p.minimum_days = "21"; }],
+        ["minimum_days", p => { delete p.minimum_days; }],
+      ]) {
+        const demo = await bootJudgeDemo(code, { editPolicy: rows => change(rows[i]) });
+        const policy = i === 0 ? "strict" : "inclusive";
+        assert.ok(demo.el("status-detail").textContent.includes(`Invalid ${policy} policy field in case.json: ${field}`));
+        assert.equal(demo.el("status-card").getAttribute("role"), "alert", code);
+        assert.equal(demo.el("demo-app").hidden, true);
+        assert.equal(liveTabs(demo).length, 0);
+        assert.deepEqual(demo.fetchLog, ["./case.json"]);
+      }
+    }
+  }
+});
+
+test("a consistent second download can only verify the exact case shown by this build", async () => {
+  const reload = { en: /Reload the page/, "pt-BR": /Recarregue a página/, es: /Recarga la página/, "zh-Hans": /重新加载页面/ };
+  const original = fs.readFileSync(path.join(demoDir, "case.json"));
+  const alternate = Buffer.concat([original, Buffer.from(" ")]);
+  for (const { code } of LANGUAGES) {
+    for (const initial of [original, alternate]) {
+      let next = initial;
+      const demo = await bootJudgeDemo(code, {
+        verify: true,
+        response(rel, raw) {
+          if (rel === "case.json") return next;
+          if (rel !== "verify-manifest.json") return raw;
+          const manifest = JSON.parse(raw);
+          manifest.files["case.json"] = createHash("sha256").update(next).digest("hex");
+          return Buffer.from(JSON.stringify(manifest));
+        },
+      });
+      const btn = demo.el("verify-evidence-btn");
+      const panel = demo.el("verify-evidence-panel");
+      for (next of [original, alternate, original]) {
+        const start = demo.fetchLog.length;
+        btn.focus();
+        btn.dispatch("click");
+        btn.dispatch("click");
+        await until(() => btn.getAttribute("aria-busy") === "false", "verification complete");
+        assert.equal(demo.fetchLog.length - start, 7, "one manifest and six files");
+        if (initial === original && next === original) {
+          assert.equal(panel.getAttribute("data-state"), "verified");
+        } else {
+          assert.equal(panel.getAttribute("data-state"), "inconclusive", code);
+          assert.equal(panel.getAttribute("role"), "alert");
+          assert.match(deepText(panel), reload[code]);
+          assert.ok(!panel.children.some((el) => ["ve-reconcile", "ve-details"].includes(el.className)));
+        }
+      }
+    }
+  }
+});
+
+test("expiry display and receipt must agree with the case build, even after a consistent rehash", async () => {
+  const modified = JSON.parse(fs.readFileSync(path.join(demoDir, "expiry.json"), "utf8"));
+  modified.scenarios[2].improved = 7;
+  const altered = Buffer.from(JSON.stringify(modified));
+  const proofPath = "receipts/expiry-evidence.json";
+  const proof = Buffer.concat([fs.readFileSync(path.join(demoDir, proofPath)), Buffer.from(" ")]);
+  for (const problem of ["initial", "later", "both", "receipt"]) {
+    let initial = true;
+    let retry = false;
+    const demo = await bootJudgeDemo("en", {
+      verify: true,
+      response(rel, raw) {
+        if (retry) return raw;
+        if (rel === "expiry.json" && (problem === "both" || problem === (initial ? "initial" : "later"))) return altered;
+        if (rel === proofPath && problem === "receipt") return proof;
+        if (rel !== "verify-manifest.json" || problem === "initial") return raw;
+        const manifest = JSON.parse(raw);
+        const receipt = problem === "receipt";
+        manifest.files[receipt ? proofPath : "expiry.json"] = createHash("sha256").update(receipt ? proof : altered).digest("hex");
+        return Buffer.from(JSON.stringify(manifest));
+      },
+    });
+    initial = false;
+    const panel = demo.el("verify-evidence-panel");
+    const host = demo.el("expiry-compare");
+    const btn = demo.el("verify-evidence-btn");
+    const check = async () => {
+      const first = demo.fetchLog.length;
+      btn.dispatch("click");
+      await until(() => btn.getAttribute("aria-busy") === "false", "completed verification");
+      assert.equal(demo.fetchLog.length - first, 7);
+      return panel.getAttribute("data-state");
+    };
+    assert.equal(await check(), "inconclusive", problem);
+    assert.match(deepText(panel), /expiry/i);
+    assert.equal(panel.getAttribute("role"), "alert");
+    retry = true;
+    if (problem === "initial" || problem === "both") {
+      assert.ok(!host.children.some((x) => x.className === "exp-table"));
+      const error = host.children.find((x) => x.className === "exp-error");
+      error.children.find((x) => x.className === "exp-retry").dispatch("click");
+      await until(() => host.children.some((x) => x.className === "exp-table"), "retry shows the pinned table");
+    }
+    assert.equal(await check(), "verified", problem);
+  }
+});
+
+async function arriveAtPlan({ hash = "#paired-plan", type = "navigate", top = 850, action } = {}) {
+  const events = new EventTarget();
+  const frames = [];
+  const demo = await bootJudgeDemo("en", {
+    hash,
+    setup(sandbox, get) {
+      Object.assign(sandbox.window, {
+        performance: { getEntriesByType: () => [{ type }] },
+        scrollY: 0,
+        innerHeight: 720,
+        addEventListener: events.addEventListener.bind(events),
+        removeEventListener: events.removeEventListener.bind(events),
+        requestAnimationFrame: (callback) => frames.push(callback),
+      });
+      get("paired-heading").getBoundingClientRect = () => ({ top, bottom: top + 105, height: 105 });
+    },
+  });
+  await until(() => !!demo.el("paired-preview").textContent, "paired plan reveal");
+  if (action) events.dispatchEvent(new Event(action));
+  while (frames.length) frames.shift()();
+  return demo;
+}
+
+test("the paired fragment reveals a clipped summary once, without focus or disclosure changes", async () => {
+  for (const top of [850, 690]) {
+    const demo = await arriveAtPlan({ top });
+    assert.deepEqual(focusState.scrolls, ["paired-plan"]);
+    assert.equal(demo.el("paired-plan").open, false);
+    assert.equal(focusState.active, focusState.body);
+    demo.setLanguage("es");
+    assert.deepEqual(focusState.scrolls, ["paired-plan"]);
+    assert.equal(demo.fetchLog.filter((url) => url.endsWith("paired-promises.json")).length, 1);
+  }
+});
+
+test("ordinary entry, restoration, an already visible summary or intervening input keep their position", async () => {
+  for (const options of [
+    { hash: "" }, { hash: "#expiry-compare" }, { type: "reload" }, { type: "back_forward" }, { top: 80 },
+    ...["pointerdown", "wheel", "touchstart", "keydown", "focusin", "hashchange", "popstate", "pagehide", "scroll"]
+      .map((action) => ({ action })),
+  ]) {
+    await arriveAtPlan(options);
+    assert.deepEqual(focusState.scrolls, [], JSON.stringify(options));
+  }
+});
+
+test("listing shortcut follows the verified Strict target, including language and policy changes", async () => {
+  let resume;
+  const gate = new Promise(resolve => { resume = resolve; });
+  const demo = await bootJudgeDemo("en", { response: async (file, bytes) => {
+    if (file === "receipts/paired-promises.json") await gate;
+    return bytes;
+  }});
+  const jump = demo.el("paired-jump");
+  assert.equal(jump.getAttribute("href"), null);
+  assert.equal(demo.el("paired-wait").getAttribute("data-current"), "true");
+  resume();
+  await until(() => jump.getAttribute("href") === "#paired-plan", "verified entry");
+  for (const { code } of LANGUAGES) {
+    demo.setLanguage(code);
+    assert.equal(jump.textContent, demo.el("paired-title").textContent.split(" · ")[0]);
+    assert.equal(demo.el("paired-plan").hidden, false);
+    clickPolicy(demo, "inclusive");
+    assert.equal(jump.getAttribute("href"), null);
+    assert.equal(demo.el("plan-entry").hidden, true);
+    clickPolicy(demo, "strict");
+    assert.equal(jump.getAttribute("href"), "#paired-plan");
+  }
+});
+
+test("listing shortcut explains an unverified receipt and cannot point to a hidden plan", async () => {
+  const demo = await bootJudgeDemo("en", { response: (file, bytes) =>
+    file === "receipts/paired-promises.json" ? Buffer.concat([bytes, Buffer.from(" ")]) : bytes });
+  const problem = demo.el("paired-failed");
+  await until(() => problem.getAttribute("data-current") === "true", "unverified notice");
+  for (const { code } of LANGUAGES) {
+    demo.setLanguage(code);
+    assert.ok(problem.textContent);
+    assert.equal(demo.el("paired-jump").getAttribute("href"), null);
+    assert.equal(demo.el("paired-plan").hidden, true);
+  }
+});
+
+test("entry opens once on unmodified activation and leaves browser navigation alone", async () => {
+  const frames = [];
+  let here;
+  const demo = await bootJudgeDemo("en", { setup(env) {
+    here = env.location;
+    env.window.requestAnimationFrame = cb => frames.push(cb);
+  }});
+  const link = demo.el("paired-jump"), panel = demo.el("paired-plan");
+  await until(() => link.getAttribute("href") === "#paired-plan", "verified link");
+  const activate = opts => link.dispatch("click", { button: 0, isTrusted: true, ...opts });
+  assert.equal(frames.length, 0);
+  for (const opts of [{ button: 1 }, { ctrlKey: true }, { metaKey: true }, { altKey: true },
+    { shiftKey: true }, { defaultPrevented: true }, { isTrusted: false }]) activate(opts);
+  assert.equal(frames.length, 0);
+  activate({});
+  assert.equal(frames.length, 1);
+  here.hash = "#native-proof";
+  frames.shift()();
+  assert.equal(panel.open, false);
+  here.hash = "#paired-plan";
+  activate({});
+  demo.el("lang-select").focus();
+  frames.shift()();
+  assert.equal(focused(), "lang-select");
+  assert.equal(panel.open, false);
+  link.focus();
+  activate({});
+  clickPolicy(demo, "inclusive");
+  frames.shift()();
+  assert.equal(panel.open, false);
+  clickPolicy(demo, "strict");
+  link.focus();
+  activate({ detail: 0 });
+  frames.shift()();
+  assert.equal(panel.open, true);
+  assert.equal(focused(), "paired-heading");
+});
+
+test("entry stylesheet and secondary fallback ship with the page", () => {
+  const html = fs.readFileSync(path.join(demoDir, "index.html"), "utf8");
+  assert.match(html, /<a id="paired-jump" class="btn-secondary">/);
+  assert.match(html, /<link rel="stylesheet" href="\.\/plan-entry\.css">/);
+  const css = fs.readFileSync(path.join(demoDir, "plan-entry.css"), "utf8");
+  assert.match(css, /#paired-jump\s*\{[^}]*min-height:\s*44px/);
+  assert.match(css, /#paired-jump:focus-visible/);
 });

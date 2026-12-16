@@ -7,13 +7,12 @@ matches. Otherwise the reviewer gets the minimal unavailable card and no dashboa
 """
 from copy import deepcopy
 from datetime import timedelta
-from hashlib import sha256
 import json
 import logging
 
 from rushproof.triage import json_sha256
-from scripts.humidity_weather import MINIMUM_DURATION, analyze, timestamp
-from scripts.native_humidity_advisory import STATION, WAREHOUSE, regional_issue
+from scripts.humidity_weather import MINIMUM_DURATION
+from scripts.native_humidity_advisory import STATION, WAREHOUSE, read_weather_replay, regional_issue, weather_envelope
 from scripts.native_supplier_kpi import IRIS
 
 LOGGER = logging.getLogger(__name__)
@@ -28,13 +27,7 @@ def unavailable():
 
 def replay_facts():
     """What a verified card must state, recomputed from the checksummed local replay."""
-    folder = IRIS.parent / "weather"
-    origin = json.loads((folder / "provenance.json").read_text(encoding="utf-8"))
-    raw = (folder / "kmdt-historical-local-replay.json").read_bytes()
-    digest = sha256(raw).hexdigest()
-    if digest != origin["reduced_sha256"] or origin["station_url"] != STATION:
-        raise ValueError("Local weather replay differs from its provenance")
-    weather = analyze(json.loads(raw), timestamp(origin["adapter_as_of_utc"]))
+    weather, digest = read_weather_replay(IRIS.parent / "weather")
     if weather["advisory"] is not True:
         raise ValueError("The local weather replay has no advisory")
     issue = regional_issue(weather)
@@ -86,12 +79,17 @@ def checked(card, dashboard):
     """Validate once and detach the response from the source queue."""
     if not isinstance(card, dict):
         return unavailable(), None
-    if card.get("state") != "verified":
-        # A negative signal cannot also supply evidence of an open weather issue.
-        if card.get("state") == "no_advisory" and "receipt" not in card and "kpi" not in card:
-            return deepcopy(card), None
+    if card.get("state") not in ("verified", "no_advisory"):
         return unavailable(), None
     try:
+        if card["state"] == "no_advisory":
+            # Absence of a receipt alone cannot refute a positive, stale or incomplete replay.
+            weather, _ = read_weather_replay(IRIS.parent / "weather")
+            expected = weather_envelope(weather)
+            if card == expected:
+                return expected, None
+            LOGGER.warning("Saved negative humidity card differs from replay; serving it as unavailable")
+            return unavailable(), None
         facts = replay_facts()
         valid = card_matches(card, facts)
     except (OSError, ValueError, LookupError, TypeError, AttributeError, OverflowError, RecursionError) as exc:

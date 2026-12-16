@@ -889,3 +889,230 @@ test('evidence list: a late rule updates citations without overwriting a deliber
   assert.equal(nodes[0].children[1].children[0].textContent, 'Used by fixed rule');
   assert.equal(nodes[2].children[1].children.length, 0);
 });
+
+async function auditLiveResponse(change, pinned = true) {
+  const scenario = makeScenario('50e1fd5c', 'PART001');
+  if (!pinned) delete scenario.frozen_lot_check;
+  const actual = { ...makeLotPayload('PART001'), ...change };
+  const { byId, downloads } = createTriageHarness(async url => {
+    if (url.startsWith('/api/scenarios')) return jsonResponse(200, { scenarios: [scenario], snapshot: { as_of: '2026-12-11' } });
+    if (url.startsWith('/api/triage/priority')) return jsonResponse(200, makeDeterministic('50e1fd5c'));
+    if (url.startsWith('/api/lot')) return jsonResponse(200, actual);
+    throw new Error('Unexpected URL: ' + url);
+  });
+  await flushMicrotasks();
+  const { receipt: result } = await exported(byId, downloads);
+  return { result, failed: byId.get('decision-section').dataset.lotCheckFailed };
+}
+
+for (const pinned of [true, false]) {
+  const label = pinned ? 'with frozen evidence' : 'without frozen evidence';
+  for (const [name, change] of Object.entries({
+    boundary: { expires_on: '2027-01-12' },
+    expired: { expires_on: '2026-12-28' },
+    calendar: { expires_on: '2027-02-29' },
+    cutoff: { cutoff_exclusive: '2027-01-11' },
+    date: { ship_by: '2026-12-21' },
+    item: { sku: 'PART002' },
+    warehouse: { warehouse: 'WH-2' },
+    fractional: { quantity: 1.5 },
+    unsafe: { quantity: 9007199254740992 },
+    inconsistent: { status: 'no_eligible_lot' },
+  })) {
+    test('SCO lot refusal ' + name + ' ' + label, async () => {
+      const { result, failed } = await auditLiveResponse(change, pinned);
+      assert.equal(failed, 'true');
+      assert.equal(result.sco_lot_check_status, 'failed');
+      assert.equal(result.sco_lot_check, null);
+    });
+  }
+  for (const [name, change] of Object.entries({
+    thresholdPlusOne: { expires_on: '2027-01-13' },
+    empty: { status: 'no_eligible_lot', lot_id: null, expires_on: null, quantity: null },
+    unchanged: {},
+  })) {
+    test('SCO lot response ' + name + ' ' + label, async () => {
+      const { result, failed } = await auditLiveResponse(change, pinned);
+      assert.equal(failed, undefined);
+      assert.equal(result.sco_lot_check_status, 'received');
+      assert.deepEqual(result.sco_lot_check, { ...makeLotPayload('PART001'), ...change });
+    });
+  }
+}
+
+for (const [label, top, fromKeyboard, moveAway, expected, replyBottom, interrupted, clicks, initial] of [
+  ['answer under the bar', 220, true, false, 20, 600],
+  ['tall answer preserves the whole button', 220, true, false, 93, 960],
+  ['manual scroll takes precedence', 720, true, false, null, 1200, true],
+  ['pointer with no native focus', 680, false, false, 460, 960, false, 1, 'body'],
+  ['pointer with previous field focused', 680, false, false, 460, 960, false, 1, 'lot-sku'],
+  ['no native focus after manual wheel', 680, false, false, null, 960, true, 1, 'body'],
+  ['focus left the original field', 680, false, true, null, 960, false, 1, 'lot-sku'],
+  ['a new focus after a body click', 680, false, true, null, 960, false, 1, 'body'],
+  ['pointer keeps the button still across a card update', 680, true, false, 460, 960, false, 1],
+  ['manual scroll cancels pointer compensation', 680, true, false, null, 960, true, 1],
+  ['pointer on keyboard-focused retry', 220, true, false, null, 620, false, 1],
+  ['pointer does not reveal the answer', 220, false, false, null, 620],
+  ['header hides the beginning', -2, true, false, -129],
+  ['bottom bar covers the end', 452, true, false, 50],
+  ['already visible', 220, true, false, null],
+  ['pointer input', -2, false, false, null],
+  ['focus moved during the read', -2, true, true, null],
+]) {
+  test('lot retry focus after a valid reply: ' + label, async () => {
+    const next = makeDeferred(), scenario = makeScenario('50e1fd5c', 'PART001');
+    const moves = [], input = new EventTarget();
+    let calls = 0;
+    const { byId, document } = createTriageHarness(async url => {
+      if (url.startsWith('/api/scenarios')) return jsonResponse(200, { scenarios: [scenario] });
+      if (url.startsWith('/api/triage/priority')) return jsonResponse(200, makeDeterministic(scenario.id));
+      if (url.startsWith('/api/lot')) return ++calls === 1 ? jsonResponse(503, {}) : next.promise;
+      throw new Error('Unexpected URL: ' + url);
+    }, { globals: { addEventListener: input.addEventListener.bind(input), innerHeight: 720, scrollBy: opts => moves.push(opts.top) } });
+    await flushMicrotasks();
+    const retry = byId.get('btn-check-lot');
+    document.querySelector('.topbar').getBoundingClientRect = () => ({ height:123, bottom:123 });
+    document.querySelector('.rp-tabbar').getBoundingClientRect = () => ({ height:136, top:584 });
+    retry.matches = selector => selector === ':focus-visible' && fromKeyboard;
+    retry.getBoundingClientRect = () => ({ top:220, bottom:398, height:178 });
+    const startFocus = initial === 'body' ? document.body : initial ? byId.get(initial) : retry;
+    startFocus.focus();
+    retry.dispatch('click', { detail: clicks ?? 0 });
+    byId.get('lot-query-form').dispatch('submit');
+    if (interrupted) input.dispatchEvent(new Event('wheel'));
+    if (replyBottom) byId.get('lot-res-status').getBoundingClientRect = () => ({ bottom:replyBottom });
+    if (moveAway) byId.get('btn-show-why').focus();
+    retry.getBoundingClientRect = () => ({ top, bottom:top+178, height:178 });
+    next.resolve(jsonResponse(200, makeLotPayload('PART001')));
+    await flushMicrotasks();
+    assert.equal(calls, 2);
+    assert.deepEqual(moves, expected === null ? [] : [expected]);
+    assert.equal(document.activeElement, moveAway ? byId.get('btn-show-why') : startFocus);
+  });
+}
+
+test('retry at the strict expiry boundary preserves a prior change only as history', async () => {
+  const scenario = makeScenario('50e1fd5c', 'PART001');
+  const previous = { ...scenario.frozen_lot_check, quantity: 9 };
+  const invalid = { ...scenario.frozen_lot_check, expires_on: previous.cutoff_exclusive };
+  const waiting = makeDeferred();
+  let calls = 0;
+  const { byId, downloads } = createTriageHarness(async url => {
+    if (url.startsWith('/api/scenarios')) return jsonResponse(200, { scenarios:[scenario] });
+    if (url.startsWith('/api/triage/priority')) return jsonResponse(200, makeDeterministic(scenario.id));
+    if (url.startsWith('/api/lot')) return ++calls === 1 ? jsonResponse(200, previous) : waiting.promise;
+    throw new Error('Unexpected URL: ' + url);
+  });
+  await flushMicrotasks();
+  const first = (await exported(byId, downloads)).receipt;
+  assert.equal(first.sco_lot_snapshot_comparison.observation, 'current');
+  byId.get('lot-query-form').dispatch('submit');
+  byId.get('lot-query-form').dispatch('submit');
+  for (const state of ['pending', 'failed']) {
+    if (state === 'failed') {
+      waiting.resolve(jsonResponse(200, invalid));
+      await flushMicrotasks();
+    }
+    const { receipt } = await exported(byId, downloads);
+    assert.equal(receipt.sco_lot_check_status, state);
+    assert.equal(receipt.sco_lot_check, null);
+    assert.equal(receipt.sco_lot_snapshot_comparison.observation, 'last_verified');
+    assert.deepEqual(receipt.sco_lot_snapshot_comparison.observed_lot_check, previous);
+    assert.equal(receipt.operator_guidance.release_allowed, false);
+    assert.equal(receipt.operator_guidance.plan_action, 'rebuild_pick_plan');
+    assert.match(byId.get('lot-freshness-banner').textContent, /last verified/i);
+    assert.notEqual(byId.get('lot-res-qty').textContent, String(previous.quantity));
+  }
+  assert.equal(calls, 2);
+});
+
+async function savedStock(change = () => {}, overrideField = null) {
+  const sc = makeScenario('50e1fd5c', 'PART001');
+  const actual = makeLotPayload('PART001');
+  const part = {
+    sku: 'PART001', required: 2, eligible_after_allocation: 0,
+    eligible_at_origin: 70, held_by_other_orders: 70, short_after_allocation: 2,
+  };
+  sc.certificate = {
+    order_id: sc.id, ship_by: actual.ship_by, min_shelf_life_days: 21,
+    expiry_cutoff_exclusive: actual.cutoff_exclusive, components: [part],
+  };
+  change({ sc, actual, part });
+  const { byId } = createTriageHarness(async url => {
+    if (url.startsWith('/api/scenarios')) return jsonResponse(200, { scenarios: [sc], snapshot: { as_of: '2026-12-11' } });
+    if (url.startsWith('/api/triage/priority')) return jsonResponse(200, makeDeterministic(sc.id));
+    if (url.startsWith('/api/lot')) {
+      if (overrideField) {
+        await Promise.resolve();
+        byId.get(overrideField[0]).value = overrideField[1];
+      }
+      return jsonResponse(200, actual);
+    }
+    throw new Error('Unexpected URL: ' + url);
+  });
+  await flushMicrotasks();
+  return { message: byId.get('lot-res-status').textContent, badge: byId.get('lot-status-badge').className,
+    qty: byId.get('lot-res-qty').textContent, saved: byId.get('lot-res-pick-plan').textContent };
+}
+
+test('lot result separates physical stock from unallocated stock in the saved order', async () => {
+  const answer = await savedStock();
+  assert.equal(answer.qty, '10');
+  assert.equal(answer.saved, '0');
+  assert.match(answer.message, /^0 units free in the saved plan/);
+  assert.match(answer.badge, /badge-warn/);
+});
+
+test('a rejected lot query states the exclusive date without suggesting a pick', async () => {
+  const answer = await savedStock(({sc, actual}) => {
+    Object.assign(actual, { status: 'no_eligible_lot', lot_id: null, expires_on: null, quantity: null });
+    sc.frozen_lot_check = { ...actual };
+    Object.assign(sc.certificate.components[0], { eligible_at_origin: 0, held_by_other_orders: 0 });
+  });
+  assert.match(answer.message, /after 2027-01-12/);
+  assert.match(answer.badge, /badge-warn/);
+});
+
+for (const [reason, change] of Object.entries({
+  'another lot': ({actual}) => { actual.lot_id = 'LOT-NEW'; },
+  'changed quantity': ({actual}) => { actual.quantity++; },
+  'changed expiration': ({actual}) => { actual.expires_on = '2027-02-02'; },
+  'no capture': ({sc}) => { delete sc.frozen_lot_check; },
+  'duplicate SKU': ({sc, part}) => { sc.certificate.components.push({...part}); },
+  'wrong SKU': ({part}) => { part.sku = 'PART099'; },
+  'another order': ({sc}) => { sc.certificate.order_id = 'order-B'; },
+  'different ship date': ({sc}) => { sc.certificate.ship_by = '2026-12-21'; },
+  'another cutoff': ({sc}) => { sc.certificate.expiry_cutoff_exclusive = '2027-01-13'; },
+  'inclusive rule': ({sc}) => { sc.certificate.min_shelf_life_days = 20; },
+  'positive units': ({part}) => { part.eligible_after_allocation = 1; },
+  'boolean zero': ({part}) => { part.eligible_after_allocation = false; },
+  'empty requirement': ({part}) => { part.required = 0; },
+  'changed reserve': ({part}) => { part.held_by_other_orders = 60; },
+  'shortfall mismatch': ({part}) => { part.short_after_allocation = 1; },
+  'inconsistent physical quantity': ({part}) => { part.eligible_at_origin = part.held_by_other_orders = 9; },
+})) {
+  test('do not infer zero unallocated stock with ' + reason, async () => {
+    const answer = await savedStock(change);
+    assert.doesNotMatch(answer.message, /0 units free/);
+  });
+}
+
+test('physical 12 instead of 10 does not confirm any unallocated units', async () => {
+  const answer = await savedStock(({actual}) => {actual.quantity = 12;});
+  assert.equal(answer.qty, '12');
+  assert.match(answer.message, /Free stock unconfirmed/);
+  assert.match(answer.badge, /badge-warn/);
+});
+
+for (const field of [['lot-sku', 'PART004'], ['lot-warehouse', 'OTHER'], ['lot-as-of', '2026-12-23']]) {
+  test('a stale ' + field[0] + ' cannot present availability or validity for another query', async () => {
+    const answer = await savedStock(({ sc, part }) => {
+      sc.certificate.components.push({ ...part, sku: 'PART004' });
+      Object.assign(part, { eligible_after_allocation: 1, held_by_other_orders: 69, short_after_allocation: 1 });
+    }, field);
+    assert.equal(answer.message, 'Unavailable');
+    assert.match(answer.badge, /badge-err/);
+    assert.equal(answer.saved, 'Unavailable');
+    assert.equal(answer.qty, 'None');
+  });
+}

@@ -629,10 +629,21 @@
   top: -4px;
   bottom: -4px;
   left: 3%;
-  width: 7px;
-  transform: skewX(-12deg);
-  border-inline: 1.5px solid var(--rp-ink-soft, #57534e);
-  background: var(--rp-surface, #fff);
+  width: 5px;
+  transform: skewX(-18deg);
+  border-inline: 2px solid var(--rp-surface, #fff);
+  pointer-events: none;
+}
+
+.rp-scale-offset::before {
+  content: "";
+  display: inline-block;
+  width: 4px;
+  height: .9em;
+  transform: skewX(-18deg);
+  border-inline: 2px solid currentColor;
+  margin-inline: .3em .65em;
+  vertical-align: -.08em;
 }
 
 .rp-cmp-delta {
@@ -689,6 +700,67 @@
   margin: 0;
   color: var(--rp-ink-soft, #57534e);
   font-size: 0.82rem;
+}
+
+/* Truncated-axis dot markers (circle for FEFO, square for RushProof); keep filled bars when origin is zero. */
+.rp-cmp:has(.rp-cmp-break) .rp-cmp-track {
+  height: 24px;
+  background: none;
+  margin-block: 0;
+}
+
+.rp-cmp:has(.rp-cmp-break) .rp-cmp-track::before {
+  content: "";
+  position: absolute;
+  inset: 50% 0 auto;
+  border-top: 1px solid var(--rp-ink-soft, #57534e);
+}
+
+.rp-cmp:has(.rp-cmp-break) .rp-cmp-bar {
+  color: var(--rp-ink-soft, #57534e);
+  background: none;
+  animation: none;
+}
+
+.rp-cmp:has(.rp-cmp-break) .rp-cmp-bar-plan {
+  color: var(--rp-accent, #2c5e4f);
+}
+
+.rp-cmp:has(.rp-cmp-break) .rp-cmp-bar::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 100%;
+  width: 15px;
+  height: 15px;
+  box-sizing: border-box;
+  transform: translate(-50%, -50%);
+  border: 3px solid currentColor;
+  border-radius: 50%;
+  background: var(--rp-surface, #fff);
+}
+
+.rp-cmp:has(.rp-cmp-break) .rp-cmp-bar-plan::after {
+  border-radius: 3px;
+  background: currentColor;
+}
+
+.rp-cmp:has(.rp-cmp-break) .rp-cmp-break {
+  top: 5px;
+  bottom: 5px;
+  border-color: var(--rp-ink-soft, #57534e);
+  background: var(--rp-surface, #fff);
+}
+
+@media (forced-colors: active) {
+  .rp-cmp:has(.rp-cmp-break) .rp-cmp-bar::after {
+    border-color: CanvasText;
+    background: Canvas;
+  }
+
+  .rp-cmp:has(.rp-cmp-break) .rp-cmp-bar-plan::after {
+    background: CanvasText;
+  }
 }
 
 @media (min-width: 760px) {

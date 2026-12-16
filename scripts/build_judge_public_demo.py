@@ -150,11 +150,21 @@ def build(snapshot, context):
 
 def check(case, receipts):
     """Every case.json total must be the one in its receipt; the receipts must be internally intact."""
-    if [entry["id"] for entry in case["policies"]] != [policy[0] for policy in POLICIES]:
+    entries = case.get("policies")
+    if not isinstance(entries, list) or len(entries) != len(POLICIES):
         raise ValueError("case.json must list the strict and inclusive policies in that order")
     protected = None
-    for entry in case["policies"]:
-        receipt = receipts[entry["id"]]
+    for entry, (name, cutoff, accept_day_21) in zip(entries, POLICIES):
+        receipt = receipts[name]
+        # The exposed minimum is 21 for both rules. Only the allocator offset differs.
+        policy = receipt.get("policy")
+        for origin, fields in (("case", entry), ("receipt", policy)):
+            if (not isinstance(fields, dict) or fields.get("id") != name
+                    or type(fields.get("minimum_days")) is not int or fields["minimum_days"] != 21
+                    or fields.get("accept_day_21") is not accept_day_21):
+                raise ValueError(f"{name}: inconsistent shelf-life policy in {origin}")
+        if policy.get("allocator_rule") != f"expires_on > ship_by + {cutoff} days":
+            raise ValueError(f"{name}: receipt allocator rule differs from policy")
         body = {k: v for k, v in receipt.items() if k != "receipt_sha256"}
         if json_sha256(body) != receipt["receipt_sha256"] or entry["receipt_sha256"] != receipt["receipt_sha256"]:
             raise ValueError(f"{entry['id']}: receipt fingerprint mismatch")

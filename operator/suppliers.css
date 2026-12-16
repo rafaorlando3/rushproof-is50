@@ -663,3 +663,187 @@ html[data-rp-theme="night"] #supplier-simulate-plan {
   #case-verification { margin-bottom: 0.5rem; }
   #supplier-recovery-link { padding-inline: 0.5rem; }
 }
+
+/* Card 1: decorative forecast truck stopping before closed dock (scoped, light/dark, 320px responsive) */
+@keyframes rpSupRouteDraw {
+  0% { stroke-dashoffset: 1; }
+  100% { stroke-dashoffset: 0; }
+}
+
+@keyframes rpSupTruckDrive {
+  0% { transform: translateX(-212px); }
+  100% { transform: translateX(0); }
+}
+
+@keyframes rpSupWheelSpin {
+  0% { transform: rotate(-770deg); }
+  100% { transform: rotate(0deg); }
+}
+
+@keyframes rpSupStopPop {
+  0% { opacity: 0; transform: scale(0.4); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+.rp-sup-truck-stage {
+  --t-surface: var(--rp-surface, #ffffff);
+  --t-surface-2: var(--rp-surface-2, #efebe5);
+  --t-surface-3: var(--rp-line, #dcd8d0);
+  --t-line: var(--rp-line, #c9c3b8);
+  --t-ink: var(--rp-ink, #14231f);
+  --t-muted: var(--rp-ink-soft, #57534e);
+  --t-brand: var(--rp-accent, #0f5c4d);
+  --t-brand-soft: var(--rp-accent-soft, #e3efe9);
+  --t-brand-mid: #6da396;
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  height: auto;
+  border-radius: 10px;
+  background: var(--t-surface);
+  overflow: hidden;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-rp-theme]) .rp-sup-truck-stage {
+    --t-surface: #1c211f;
+    --t-surface-2: #242b28;
+    --t-surface-3: #323c38;
+    --t-line: #495651;
+    --t-ink: #f3f1ec;
+    --t-muted: #b5b0a6;
+    --t-brand: #54b89c;
+    --t-brand-soft: #1f3a33;
+    --t-brand-mid: #3a7c6a;
+  }
+}
+
+.rp-sup-truck-stage .rp-sup-truck-tb { transform-box: fill-box; transform-origin: center; }
+.rp-sup-truck-stage .rp-sup-t-sh { fill: var(--t-line); opacity: 0.45; }
+.rp-sup-truck-stage .rp-sup-t-f-s { fill: var(--t-surface); }
+.rp-sup-truck-stage .rp-sup-t-f-s2 { fill: var(--t-surface-2); }
+.rp-sup-truck-stage .rp-sup-t-f-s3 { fill: var(--t-surface-3); }
+.rp-sup-truck-stage .rp-sup-t-f-ink { fill: var(--t-ink); }
+.rp-sup-truck-stage .rp-sup-t-f-muted { fill: var(--t-muted); }
+.rp-sup-truck-stage .rp-sup-t-f-b { fill: var(--t-brand); }
+.rp-sup-truck-stage .rp-sup-t-f-bs { fill: var(--t-brand-soft); }
+.rp-sup-truck-stage .rp-sup-t-f-bm { fill: var(--t-brand-mid); }
+.rp-sup-truck-stage .rp-sup-t-st { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.rp-sup-truck-stage .rp-sup-t-s-line { stroke: var(--t-line); }
+.rp-sup-truck-stage .rp-sup-t-s-b { stroke: var(--t-brand); }
+.rp-sup-truck-stage .rp-sup-t-s-muted { stroke: var(--t-muted); }
+.rp-sup-truck-stage .rp-sup-t-s-s3 { stroke: var(--t-surface-3); }
+
+.rp-sup-truck-stage[data-truck-motion="playing"] [data-route] {
+  animation-name: rpSupRouteDraw;
+  animation-duration: 650ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation-iteration-count: 1;
+  animation-fill-mode: both;
+}
+
+.rp-sup-truck-stage[data-truck-motion="playing"] [data-truck] {
+  animation-name: rpSupTruckDrive;
+  animation-duration: 1100ms;
+  animation-delay: 80ms;
+  animation-timing-function: cubic-bezier(0.28, 0.9, 0.44, 1);
+  animation-iteration-count: 1;
+  animation-fill-mode: both;
+}
+
+.rp-sup-truck-stage[data-truck-motion="playing"] [data-wheel] {
+  animation-name: rpSupWheelSpin;
+  animation-duration: 1100ms;
+  animation-delay: 80ms;
+  animation-timing-function: cubic-bezier(0.28, 0.9, 0.44, 1);
+  animation-iteration-count: 1;
+  animation-fill-mode: both;
+}
+
+.rp-sup-truck-stage[data-truck-motion="playing"] [data-stop] {
+  animation-name: rpSupStopPop;
+  animation-duration: 500ms;
+  animation-delay: 820ms;
+  animation-timing-function: cubic-bezier(0.34, 1.45, 0.64, 1);
+  animation-iteration-count: 1;
+  animation-fill-mode: both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rp-sup-truck-stage[data-truck-motion="playing"] [data-route],
+  .rp-sup-truck-stage[data-truck-motion="playing"] [data-truck],
+  .rp-sup-truck-stage[data-truck-motion="playing"] [data-wheel],
+  .rp-sup-truck-stage[data-truck-motion="playing"] [data-stop] {
+    animation: none !important;
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    stroke-dashoffset: 0 !important;
+  }
+}
+
+/* The date remains in the row. Only its associated forecast expands. */
+.rp-sup-eta button.rp-forecast-toggle {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  overflow-wrap: anywhere;
+  color: var(--rp-accent);
+  background: transparent;
+  border: 0;
+  padding: 0;
+  min-height: 32px;
+  min-width: 32px;
+  max-width: 100%;
+  align-self: flex-start;
+  font-family: inherit;
+  text-align: start;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: .22em;
+  text-decoration-thickness: 1px;
+  scroll-margin-block-start: calc(var(--rp-topbar-space, 4.5rem) + 10px);
+  scroll-margin-block-end: calc(var(--rp-tabbar-space, 0px) + env(safe-area-inset-bottom, 0px) + 10px);
+}
+.rp-forecast-toggle::after {
+  display: inline-block;
+  content: "";
+  width: .4em;
+  height: .4em;
+  flex: none;
+  margin-inline: .34em .16em;
+
+  border-right: 2px solid;
+  border-bottom: 2px solid;
+  transform: rotate(45deg);
+}
+.rp-forecast-toggle[aria-expanded="true"]::after {
+  transform: rotate(225deg);
+
+}
+.rp-forecast-toggle:focus-visible { outline: var(--rp-focus, 3px solid currentColor); outline-offset: 1px; }
+.rp-forecast-panel[hidden] { display: none; }
+.rp-forecast-panel:not([hidden]) {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: .7rem;
+  align-items: center;
+  padding: .875rem;
+  border: 1px solid var(--rp-line);
+  border-radius: .875rem;
+  background: var(--rp-canvas);
+  color: var(--rp-ink);
+}
+.rp-forecast-panel p { margin: .25rem 0 0; font-size: .9rem; color: var(--rp-ink-soft); }
+.rp-forecast-art {
+  width: 100%;
+  max-width: 320px;
+  aspect-ratio: 8 / 3;
+  overflow: hidden;
+  border-radius: .625rem;
+  justify-self: center;
+}
+.rp-forecast-art svg { margin-top: -12%; }
+@container (min-width: 38rem) {
+  .rp-forecast-panel:not([hidden]) { grid-template-columns: minmax(0, 1fr) minmax(12rem, 18rem); }
+}

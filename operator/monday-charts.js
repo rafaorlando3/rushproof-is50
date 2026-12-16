@@ -204,7 +204,7 @@
     }
     const total = counts.total || 1;
     const items = [
-      ["Open baskets", counts.total, "neutral"],
+      ["Open orders", counts.total, "neutral"],
       ["Complete today", counts.served, "ok"],
     ];
     if (counts.noStock > 0) items.push(["Held by missing stock", counts.noStock, "err"]);
@@ -239,7 +239,7 @@
     const showInbound = c.inbound && !noLines;
     const total = c.total || 1;
     const steps = [
-      { label: t("Open baskets"), hint: t("Every basket in the SCO snapshot."), value: c.total, from: 0, to: c.total, tone: "neutral" },
+      { label: t("Open orders"), hint: t("Every order in the SCO snapshot."), value: c.total, from: 0, to: c.total, tone: "neutral" },
       { label: t("Complete with eligible stock"), hint: t("Every part has a valid unit today."), value: c.served, from: 0, to: c.served, tone: "ok" },
     ];
     // No stock at all is a different problem from stock that loses eligibility by date: separate rows.
@@ -258,7 +258,7 @@
     steps.push({ label: t("Held by competition"), hint: t("Eligible stock already used by earlier orders."), value: -c.competition, from: held, to: held + c.competition, tone: "warn" });
     if (showInbound) {
       steps.push({ label: t("Recoverable with incoming shipments"),
-        hint: t("If arriving lots have {days} days of shelf life. To confirm with the supplier.", { days: assumedLife }),
+        hint: t("If arriving lots expire in {days} days from expected arrival, no delay. To confirm with the supplier.", { days: assumedLife }),
         value: c.recoverable, from: c.served, to: c.served + c.recoverable, tone: "hatch" });
       steps.push({ label: t("On time in the simulation"), hint: t("Complete today plus recoverable, still pending confirmation."),
         value: c.net, from: 0, to: c.net, tone: "soft" });
@@ -281,24 +281,24 @@
     const counts = { total: num(c.total), served: num(c.served), missing: num(c.noStock), expiry: num(c.expiry), competition: num(c.competition) };
     let sentence;
     if (showInbound && noStock > 0) {
-      Object.assign(counts, { recoverable: num(c.recoverable), net: num(c.net) });
-      sentence = t("Open baskets total {total}. Eligible stock covers {served} today. Missing stock blocks {missing}, expiry or late arrival blocks {expiry} and competition blocks {competition}. Incoming shipments could recover {recoverable}, for {net} on time, if the lots arrive with enough shelf life.", counts);
+      Object.assign(counts, { recoverable: num(c.recoverable), net: num(c.net), days: num(assumedLife) });
+      sentence = t("Open orders total {total}. Eligible stock covers {served} today. Missing stock blocks {missing}, expiry or late arrival blocks {expiry} and competition blocks {competition}. Incoming shipments could add {recoverable}, for {net} on time, if arriving lots expire in {days} days from expected arrival with no delay.", counts);
     } else if (noStock > 0) {
-      sentence = t("Open baskets total {total}. Eligible stock covers {served} today. Missing stock blocks {missing}, expiry or late arrival blocks {expiry} and competition blocks {competition}.", counts);
+      sentence = t("Open orders total {total}. Eligible stock covers {served} today. Missing stock blocks {missing}, expiry or late arrival blocks {expiry} and competition blocks {competition}.", counts);
     } else if (showInbound) {
-      Object.assign(counts, { recoverable: num(c.recoverable), net: num(c.net) });
+      Object.assign(counts, { recoverable: num(c.recoverable), net: num(c.net), days: num(assumedLife) });
       sentence = t(knownRule
-        ? "Of {total} open baskets, {served} can be completed with eligible stock today. {expiry} are held by expiry and {competition} by competition. Incoming shipments could recover {recoverable}, for {net} on time, if the lots arrive with enough shelf life."
-        : "Of {total} open baskets, {served} can be completed with eligible stock today. {expiry} are held by expiry or late arrival and {competition} by competition. Incoming shipments could recover {recoverable}, for {net} on time, if the lots arrive with enough shelf life.", counts);
+        ? "Of {total} open orders, {served} can be completed with eligible stock today. {expiry} are held by expiry and {competition} by competition. Incoming shipments could add {recoverable}, for {net} on time, if arriving lots expire in {days} days from expected arrival with no delay."
+        : "Of {total} open orders, {served} can be completed with eligible stock today. {expiry} are held by expiry or late arrival and {competition} by competition. Incoming shipments could add {recoverable}, for {net} on time, if arriving lots expire in {days} days from expected arrival with no delay.", counts);
     } else {
       sentence = t(knownRule
-        ? "Of {total} open baskets, {served} can be completed with eligible stock today. {expiry} are held by expiry and {competition} by competition."
-        : "Of {total} open baskets, {served} can be completed with eligible stock today. {expiry} are held by expiry or late arrival and {competition} by competition.", counts);
+        ? "Of {total} open orders, {served} can be completed with eligible stock today. {expiry} are held by expiry and {competition} by competition."
+        : "Of {total} open orders, {served} can be completed with eligible stock today. {expiry} are held by expiry or late arrival and {competition} by competition.", counts);
     }
     // Chinese sentences end with a full-width stop and take no space before the next one.
     if (noLines) sentence += (/[。！？]$/.test(sentence) ? "" : " ") + t("This simulation has no accepted shipment lines, so check stock and open orders.");
     root.replaceChildren(list, summary(sentence),
-      tableAlternative(t("Basket waterfall"), [t("Step"), t("Baskets")], steps.map((s) => [s.label, num(s.value)])));
+      tableAlternative(t("Order waterfall"), [t("Step"), t("Orders")], steps.map((s) => [s.label, num(s.value)])));
     return true;
   }
 
@@ -649,7 +649,8 @@
 
   // 6. What if: a slider over a precomputed series (shelf life of arriving lots, or delay).
   function renderWhatIf(root, series, options) {
-    const { key, unit, label, caption, startIndex = 0 } = options;
+    const { key, unit, unitOne, label, caption, captionOne, modelDays, startIndex = 0 } = options;
+    const unitFor = (value) => (value === 1 && unitOne ? unitOne : unit);
     const max = Math.max(1, ...series.map((s) => s.baskets_on_time));
     const id = "mc-whatif-" + key;
     const field = el("label", "mc-slider");
@@ -663,7 +664,10 @@
     input.step = "1";
     input.value = String(startIndex);
     const ends = el("span", "mc-slider-ends");
-    ends.append(el("span", "", series[0][key] + " " + unit), el("span", "", series.at(-1)[key] + " " + unit));
+    ends.append(
+      el("span", "", series[0][key] + " " + unitFor(series[0][key])),
+      el("span", "", series.at(-1)[key] + " " + unitFor(series.at(-1)[key]))
+    );
     field.append(input, ends);
     const big = el("p", "mc-big");
     big.setAttribute("aria-live", "polite");
@@ -673,20 +677,24 @@
       const fill = el("span", "mc-bar-fill");
       fill.style.height = Math.max(2, (point.baskets_on_time / max) * 100) + "%";
       fill.setAttribute("aria-hidden", "true");
-      item.append(el("span", "mc-bar-value", num(point.baskets_on_time)), fill, el("span", "mc-bar-label", point[key] + " " + unit));
+      item.append(el("span", "mc-bar-value", num(point.baskets_on_time)), fill, el("span", "mc-bar-label", point[key] + " " + unitFor(point[key])));
       bars.append(item);
     });
     const show = () => {
       const index = Number(input.value);
       const point = series[index];
-      big.replaceChildren(el("strong", "", num(point.baskets_on_time)), el("span", "", t(caption, { value: point[key], unit })));
+      const u = unitFor(point[key]);
+      const cap = point.baskets_on_time === 1 && captionOne ? captionOne : caption;
+      const params = { value: point[key], unit: u, daysUnit: unit };
+      if (modelDays !== undefined) params.days = modelDays;
+      big.replaceChildren(el("strong", "", num(point.baskets_on_time)), el("span", "", t(cap, params)));
       [...bars.children].forEach((bar, i) => bar.classList.toggle("mc-bar-on", i === index));
-      input.setAttribute("aria-valuetext", point[key] + " " + unit + ": " + num(point.baskets_on_time));
+      input.setAttribute("aria-valuetext", point[key] + " " + u + ": " + num(point.baskets_on_time));
     };
     input.addEventListener("input", show);
     show();
     root.replaceChildren(field, big, bars,
-      tableAlternative(label, [label, t("Baskets on time")], series.map((s) => [s[key] + " " + unit, num(s.baskets_on_time)])));
+      tableAlternative(label, [label, t("Orders on time")], series.map((s) => [s[key] + " " + unitFor(s[key]), num(s.baskets_on_time)])));
   }
 
   globalThis.RushProofMondayCharts = { waterfallCounts, shipmentScope, renderKpis, renderWaterfall, renderInbound, renderCurve, renderCliff, renderWhatIf };

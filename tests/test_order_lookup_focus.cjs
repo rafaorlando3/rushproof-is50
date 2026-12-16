@@ -60,6 +60,9 @@ function mount(...responses) {
     if (!nodes.has(id)) nodes.set(id, new Element());
     return nodes.get(id);
   };
+  const lookup = element("order-lookup");
+  lookup.contains = (node) => node === lookup ||
+    [...nodes].some(([id, value]) => id.startsWith("lookup-") && value === node);
   const launcher = element("find-order");
   launcher.href = "/queue.html";
   element("lookup-cause").value = "all";
@@ -223,6 +226,40 @@ test("reopening searches the current queue and retains the entered filter", asyn
   assert.equal(element("lookup-count").textContent, "No orders match. Check the ID or clear the filters.");
   element("lookup-clear").click();
   assert.equal(orderLinks(element)[0].getAttribute("data-order-id"), "new-1");
+});
+
+test("a late close must not take focus back from the next toolbar control", async () => {
+  const {document, element, launcher} = mount(queue(order("one")));
+  const dialog = element("order-lookup");
+  const language = element("language-trigger");
+  launcher.click();
+  await flush();
+
+  // A browser restores focus immediately, then queues the close event.
+  dialog.open = false;
+  launcher.focus();
+  language.focus();
+  dialog.dispatchEvent(new Event("close"));
+  assert.equal(document.activeElement, language);
+});
+
+test("a close without native focus restoration still returns to search", async () => {
+  const {document, element, launcher} = mount(queue(order("one")));
+  launcher.click();
+  await flush();
+  document.activeElement = null;
+  element("order-lookup").close();
+  assert.equal(document.activeElement, launcher);
+});
+
+test("focus left on the dialog itself is restored to the search trigger", async () => {
+  const {document, element, launcher} = mount(queue(order("one")));
+  launcher.click();
+  await flush();
+  const dialog = element("order-lookup");
+  dialog.focus();
+  dialog.close();
+  assert.equal(document.activeElement, launcher);
 });
 
 test("a delayed close and queue reply cannot disrupt a newer open search", async () => {
@@ -520,4 +557,21 @@ test("IS50-BUSCA-2302: Open order accessible name contains the visible label and
     assert.ok(normalize(name).includes(normalize(visible)), `${lang}: "${name}" must contain "${visible}"`);
     assert.ok(name.includes(id), `${lang}: "${name}" must contain the order ID`);
   }
+});
+
+
+test("short labels retain full destinations and never hide ambiguity behind a filter", async () => {
+  const ids = ["deed8888-1234-1234-1234-123456789abc", "12345678-1234-1234-1234-123456789abc", "abcdefab-1234-1234-1234-123456789abc",
+    "ABCDEFAB-9999-1234-1234-123456789abc", "non-uuid"];
+  const { element, launcher } = mount(queue(...ids.map(order)));
+  launcher.click();
+  await flush();
+  const labels = () => element("lookup-results").children.map(row => row.children[0].children[0].textContent);
+  assert.deepEqual(labels(), ["Order deed8888", ...ids.slice(1)]);
+  assert.equal(orderLinks(element)[0].getAttribute("data-order-id"), ids[0]);
+  assert.ok(orderLinks(element)[0].href.includes(ids[0]));
+  const input = element("lookup-query");
+  input.value = ids[2];
+  input.dispatchEvent(new Event("input"));
+  assert.deepEqual(labels(), [ids[2]]);
 });

@@ -1245,3 +1245,70 @@ test("IS50-PROMESSAS-2153 negative: without Web Crypto or on another 131-vs-126 
   assert.equal(diff.element("quantity-alternative").getAttribute("data-original-kept"), null, "different 131-vs-126 plan must not claim original-kept");
   assert.doesNotMatch(diff.element("quantity-alternative-summary").textContent, /\b121\b|\b123\b/);
 });
+
+// IS50-QUANTIDADES-1155: name both verified simulated quantities in the single-sentence summary
+// when both fit or both retain the plan (without alternative), while preserving safe fallback and 4 locales.
+function equalOutcomeDeck(minQty, fullQty, outcome) {
+  const deck = sealedReceipt();
+  deck.deficit_units = minQty;
+  deck.native_lead.quantity = fullQty;
+  const template = outcome === "recoverable" ? deck.scenarios[0] : deck.scenarios[1];
+  const lot0 = template.simulation.proposal.lot;
+  deck.scenarios = [
+    sealedEntry(template, "minimum_receipt",
+      receiptProposal("minimum_receipt", "minimum_receipt", minQty, lot0.available_on, lot0.expires_on), outcome),
+    sealedEntry(template, "full_quantity",
+      receiptProposal("full_quantity", "full_quantity", fullQty, lot0.available_on, lot0.expires_on), outcome),
+  ];
+  const {as_of, deficit_units, expiry_cutoff_exclusive, order_id, ship_by, sku, snapshot_sha256} = deck;
+  const native_lead = Object.fromEntries(Object.entries(deck.native_lead).sort());
+  const facts = {as_of, deficit_units, expiry_cutoff_exclusive, native_lead, order_id, ship_by, sku, snapshot_sha256};
+  deck.evidence_sha256 = require("node:crypto").createHash("sha256").update(JSON.stringify(facts)).digest("hex");
+  return deck;
+}
+
+test("IS50-QUANTIDADES-1155: verified same-outcome comparison names both quantities (3 and 260) and falls back safely without Web Crypto", async () => {
+  const bothFit = equalOutcomeDeck(3, 260, "recoverable");
+  const fitVerified = boot("?order_id=" + bothFit.order_id, inboundResponse(bothFit), {crypto: testCrypto});
+  await new Promise(setImmediate);
+  assert.equal(fitVerified.element("quantity-alternative").hidden, true);
+  assert.equal(fitVerified.element("quantity-description").textContent,
+    "Keep the basket on hold. The basket fits in simulation with either 3 or 260 units.");
+  assert.doesNotMatch(fitVerified.element("quantity-description").textContent, /263|received|dispatch|\u2014/i);
+
+  const fitUnverified = boot("?order_id=" + bothFit.order_id, inboundResponse(bothFit), {crypto: undefined});
+  await new Promise(setImmediate);
+  assert.equal(fitUnverified.element("quantity-description").textContent,
+    "Keep the basket on hold. The basket fits with both simulated quantities.");
+
+  const bothBlocked = equalOutcomeDeck(3, 260, "blocked");
+  const blockedVerified = boot("?order_id=" + bothBlocked.order_id, inboundResponse(bothBlocked), {crypto: testCrypto});
+  await new Promise(setImmediate);
+  assert.equal(blockedVerified.element("quantity-alternative").hidden, true);
+  assert.equal(blockedVerified.element("quantity-description").textContent,
+    "Keep the basket on hold. Both simulated quantities (3 or 260 units) keep the existing plan.");
+
+  const blockedUnverified = boot("?order_id=" + bothBlocked.order_id, inboundResponse(bothBlocked), {crypto: undefined});
+  await new Promise(setImmediate);
+  assert.equal(blockedUnverified.element("quantity-description").textContent,
+    "Keep the basket on hold. Both simulated quantities keep the existing plan.");
+});
+
+test("IS50-QUANTIDADES-1155: new same-outcome summary strings are translated in all 4 languages without em dashes", () => {
+  const msgCtx = { globalThis: {} };
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../operator/messages.js"), "utf8"), msgCtx);
+  const dict = msgCtx.globalThis.HolidayRushMessages;
+  for (const key of [
+    "The basket fits in simulation with either {minimum} or {full} units.",
+    "Both simulated quantities ({minimum} or {full} units) keep the existing plan.",
+  ]) {
+    assert.doesNotMatch(key, /\u2014/);
+    const entry = dict[key];
+    assert.ok(Array.isArray(entry) && entry.length === 3, key);
+    for (const translated of entry) {
+      assert.equal(typeof translated, "string");
+      assert.ok(translated.includes("{minimum}") && translated.includes("{full}"), translated);
+      assert.doesNotMatch(translated, /\u2014/, translated);
+    }
+  }
+});

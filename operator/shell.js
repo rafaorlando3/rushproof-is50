@@ -9,6 +9,12 @@
 
   const SVG = "http://www.w3.org/2000/svg";
   const ICONS = {
+    close: "M6 6l12 12M18 6 6 18",
+    calendar: "M4 5h16v16H4zM4 10h16M8 3v4M16 3v4M8 14h3M8 17h6",
+    droplet: "M12 2C9 7 5 11 5 15a7 7 0 1 0 14 0c0-4-4-8-7-13ZM9 15q0 3 3 3",
+    receipt: "M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6m-6 4h4",
+    download: "M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5",
+    chart: "M4 4v16h17M8 16v-4m5 4V7m5 9V4",
     guided: "M5 12h14M13 6l6 6-6 6",
     orders: "M4 6h16M4 12h16M4 18h10",
     suppliers: "M3 7h11v9H3zM14 10h4l3 3v3h-7M7 19a1.5 1.5 0 1 0 0-.01M17 19a1.5 1.5 0 1 0 0-.01",
@@ -31,11 +37,11 @@
     { key: "simulate", label: "Simulations", short: "Simulate", href: "/recovery.html", match: (p) => p === "/recovery.html" },
   ];
   const MORE = [
-    { label: "Monday panel", href: "/monday.html" },
-    { label: "Public cases", href: "/public-cases.html" },
-    { label: "Warehouse humidity", href: "/humidity.html" },
-    { label: "Check receiving for all orders", href: "/recovery.html#receiving-horizon" },
-    { label: "Review build and stock snapshot", href: "/api/reviewer-build" },
+    { label: "Monday panel", symbol: "calendar", href: "/monday.html" },
+    { label: "Public cases", symbol: "chart", href: "/public-cases.html" },
+    { label: "Warehouse humidity", symbol: "droplet", href: "/humidity.html" },
+    { label: "Check receiving for all orders", symbol: "suppliers", href: "/recovery.html#receiving-horizon" },
+    { label: "Review build and stock snapshot", symbol: "receipt", href: "/api/reviewer-build" },
   ];
 
   function icon(name) {
@@ -107,6 +113,51 @@
     });
   }
 
+  function closeOnLeave(menu) {
+    const closeIfOutside = (target) => {
+      if (!menu.open || menu.contains(target)) return;
+      menu.open = false;
+    };
+    page.addEventListener("focusin", (event) => {
+      if (event.target === page.body || event.target === page.documentElement) return;
+      closeIfOutside(event.target);
+    });
+    page.addEventListener("click", (event) => closeIfOutside(event.target));
+  }
+
+  const moreMenus = [];
+  let moreFocus = null;
+
+  function shown(menu) {
+    const box = menu.querySelector("summary").getBoundingClientRect();
+    return box.width > 0 && box.height > 0;
+  }
+
+  // A layout switch can reset activeElement to body before ResizeObserver runs.
+  // Move only an open More menu, matching its destination independently of language.
+  function settleMoreMenus() {
+    const source = moreMenus.find(menu => menu.open && !shown(menu));
+    if (!source || !page.hasFocus()) return;
+    const host = moreMenus.find(shown);
+    if (!host) return;
+    source.open = false;
+    if (!moreFocus || !source.contains(moreFocus)) return;
+    const href = moreFocus.getAttribute("href");
+    const target = href
+      ? [...host.querySelectorAll("a.rp-more-link")].find(link => link.getAttribute("href") === href)
+      : host.querySelector("summary");
+    if (!target) return;
+    host.open = true;
+    target.focus();
+  }
+
+  page.addEventListener("focusin", (event) => {
+    const target = event.target;
+    if (target === page.body || target === page.documentElement) return;
+    moreFocus = target.closest?.(".rp-more") ? target : null;
+  });
+  globalThis.addEventListener?.("focus", settleMoreMenus);
+
   function moreMenu(variant) {
     const details = el("details", `rp-more rp-more-${variant}`);
     const summary = el("summary", "rp-nav-link");
@@ -114,7 +165,8 @@
     const list = el("ul", "rp-more-list");
     for (const item of MORE) {
       const li = el("li");
-      const link = el("a", "rp-more-link", item.label);
+      const link = el("a", "rp-more-link");
+      link.append(icon(item.symbol), el("span", "rp-action-label", item.label));
       link.href = item.href;
       if (item.href === path) link.setAttribute("aria-current", "page");
       li.append(link);
@@ -122,12 +174,14 @@
     }
     details.append(summary, list);
     keepInView(details, list);
+    closeOnLeave(details);
     details.addEventListener("keydown", (event) => {
       if (event.key === "Escape" && details.open) {
         details.open = false;
         summary.focus();
       }
     });
+    moreMenus.push(details);
     return details;
   }
 
@@ -190,14 +244,12 @@
     menu.append(trigger, choices);
     update();
     page.addEventListener("holidayrush:languagechange", update);
+    closeOnLeave(menu);
     menu.addEventListener("keydown", (event) => {
       if (event.key !== "Escape" || !menu.open) return;
       event.preventDefault();
       menu.open = false;
       trigger.focus();
-    });
-    page.addEventListener("click", (event) => {
-      if (menu.open && !menu.contains(event.target)) menu.open = false;
     });
     return menu;
   }
@@ -276,6 +328,32 @@
     page.body.append(holder.content);
   }
 
+  // Reuse the navigation strokes. Text and routing stay on the original controls.
+  globalThis.RushProofIcon = icon;
+  const closeSearch = page.querySelector?.("#order-lookup .lookup-header button");
+  if (closeSearch) {
+    closeSearch.classList.add("rp-close-search");
+    closeSearch.removeAttribute("data-i18n");
+    closeSearch.setAttribute("data-i18n-aria-label", "Close search");
+    closeSearch.setAttribute("aria-label", "Close search");
+    closeSearch.replaceChildren(icon("close"));
+  }
+  for (const [selector, symbol] of [
+    ["#public-case-heading", "chart"], ["#public-case-download", "download"],
+    ["#filters-heading", "search"], ["#snapshot-heading", "chart"],
+    ["#decision-summary-heading", "cube"], ["#receiving-horizon-toggle", "suppliers"],
+    ["#receiving-horizon-download", "download"], ["#pick-lock-toggle", "cube"],
+    ["#editable-joint-receipt-download", "receipt"], ["#editable-joint-receipt-handoff", "download"],
+    ["#editable-joint-receipt-submit", "simulate"], ["#reviewer-example-link", "guided"],
+  ]) {
+    const control = page.querySelector?.(selector);
+    if (!control || !control.hasAttribute("data-i18n") || control.childElementCount) continue;
+    const label = el("span", "rp-action-label", control.textContent.trim());
+    label.setAttribute("data-i18n", control.getAttribute("data-i18n"));
+    control.removeAttribute("data-i18n");
+    control.replaceChildren(icon(symbol), label);
+  }
+
   // Phones: one bottom bar with the same destinations.
   const bar = el("nav", "rp-nav rp-tabbar");
   bar.setAttribute("aria-label", "Sections");
@@ -339,9 +417,11 @@
     page.addEventListener("holidayrush:languagechange", renderMondayBack);
 
     const MONDAY_RISK_KEY = "rp.monday.risk.v1";
-    const MONDAY_RISK_TTL_MS = 15 * 60 * 1000;
-    const hasExpectedMondayReferrer = () => {
-      if (path !== "/" || Array.from(params).length !== 2) return false;
+    const MONDAY_GROUP_KEY = "rp.monday.group.v1";
+    const MONDAY_RETURN_TTL_MS = 15 * 60 * 1000;
+    const isGroupSource = params.get("source") === "group";
+    const hasExpectedMondayReferrer = (expectedParams) => {
+      if (path !== "/" || Array.from(params).length !== expectedParams) return false;
       const rawRef = page.referrer;
       if (typeof rawRef !== "string" || !rawRef) return false;
       try {
@@ -353,6 +433,37 @@
         return false;
       }
     };
+    const parseMondayGroupOut = (raw, now) => {
+      if (typeof raw !== "string" || !raw) return null;
+      let rec;
+      try {
+        rec = JSON.parse(raw);
+      } catch {
+        return null;
+      }
+      if (!rec || typeof rec !== "object" || Array.isArray(rec)) return null;
+      if (Object.keys(rec).sort().join(",") !== "at,group,life,marked,phase,snapshot") return null;
+      if (rec.phase !== "out") return null;
+      if (!Number.isSafeInteger(rec.at)) return null;
+      if (rec.at > now || now - rec.at > MONDAY_RETURN_TTL_MS) return null;
+      if (typeof rec.snapshot !== "string" || !/^[0-9a-f]{64}$/.test(rec.snapshot)) return null;
+      if (typeof rec.life !== "string" || !rec.life) return null;
+      if (typeof rec.group !== "string" || !rec.group) return null;
+      if (!Array.isArray(rec.marked) || rec.marked.some((k) => typeof k !== "string" || !k)) return null;
+      return {
+        at: rec.at,
+        snapshot: rec.snapshot,
+        life: rec.life,
+        group: rec.group,
+        marked: [...rec.marked],
+      };
+    };
+    const sameMondayGroup = (a, b) => a.at === b.at
+      && a.snapshot === b.snapshot
+      && a.life === b.life
+      && a.group === b.group
+      && a.marked.length === b.marked.length
+      && a.marked.every((k, i) => k === b.marked[i]);
     const takeMondayRiskReturn = () => {
       let raw = null;
       try {
@@ -363,7 +474,7 @@
       } catch {
         return null;
       }
-      if (typeof raw !== "string" || !raw || !hasExpectedMondayReferrer()) return null;
+      if (typeof raw !== "string" || !raw || !hasExpectedMondayReferrer(2)) return null;
       let rec;
       try {
         rec = JSON.parse(raw);
@@ -377,32 +488,77 @@
       if (typeof rec.snapshot !== "string" || !/^[0-9a-f]{64}$/.test(rec.snapshot)) return null;
       if (!Number.isSafeInteger(rec.at)) return null;
       const now = Date.now();
-      if (rec.at > now || now - rec.at > MONDAY_RISK_TTL_MS) return null;
+      if (rec.at > now || now - rec.at > MONDAY_RETURN_TTL_MS) return null;
       return { id: rec.id, index: rec.index, snapshot: rec.snapshot, at: rec.at };
     };
-    const pendingMondayReturn = takeMondayRiskReturn();
-    if (pendingMondayReturn) {
-      mondayBack.addEventListener("click", (event) => {
-        if (event.defaultPrevented) return;
-        if (typeof event.button === "number" && event.button !== 0) return;
-        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-        const now = Date.now();
-        if (pendingMondayReturn.at > now || now - pendingMondayReturn.at > MONDAY_RISK_TTL_MS) return;
-        try {
-          globalThis.sessionStorage?.setItem(
-            MONDAY_RISK_KEY,
-            JSON.stringify({
-              phase: "back",
-              id: pendingMondayReturn.id,
-              index: pendingMondayReturn.index,
-              snapshot: pendingMondayReturn.snapshot,
-              at: pendingMondayReturn.at,
-            }),
-          );
-        } catch {
-          // Storage denied: preserve native link navigation without restoration.
-        }
-      });
+    const peekMondayGroupReturn = () => {
+      if (!hasExpectedMondayReferrer(3)) return null;
+      let raw = null;
+      try {
+        raw = globalThis.sessionStorage?.getItem(MONDAY_GROUP_KEY) ?? null;
+      } catch {
+        return null;
+      }
+      return parseMondayGroupOut(raw, Date.now());
+    };
+    if (isGroupSource) {
+      const arrivedGroupReturn = peekMondayGroupReturn();
+      if (arrivedGroupReturn) {
+        mondayBack.addEventListener("click", (event) => {
+          if (event.defaultPrevented) return;
+          if (typeof event.button === "number" && event.button !== 0) return;
+          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+          const now = Date.now();
+          let currentRaw = null;
+          try {
+            currentRaw = globalThis.sessionStorage?.getItem(MONDAY_GROUP_KEY) ?? null;
+          } catch {
+            return;
+          }
+          const current = parseMondayGroupOut(currentRaw, now);
+          if (!current || !sameMondayGroup(arrivedGroupReturn, current)) return;
+          try {
+            globalThis.sessionStorage?.setItem(
+              MONDAY_GROUP_KEY,
+              JSON.stringify({
+                phase: "back",
+                at: current.at,
+                snapshot: current.snapshot,
+                life: current.life,
+                group: current.group,
+                marked: current.marked,
+              }),
+            );
+          } catch {
+            // Storage denied: preserve native link navigation without restoration.
+          }
+        });
+      }
+    } else {
+      const pendingMondayReturn = takeMondayRiskReturn();
+      if (pendingMondayReturn) {
+        mondayBack.addEventListener("click", (event) => {
+          if (event.defaultPrevented) return;
+          if (typeof event.button === "number" && event.button !== 0) return;
+          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+          const now = Date.now();
+          if (pendingMondayReturn.at > now || now - pendingMondayReturn.at > MONDAY_RETURN_TTL_MS) return;
+          try {
+            globalThis.sessionStorage?.setItem(
+              MONDAY_RISK_KEY,
+              JSON.stringify({
+                phase: "back",
+                id: pendingMondayReturn.id,
+                index: pendingMondayReturn.index,
+                snapshot: pendingMondayReturn.snapshot,
+                at: pendingMondayReturn.at,
+              }),
+            );
+          } catch {
+            // Storage denied: preserve native link navigation without restoration.
+          }
+        });
+      }
     }
   }
 
@@ -473,6 +629,12 @@
     || tools.getBoundingClientRect().right > root.clientWidth + 1;
   function fit() {
     root.classList.remove("rp-fit-compact", "rp-fit-wrap", "rp-fit-bar");
+    // In the guided case, extreme text preferences can leave no room
+    // between fixed bars. Switch at the actual root size, including zoom.
+    if (page.getElementById("triage-main") && typeof globalThis.getComputedStyle === "function") {
+      const em = parseFloat(globalThis.getComputedStyle(root).fontSize);
+      root.classList.toggle("rp-reading", root.clientWidth < 10 * em);
+    }
     if (overflows()) root.classList.add("rp-fit-compact");
     if (overflows()) root.classList.add("rp-fit-wrap");
     // Keep the original five columns whenever labels fit.
@@ -480,6 +642,7 @@
     root.style.setProperty("--rp-tabbar-space", `${Math.ceil(bar.getBoundingClientRect().height)}px`);
     // The sticky header grows with text size. Focus scrolling keeps controls below it (see shell.css).
     root.style.setProperty("--rp-topbar-space", `${Math.ceil(header.getBoundingClientRect().height)}px`);
+    settleMoreMenus();
   }
   fit();
   if (typeof globalThis.ResizeObserver === "function") {

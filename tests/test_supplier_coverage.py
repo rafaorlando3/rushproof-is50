@@ -1,7 +1,7 @@
 """Coverage assembly keeps dispatch and snapshot dates distinct."""
 import unittest
 
-from scripts.build_supplier_coverage import build, read_monday_inputs
+from scripts.build_supplier_coverage import build, pending_by_sku, read_monday_inputs
 
 
 class ExampleNativeClient:
@@ -11,6 +11,7 @@ class ExampleNativeClient:
                 shipment_id="shipment", purchase_order_id="PO", supplier_id="A",
                 supplier_name="Acme", status="Shipped", sku="PART001", warehouse_id="WH",
                 eta="2026-12-18 09:00:00", quantity="20",
+                shipment_uom="Each", purchase_uom="Each",
             )]
         return [dict(
             id="prior", supplier_id="A", supplier_name="Acme", status="Delivered",
@@ -43,6 +44,7 @@ class MondayNativeClient:
             "shipment_id": "shipment-1", "purchase_order_id": "PO", "supplier_id": "A",
             "status": "Shipped", "sku": "PART001", "warehouse_id": "WH",
             "eta": "2026-12-11 09:00:00", "quantity": "20",
+            "shipment_uom": "Each", "purchase_uom": "Each",
         }
         self.inbound = [
             first,
@@ -89,3 +91,34 @@ class TestMondayNativeInputs(unittest.TestCase):
         client.inbound[2]["quantity"] = "21"
         with self.assertRaisesRegex(ValueError, "conflicting values: line-1"):
             read_monday_inputs(client, "WH", "2026-12-11")
+
+    def test_unit_aliases_do_not_leak_and_normalized_each_is_accepted(self):
+        client = MondayNativeClient()
+        client.inbound[0]["shipment_uom"] = "  each "
+        client.inbound[0]["purchase_uom"] = "EACH"
+        grouped = pending_by_sku(client, "WH", {"A": "Acme"})
+        for rows in grouped.values():
+            for row in rows:
+                self.assertNotIn("shipment_uom", row)
+                self.assertNotIn("purchase_uom", row)
+        value = read_monday_inputs(client, "WH", "2026-12-11", {"A": "Acme"})
+        for row in value["inbound"]:
+            self.assertNotIn("shipment_uom", row)
+            self.assertNotIn("purchase_uom", row)
+
+    def test_invalid_null_missing_or_divergent_units_raise_value_error_without_echo(self):
+        missing = object()
+        for key in ("shipment_uom", "purchase_uom"):
+            for value in ("Case", None, "", "  ", 1, missing):
+                with self.subTest(key=key, value=value):
+                    client = MondayNativeClient()
+                    # Change only the repeated row. Deduplication cannot mask a conflict.
+                    row = client.inbound[2]
+                    if value is missing:
+                        del row[key]
+                    else:
+                        row[key] = value
+                    with self.assertRaisesRegex(ValueError, "unit") as caught:
+                        read_monday_inputs(client, "WH", "2026-12-11")
+                    self.assertNotIn("Case", str(caught.exception))
+                    self.assertEqual(len(client.queries), 1)

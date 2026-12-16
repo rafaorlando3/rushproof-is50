@@ -165,11 +165,17 @@ function bootVerifyEvidence(fetchImpl, lang = "en", opts = {}) {
     },
   };
 
+  const releaseFiles = JSON.parse(fs.readFileSync(path.join(demoDir, "verify-manifest.json"), "utf8")).files;
   const sandbox = {
     window: { innerHeight: 720 },
     document: doc,
     fetch: fetchImpl,
     crypto: webcrypto,
+    RushProofActiveCase: Object.freeze({ sha256: releaseFiles["case.json"] }),
+    RushProofExpiryEvidence: Object.freeze({
+      sha256: releaseFiles["expiry.json"],
+      receiptSHA: releaseFiles["receipts/expiry-evidence.json"],
+    }),
     AbortController,
     setTimeout(fn, ms) {
       const t = setTimeout(fn, ms);
@@ -190,7 +196,7 @@ function bootVerifyEvidence(fetchImpl, lang = "en", opts = {}) {
   };
 
   vm.runInNewContext(scriptSource, sandbox);
-  return { doc, body, btn, panel, provJump, langSelect, tablist, tabStrict, tabInclusive, stressChoice };
+  return { sandbox, doc, body, btn, panel, provJump, langSelect, tablist, tabStrict, tabInclusive, stressChoice };
 }
 
 function isAriaDisabledCleared(btn) {
@@ -894,4 +900,32 @@ test("IS50-CONCILIACAO-0323: the warning clears on pending, success, 503 and mis
 
 test("IS50-CONCILIACAO-0323: the order-check warning has its own high-contrast style", () => {
   assert.match(cssTraceSource, /\[data-order-check="inconclusive"\][^{}]*\{[^}]*(border|background|color)\s*:/, "warning style present");
+});
+
+test("verification requires the same rendered case from click through completion", async () => {
+  for (const scenario of ["absent", "replaced"]) {
+    const env = bootVerifyEvidence(async (url) => {
+      if (String(url).endsWith("verify-manifest.json") && scenario === "replaced") {
+        env.sandbox.RushProofActiveCase = Object.freeze({ ...env.sandbox.RushProofActiveCase });
+      }
+      return readLocalAsset(url);
+    });
+    if (scenario === "absent") delete env.sandbox.RushProofActiveCase;
+    env.btn.focus();
+    await env.btn.click();
+    assert.equal(env.panel.getAttribute("data-state"), "inconclusive", scenario);
+    assert.equal(env.doc.activeElement, env.btn);
+    assert.ok(isAriaDisabledCleared(env.btn));
+  }
+});
+
+test("an expiry comparison that finishes while the manifest is pending can verify on the first click", async () => {
+  const env = bootVerifyEvidence(async (url) => {
+    if (String(url).endsWith("verify-manifest.json")) env.sandbox.RushProofExpiryEvidence = ready;
+    return readLocalAsset(url);
+  });
+  const ready = env.sandbox.RushProofExpiryEvidence;
+  env.sandbox.RushProofExpiryEvidence = null;
+  await env.btn.click();
+  assert.equal(env.panel.getAttribute("data-state"), "verified");
 });

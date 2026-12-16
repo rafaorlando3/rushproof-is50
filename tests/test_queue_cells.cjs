@@ -96,7 +96,7 @@ function orders(n) {
   }));
 }
 
-async function boot({ withLanguage = true, lang = "en", n = 293 } = {}) {
+async function boot({ withLanguage = true, lang = "en", n = 293, list } = {}) {
   const doc = makeDocument();
   const store = new Map([["holiday-rush-language", lang]]);
   const ctx = {
@@ -106,7 +106,7 @@ async function boot({ withLanguage = true, lang = "en", n = 293 } = {}) {
     localStorage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) },
     history: { state: null, replaceState(s) { this.state = s; } },
     performance: { getEntriesByType: () => [{ type: "navigate" }] },
-    fetch: async () => ({ ok: true, json: async () => ({ snapshot: { as_of: "2026-12-11", sha256: "a".repeat(64) }, orders: orders(n) }) }),
+    fetch: async () => ({ ok: true, json: async () => ({ snapshot: { as_of: "2026-12-11", sha256: "a".repeat(64) }, orders: list || orders(n) }) }),
   };
   ctx.globalThis = ctx;
   vm.createContext(ctx);
@@ -222,6 +222,56 @@ async function test(name, fn) {
     search.dispatchEvent({ type: "input" });
     assert.equal(rows().length, 1);
     assert.equal(spoken(rows()[0].children[1]), "2026-12-18");
+  });
+
+  await test("IS50-FILA-1725: short UUID only when its 8-hex code is in one global row", async () => {
+    const only = "aaaaaaaa-0000-4000-8000-0000000000aa";
+    const host = "bbbbbbbb-0000-4000-8000-aaaaaaaa00bb";
+    const twice = "cccccccc-0000-4000-8000-cccccccccccc";
+    const opaque = "not-a-uuid-but-unique";
+    const upper = "AAAAAAAA-0000-4000-8000-0000000000ff";
+    const other = "eeeeeeee-0000-4000-8000-aaaaaaaa00ee";
+    const row = (order_id, day) => ({
+      order_id, ship_by: `2026-12-${day}`, cause: "structural_shortage",
+      shortfall_sku_count: 1, supplier_available: true,
+    });
+    const { rows } = await boot({ list: [
+      row(only, "11"), row(host, "12"), row(twice, "13"),
+      row(opaque, "14"), row(upper, "15"), row(other, "16"),
+    ]});
+    const link = (i) => rows()[i].querySelector(".queue-order-link");
+    assert.equal(link(0).textContent, only);
+    assert.equal(link(1).textContent, "bbbbbbbb");
+    assert.equal(link(1).title, host);
+    assert.equal(link(2).textContent, "cccccccc");
+    assert.equal(link(2).title, twice);
+    assert.equal(link(3).textContent, opaque);
+    assert.equal(link(4).textContent, upper);
+    assert.equal(link(5).textContent, "eeeeeeee");
+    assert.equal(link(5).title, other);
+  });
+
+  await test("IS50-FILA-1725: a code on the next page still blocks the short form", async () => {
+    const list = orders(25);
+    const code = list[0].order_id.slice(0, 8);
+    list[24] = { ...list[24], order_id: `dddddddd-0000-4000-8000-${code}0001` };
+    const { rows, doc } = await boot({ list });
+    assert.equal(rows().length, 24);
+    assert.equal(rows()[0].querySelector(".queue-order-link").textContent, list[0].order_id);
+    assert.equal(rows()[1].querySelector(".queue-order-link").textContent, list[1].order_id.slice(0, 8));
+
+    const filter = doc.getElementById("order-search");
+    filter.value = list[0].order_id;
+    filter.dispatchEvent({ type: "input" });
+    const link = () => rows()[0].querySelector(".queue-order-link");
+    assert.equal(rows().length, 1);
+    assert.equal(link().textContent, list[0].order_id, "filter must not hide ambiguity");
+    assert.equal(link().href, "/?case=" + list[0].order_id);
+
+    list.pop();
+    doc.getElementById("btn-reload-queue").dispatchEvent({ type: "click" });
+    await new Promise(resolve => setTimeout(resolve, 0));
+    assert.equal(link().textContent, code, "a new snapshot must rebuild the index");
   });
 
   await test("without the language module labels fall back to English", async () => {

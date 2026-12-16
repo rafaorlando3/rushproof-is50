@@ -10,6 +10,7 @@ import subprocess
 import sys
 from urllib.parse import urlencode
 
+from rushproof.lot_docs import EXAMPLES
 from sco.terminal import COMPOSE_CONTAINER, COMPOSE_CONTEXT, TerminalConfig
 
 
@@ -119,7 +120,10 @@ halt
 
 
 def query(docker, container, secret, parameters):
-    if set(parameters) != {"sku", "warehouse", "as_of"} or not all(isinstance(v, str) for v in parameters.values()):
+    # Only the two fixed documentation examples may override dispatch in Compose.
+    sample = docker is None and parameters in EXAMPLES
+    if not sample and (not isinstance(parameters, dict) or set(parameters) != {"sku", "warehouse", "as_of"}
+                       or not all(isinstance(v, str) for v in parameters.values())):
         raise ValueError("Expected sku, warehouse, and as_of strings")
     url = "http://127.0.0.1:52773/is50/lot?" + urlencode(parameters)
     settings = f'user = "{READER}:{secret}"\nurl = "{url}"\n'

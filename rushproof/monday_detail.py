@@ -151,6 +151,9 @@ def _build(snapshot, forecast, inbound, expected_binding):
             and projection.get("reference_gained_order_ids") == sorted(recovered)
             and projection.get("reference_lost_order_ids") == []):
         out["exposure"] = exposure
+    check = supplier_check(snapshot, forecast, inbound)
+    if check is not None:
+        out["supplier_check"] = check
     return out
 
 
@@ -193,3 +196,66 @@ def _exposure(snapshot, extra, protected_lines, additional, protected_ids, guard
         }
     except (KeyError, TypeError, ValueError, AttributeError, OverflowError, RuntimeError):
         return None
+
+
+# Offline removal study for one exact plan. The digest binds the eight operational
+# fields of every announced line. The optional SCO display name is not a key.
+_SUPPLIER_FIELDS = ('eta', 'purchase_order_id', 'purchase_order_line_id', 'quantity', 'shipment_id',
+ 'shipment_line_id', 'sku', 'supplier_id')
+_SUPPLIER_INPUT_SHA256 = "13f30a718a69ae1af5b4bbb00ae8eb5fda68dd29822307a3545c92145d7e7dc0"
+_SUPPLIER_RECORD = {'mode': 'simulation',
+ 'release_allowed': False,
+ 'expiry_verified': False,
+ 'proof_sha256': 'a99a687c6ff75a364bc8973ee38133453df666d57bf8dfac3b257959a94d3820',
+ 'snapshot_sha256': 'c8b3f84a8cdf0557f59820021637b744f62cf765127c6f146865b2700dacc734',
+ 'supplier': 'SUP-0003',
+ 'expiry_min': '2027-02-12',
+ 'lines': [{'sku': 'PART001',
+            'line_id': 'b4983ee8-64a8-4888-93c9-6b1ad13c527f-10',
+            'line_quantity': 151,
+            'eta': '2026-12-13'},
+           {'sku': 'PART012',
+            'line_id': 'be9cb7cb-6875-4cc7-b13c-61eb7257cbc2-30',
+            'line_quantity': 150,
+            'eta': '2026-12-12'}],
+ 'total': 62,
+ 'strict': {'before': 60, 'after': 62, 'orders': 366},
+ 'inclusive': {'before': 58, 'after': 60, 'orders': 371}}
+
+
+def supplier_check(snapshot, forecast, inbound):
+    """Optional sensitivity result, called only after validating the bound simulation."""
+    from copy import deepcopy
+
+    try:
+        if (snapshot["min_shelf_life_days"] != 21 or forecast["assumed_life_days"] != 60
+                or forecast["mode"] != "simulation" or forecast["release_allowed"] is not False
+                or forecast["snapshot_sha256"] != _SUPPLIER_RECORD["snapshot_sha256"]
+                or snapshot_identity(snapshot) != forecast["snapshot_sha256"]
+                or not isinstance(inbound, list) or len(inbound) != 93):
+            return None
+        projection = forecast["projection"]
+        for key, flag in {**_PROJECTION_FLAGS, "assumed_life_days": 60}.items():
+            if type(projection[key]) is not type(flag) or projection[key] != flag:
+                return None
+        water = forecast["waterfall"]
+        expected = {"total": 389, "served_today": 95, "net_on_time": 366, "recoverable_inbound": 271}
+        for key, number in expected.items():
+            if type(water[key]) is not int or water[key] != number:
+                return None
+        rows = []
+        for row in inbound:
+            if (row.get("status", "Shipped") != "Shipped"
+                    or row.get("warehouse_id", "LOC-WARE-001") != "LOC-WARE-001"
+                    or row.keys() - {*_SUPPLIER_FIELDS, "status", "warehouse_id", "supplier_name"}):
+                return None
+            rows.append({field: row[field] for field in _SUPPLIER_FIELDS})
+        encoded = json.dumps(
+            sorted(rows, key=lambda row: row["shipment_line_id"]),
+            sort_keys=True, separators=(",", ":"), allow_nan=False,
+        ).encode("ascii")
+        if sha256(encoded).hexdigest() == _SUPPLIER_INPUT_SHA256:
+            return deepcopy(_SUPPLIER_RECORD)
+    except (KeyError, ValueError, TypeError, AttributeError):
+        return None
+    return None

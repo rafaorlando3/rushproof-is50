@@ -315,15 +315,15 @@ test("inconsistent stock or inbound figures show a retry state without any subst
   }
 });
 
-test("a single completed or held basket takes singular agreement in Portuguese and Spanish", async () => {
-  for (const [lang, day, held] of [["pt-BR", "hoje", "retida"], ["es", "hoy", "retenida"]]) {
+test("a single completed or held order takes singular agreement in Portuguese and Spanish", async () => {
+  for (const [lang, day, held] of [["pt-BR", "hoje", "retido"], ["es", "hoy", "retenido"]]) {
     for (const [served, waiting] of [[1, 6], [1, 1], [2, 1]]) {
       const payload = makeShortagePayload();
       Object.assign(payload.waterfall, { total: served + waiting, served_today: served,
         lost_no_stock: waiting, lost_competition: 0, lost_expiry: 0 });
       const ui = await bootMondayPanel(payload, lang);
       assert.equal(ui.el("monday-waterfall-brief").textContent,
-        `${served} completa${served === 1 ? "" : "s"} ${day} · ${waiting} ${held}${waiting === 1 ? "" : "s"}`);
+        `${served} completo${served === 1 ? "" : "s"} ${day} · ${waiting} ${held}${waiting === 1 ? "" : "s"}`);
     }
   }
 });

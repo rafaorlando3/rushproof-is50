@@ -289,6 +289,8 @@ html:is(.rp-fit-compact, .rp-fit-bar) .rp-shell .rpg :is(button, a, input, summa
 }
 
 .rp-language-choice {
+  /* The popup already clears both bars. Leave space for the focus ring inside its own scroll area. */
+  scroll-margin-block: 6px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -559,6 +561,12 @@ html:is(.rp-fit-compact, .rp-fit-bar) .rp-tabbar summary {
   overflow-y: auto;
 }
 
+/* Keep language choices scrollable above the fixed tabs on short screens. */
+.rp-language-list {
+  max-height: min(70vh, 32rem, calc(100vh - var(--rp-topbar-space, 64px) - var(--rp-tabbar-space, 0px) - 16px));
+  overscroll-behavior: contain;
+}
+
 .rp-tabbar .rp-more {
   position: static;
 }
@@ -632,7 +640,8 @@ html:is(.rp-fit-compact, .rp-fit-bar) .rp-tabbar summary {
 
 .lookup-filters {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  /* Stack the fields when enlarged labels would break into word fragments. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
   gap: 0.7rem;
 }
 
@@ -1093,4 +1102,240 @@ html[data-rp-theme="night"] .rp-order-delta-body {
   background: var(--rp-surface-2, #1f2421);
   border-color: var(--rp-line, #2f3834);
   color: var(--rp-ink-soft, #c9c3b8);
+}
+
+/* Announce background readiness once. Keep loading, warnings and errors visible. */
+body.rushproof :is(#queue-banner, #suppliers-banner, #recovery-banner).banner-ok {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+body.rushproof .rp-evidence > summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding-block: .7rem;
+  font-weight: 650;
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+
+body.rushproof .rp-evidence > summary:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 2px;
+}
+
+body.rushproof #queue-summary:not([open]) {
+  padding-block: .25rem;
+}
+
+.rp-icon:has(+ .rp-action-label) {
+  vertical-align: middle;
+  margin-inline-end: .45em;
+  width: 1.1em;
+  height: 1.1em;
+}
+.rp-action-label { min-width: 0; overflow-wrap: anywhere; }
+#order-lookup .rp-close-search {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  color: white;
+  border: 1px solid #ffffff66;
+  border-radius: 50%;
+  background: #ffffff12;
+  cursor: pointer;
+}
+#order-lookup .rp-close-search:hover { background: #ffffff30; }
+#order-lookup .lookup-header { display: grid; grid-template-columns: minmax(0, 1fr) 44px; }
+#order-lookup .lookup-header h2 { overflow-wrap: anywhere; }
+#order-lookup .lookup-order {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: .7rem;
+  padding: .85rem;
+  overflow-wrap: anywhere;
+}
+.lookup-heading, .lookup-dispatch, #order-lookup .lookup-open {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+}
+.lookup-heading { color: var(--text); }
+.lookup-heading .rp-icon { color: var(--accent); }
+.lookup-dispatch .rp-icon { width: 16px; height: 16px; }
+.lookup-reason {
+  background: var(--rp-surface, #f3eee6);
+  padding: .2rem .45rem;
+  border-radius: 6px;
+  font-weight: 600;
+  max-width: 100%;
+}
+.lookup-order-facts { align-items: center; margin-top: .5rem; gap: .45rem .7rem; }
+#order-lookup .lookup-open {
+  min-height: 44px;
+  padding: .45rem .8rem;
+  justify-content: center;
+  border: 1px solid #29614f;
+  background: #265848;
+  color: #fff;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 650;
+  box-sizing: border-box;
+}
+#order-lookup .lookup-open:hover { background: #153d31; }
+#order-lookup .lookup-open:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+html[data-rp-theme="night"] .lookup-reason { background: #36322d; color: #f7eddc; }
+@media (min-width: 42rem) {
+  #order-lookup .lookup-order { grid-template-columns: minmax(0, 1fr) minmax(8rem, 32%); }
+}
+
+.lookup-choice { display: none; }
+.lookup-choice-wrap { min-width: 0; }
+@media (max-width: 380px) {
+  #order-lookup {
+    width: calc(100% - 16px);
+    max-width: calc(100% - 16px);
+  }
+  #order-lookup .lookup-header { gap: 8px; padding: 12px; }
+  #order-lookup .lookup-header h2 { font-size: 1rem; }
+  #order-lookup .lookup-content { padding: 12px; }
+  #order-lookup .lookup-order { padding: 12px; }
+  .lookup-order-facts { overflow-wrap: anywhere; }
+}
+@media (forced-colors: none) {
+  #order-lookup .lookup-filters :is(input, select, .lookup-choice) {
+    border-color: var(--muted);
+  }
+}
+
+/* IS50-FILTRO-1655: display the full selected #lookup-cause label across all widths, 200% zoom and forced-colors
+   without shrinking type, keeping the native select operable. Gated by :has() so engines without :has() never
+   duplicate the mirror and the native control. */
+@supports selector(:has(*)) {
+  .lookup-choice-wrap:has(.lookup-choice:not(:empty)) {
+    position: relative;
+  }
+  .lookup-choice-wrap:has(.lookup-choice:not(:empty)) .lookup-choice {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 44px;
+    padding: 0.45rem 0.6rem;
+    border: 1px solid #81968b;
+    border-radius: 8px;
+    background: #fff;
+    color: var(--text);
+    font: inherit;
+    text-align: start;
+    overflow-wrap: anywhere;
+    box-sizing: border-box;
+    pointer-events: none;
+  }
+  .lookup-choice-wrap:has(.lookup-choice:not(:empty)) .lookup-choice::after {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    flex: none;
+    transform: rotate(45deg);
+    margin-bottom: 3px;
+  }
+  .lookup-choice-wrap:has(.lookup-choice:not(:empty)) select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .lookup-choice-wrap:focus-within .lookup-choice:not(:empty) {
+    outline: 3px solid currentColor;
+    outline-offset: 2px;
+  }
+  :where(html[data-rp-theme="night"] body.rushproof) .lookup-choice-wrap:has(.lookup-choice:not(:empty)) .lookup-choice {
+    background-color: var(--rp-surface-2);
+    color: var(--text);
+    border-color: var(--border);
+  }
+  @media (forced-colors: active) {
+    .lookup-choice-wrap:has(.lookup-choice:not(:empty)) .lookup-choice {
+      background-color: Field;
+      color: FieldText;
+      border-color: ButtonBorder;
+    }
+    .lookup-choice-wrap:focus-within .lookup-choice:not(:empty) {
+      outline: 3px solid Highlight;
+      outline-offset: 2px;
+    }
+  }
+}
+
+/* IS50-V0-1600: search results keep the package and calendar icons on the first line when the order title or the
+   ship date wraps (320 px, enlarged text, wide fonts). Older engines without the lh unit keep the icon top aligned. */
+.lookup-heading,
+.lookup-dispatch {
+  align-items: flex-start;
+}
+
+.lookup-heading .rp-icon {
+  margin-top: max(0px, calc((1lh - 20px) / 2));
+}
+
+.lookup-dispatch .rp-icon {
+  margin-top: max(0px, calc((1lh - 16px) / 2));
+}
+
+/* IS50-BUSCA-1640: each search result keeps one quiet outlined action, so the order, its cause and its ship date
+   lead the card. Same label and arrow, 44 px target, same focus ring, no transition. The card itself is not a link. */
+#order-lookup .lookup-open {
+  border: 2px solid currentColor;
+  background: transparent;
+  color: #1f4f40;
+  font-weight: 600;
+}
+
+#order-lookup .lookup-open:hover {
+  background: #e7f1ec;
+  color: #153d31;
+}
+
+@media (max-width: 390px) {
+  #order-lookup .lookup-open {
+    width: auto;
+    justify-self: end;
+  }
+}
+
+html[data-rp-theme="night"] body.rushproof #order-lookup .lookup-open {
+  background: transparent;
+  color: #8fdcc9;
+}
+
+html[data-rp-theme="night"] body.rushproof #order-lookup .lookup-open:hover {
+  background: #1d3a35;
+  color: #b8eee0;
+}
+
+@media (forced-colors: active) {
+  #order-lookup .lookup-open {
+    border-color: LinkText;
+    color: LinkText;
+  }
 }

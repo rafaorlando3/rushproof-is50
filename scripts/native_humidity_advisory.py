@@ -178,24 +178,34 @@ def install_and_reconcile(docker, context, container, weather, locations_csv):
             "stock_action": "none"}
 
 
-def reviewer_card(docker, context, container, locations_csv):
-    fixture_dir = IRIS.parent / "weather"
+def read_weather_replay(fixture_dir):
+    """Use the same station, bytes and decision clock for both signs of the signal."""
     origin = json.loads((fixture_dir / "provenance.json").read_text(encoding="utf-8"))
     raw = (fixture_dir / "kmdt-historical-local-replay.json").read_bytes()
-    if sha256(raw).hexdigest() != origin["reduced_sha256"]:
+    digest = sha256(raw).hexdigest()
+    if digest != origin["reduced_sha256"] or origin.get("station_url") != STATION:
         raise ValueError("Historical weather artifact differs from its provenance")
-    weather = analyze(json.loads(raw), timestamp(origin["adapter_as_of_utc"]))
-    envelope = {
-        "state": "no_advisory" if weather["status"] == NORMAL else "unavailable",
+    return analyze(json.loads(raw), timestamp(origin["adapter_as_of_utc"])), digest
+
+
+def weather_envelope(weather):
+    negative = weather["status"] == NORMAL and weather["confirmed_below_threshold"] is True
+    return {
+        "state": "no_advisory" if negative else "unavailable",
         "scope": "regional_outdoor", "station_id": "KMDT", "warehouse_uid": WAREHOUSE,
         "observed_at_utc": weather["as_of_utc"],
     }
+
+
+def reviewer_card(docker, context, container, locations_csv):
+    weather, digest = read_weather_replay(IRIS.parent / "weather")
+    envelope = weather_envelope(weather)
     if not weather["advisory"]:
         return envelope
     native = install_and_reconcile(docker, context, container, weather, locations_csv)
     kpi = native["kpi"]
     return {**envelope, "state": "verified", "weather_source": STATION,
-            "weather_sha256": origin["reduced_sha256"],
+            "weather_sha256": digest,
             "weather_rule": {
                 "threshold_percent": weather["threshold_percent"],
                 "minimum_duration_minutes": MINIMUM_DURATION // timedelta(minutes=1),

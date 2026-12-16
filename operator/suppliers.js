@@ -227,13 +227,13 @@
         || a.index - b.index);
   }
 
-  function cell(className, labelSource, valueText, subText) {
+  function cell(className, labelSource, valueText, subText, interactive = false) {
     const box = document.createElement("div");
     box.className = "rp-sup-cell " + className;
     const label = document.createElement("span");
     label.className = "rp-sup-k";
     message(label, labelSource);
-    const value = document.createElement("span");
+    const value = document.createElement(interactive ? "button" : "span");
     value.className = "rp-sup-v";
     value.textContent = valueText;
     box.append(label, value);
@@ -241,12 +241,228 @@
       const sub = document.createElement("span");
       sub.className = "rp-sup-s";
       box.append(sub);
-      return {box, sub};
+      return {box, sub, value};
     }
     return {box, sub: null};
   }
 
+  // Only the case can authorize the hold. A shipment row describes a forecast,
+  // never an inventory lot, and older responses may not have a transport status.
+  function forecastEligible(row, list, basket, asOf) {
+    if (!row || !Array.isArray(list) || !list.includes(row) || !list.every(Boolean) ||
+        list.filter(item => item.shipment_id === row.shipment_id).length !== 1 ||
+        basket?.release_allowed !== false || row.shelf_life_verified !== false ||
+        row.status !== "Shipped" || !Number.isSafeInteger(row.quantity) || row.quantity < 1) return false;
+    if (![row.shipment_id, row.purchase_order_id, row.supplier_id, row.supplier_name,
+      basket.order_id, basket.sku].every(cleanText)) return false;
+    if (("sku" in row && row.sku !== basket.sku) ||
+        ("order_id" in row && row.order_id !== basket.order_id) ||
+        ("release_allowed" in row && row.release_allowed !== false)) return false;
+    const fields = ["shipment_id", "purchase_order_id", "supplier_id", "supplier_name", "status",
+      "shelf_life_verified", "quantity", "eta", "sku", "order_id", "release_allowed"];
+    return Object.keys(row).every(key => fields.includes(key)) &&
+      [asOf, row.eta, basket.ship_by].every(isValidIsoDate) && asOf <= row.eta && row.eta <= basket.ship_by;
+  }
+
+  let activeForecast = null;
+  function closeForecast() {
+    if (!activeForecast) return;
+    const { button, panel, scene } = activeForecast;
+    activeForecast = null;
+    scene.stop();
+    panel.hidden = true;
+    clearEl(panel);
+    button.setAttribute("aria-expanded", "false");
+    button.setAttribute("aria-describedby", panel.id + "-margin");
+  }
+
+  function attachForecast(item, eta, row, basket, position, restore) {
+    const panel = document.createElement("div");
+    panel.id = "rp-forecast-" + position;
+    panel.className = "rp-forecast-panel";
+    panel.hidden = true;
+    const button = eta.value;
+    button.type = "button";
+    button.className = "rp-sup-v rp-forecast-toggle";
+    button.setAttribute("aria-label", text("Supplier forecast for {supplier}, {date}", {
+      supplier: row.supplier_name, date: button.textContent
+    }));
+    button.setAttribute("aria-expanded", "false");
+    button.setAttribute("aria-controls", panel.id);
+    eta.sub.id = panel.id + "-margin";
+    button.setAttribute("aria-describedby", eta.sub.id);
+    item.append(panel);
+
+    function openForecast(instant) {
+      closeForecast();
+      const legend = document.createElement("div");
+      const warning = document.createElement("strong");
+      warning.id = panel.id + "-status";
+      warning.textContent = text("Arrival not confirmed");
+      const forecast = document.createElement("p");
+      forecast.textContent = text("{supplier} · {quantity} units of {sku} · ETA {date}", {
+        supplier: row.supplier_name, quantity: row.quantity, sku: basket.sku, date: displayDay(row.eta)
+      });
+      legend.append(warning, forecast);
+      const art = document.createElement("div");
+      art.className = "rp-forecast-art";
+      art.setAttribute("aria-hidden", "true");
+      panel.append(legend, art);
+      panel.hidden = false;
+      button.setAttribute("aria-expanded", "true");
+      button.setAttribute("aria-describedby", warning.id + " " + eta.sub.id);
+      // Expose the forecast without scrolling its date behind the fixed shell.
+      if (!instant) {
+        const style = getComputedStyle(button);
+        const top = parseFloat(style.scrollMarginTop) || 0;
+        const bottom = window.innerHeight - (parseFloat(style.scrollMarginBottom) || 0);
+        const room = button.getBoundingClientRect().top - top;
+        const cut = panel.getBoundingClientRect().bottom - bottom;
+        const shift = Math.min(room, Math.max(0, cut));
+        if (shift) window.scrollBy({top: shift, behavior: "instant"});
+      }
+      const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+      const painting = drawForecastTruck(art, instant || !reduce || reduce.matches);
+      const stop = () => painting.stop();
+      reduce?.addEventListener?.("change", stop);
+      activeForecast = {
+        row, button, panel,
+        scene: { stop() { reduce?.removeEventListener?.("change", stop); stop(); } }
+      };
+    }
+
+    button.addEventListener("click", () => {
+      if (activeForecast?.button === button) closeForecast();
+      else openForecast(false);
+    });
+    button.addEventListener("keydown", event => {
+      if (event.key === "Escape" && activeForecast?.button === button && !event.defaultPrevented) {
+        event.preventDefault();
+        closeForecast();
+        button.focus({preventScroll: true});
+      }
+    });
+    if (restore?.row === row) {
+      openForecast(true);
+      if (restore.focused) button.focus({preventScroll: true});
+    }
+  }
+
+  // Card 1: decorative forecast truck (static SVG + optional single-run motion, no event wiring).
+  let forecastTruckMaskSeq = 0;
+
+  function truckSvgEl(tag, attrs) {
+    const el = typeof document.createElementNS === "function"
+      ? document.createElementNS("http://www.w3.org/2000/svg", tag)
+      : document.createElement(tag);
+    if (attrs) {
+      for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+    }
+    return el;
+  }
+
+  function truckReducedMotion() {
+    try {
+      return typeof window !== "undefined" &&
+        typeof window.matchMedia === "function" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches === true;
+    } catch {
+      return false;
+    }
+  }
+
+  function buildTruckWheel(cx) {
+    const g = truckSvgEl("g", { "data-wheel": "", class: "rp-sup-truck-tb" });
+    g.appendChild(truckSvgEl("circle", { cx, cy: 135, r: 8.5, class: "rp-sup-t-f-ink" }));
+    g.appendChild(truckSvgEl("circle", { cx, cy: 135, r: 3.2, class: "rp-sup-t-f-s3" }));
+    g.appendChild(truckSvgEl("path", { d: `M${cx} 128.5v2.5`, class: "rp-sup-t-st rp-sup-t-s-s3", "stroke-width": 1.6 }));
+    return g;
+  }
+
+  function drawForecastTruck(root, instant) {
+    if (!root) return { stop() {} };
+    while (root.firstChild) root.removeChild(root.firstChild);
+
+    forecastTruckMaskSeq += 1;
+    const maskId = `rp-sup-truck-mask-${forecastTruckMaskSeq}`;
+    const shouldAnimate = instant !== true && !truckReducedMotion();
+
+    const svg = truckSvgEl("svg", {
+      viewBox: "0 0 320 180",
+      class: "rp-sup-truck-stage",
+      "aria-hidden": "true",
+      focusable: "false",
+      "data-truck-motion": shouldAnimate ? "playing" : "static",
+    });
+
+    const defs = truckSvgEl("defs");
+    const mask = truckSvgEl("mask", { id: maskId, maskUnits: "userSpaceOnUse", x: 0, y: 0, width: 320, height: 180 });
+    mask.appendChild(truckSvgEl("path", {
+      "data-route": "",
+      d: "M-4 138 H218",
+      stroke: "#ffffff",
+      "stroke-width": 10,
+      fill: "none",
+      pathLength: 1,
+      "stroke-dasharray": 1,
+    }));
+    defs.appendChild(mask);
+    svg.appendChild(defs);
+
+    // Horizon, ground, road and dashed forecast route stopping before the dock
+    svg.appendChild(truckSvgEl("path", { d: "M0 110 C40 98 76 104 116 97 C156 90 190 98 240 94 V122 H0Z", class: "rp-sup-t-f-s2" }));
+    svg.appendChild(truckSvgEl("rect", { x: 0, y: 122, width: 320, height: 58, class: "rp-sup-t-f-s2" }));
+    svg.appendChild(truckSvgEl("rect", { x: 0, y: 124, width: 320, height: 30, class: "rp-sup-t-f-s3" }));
+    svg.appendChild(truckSvgEl("path", { d: "M0 124 H320 M0 154 H320", class: "rp-sup-t-st rp-sup-t-s-line", "stroke-width": 1.5 }));
+    svg.appendChild(truckSvgEl("path", {
+      d: "M-4 138 H218",
+      class: "rp-sup-t-st rp-sup-t-s-b",
+      "stroke-width": 2.5,
+      "stroke-dasharray": "7 7",
+      mask: `url(#${maskId})`,
+    }));
+
+    // Closed warehouse dock (x = 240..320)
+    const dock = truckSvgEl("g");
+    dock.appendChild(truckSvgEl("path", { d: "M240 64 l12 -12 h68 v12z", class: "rp-sup-t-f-s3" }));
+    dock.appendChild(truckSvgEl("rect", { x: 240, y: 64, width: 80, height: 60, class: "rp-sup-t-f-s" }));
+    dock.appendChild(truckSvgEl("path", { d: "M240 64 H320", class: "rp-sup-t-st rp-sup-t-s-line", "stroke-width": 1.5 }));
+    dock.appendChild(truckSvgEl("rect", { x: 262, y: 71, width: 30, height: 7, rx: 3.5, class: "rp-sup-t-f-bs" }));
+    dock.appendChild(truckSvgEl("rect", { x: 254, y: 84, width: 46, height: 40, rx: 2.5, class: "rp-sup-t-f-s2" }));
+    dock.appendChild(truckSvgEl("path", { d: "M256 92 H298 M256 100 H298 M256 108 H298 M256 116 H298", class: "rp-sup-t-st rp-sup-t-s-line", "stroke-width": 1.2 }));
+    dock.appendChild(truckSvgEl("rect", { x: 250, y: 112, width: 4, height: 12, rx: 1.5, class: "rp-sup-t-f-ink" }));
+    dock.appendChild(truckSvgEl("rect", { x: 300, y: 112, width: 4, height: 12, rx: 1.5, class: "rp-sup-t-f-ink" }));
+    svg.appendChild(dock);
+
+    // Stop marker at x = 224 (between truck front and closed dock)
+    const stopMark = truckSvgEl("g", { "data-stop": "", class: "rp-sup-truck-tb" });
+    stopMark.appendChild(truckSvgEl("path", { d: "M224 126 V152", class: "rp-sup-t-st rp-sup-t-s-muted", "stroke-width": 1.5, "stroke-dasharray": "2 3" }));
+    stopMark.appendChild(truckSvgEl("circle", { cx: 224, cy: 122, r: 3.2, class: "rp-sup-t-f-muted" }));
+    svg.appendChild(stopMark);
+
+    // Truck resting cleanly before the stop marker (x = 118..212.5)
+    const truck = truckSvgEl("g", { "data-truck": "" });
+    truck.appendChild(truckSvgEl("ellipse", { cx: 166, cy: 143, rx: 54, ry: 4, class: "rp-sup-t-sh" }));
+    truck.appendChild(truckSvgEl("path", { d: "M118 98 l7 -7 h56 l-7 7z", class: "rp-sup-t-f-s2" }));
+    truck.appendChild(truckSvgEl("rect", { x: 118, y: 98, width: 56, height: 36, rx: 4, class: "rp-sup-t-f-s" }));
+    truck.appendChild(truckSvgEl("rect", { x: 118.75, y: 98.75, width: 54.5, height: 34.5, rx: 3.5, class: "rp-sup-t-st rp-sup-t-s-line", "stroke-width": 1.5 }));
+    truck.appendChild(truckSvgEl("rect", { x: 124, y: 110, width: 44, height: 5, rx: 2.5, class: "rp-sup-t-f-bm" }));
+    truck.appendChild(truckSvgEl("path", { d: "M131 120 h30", class: "rp-sup-t-st rp-sup-t-s-line", "stroke-width": 1.2 }));
+    truck.appendChild(truckSvgEl("path", { d: "M176 106 h20 q6 0 9 5 l6 10 q1.5 2.5 1.5 5 v6 q0 2 -2 2 h-34.5 z", class: "rp-sup-t-f-b" }));
+    truck.appendChild(truckSvgEl("path", { d: "M186 110 h9 q3 0 4.5 2.5 l4 6.5 h-17.5 z", class: "rp-sup-t-f-bs" }));
+    truck.appendChild(truckSvgEl("rect", { x: 207, y: 126, width: 5, height: 3, rx: 1.5, class: "rp-sup-t-f-s" }));
+    truck.appendChild(buildTruckWheel(136));
+    truck.appendChild(buildTruckWheel(196));
+    svg.appendChild(truck);
+
+    root.appendChild(svg);
+
+    return { stop() { svg.setAttribute("data-truck-motion", "static"); } };
+  }
+
   function renderShipments(shipments, lead, basket, performance, asOf) {
+    const restore = activeForecast && {row: activeForecast.row, focused: activeForecast.button === document.activeElement};
+    closeForecast();
     clearEl(els.shipmentsBody);
     const list = Array.isArray(shipments) ? shipments : [];
     // Use the same inclusive bounds as rank_shipments. Never infer an arrival from its ETA.
@@ -307,7 +523,8 @@
       }
       main.append(name, meta);
 
-      const eta = cell("rp-sup-eta", "Expected", displayDay(row.eta, true), true);
+      const interactive = forecastEligible(row, list, basket, asOf);
+      const eta = cell("rp-sup-eta", "Expected", displayDay(row.eta, true), true, interactive);
       if (eta.sub && typeof basket?.ship_by === "string" && typeof row.eta === "string") {
         const margin = daysBetween(row.eta, basket.ship_by);
         message(eta.sub, margin > 0 ? "{days} days before the ship date" : margin === 0 ? "On the ship date" : "After the ship date",
@@ -349,6 +566,7 @@
         item.append(rank, main, eta.box, units.box, meterBox, chip);
       }
       els.shipmentsBody.appendChild(item);
+      if (interactive) attachForecast(item, eta, row, basket, position, restore);
     }
   }
 
@@ -705,6 +923,7 @@
 
   async function loadSupplierCoverage(isRetry = false) {
     if (els.reloadBtn.getAttribute("aria-disabled") === "true") return;
+    closeForecast();
     els.reloadBtn.setAttribute("aria-disabled", "true");
     els.content.classList.add("hidden");
     els.ctaRow.hidden = true;

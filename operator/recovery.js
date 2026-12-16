@@ -431,9 +431,17 @@
     const {minimum, full} = comparison;
     const minimumPass = minimum.status === "recoverable";
     const fullPass = full.status === "recoverable";
-    let summary = "Both simulated quantities keep the existing plan.";
+    const verifiedUnits = state.evidenceVerified === true
+      && Number.isSafeInteger(minimum?.units) && minimum.units > 0
+      && Number.isSafeInteger(full?.units) && full.units > 0
+      && minimum.units !== full.units;
+    let summary = verifiedUnits
+      ? "Both simulated quantities ({minimum} or {full} units) keep the existing plan."
+      : "Both simulated quantities keep the existing plan.";
     if (minimumPass && fullPass) {
-      summary = "The basket fits with both simulated quantities.";
+      summary = verifiedUnits
+        ? "The basket fits in simulation with either {minimum} or {full} units."
+        : "The basket fits with both simulated quantities.";
     } else if (minimumPass) {
       summary = "The simulated minimum ({minimum}) fits this basket. The announced quantity ({full}) keeps the existing plan.";
     } else if (fullPass) {
