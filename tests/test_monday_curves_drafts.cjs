@@ -112,6 +112,18 @@ const FULL_FIXTURE = Object.freeze({
           ],
           alternative_supplier_ids: ["SUP-0003"],
         },
+        {
+          sku: "PART009",
+          quantity: 4,
+          needed_by: "2026-12-25",
+          // One order needs two ingredients. The two other IDs share a display prefix only.
+          affected_order_ids: [
+            " 50e1fd5c-cc22-4c90-be89-cb95d2ae6820 ",
+            "02a33955-8781-483d-83d5-e79a3517c07d",
+            "02a33955-8781-483d-83d5-e79a3517c07d",
+          ],
+          alternative_supplier_ids: [],
+        },
       ],
     },
     {
@@ -360,12 +372,16 @@ test("projected curves, deficit marker, supplier drafts filter & exact copy in 4
     for (const [loc, expectCopy] of Object.entries(locales)) {
       const res = await chrome.evaluate(`(async () => {
         globalThis.HolidayRushLanguage.setLanguage(${JSON.stringify(loc)});
+        const first = document.getElementById('monday-draft-supplier');
+        first.value = 'SUP-0005';
+        first.dispatchEvent(new Event('change', { bubbles: true }));
         window.__copiedTexts = [];
         document.getElementById('monday-draft-copy').click();
         await new Promise((r) => setTimeout(r, 30));
         return {
           textarea: document.getElementById('monday-draft-text').value,
           copied: window.__copiedTexts[0] || '',
+          facts: [...document.querySelectorAll(".mp-draft-fact-row .mp-action-item-title")].map(e => e.textContent),
           origin_line: document.getElementById('monday-draft-origin').textContent.trim(),
           status: document.getElementById('monday-draft-copy-status').textContent.trim(),
           alt_note: (document.querySelector('.mp-draft-alt-note')?.textContent || '').trim(),
@@ -383,27 +399,47 @@ test("projected curves, deficit marker, supplier drafts filter & exact copy in 4
       assert.ok(res.copied.includes(expectCopy.origin), `Origin label missing in copied text (${loc})`);
       assert.equal(res.origin_line.includes("accepted_announced_lines"), false, `Raw enum leaked in origin line (${loc})`);
       assert.equal(res.copied.includes("accepted_announced_lines"), false, `Raw enum leaked in copied text (${loc})`);
+      const [summary, line] = {
+        en: ["Distinct orders: ", "Orders: "],
+        "pt-BR": ["Pedidos distintos: ", "Pedidos: "],
+        es: ["Pedidos distintos: ", "Pedidos: "],
+        "zh-Hans": ["去重订单数：", "订单数："],
+      }[loc];
+      assert.ok(res.origin_line.includes(summary + "3"), `${loc}: count full IDs once per supplier`);
+      assert.equal(res.copied.includes(summary), false);
+      assert.equal(res.facts.length, 2);
+      assert.ok(res.facts.every(f => f.includes(line + "2")));
+      assert.equal(res.copied.split(line + "2").length - 1, 2);
+      assert.ok(res.copied.includes("50e1fd5c") && res.copied.includes("02a33955"));
       // Alternative supplier visible in internal fact review, ABSENT from copied supplier message
       assert.ok(res.alt_note.includes("SUP-0003"), `Alternative supplier ID missing in internal review (${loc})`);
       assert.equal(res.copied.includes("SUP-0003"), false, `Alternative supplier ID leaked into copied message (${loc})`);
       assert.equal(res.copied.includes("Golden Oven Bakery"), false, `Alternative supplier name leaked into copied message (${loc})`);
       assert.equal(res.copied.includes("—"), false, `Em-dash must not appear in draft text (${loc})`);
       assert.equal(res.group_rows, 0, "The draft fixture supplies no group data");
-    }
 
-    // Filter to second supplier (SUP-0003) and confirm facts & text update
-    const secondSupplier = await chrome.evaluate(`(() => {
-      const sel = document.getElementById('monday-draft-supplier');
-      sel.value = 'SUP-0003';
-      sel.dispatchEvent(new Event('change', { bubbles: true }));
-      return {
-        text: document.getElementById('monday-draft-text').value,
-        has_alt: Boolean(document.querySelector('.mp-draft-alt-note')),
-      };
-    })()`);
-    assert.ok(secondSupplier.text.includes("Golden Oven Bakery"));
-    assert.ok(secondSupplier.text.includes("PART003"));
-    assert.equal(secondSupplier.has_alt, false);
+      // Filter to second supplier (SUP-0003) and confirm facts & text update
+      const secondSupplier = await chrome.evaluate(`(async () => {
+        const sel = document.getElementById('monday-draft-supplier');
+        sel.value = 'SUP-0003';
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+        window.__copiedTexts = [];
+        document.getElementById('monday-draft-copy').click();
+        await new Promise((r) => setTimeout(r, 30));
+        return {
+          copied: window.__copiedTexts[0],
+          text: document.getElementById('monday-draft-text').value,
+          origin: document.getElementById("monday-draft-origin").textContent,
+          has_alt: Boolean(document.querySelector('.mp-draft-alt-note')),
+        };
+      })()`);
+      assert.equal(secondSupplier.copied, secondSupplier.text);
+      assert.ok(secondSupplier.text.includes("Golden Oven Bakery"));
+      assert.ok(secondSupplier.text.includes("PART003"));
+      assert.equal(secondSupplier.has_alt, false);
+      assert.ok(secondSupplier.origin.includes(summary + "1"), "Recalculate after switching supplier");
+      assert.ok(secondSupplier.text.includes(line + "1"));
+    }
 
     // 3. Mobile 320px + dark mode: zero horizontal overflow
     await chrome.send("Emulation.setDeviceMetricsOverride", { width: 320, height: 760, deviceScaleFactor: 2, mobile: true });

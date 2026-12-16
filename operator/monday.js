@@ -526,12 +526,16 @@
       scenarioHeld: "held baskets",
       sourceDefault: "SCO snapshot",
       originAcceptedAnnouncedLines: "accepted announced shipment lines",
-      factItem: "{sku}: {qty} units needed by {date} · {baskets} unique held baskets ({orders})",
-      altNote: "Internal review only · Alternative supplier option: {alts}. Do not sum or duplicate demand across suppliers.",
+      factItem: "{sku}: {qty} units needed by {date} · {orderCount}",
+      ordersCount: "Orders: {count} ({refs})",
+      ordersUnknown: "Order count unavailable",
+      ordersBanner: "Distinct orders: {count}. Do not add row counts or duplicate demand across suppliers.",
+      ordersBannerUnknown: "Order count unavailable. Do not add row counts or duplicate demand across suppliers.",
+      altNote: "Other suppliers: {alts}.",
       draftGreeting: "Hello {supplier},",
       draftIntro: "Estimated shortages ({scenario} from {source}, {asOf}). Baskets remain on hold.",
       draftRequest: "For each lot, confirm its number, available units and expiry date. How many units per pack? Can you split packs?",
-      draftLine: "- {sku}: {qty} units needed by {date} ({baskets} unique held baskets: {orders})",
+      draftLine: "- {sku}: {qty} units needed by {date} · {orderCount}",
       draftClosing: "No dispatch will be released before physical receiving confirms lot and shelf life. Thank you.",
     }),
     "pt-BR": Object.freeze({
@@ -551,13 +555,17 @@
       scenarioHeld: "cestas retidas",
       sourceDefault: "snapshot SCO",
       originAcceptedAnnouncedLines: "linhas aceitas de remessas anunciadas",
-      factItem: "{sku}: {qty} unidades necessárias até {date} · {baskets} cestas retidas únicas ({orders})",
-      altNote: "Apenas revisão interna · Opção alternativa de fornecedor: {alts}. Não somar nem repetir demanda entre fornecedores.",
+      factItem: "{sku}: {qty} unidades necessárias até {date} · {orderCount}",
+      ordersCount: "Pedidos: {count} ({refs})",
+      ordersUnknown: "Contagem de pedidos indisponível",
+      ordersBanner: "Pedidos distintos: {count}. Não some os pedidos das linhas nem duplique a demanda entre fornecedores.",
+      ordersBannerUnknown: "Contagem de pedidos indisponível. Não some os pedidos das linhas nem duplique a demanda entre fornecedores.",
+      altNote: "Alternativas: {alts}.",
       draftGreeting: "Olá, {supplier},",
       draftIntro: "Faltas estimadas ({scenario} com {source}, {asOf}). As cestas seguem retidas.",
       draftRequest: "Para cada lote, confirme o número, as unidades disponíveis e a validade. Quantas unidades por embalagem? É possível fracionar?",
-      draftLine: "- {sku}: {qty} unidades até {date} ({baskets} cestas retidas únicas: {orders})",
-      draftClosing: "Nenhuma expedição será liberada antes da conferência física no recebimento. Obrigado.",
+      draftLine: "- {sku}: {qty} unidades até {date} · {orderCount}",
+      draftClosing: "Nenhuma expedição ocorre antes da conferência física de lote e validade no recebimento. Obrigado.",
     }),
     es: Object.freeze({
       heading: "Borradores para proveedores",
@@ -576,12 +584,16 @@
       scenarioHeld: "cestas retenidas",
       sourceDefault: "instantánea SCO",
       originAcceptedAnnouncedLines: "líneas aceptadas de envíos anunciados",
-      factItem: "{sku}: {qty} unidades necesarias hasta {date} · {baskets} cestas retenidas únicas ({orders})",
-      altNote: "Solo revisión interna · Opción alternativa de proveedor: {alts}. No sumar ni repetir la demanda entre proveedores.",
+      factItem: "{sku}: {qty} unidades necesarias hasta {date} · {orderCount}",
+      ordersCount: "Pedidos: {count} ({refs})",
+      ordersUnknown: "Recuento de pedidos no disponible",
+      ordersBanner: "Pedidos distintos: {count}. No sume los recuentos ni repita la demanda entre proveedores.",
+      ordersBannerUnknown: "Recuento de pedidos no disponible. No sume los recuentos ni repita la demanda entre proveedores.",
+      altNote: "Alternativas: {alts}.",
       draftGreeting: "Hola, {supplier},",
       draftIntro: "Faltantes estimados ({scenario} con {source}, {asOf}). Las cestas siguen retenidas.",
       draftRequest: "Para cada lote, confirme el número, las unidades disponibles y la caducidad. ¿Cuántas unidades por empaque? ¿Se puede fraccionar?",
-      draftLine: "- {sku}: {qty} unidades hasta {date} ({baskets} cestas retenidas únicas: {orders})",
+      draftLine: "- {sku}: {qty} unidades hasta {date} · {orderCount}",
       draftClosing: "No se despachará ningún pedido antes de verificar físicamente el lote y la vida útil en recepción. Gracias.",
     }),
     "zh-Hans": Object.freeze({
@@ -601,12 +613,16 @@
       scenarioHeld: "暂扣礼篮",
       sourceDefault: "SCO 快照",
       originAcceptedAnnouncedLines: "已接受的在途来货行",
-      factItem: "{sku}：需 {qty} 件，最晚 {date} · {baskets} 个唯一暂扣礼篮（{orders}）",
-      altNote: "仅供内部复核 · 可选替代供应商：{alts}。请勿在多家供应商之间重复累加需求。",
+      factItem: "{sku}：需 {qty} 件，最晚 {date} · {orderCount}",
+      ordersCount: "订单数：{count}（{refs}）",
+      ordersUnknown: "无法统计订单数",
+      ordersBanner: "去重订单数：{count}。请勿累加各行订单数或向多家供应商重复提出相同需求。",
+      ordersBannerUnknown: "无法统计订单数。请勿累加各行订单数或向多家供应商重复提出相同需求。",
+      altNote: "备选供应商：{alts}。",
       draftGreeting: "{supplier} 您好：",
       draftIntro: "以下为预计缺口（根据 {asOf} 的{source}进行的{scenario}）。礼篮仍暂扣。",
       draftRequest: "请确认每批的批次号、可用数量和到期日。每包装多少件？可以拆包吗？",
-      draftLine: "- {sku}：{qty} 件，最晚 {date}（{baskets} 个唯一暂扣礼篮：{orders}）",
+      draftLine: "- {sku}：{qty} 件，最晚 {date} · {orderCount}",
       draftClosing: "在收货现场核实批次和保质期之前不会放行发货。谢谢。",
     }),
   });
@@ -1144,9 +1160,28 @@
     charts.renderCurve(els.curve, active, curveOpts);
   }
 
+  // A single order may need several ingredients. Count full IDs before shortening for display.
   function uniqueOrderIds(item) {
-    const raw = Array.isArray(item?.affected_order_ids) ? item.affected_order_ids : [];
-    return [...new Set(raw.filter((id) => typeof id === "string" && id.trim()).map((id) => id.trim()))];
+    const raw = item?.affected_order_ids;
+    if (!Array.isArray(raw) || !raw.length || raw.some(id => typeof id !== "string" || !id.trim())) return null;
+    return [...new Set(raw.map(id => id.trim()))];
+  }
+
+  function supplierOrderUnion(draft) {
+    const ids = new Set();
+    for (const item of draft.items || []) {
+      const line = uniqueOrderIds(item);
+      if (!line) return null;
+      for (const id of line) ids.add(id);
+    }
+    return ids.size;
+  }
+
+  function orderCountLabel(item) {
+    const ids = uniqueOrderIds(item);
+    if (!ids) return dmsg("ordersUnknown");
+    const refs = ids.slice(0, 6).map(id => id.slice(0, 8)).join(", ") + (ids.length > 6 ? " ..." : "");
+    return dmsg("ordersCount", { count: formatNum(ids.length), refs });
   }
 
   function localizedScenario(rawScenario) {
@@ -1192,14 +1227,11 @@
       dmsg("draftRequest"),
     ];
     for (const item of draft.items || []) {
-      const orders = uniqueOrderIds(item);
-      const shortOrders = orders.slice(0, 6).map((id) => id.slice(0, 8)).join(", ") + (orders.length > 6 ? " ..." : "");
       lines.push(dmsg("draftLine", {
         sku: item.sku,
         qty: formatNum(item.quantity),
         date: formatDay(item.needed_by),
-        baskets: formatNum(orders.length),
-        orders: shortOrders || "0",
+        orderCount: orderCountLabel(item),
       }));
     }
     lines.push("", dmsg("draftClosing"));
@@ -1209,18 +1241,17 @@
   function renderSelectedDraft(draft, payload, drafts) {
     const scenario = localizedScenario(draft.scenario);
     const source = localizedOrigin(draft);
-    els.draftOrigin.textContent = dmsg("originLine", { scenario, source });
+    const union = supplierOrderUnion(draft);
+    const banner = union === null ? dmsg("ordersBannerUnknown") : dmsg("ordersBanner", { count: formatNum(union) });
+    els.draftOrigin.textContent = banner + " " + dmsg("originLine", { scenario, source });
 
     const factNodes = (draft.items || []).map((item) => {
-      const orders = uniqueOrderIds(item);
-      const shortOrders = orders.slice(0, 6).map((id) => id.slice(0, 8)).join(", ") + (orders.length > 6 ? " ..." : "");
       const row = el("div", "mp-draft-fact-row");
       row.append(el("p", "mp-action-item-title", dmsg("factItem", {
         sku: item.sku,
         qty: formatNum(item.quantity),
         date: formatDay(item.needed_by),
-        baskets: formatNum(orders.length),
-        orders: shortOrders || "0",
+        orderCount: orderCountLabel(item),
       })));
       const alts = itemAlternatives(item, drafts);
       if (alts.length) {
