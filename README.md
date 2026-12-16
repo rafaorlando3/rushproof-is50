@@ -290,7 +290,14 @@ Open `operator-view.html`, compare the plans and inspect allocation rows by orde
 
 ### Reviewer demo with native lot lookup
 
-**Can Sam ship the same lot one day later?** After Compose reports ready, open [the local API explorer](http://127.0.0.1:8762/docs). On the contest snapshot, the first PART004 lot has 22 days left at dispatch on Dec 13. Choose **2026-12-14**. The first lot now has exactly 21 days left, so the RushProof lookup selects another lot with 31 days left. Expand the JSON receipt to check expiry, quantity and the full lot ID. This lookup reserves nothing.
+**Why switch PART004 lots with 77 units left?** After Compose is ready, open [the local API explorer](http://127.0.0.1:8762/docs). Change Dec 13 to **2026-12-14**. The first lot now has exactly 21 days left. Strict requires more than 21. Expand the JSON receipt for the full lot ID. The lookup reserves nothing.
+
+Match the order and lot prefixes in this folder’s [paired simulation](judge-demo/receipts/paired-promises.json). It assumes the incoming PART001 lot expires Jan 13, 2027 (unconfirmed in SCO).
+
+- **Dec 13** · Order `d83a06f7` uses **3 units** from lot `7c6c1fec` (22 days left, 93 in stock on Dec 11).
+- **Dec 14** · Order `917afa56` uses **3 units** from lot `258f96f8` (31 days left, 50 in stock on Dec 11).
+
+Through Dec 13 the plan uses 16 of 93 units from the first lot. On Dec 14, 6 orders use 14 units from the second lot. The lookup and the plan agree on these examples. Earlier orders can exhaust a lot in the plan.
 
 For [Community Idea DPI-I-767](https://ideas.intersystems.com/ideas/DPI-I-767), RushProof generates [OpenAPI](http://127.0.0.1:8762/docs/openapi.json) at startup from the [REST class](sco/iris/RushProof.LotREST.cls) and its annotated GET route. The local UI builds its choices from that document. The automatic explorer runs within the RushProof Compose application. Only two read-only examples can reach the private service through this explorer. The hosted replay has no access to it.
 
