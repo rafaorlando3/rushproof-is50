@@ -320,7 +320,7 @@ test("6A V2 placement: native closed <details> after #paired-check-exceptions an
   assert.ok(idxBtn >= 0 && idxDisc > idxBtn, "disclosure must appear AFTER #paired-check-exceptions");
   assert.ok(idxStress > idxDisc, "disclosure must appear BEFORE #shipment-stress");
   assert.ok(summary.querySelector("svg"), "summary must include an icon");
-  assert.match(collectText(summary), /Ver a diferença/);
+  assert.match(collectText(summary), /Comparar com FEFO/);
 });
 
 test("6A V2 motion: animates ONLY on explicit #paired-lanes-summary activation, NEVER on parent open, auto-open, lang/tab switch", async () => {
@@ -507,5 +507,56 @@ test("Synthetic and canceled activations never arm the next disclosure", async (
     assert.equal(Number(lanes.getAttribute("data-motion-runs") || "0"), 0);
     disclosure.open = false;
     disclosure.dispatch("toggle");
+  }
+});
+
+test("the original plan swaps and the comparison against FEFO name distinct baselines", async () => {
+  for (const [lang, base, restored, replaced] of [
+    ["en", /original plan/, /restored/, /replaced/],
+    ["pt-BR", /plano original/, /recuperados/, /trocados/],
+    ["es", /plan original/, /recuperados/, /sustituidos/],
+    ["zh-Hans", /原方案/, /恢复/, /替换/],
+  ]) {
+    const { doc } = await buildDom({ lang, reducedMotion: true });
+    const read = (id) => collectText(doc.getElementById(id));
+    for (const [slot, label, rows] of [
+      ["restored", restored, pairedData.alternative.restored_fefo],
+      ["replaced", replaced, pairedData.alternative.replaced_from_published],
+    ]) {
+      const title = read("paired-" + slot + "-label");
+      assert.match(title, base);
+      assert.match(title, label);
+      assert.doesNotMatch(title, /left out|de fora|fuera|未纳入|lost|perdid|cancel|取消|丢失/i);
+      assert.deepEqual(title.match(/[0-9]+/g), [String(rows.length)]);
+      for (const row of rows) assert.ok(read("paired-" + slot).includes(row.id.slice(0, 8)));
+    }
+    assert.match(read("paired-lanes-summary"), /FEFO/);
+    assert.match(read("paired-lanes"), /123/);
+    assert.match(read("paired-lanes"), /\+8/);
+    assert.match(read("paired-lanes"), /\+3/);
+    assert.match(read("paired-preview"), /123\/126/);
+  }
+});
+
+test("receipts separate original-plan swaps from the three FEFO-only orders", () => {
+  const strict = JSON.parse(fs.readFileSync(path.join(root, "receipts/strict.json"), "utf8"));
+  const alt = pairedData.alternative;
+  assert.equal(strict.snapshot_sha256, pairedData.snapshot_sha256);
+  const ids = (rows) => rows.map((row) => row.id).sort();
+  const diff = (left, right) => [...left].filter((id) => !right.has(id)).sort();
+  const original = new Set([...strict.simulation.protected_order_ids, ...strict.simulation.recovered_order_ids]);
+  const fefo = new Set([...diff(original, new Set(ids(strict.rushproof_only))), ...ids(strict.fefo_only)]);
+  const paired = new Set(alt.allocations.map((line) => line.order_id));
+  assert.deepEqual([original.size, paired.size, fefo.size], [131, 131, 126]);
+  const restored = diff(paired, original);
+  const replaced = diff(original, paired);
+  const excluded = diff(fefo, paired);
+  assert.deepEqual(restored, ids(alt.restored_fefo));
+  assert.deepEqual(replaced, ids(alt.replaced_from_published));
+  assert.deepEqual([restored.length, replaced.length, excluded.length, diff(paired, fefo).length], [2, 2, 3, 8]);
+  assert.equal(new Set([...restored, ...replaced, ...excluded]).size, 7);
+  const guide = fs.readFileSync(path.join(root, "../docs/judge-online.md"), "utf8");
+  for (const text of ["2 restored vs original plan", "2 original plan orders replaced", "Compare with FEFO"]) {
+    assert.ok(guide.includes(text), text);
   }
 });

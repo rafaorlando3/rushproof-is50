@@ -506,6 +506,9 @@ test("paired shortcut follows locale, strict policy and the default shipment", a
     env.langSelect.value = lang;
     await env.langSelect.dispatchEvent("change");
     const label = env.shortcut.textContent;
+    assert.match(label, /FEFO/);
+    assert.match(label, /left out|de fora|fuera del plan|未覆盖/);
+    assert.doesNotMatch(label, /unmet|pendentes|pendientes|cancel|delay|atraso/i);
     assert.match(label, THREE);
     assert.doesNotMatch(label, CLAIMS);
     labels.add(label);

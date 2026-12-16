@@ -50,7 +50,7 @@
     en: Object.freeze({
       btnIdle: "Verify published evidence",
       btnBusy: "Checking {count} files…",
-      pairedCheckExceptions: "Check the 3 unmet FEFO promises",
+      pairedCheckExceptions: "Check 3 FEFO promises left out",
       pairedReturn: "Back to paired plan",
       pendingTitle: "Checking SHA-256 of all {count} published files…",
       verifiedTitle: "Integrity verified: {count} of {count} published files match this version's manifest.",
@@ -86,7 +86,7 @@
     "pt-BR": Object.freeze({
       btnIdle: "Verificar evidência publicada",
       btnBusy: "Verificando {count} arquivos…",
-      pairedCheckExceptions: "Conferir as 3 promessas FEFO pendentes",
+      pairedCheckExceptions: "Ver 3 promessas FEFO de fora",
       pairedReturn: "Voltar ao plano pareado",
       pendingTitle: "Verificando SHA-256 dos {count} arquivos publicados…",
       verifiedTitle: "Integridade conferida: {count} de {count} arquivos publicados batem com o manifesto desta versão.",
@@ -122,7 +122,7 @@
     es: Object.freeze({
       btnIdle: "Verificar evidencia publicada",
       btnBusy: "Verificando {count} archivos…",
-      pairedCheckExceptions: "Verificar las 3 promesas FEFO pendientes",
+      pairedCheckExceptions: "Ver 3 promesas FEFO fuera del plan",
       pairedReturn: "Volver al plan pareado",
       pendingTitle: "Verificando SHA-256 de los {count} archivos publicados…",
       verifiedTitle: "Integridad verificada: {count} de {count} archivos publicados coinciden con el manifiesto de esta versión.",

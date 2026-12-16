@@ -9,11 +9,11 @@
 
 With the published rule, five orders only FEFO covers are due before the first order covered only by RushProof. With equality allowed, both plans tie at 144 complete orders, and eight orders fall into that category despite the tie in volume. The demo lists both sets by promised ship date. Stock and the shipment stay in simulation, with no dispatch.
 
-The scorecards show the original plan. In **Strict**, open **Compare paired plan** to see which promises change. The published online demo (`v=2d58769`) uses the older label `131 baskets` to mean **131 complete orders**. In this source checkout, orders and physical baskets are counted separately: the Strict paired plan covers **131 complete orders (261 physical baskets)** vs **126 complete orders (251 physical baskets)** with FEFO (`+5` orders, `+10` physical baskets), keeps **123 of the 126 FEFO promises**, and leaves **48 fewer component units at risk** than FEFO. The snapshot holds **389 open orders (787 physical baskets)**. This is the input population.
+The scorecards show the original RushProof plan. The **389 open orders** contain **787 physical baskets**. Orders and baskets are counted separately in this checkout. The [online replay](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=2d58769#paired-plan) uses older labels.
 
 ## Keep 131 and restore two earlier promises
 
-On **Strict (> 21 days)**, open **Compare paired plan · 131 baskets** (older published label for 131 complete orders). Inside that panel, choose **Download the paired-plan receipt (JSON)**. The separate original plan covers 131 complete orders, retains 121 FEFO promises, and leaves 22 fewer component units at risk. The paired plan covers 131 complete orders (261 physical baskets) vs 126 complete orders (251 physical baskets) for FEFO, retains 123 FEFO promises, and leaves 48 fewer component units at risk. The original and alternative use the same snapshot, the same 96 reserved orders, and the same simulated 117-unit PART001 receipt. The assumed 13 January 2027 expiry still needs confirmation in SCO.
+Choose **Strict (> 21 days)**, open **Compare paired plan · 131 orders** and choose **Download the paired-plan receipt (JSON)**. The three plans use the same snapshot, the same 96 reserved orders and the same simulated receipt of 117 PART001 units. **The assumed 13 January 2027 expiry still needs confirmation in SCO.**
 
 | Strict-case plan | Complete orders | Keeps orders covered by FEFO | Units at risk vs FEFO |
 | --- | ---: | ---: | ---: |
@@ -21,12 +21,14 @@ On **Strict (> 21 days)**, open **Compare paired plan · 131 baskets** (older pu
 | Original RushProof | 131 | 121 | −22 |
 | Earlier-promise alternative | 131 | 123 | −48 |
 
-Check these order prefixes in the [paired receipt](../judge-demo/receipts/paired-promises.json).
+**What changes from the original plan?** Both RushProof plans cover 131 orders. Check the order prefixes in the [paired receipt](../judge-demo/receipts/paired-promises.json).
 
-- **Back on plan** · Dec 18 `fc94b526`, Dec 19 `c0e8da11`.
-- **Leave the original plan** · Dec 20 `3865e46e`, Dec 21 `6edd1874`.
+- **2 restored vs original plan** · Dec 18 `fc94b526`, Dec 19 `c0e8da11`.
+- **2 original plan orders replaced** · Dec 20 `3865e46e`, Dec 21 `6edd1874`.
 
-The Dec 22 target `50e1fd5c` stays covered. Three FEFO promises remain outside the paired plan, one each on Dec 17, 18 and 19. The inclusive case has its own unchanged result.
+The Dec 22 target `50e1fd5c` stays covered.
+
+**Compare with FEFO** shows a different comparison. The paired plan and FEFO share 123 orders. Eight are unique to the paired plan and three FEFO promises are left out (Dec 17, 18 and 19). That gives the paired plan 131 orders versus 126, or 261 physical baskets versus 251. Choose **Check 3 FEFO promises left out** to see the three IDs. None is one of the four IDs above.
 
 **Why does my screen look different?** The 11 December videos show an earlier layout. Match the [paired receipt](../judge-demo/receipts/paired-promises.json) by its SHA-256 prefix `36e5f21192a9`. It still shows 123 of 126 FEFO promises kept. The v1.1.0 ZIP shows the original plan with 121. Both plans assume the incoming lot expires on 13 January 2027. SCO has yet to confirm that date.
 

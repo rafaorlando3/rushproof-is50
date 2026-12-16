@@ -24,8 +24,8 @@
       pairedCondition: "Simulation. Expiry {expiry} not confirmed in SCO.",
       pairedConditionLead: "SCO shows {shipment} as shipped. Check the lot expiry on arrival.",
       pairedOutcome: "{pairedOrders} orders ({pairedBaskets} physical baskets) vs {fefoOrders} ({fefoBaskets}) in FEFO. {kept}/{fefo} FEFO promises kept ({before} in the original plan). {risk} fewer at-risk component units due by 31 Jan.",
-      pairedRestored: "Back on plan",
-      pairedReplaced: "Leave the original plan",
+      pairedRestored: "{count} restored vs original plan",
+      pairedReplaced: "{count} original plan orders replaced",
       pairedTarget: "The 22 Dec order stays covered.",
       lotQuestion: "PART004 · Why a different lot on {ship}?",
       lotReason: "Paired plan before adjustments. Lot {lot} has {days} days left on {ship}. Strict requires more than {min} at shipment. Inclusive would allow {min} for this lot.",
@@ -34,7 +34,7 @@
       lotSwitch: "Other lot",
       replayOffline: "Shipment scenarios unavailable. You can still check the paired plan.",
       pairedDownload: "Download the paired-plan receipt (JSON)",
-      pairedLanesSummary: "See the difference",
+      pairedLanesSummary: "Compare with FEFO",
       pairedLanesHeading: "{common} orders in common",
       pairedLanesUnit: "orders",
       pairedLanesExit: "simulated exit, closed",
@@ -131,8 +131,8 @@
       pairedCondition: "Simulação. Validade {expiry} não confirmada.",
       pairedConditionLead: "O SCO registra o envio {shipment}. Confira a validade na chegada.",
       pairedOutcome: "{pairedOrders} pedidos ({pairedBaskets} cestas físicas) vs {fefoOrders} ({fefoBaskets}) no FEFO. {kept}/{fefo} promessas FEFO mantidas ({before} no plano original). {risk} unidades de componentes a menos em risco até 31/01.",
-      pairedRestored: "Voltam ao plano",
-      pairedReplaced: "Saem do plano original",
+      pairedRestored: "{count} recuperados frente ao plano original",
+      pairedReplaced: "{count} pedidos do plano original trocados",
       pairedTarget: "Mantém o pedido de 22/12.",
       lotQuestion: "PART004 · Por que outro lote em {ship}?",
       lotReason: "Plano pareado antes dos ajustes. No envio de {ship} o lote {lot} teria {days} dias de validade. A regra estrita exige mais de {min} no envio. A inclusiva aceitaria {min} para esse lote.",
@@ -141,7 +141,7 @@
       lotSwitch: "Outro lote",
       replayOffline: "Cenários da remessa indisponíveis. Você ainda pode conferir o plano pareado.",
       pairedDownload: "Baixar o recibo do plano pareado (JSON)",
-      pairedLanesSummary: "Ver a diferença",
+      pairedLanesSummary: "Comparar com FEFO",
       pairedLanesHeading: "{common} pedidos em comum",
       pairedLanesUnit: "pedidos",
       pairedLanesExit: "saída simulada, fechada",
@@ -238,8 +238,8 @@
       pairedCondition: "Simulación. Caducidad {expiry} no confirmada en SCO.",
       pairedConditionLead: "SCO registra el envío {shipment}. Revise la caducidad al recibirlo.",
       pairedOutcome: "{pairedOrders} pedidos ({pairedBaskets} cestas físicas) vs {fefoOrders} ({fefoBaskets}) en FEFO. {kept}/{fefo} compromisos FEFO mantenidos ({before} en el plan original). {risk} unidades de componentes menos en riesgo hasta el 31/01.",
-      pairedRestored: "Vuelven al plan",
-      pairedReplaced: "Salen del plan original",
+      pairedRestored: "{count} recuperados frente al plan original",
+      pairedReplaced: "{count} pedidos del plan original sustituidos",
       pairedTarget: "Se mantiene el pedido del 22/12.",
       lotQuestion: "PART004 · ¿Por qué otro lote el {ship}?",
       lotReason: "Plan pareado antes de los ajustes. Al enviar el {ship} al lote {lot} le quedarían {days} días. La regla estricta exige más de {min} al enviar. La inclusiva admitiría {min} para este lote.",
@@ -248,7 +248,7 @@
       lotSwitch: "Otro lote",
       replayOffline: "Escenarios del envío no disponibles. Aún puedes verificar el plan pareado.",
       pairedDownload: "Descargar el recibo del plan pareado (JSON)",
-      pairedLanesSummary: "Ver la diferencia",
+      pairedLanesSummary: "Comparar con FEFO",
       pairedLanesHeading: "{common} pedidos en común",
       pairedLanesUnit: "pedidos",
       pairedLanesExit: "salida simulada, cerrada",
@@ -345,8 +345,8 @@
       pairedCondition: "模拟。假设到货批次有效期为 {expiry}，SCO 尚未确认。",
       pairedConditionLead: "SCO 显示运单 {shipment} 已发货。到货时请核对批次有效期。",
       pairedOutcome: "{pairedOrders} 笔订单（{pairedBaskets} 个实体礼篮）对比 FEFO {fefoOrders} 笔（{fefoBaskets} 个）。保留 {kept}/{fefo} 项 FEFO 承诺（原方案 {before} 项），截至 1 月 31 日少 {risk} 件风险组件。",
-      pairedRestored: "恢复到计划",
-      pairedReplaced: "移出原计划",
+      pairedRestored: "较原方案恢复 {count} 单",
+      pairedReplaced: "原方案中 {count} 单被替换",
       pairedTarget: "12 月 22 日的订单仍可齐套。",
       lotQuestion: "PART004 · {ship}为何更换批次？",
       lotReason: "调整前的配对方案。{ship}批次 {lot} 仅剩 {days} 天。严格规则要求发货时剩余超过 {min} 天，按含边界规则，该批次剩余 {min} 天也符合要求。",
@@ -355,7 +355,7 @@
       lotSwitch: "另一批次",
       replayOffline: "发货情景暂不可用。仍可核验配对方案。",
       pairedDownload: "下载配对方案回执（JSON）",
-      pairedLanesSummary: "查看差异",
+      pairedLanesSummary: "与 FEFO 比较",
       pairedLanesHeading: "共有 {common} 笔订单",
       pairedLanesUnit: "笔订单",
       pairedLanesExit: "模拟出口，已关闭",
@@ -1506,9 +1506,9 @@
       before: before.kept_fefo,
       risk: -plan.risk_delta_vs_fefo,
     });
-    $("paired-restored-label").textContent = t("pairedRestored");
+    $("paired-restored-label").textContent = t("pairedRestored", { count: plan.restored_fefo.length });
     $("paired-restored").replaceChildren(...pairedOrderNodes(plan.restored_fefo));
-    $("paired-replaced-label").textContent = t("pairedReplaced");
+    $("paired-replaced-label").textContent = t("pairedReplaced", { count: plan.replaced_from_published.length });
     $("paired-replaced").replaceChildren(...pairedOrderNodes(plan.replaced_from_published));
     $("paired-target").textContent = t("pairedTarget");
     $("paired-download").textContent = t("pairedDownload");
