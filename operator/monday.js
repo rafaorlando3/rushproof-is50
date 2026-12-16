@@ -519,6 +519,7 @@
       copyBtn: "Copy draft",
       copied: "Copied for {supplier}. Nothing sent.",
       copyFailed: "Copy failed. Select the draft above and copy manually.",
+      linkedDraft: "Open the full draft for {supplier}",
       holdNotice: "Hold until receiving verifies lot and expiry.",
       originLine: "{scenario} · {source}",
       scenarioDefault: "projection",
@@ -550,6 +551,7 @@
       copyBtn: "Copiar rascunho",
       copied: "Rascunho de {supplier} copiado. Nada enviado.",
       copyFailed: "Falha ao copiar. Selecione o texto acima e copie manualmente.",
+      linkedDraft: "Abrir o rascunho completo de {supplier}",
       holdNotice: "Manter retido até conferir lote e validade no recebimento.",
       originLine: "{scenario} · {source}",
       scenarioDefault: "projeção",
@@ -581,6 +583,7 @@
       copyBtn: "Copiar borrador",
       copied: "Borrador de {supplier} copiado. Nada enviado.",
       copyFailed: "No se pudo copiar. Seleccione el texto de arriba y cópielo manualmente.",
+      linkedDraft: "Abrir el borrador completo de {supplier}",
       holdNotice: "Mantener en espera hasta comprobar lote y caducidad en recepción.",
       originLine: "{scenario} · {source}",
       scenarioDefault: "proyección",
@@ -612,6 +615,7 @@
       copyBtn: "复制草稿",
       copied: "已复制 {supplier} 的草稿，未发送。",
       copyFailed: "复制失败。请选择上方草稿并手动复制。",
+      linkedDraft: "打开{supplier}的完整草稿",
       holdNotice: "收货时核对批次及有效期。在此之前保持暂扣。",
       originLine: "{scenario} · {source}",
       scenarioDefault: "预测",
@@ -1023,6 +1027,31 @@
     return msg("openQueue");
   }
 
+  function linkedDraft(payload, actions) {
+    const { supplier_id: supplierId, target, skus } = actions[0];
+    const sku = skus?.[0];
+    if (!supplierId || !sku || !Array.isArray(payload.supplier_drafts)) return null;
+    const cases = new Set();
+    for (const action of actions) {
+      const id = caseId(action);
+      if (!id || cases.has(id) || action.supplier_id !== supplierId ||
+          !Array.isArray(action.skus) || action.skus.length !== 1 || action.skus[0] !== sku ||
+          !Array.isArray(action.shipment_ids) || action.shipment_ids.length !== 1 ||
+          action.shipment_ids[0] !== target) return null;
+      cases.add(id);
+    }
+
+    // Require one unambiguous row. Display prefixes and expiry dates are not join keys.
+    const drafts = payload.supplier_drafts.filter(d => d?.supplier_id === supplierId);
+    if (drafts.length !== 1 || !Array.isArray(drafts[0].items)) return null;
+    const matches = drafts[0].items.filter(item =>
+      item?.sku === sku && uniqueOrderIds(item)?.some(id => cases.has(id)));
+    if (matches.length !== 1) return null;
+    const ids = new Set(uniqueOrderIds(matches[0]));
+    if (![...cases].every(id => ids.has(id))) return null;
+    return { supplierId, supplier: drafts[0].supplier_name || supplierId };
+  }
+
   function renderActions(payload) {
     const actions = Array.isArray(payload.actions) ? payload.actions : [];
     const primary = actions[0] || null;
@@ -1085,6 +1114,21 @@
       li.append(textWrap, link);
       return li;
     });
+    const linkTo = sameDelivery && primary.kind === "confirm_lot" && linkedDraft(payload, actions);
+    if (linkTo && els.foldDrafts && els.draftSupplierSelect) {
+      const li = el("li", "mp-action-item");
+      const button = el("button", "btn btn-secondary mp-action-link", dmsg("linkedDraft", { supplier: linkTo.supplier }));
+      button.type = "button";
+      button.id = "monday-linked-draft";
+      button.addEventListener("click", () => {
+        els.foldDrafts.open = true;
+        els.draftSupplierSelect.value = linkTo.supplierId;
+        els.draftSupplierSelect.dispatchEvent(new Event("change", { bubbles: true }));
+        els.draftSupplierSelect.focus();
+      });
+      li.append(button);
+      items.push(li);
+    }
     els.secondaryActions.replaceChildren(...items);
     els.moreActionsWrap.hidden = false;
   }

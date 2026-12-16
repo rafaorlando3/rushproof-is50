@@ -178,7 +178,7 @@ function startServer(initialMode = "full") {
     const pathname = new URL(req.url, "http://127.0.0.1").pathname;
     if (pathname === "/api/monday" && req.method === "GET") {
       res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
-      res.end(JSON.stringify(mode === "legacy" ? LEGACY_FIXTURE : FULL_FIXTURE));
+      res.end(JSON.stringify(typeof mode === "object" ? mode : mode === "legacy" ? LEGACY_FIXTURE : FULL_FIXTURE));
       return;
     }
     const rel = pathname === "/" ? "monday.html" : pathname.replace(/^\/+/, "");
@@ -506,6 +506,73 @@ test("projected curves, deficit marker, supplier drafts filter & exact copy in 4
     })()`);
     assert.equal(mobileCheck.theme, "night");
     assert.ok(mobileCheck.scroll_width <= 320, `320px overflow: ${mobileCheck.scroll_width}`);
+
+    // Only the complete supplier draft for two exact cases on one line is a safe shortcut.
+    const linked = structuredClone(FULL_FIXTURE);
+    linked.supplier_drafts.reverse();
+    const line = linked.supplier_drafts[1].items[0];
+    linked.actions = line.affected_order_ids.map(id => ({
+      kind: "confirm_lot", target: "shipment-one", shipment_ids: ["shipment-one"],
+      skus: [line.sku], supplier_id: "SUP-0005", case: "/?case=" + id,
+    }));
+    async function loadCases(payload) {
+      server.setMode(payload);
+      await chrome.send("Page.navigate", { url: server.baseUrl + "/monday.html" });
+      await chrome.waitFor("() => document.getElementById('monday-content')?.hidden === false");
+    }
+    await loadCases(linked);
+    assert.equal(await chrome.evaluate("document.querySelectorAll('#monday-linked-draft').length"), 1);
+    const jump = await chrome.evaluate(`(() => {
+      const select = document.querySelector('#monday-draft-supplier');
+      const before = select.value;
+      document.querySelector('#monday-more-actions-summary').click();
+      document.querySelector('#monday-linked-draft').click();
+      return [before, select.value, document.activeElement === select,
+        document.querySelector('#monday-fold-drafts').open, window.__copiedTexts.length];
+    })()`);
+    assert.deepEqual(jump, ["SUP-0003", "SUP-0005", true, true, 0]);
+    const stale = await chrome.evaluate(`(async () => {
+      const select = document.querySelector('#monday-draft-supplier');
+      const copy = document.querySelector('#monday-draft-copy');
+      const status = document.querySelector('#monday-draft-copy-status');
+      const jump = document.querySelector('#monday-linked-draft');
+      const other = () => {
+        select.value = 'SUP-0003';
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+      };
+      other();
+      copy.click();
+      await Promise.resolve();
+      const prior = status.textContent;
+      jump.click();
+      const cleared = status.textContent;
+      other();
+      let finish;
+      navigator.clipboard.writeText = () => new Promise(resolve => { finish = resolve; });
+      copy.click();
+      jump.click();
+      finish();
+      await Promise.resolve();
+      return [Boolean(prior), cleared, status.textContent, select.value];
+    })()`);
+    assert.deepEqual(stale, [true, "", "", "SUP-0005"]);
+    for (const mutate of [
+      p => p.actions[1].skus.push("PART009"),
+      p => p.actions[1].shipment_ids.push("shipment-two"),
+      p => p.actions[1].supplier_id = "SUP-0003",
+      p => p.actions[1].case = "/?case=02a33955",
+      p => p.supplier_drafts[1].items.push(line),
+      p => p.actions[1].case = p.actions[0].case,
+      p => p.supplier_drafts.push(p.supplier_drafts[1]),
+      p => p.supplier_drafts[1].items.push({
+        ...line, needed_by: "2026-12-25", affected_order_ids: [line.affected_order_ids[0]],
+      }),
+    ]) {
+      const payload = structuredClone(linked);
+      mutate(payload);
+      await loadCases(payload);
+      assert.equal(await chrome.evaluate("document.querySelectorAll('#monday-linked-draft').length"), 0);
+    }
 
     // 4. Legacy payload compatibility: no projected series, true empty state for drafts
     server.setMode("legacy");
