@@ -1,17 +1,17 @@
 # RushProof · What can Sam ship?
 
-[Open demo (no login)](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=2d58769#paired-plan) · [66-second tour](https://youtu.be/5Daqf0q-K04) · [Install with Docker](https://github.com/rafaorlando3/rushproof-is50#start-rushproof)
+[Replay in your browser (no login)](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=2d58769#paired-plan) · [66-second tour](https://youtu.be/5Daqf0q-K04) · [Install with Docker](https://github.com/rafaorlando3/rushproof-is50#start-rushproof)
 
-**Sam’s shift in Docker**
+**Sam’s shift on your computer · Docker**
 
 - [Supplier KPI](https://github.com/rafaorlando3/rushproof-is50#review-inbound-supplier-evidence) tracks punctuality.
 - [Next lot API](https://github.com/rafaorlando3/rushproof-is50#reviewer-demo-with-native-lot-lookup) skips ≤21 days at dispatch (defaults to as-of).
-- [High outdoor humidity](https://github.com/rafaorlando3/rushproof-is50#warehouse-humidity) opens an issue.
+- [High outdoor humidity](https://github.com/rafaorlando3/rushproof-is50#warehouse-humidity) prompts an indoor sensor check. SCO records the alert.
 - [Warehouse dashboard](https://github.com/rafaorlando3/rushproof-is50/blob/main/docs/native-warehouse-dashboard.md) shows delays and humidity.
 
 **Replay · Strict (>21 days)** · Assuming PART001 expires **Jan 13, 2027** (unconfirmed in SCO), 131 orders vs 126 FEFO of 389 (**+5**). Three due Dec 17–19 drop out. **123/126 FEFO promises kept**, eight added.
 
-**Inclusive (≥21 days)** · 144 each.
+**Inclusive (≥21 days)** · 144 orders each. RushProof leaves five more component units at risk than FEFO under this rule.
 
 ## Verify the result in three steps
 
@@ -101,9 +101,22 @@ Developer Community articles: [English](https://community.intersystems.com/post/
 
 ## Warehouse humidity
 
-Open **Explore tools → Warehouse humidity**. The demo replays a dated NOAA/National Weather Service outdoor observation from station KMDT. The data shows a regional condition and prompts Sam to check the indoor sensor. The screenshot date and the official stock snapshot date refer to different sources. The advisory never releases a basket or moves stock.
+**Check the indoor sensor.** The historical alert comes from outdoor readings at [NOAA/NWS station KMDT](https://api.weather.gov/stations/KMDT). They cannot tell Sam which warehouse zone is damp. Stock stays on hold.
 
-The installer records the advisory as a location issue with SCO Issue Management in its isolated container. It reconciles an Analytics Cube and Business KPI with the persisted issues. The card shows the issue identifier and verified warehouse count when those checks succeed. The included weather replay is a project-selected subset for a repeatable historical test. [NWS station](https://api.weather.gov/stations/KMDT) · [NWS data terms](https://www.weather.gov/index.php/disclaimer)
+**Why the alert?** On Nov 29, 2026, six readings met the 80% threshold over a full hour. The longest gap was 26 minutes. A gap over 45 minutes breaks the sequence. The weather and stock snapshots have different dates.
+
+| Nov 29 UTC | Outdoor humidity |
+|---|---:|
+| 07:56 | 81.58% |
+| 08:15 | 80.38% |
+| 08:20 | 86.39% |
+| 08:25 | 86.39% |
+| 08:30 | 86.39% |
+| 08:56 | 88.92% |
+
+[Check the source and SHA-256](sco/weather/provenance.json) · [20 archived readings](sco/weather/kmdt-historical-local-replay.json) · [NWS data terms](https://www.weather.gov/index.php/disclaimer)
+
+**In Docker**, open **Explore tools → Warehouse humidity → Show evidence**. Setup records the location issue once in local SCO Issue Management. Compare its ID and count with the Business KPI. Reopening the page reads the same alert.
 
 After setup, open the [native warehouse dashboard receipt](http://127.0.0.1:8762/api/warehouse-dashboard-proof). It identifies the IRIS dashboard and its two pivots, reconciles their figures with SQL and SCO Business KPIs, and binds the result to the same Monday snapshot. [Check the dashboard in IRIS](docs/native-warehouse-dashboard.md).
 
