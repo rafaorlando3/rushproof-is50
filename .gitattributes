@@ -7,6 +7,11 @@ compose.yaml text eol=lf
 operator/arrival-example.json text eol=lf
 operator/lot-rule.json text eol=lf
 operator/dock-example.json text eol=lf
+# The weather adapter and dock check use the exact file bytes.
+sco/weather/kmdt-historical-local-replay.json text eol=lf
+operator/dock-identity.json text eol=lf
+# Pick-lock tests also verify the original receipt bytes.
+operator/pick-lock.json text eol=lf
 # The judge verifier and CLI pin these exact manifest and receipt bytes.
 judge-demo/verify-manifest.json text eol=lf
 judge-demo/case.json text eol=lf
