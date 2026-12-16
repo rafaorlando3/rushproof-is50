@@ -183,6 +183,26 @@ function boot({
     return { ok: false, status: 404 };
   };
 
+  // A fixed number of event-loop turns can expire before WebCrypto finishes.
+  // Track this document's real digests, but leave deliberately deferred fetches pending.
+  const pending = new Set();
+  const subtle = {
+    async digest(...args) {
+      const work = webcrypto.subtle.digest(...args);
+      pending.add(work);
+      try { return await work; } finally { pending.delete(work); }
+    },
+  };
+  async function flush() {
+    const deadline = Date.now() + 3000;
+    do {
+      await new Promise((resolve) => setImmediate(resolve));
+      if (pending.size === 0) return;
+      assert.ok(Date.now() < deadline, "WebCrypto did not settle");
+      await new Promise((resolve) => setTimeout(resolve, 1));
+    } while (true);
+  }
+
   const sandbox = {
     document: doc,
     IntersectionObserver: observer,
@@ -206,7 +226,7 @@ function boot({
     TextDecoder, Blob, URL,
     TextEncoder,
     Uint8Array,
-    crypto: disableCrypto ? undefined : webcrypto,
+    crypto: disableCrypto ? undefined : { subtle },
     fetch: fetchImpl,
     setTimeout,
     clearTimeout,
@@ -215,15 +235,11 @@ function boot({
   sandbox.globalThis = sandbox;
 
   vm.runInNewContext(reviewSrc, sandbox, { filename: "review.js" });
-  return { doc, fetches };
-}
-
-async function flush() {
-  for (let i = 0; i < 12; i++) await new Promise((r) => setImmediate(r));
+  return { doc, fetches, flush };
 }
 
 test("T6: zero inclusive fetch on strict; switching to inclusive validates pins and renders 1 short sentence in 4 locales", async () => {
-  const { doc, fetches } = boot({ lang: "en" });
+  const { doc, fetches, flush } = boot({ lang: "en" });
   await flush();
 
   // Strict is active by default: ZERO fetches to receipts/inclusive.json
@@ -282,7 +298,7 @@ test("T6 negative counterproofs: tampered case, swapped strict receipt, truncate
   ];
 
   for (const sc of scenarios) {
-    const { doc } = boot({ lang: "en", ...sc.opts });
+    const { doc, flush } = boot({ lang: "en", ...sc.opts });
     await flush();
     doc.getElementById("tab-inclusive").dispatch("click");
     await flush();
@@ -296,7 +312,7 @@ test("T6 negative counterproofs: tampered case, swapped strict receipt, truncate
 test("T6 stale response & locale/policy switch race: stale inclusive response is ignored after switching to strict or another locale", async () => {
   let resolveFirst;
   let calls = 0;
-  const { doc } = boot({
+  const { doc, flush } = boot({
     lang: "en",
     inclusiveHandler: () => {
       calls += 1;
@@ -337,7 +353,7 @@ test("T6: switching tabs alone does not fetch and a stale visibility notificatio
     observe(node) { assert.equal(node.id, "promises-summary"); }
     disconnect() {}
   }
-  const { doc, fetches } = boot({ observer: Observer });
+  const { doc, fetches, flush } = boot({ observer: Observer });
   const count = () => fetches.filter((url) => url.endsWith("receipts/inclusive.json")).length;
   await flush();
   doc.getElementById("tab-inclusive").dispatch("click");

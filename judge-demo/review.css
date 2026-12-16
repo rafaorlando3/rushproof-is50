@@ -547,7 +547,7 @@ summary:focus-visible {
 
 .paired-plan > summary {
   min-block-size: 44px;
-  padding: 0.7rem 0.85rem;
+  padding: 0.7rem min(0.85rem, 14px);
   color: var(--accent-strong);
   cursor: pointer;
   font-weight: 700;
@@ -621,7 +621,7 @@ summary:focus-visible {
 }
 
 .paired-plan-body {
-  padding: 0 0.85rem 0.85rem;
+  padding: 0 min(0.85rem, 14px) 0.85rem;
 }
 
 .paired-plan-body p {
