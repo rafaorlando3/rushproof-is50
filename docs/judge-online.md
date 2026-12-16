@@ -32,36 +32,26 @@ The Dec 22 target `50e1fd5c` stays covered. Three FEFO promises remain outside t
 
 ### Check the file you downloaded
 
-In the Strict panel, choose **Download the paired-plan receipt (JSON)**. The v1.1.0 ZIP has no `tools` or `judge-demo` folder, so this check uses two folders.
+**Use the same folder throughout.** Start Docker from the source folder containing `compose.yaml` and `scripts/verify_paired_units.py`. Wait for the Monday panel. The Dec 7, 2026 ZIP (v1.1.0) runs the original plan only.
 
-1. **In the v1.1.0 package folder**, with the SCO package running, export the snapshot and note its full path:
+In the online Strict panel, select **Download the paired-plan receipt (JSON)**. Save the file beside `compose.yaml` as `rushproof-paired-promises.json`. In Terminal, a Linux shell or Windows Command Prompt (cmd.exe), run
 
-   ```bash
-   docker compose cp rushproof:/proof/runtime/snapshot.json snapshot.json
-   ```
+```sh
+docker compose exec -T -w /opt/rushproof rushproof python3 -m scripts.verify_paired_units --paired - < rushproof-paired-promises.json
+```
 
-2. **In a source checkout of this repository**, work from the folder that contains `tools` and `judge-demo`. List the options first:
+Look for **123 orders in both plans, 8 added and 3 lost**. The verifier checks the receipt content against the pinned plan and recounts orders and baskets using the local SCO snapshot and CSVs. The assumed expiry still needs confirmation in SCO.
 
-   ```bash
-   python3 -m tools.build_judge_promise_receipt --help
-   ```
+#### Optional allocation audit with Python
 
-   If the list shows `--receipt`, this source can check your download. Replace the two example paths with yours:
+To check the exact downloaded bytes and replay stock, shelf life and reservations, use Python 3.10+ on the host. From the same folder, export the snapshot to a new filename, then run
 
-   ```bash
-   python3 -m tools.build_judge_promise_receipt --snapshot "/path/to/snapshot.json" --receipt "/path/to/paired-promises.json"
-   ```
+```sh
+docker compose cp rushproof:/proof/runtime/snapshot.json paired-snapshot.json
+python3 -m tools.build_judge_promise_receipt --snapshot paired-snapshot.json --receipt rushproof-paired-promises.json
+```
 
-   If `--receipt` is missing, that source checks only its bundled plan, `judge-demo/receipts/paired-promises.json`. Compare the files first. Continue only if the first command prints `Match`. A mismatch means the bundled result cannot verify your download.
-
-   ```bash
-   python3 -c "import filecmp,sys; print('Match') if filecmp.cmp(sys.argv[1], 'judge-demo/receipts/paired-promises.json', shallow=False) else sys.exit('Mismatch')" "/path/to/paired-promises.json"
-   python3 -m tools.build_judge_promise_receipt --snapshot "/path/to/snapshot.json"
-   ```
-
-Expect 131 orders, 126 for FEFO, 123 FEFO promises kept, 96 protected reservations and a risk difference of −48 units versus FEFO. With `--receipt`, the check matches the exact download to this checkout’s manifest, rebuilds FEFO and checks the saved allocation against stock, shelf life and reserved lots. Renaming the file works. Reformatting it changes its bytes.
-
-The command checks the declared snapshot source when given a download. It cannot authenticate the export or confirm the arrival lot’s expiry.
+Expect 131 orders, 126 for FEFO, 123 FEFO promises kept, 96 protected reservations and 48 fewer component units at risk. This check rejects a reformatted download. It checks the declared snapshot source but cannot authenticate the export.
 
 ### Recount orders and physical baskets in Docker (this source version)
 
@@ -205,12 +195,12 @@ python3 tools/build_judge_verification_manifest.py --root judge-demo --check
 
 ## Rebuild the receipts
 
-1. Start the SCO package from [release 1.1.0](https://github.com/rafaorlando3/rushproof-is50/releases/tag/v1.1.0). Run `docker compose cp rushproof:/proof/runtime/snapshot.json snapshot.json` from that package to export the local snapshot.
-2. From the main branch of this repository, run the comparison with the exported snapshot. Use a directory containing `case.json` and both downloaded receipts at their original paths. The saved app files in `judge-demo` already contain that pair.
+1. With this version running in Docker, export the snapshot from its project folder using `docker compose cp rushproof:/proof/runtime/snapshot.json paired-snapshot.json`. Skip the copy if you already exported it from this run.
+2. In the same folder, use Python 3.10+ on the host to check the original strict and inclusive receipts bundled in `judge-demo`.
 
    ```bash
    python3 -m scripts.build_judge_public_demo \
-     --snapshot /path/to/snapshot.json --context judge-demo/context.json \
+     --snapshot paired-snapshot.json --context judge-demo/context.json \
      --output judge-demo --verify
    ```
 

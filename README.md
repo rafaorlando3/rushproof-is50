@@ -35,7 +35,7 @@ Video captions in English and Simplified Chinese. Localized audio and screens in
 
 The **v1.1.0 ZIP** shows the original plan. It also covers **131 complete orders**, keeps **121/126 FEFO promises** and leaves **22 fewer component units at risk** than FEFO. Both plans protect the same 96 existing reservations.
 
-For the **paired plan (123/126)**, use the ZIP for the snapshot and a separate source checkout for verification. [Check the paired plan against your snapshot](docs/judge-online.md#check-the-file-you-downloaded).
+For the **paired plan (123/126)**, [start this version with Docker](https://github.com/rafaorlando3/rushproof-is50#start-rushproof). Use that same folder to [check the downloaded receipt](docs/judge-online.md#check-the-file-you-downloaded).
 
 To [replay five shipment scenarios, including 75 vs 74 units](docs/judge-online.md#replay-five-shipment-scenarios), check that your source version includes `tools/replay_shipment_stress.py` and `judge-demo/stress.json` before you start.
 
@@ -55,7 +55,9 @@ See [the expected checksum and troubleshooting](docs/judge-online.md#recount-ord
 
 [See the three steps](https://github.com/rafaorlando3/rushproof-is50#verify-the-result-in-three-steps).
 
-Extract the archive and open the extracted **RushProof** folder. In Windows Explorer, right-click the ZIP and choose **Extract All**. Start Docker with Compose v2.
+**Use the source that comes with this guide.** Extract the ZIP into a new folder (Windows Explorer → **Extract All**). Open the folder containing `compose.yaml` and `scripts/verify_paired_units.py`. Start Docker with Compose v2.
+
+**Missing the verifier?** Stop here and get the [matching source](https://github.com/rafaorlando3/rushproof-is50) before checking the paired plan. The Dec 7, 2026 ZIP (v1.1.0) runs the original plan only.
 
 | System | Start |
 | --- | --- |
