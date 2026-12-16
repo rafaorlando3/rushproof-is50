@@ -635,6 +635,11 @@ summary:focus-visible {
   margin: 0 0 0.65rem;
 }
 
+/* Two date and code pairs fit in 9.5em with the shorter Chinese labels. */
+.paired-changes:lang(zh) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5em), 1fr));
+}
+
 .paired-changes dt {
   font-weight: 650;
   text-wrap: balance;
