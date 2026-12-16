@@ -116,7 +116,9 @@ Developer Community articles: [English](https://community.intersystems.com/post/
 
 [Check the source and SHA-256](sco/weather/provenance.json) · [20 archived readings](sco/weather/kmdt-historical-local-replay.json) · [NWS data terms](https://www.weather.gov/index.php/disclaimer)
 
-**In Docker**, open **Explore tools → Warehouse humidity → Show evidence**. Setup records the location issue once in local SCO Issue Management. Compare its ID and count with the Business KPI. Reopening the page reads the same alert.
+**In Docker**, open **Explore tools → Warehouse humidity → Show evidence**. Compare the issue ID and open count with the Business KPI. Reopen the page. The same alert should appear only once.
+
+**Trace the alert** · Python checks the archived readings. For a new alert, [the adapter](scripts/native_humidity_advisory.py) sends the issue to the SCO Data API, reads it back twice and reconciles the KPI. The raw readings stay in the source file. No stock moves.
 
 After setup, open the [native warehouse dashboard receipt](http://127.0.0.1:8762/api/warehouse-dashboard-proof). It identifies the IRIS dashboard and its two pivots, reconciles their figures with SQL and SCO Business KPIs, and binds the result to the same Monday snapshot. [Check the dashboard in IRIS](docs/native-warehouse-dashboard.md).
 
@@ -242,15 +244,15 @@ The uncapped window displaces three orders for a further 15-unit reduction in th
 | Build Your Own Dataset | [Christmas Eve inventory](sco/christmas-eve.md) · Six synthetic lots in SCO. Two dispatch dates make the same lot pass at 22 days and fail at 21. | + |
 | Business Intelligence Visualization |  |  |
 | Embedded Python | [Run the next lot check in IRIS](sco/christmas-eve.md) · Compare the Python decision with the native selector in the same SC namespace. | + |
-| Docker Container Usage | [Compose](compose.yaml) · [Dockerfile](Dockerfile). Run `docker compose up --build` in the project folder. Open the URL printed after **Reviewer demo at** and select **Start guided case** to see why the basket is on hold. | + |
+| Docker Container Usage | [Compose](compose.yaml) · [Dockerfile](Dockerfile). Run `docker compose up --build` in the project folder. Open the URL printed after **Reviewer demo at** and select **Start guided case** to see why the order is on hold. | + |
 | IPM Package Deployment |  |  |
 | Online Demo | [Open Sam’s case](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=2d58769#paired-plan) · working replay demo of a captured SCO run, no login. Select **Strict**, **Compare paired plan · 131**, then **Verify published evidence**. Use Docker for native SCO. | + |
-| Implement an InterSystems Community Idea | [DPI-I-767](https://ideas.intersystems.com/ideas/DPI-I-767) · Docker only. [Compare two dispatch dates](https://github.com/rafaorlando3/rushproof-is50#reviewer-demo-with-native-lot-lookup). After Compose reports ready, open `http://127.0.0.1:8762/docs`. At 21 days the first lot fails the strict rule. Its replacement has 31 days left. | + |
+| Implement an InterSystems Community Idea | [DPI-I-767](https://ideas.intersystems.com/ideas/DPI-I-767) · Docker only. [Compare two dispatch dates](#reviewer-demo-with-native-lot-lookup). After Compose reports ready, open `http://127.0.0.1:8762/docs`. On Dec 14 the first lot fails Strict at exactly 21 days. Its replacement has 31 days left. | + |
 | Find a Bug in Supply Chain Orchestrator |  |  |
 | Complete the Survey |  |  |
 | First Article on Developer Community | [Can a single receipt recover more holiday orders in SCO?](https://community.intersystems.com/post/can-single-receipt-recover-more-holiday-orders-sco) | + |
 | Second Article on Developer Community | [O lote chega a tempo. A cesta já pode sair?](https://pt.community.intersystems.com/post/o-lote-chega-tempo-cesta-j%C3%A1-pode-sair) | + |
-| Video | [Sam’s Monday shift, 76 seconds](https://youtu.be/sN6hGfBTZEA) · [Captions in four languages](docs/project-gallery.md#walkthrough-languages). Can an incoming lot cover a held basket? Sam checks its ETA and expiry in the guided simulation and keeps the basket on hold at the cutoff. | + |
+| Video | [Sam’s Monday shift, 76 seconds](https://youtu.be/sN6hGfBTZEA) · [Captions in four languages](docs/project-gallery.md#walkthrough-languages). The video shows the original Strict simulation (131 orders vs 126 FEFO, 22 fewer component units at risk). The narration uses “baskets” for orders. | + |
 
 ## Christmas Eve in SCO
 Run these optional checks only in the disposable contest container after startup. Leave real inventory alone. No external services are needed. See [the synthetic inventory and lot decision](sco/christmas-eve.md).
