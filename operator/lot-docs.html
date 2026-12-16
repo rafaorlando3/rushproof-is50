@@ -29,7 +29,7 @@
   </header>
 
   <main id="ld-main" class="ld-main" tabindex="-1">
-    <p class="ld-lead" data-t="lead">One documented request, answered by SCO. Only the values listed in the OpenAPI file can be sent.</p>
+    <p class="ld-lead" data-t="lead">Test a ship date in SCO. Nothing is reserved or shipped.</p>
 
     <section class="ld-card" aria-labelledby="ld-request-title">
       <h2 class="ld-sr" id="ld-request-title" data-t="request">Request</h2>
@@ -50,10 +50,10 @@
       <p id="ld-live" class="ld-status" role="status" aria-live="polite"></p>
       <p id="ld-error" class="ld-error" role="alert" hidden></p>
       <div id="ld-result" hidden>
-        <p id="ld-verdict" class="ld-verdict"></p>
+        <p id="ld-verdict" class="ld-verdict" aria-describedby="ld-readonly"></p>
+        <p id="ld-readonly" class="ld-note" data-t="noReserve">Read only. No stock reserved, moved or shipped.</p>
         <p id="ld-previous" class="ld-previous" hidden></p>
         <dl id="ld-fields" class="ld-fields"></dl>
-        <p class="ld-note" data-t="noReserve">Read-only lookup. No stock is reserved, moved or dispatched.</p>
         <details class="ld-receipt">
           <summary data-t="receipt">JSON receipt, as received</summary>
           <pre id="ld-json" tabindex="0"></pre>
