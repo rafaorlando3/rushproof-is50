@@ -74,6 +74,13 @@ On macOS and on an Ubuntu desktop, the launcher also opens a setup page in your 
 
 If your system blocks the shortcut, open a terminal in the extracted folder and run `docker compose up --build`. After **Reviewer demo at** appears, open the panel link. Stop the demo from the same folder with `docker compose down`, or stop the **rushproof-is50** project in Docker Desktop.
 
+**Once the Monday panel opens on this computer**, try these local checks in English.
+
+- [Guided order](http://127.0.0.1:8762/suppliers.html?order_id=50e1fd5c-cc22-4c90-be89-cb95d2ae6820) → **Supplier performance and delivery history** → **Late delivery history**.
+- [Compare lots](http://127.0.0.1:8762/docs) → switch the ship date from Dec 13 to Dec 14.
+- [Warehouse humidity](http://127.0.0.1:8762/humidity.html) → **Show evidence** for the outdoor advisory.
+- [Dashboard receipt (JSON)](http://127.0.0.1:8762/api/warehouse-dashboard-proof) → look for `"verified": true` for supplier timing and weather alerts.
+
 ## Monday morning panel
 
 **389 open orders analyzed (787 physical baskets total), each with a verified decision** on the pinned InterSystems Supply Chain Orchestrator (SCO) snapshot. Of these orders, **95** can be completed with eligible stock already in the warehouse.
