@@ -223,7 +223,7 @@ The uncapped window displaces three orders for a further 15-unit reduction in th
 | Docker Container Usage | [Compose](compose.yaml) · [Dockerfile](Dockerfile). Run `docker compose up --build` in the project folder. Open the URL printed after **Reviewer demo at** and select **Start guided case** to see why the basket is on hold. | + |
 | IPM Package Deployment |  |  |
 | Online Demo | [Open Sam’s case](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=2d58769#paired-plan) · working replay demo of a captured SCO run, no login. Select **Strict**, **Compare paired plan · 131**, then **Verify published evidence**. Use Docker for native SCO. | + |
-| Implement an InterSystems Community Idea | [DPI-I-767](https://ideas.intersystems.com/ideas/DPI-I-767) · [Try two dates in the local API explorer](#reviewer-demo-with-native-lot-lookup). Docker only, outside the public replay. Sam sees the first lot drop from 22 to 21 days and a replacement with 31 days left. | + |
+| Implement an InterSystems Community Idea | [DPI-I-767](https://ideas.intersystems.com/ideas/DPI-I-767) · Docker only. [Compare two dispatch dates](https://github.com/rafaorlando3/rushproof-is50#reviewer-demo-with-native-lot-lookup). After Compose reports ready, open `http://127.0.0.1:8762/docs`. At 21 days the first lot fails the strict rule. Its replacement has 31 days left. | + |
 | Find a Bug in Supply Chain Orchestrator |  |  |
 | Complete the Survey |  |  |
 | First Article on Developer Community | [Can a single receipt recover more holiday orders in SCO?](https://community.intersystems.com/post/can-single-receipt-recover-more-holiday-orders-sco) | + |
