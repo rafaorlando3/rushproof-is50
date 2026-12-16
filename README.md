@@ -101,7 +101,7 @@ Developer Community articles: [English](https://community.intersystems.com/post/
 
 ## Warehouse humidity
 
-**Check the indoor sensor.** The historical alert comes from outdoor readings at [NOAA/NWS station KMDT](https://api.weather.gov/stations/KMDT). They cannot tell Sam which warehouse zone is damp. Stock stays on hold.
+**Check the indoor sensor.** The historical alert comes from outdoor readings at [NOAA/NWS station KMDT](https://api.weather.gov/stations/KMDT). They cannot identify a damp zone. The alert changes no stock.
 
 **Why the alert?** On Nov 29, 2026, six readings met the 80% threshold over a full hour. The longest gap was 26 minutes. A gap over 45 minutes breaks the sequence. The weather and stock snapshots have different dates.
 
@@ -116,11 +116,12 @@ Developer Community articles: [English](https://community.intersystems.com/post/
 
 [Check the source and SHA-256](sco/weather/provenance.json) · [20 archived readings](sco/weather/kmdt-historical-local-replay.json) · [NWS data terms](https://www.weather.gov/index.php/disclaimer)
 
-**In Docker**, open **Explore tools → Warehouse humidity → Show evidence**. Compare the issue ID and open count with the Business KPI. Reopen the page. The same alert should appear only once.
+**In Docker** · Open **Explore tools → Warehouse humidity → Show evidence**. For this snapshot, check **1 open alert** for **LOC-WARE-001**.
 
-**Trace the alert** · Python checks the archived readings. For a new alert, [the adapter](scripts/native_humidity_advisory.py) sends the issue to the SCO Data API, reads it back twice and reconciles the KPI. The raw readings stay in the source file. No stock moves.
+1. Match the ID in the [saved alert](http://127.0.0.1:8762/api/humidity-advisory) with the screen. Expect `IS50-HUMIDITY-dff6bb24d097206e5697c7`.
+2. Check the same warehouse and count under `open_weather_advisories` in the [dashboard receipt](http://127.0.0.1:8762/api/warehouse-dashboard-proof). Both links replay setup checks. [Verify in IRIS](docs/native-warehouse-dashboard.md).
 
-After setup, open the [native warehouse dashboard receipt](http://127.0.0.1:8762/api/warehouse-dashboard-proof). It identifies the IRIS dashboard and its two pivots, reconciles their figures with SQL and SCO Business KPIs, and binds the result to the same Monday snapshot. [Check the dashboard in IRIS](docs/native-warehouse-dashboard.md).
+**Trace the alert** · Python checks the archived readings. [The adapter](scripts/native_humidity_advisory.py) sends a new [external issue](https://docs.intersystems.com/supplychain20261/csp/docbook/DocBook.UI.Page.cls?KEY=SCINTRO_issuemgmt) through the SCO Data API, reads it back twice and reconciles the Business KPI. Raw readings stay in the file.
 
 ## Reviewer walkthrough
 
