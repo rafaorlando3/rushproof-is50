@@ -197,7 +197,7 @@ async function bootJudgeDemo({ lang = "en", pairedMode = "valid", script = revie
   return { ctx, doc, byId };
 }
 
-test("strict paired plan shows +5 orders / +10 physical baskets, 131/261 vs 126/251, 123/126 and 48 components across 4 locales", async () => {
+test("strict paired plan shows +5 orders / +10 physical baskets, 131/261 vs 126/251, 123/126 and 48 component units across 4 locales", async () => {
   const { doc } = await bootJudgeDemo({ lang: "en", pairedMode: "valid" });
   const langSelect = doc.getElementById("lang-select");
 
@@ -205,7 +205,7 @@ test("strict paired plan shows +5 orders / +10 physical baskets, 131/261 vs 126/
     en: {
       title: /131 orders/,
       noTitleBasket: /basket/i,
-      preview: /\+5 orders vs FEFO · 3\u00a0promises unmet \(123\/126 kept\).*\+10 physical baskets.*48 fewer at-risk component units/,
+      preview: /\+5 orders vs FEFO · 3\u00a0promises left out \(123\/126 kept\).*\+10 physical baskets.*48 fewer at-risk component units/,
       outcome: /131 orders \(261 physical baskets\) vs 126 \(251\).*123\/126.*\(121 in the original plan\).*48 fewer at-risk component units/,
       target: /22 Dec order/,
       prov: /complete orders.*96 orders/,
@@ -213,7 +213,7 @@ test("strict paired plan shows +5 orders / +10 physical baskets, 131/261 vs 126/
     "pt-BR": {
       title: /131 pedidos/,
       noTitleBasket: /cesta/i,
-      preview: /\+5 pedidos vs FEFO · 3\u00a0promessas de fora \(123\/126 mantidas\).*\+10 cestas físicas.*−48 componentes em risco/,
+      preview: /\+5 pedidos vs FEFO · 3\u00a0promessas de fora \(123\/126 mantidas\).*\+10 cestas físicas.*−48 unidades de componentes em risco/,
       outcome: /131 pedidos \(261 cestas f\u00edsicas\) vs 126 \(251\).*123\/126.*\(121 no plano original\).*48 unidades de componentes a menos em risco/,
       target: /pedido de 22\/12/,
       prov: /pedidos completos.*96 pedidos/,
@@ -221,7 +221,7 @@ test("strict paired plan shows +5 orders / +10 physical baskets, 131/261 vs 126/
     es: {
       title: /131 pedidos/,
       noTitleBasket: /cesta/i,
-      preview: /\+5 pedidos vs FEFO · 3\u00a0promesas fuera \(123\/126 cubiertas\).*\+10 cestas físicas.*−48 componentes en riesgo/,
+      preview: /\+5 pedidos vs FEFO · 3\u00a0promesas fuera \(123\/126 cubiertas\).*\+10 cestas físicas.*−48 unidades de componentes en riesgo/,
       outcome: /131 pedidos \(261 cestas f\u00edsicas\) vs 126 \(251\).*123\/126.*\(121 en el plan original\).*48 unidades de componentes menos en riesgo/,
       target: /pedido del 22\/12/,
       prov: /pedidos completos.*96 pedidos/,
@@ -252,6 +252,9 @@ test("strict paired plan shows +5 orders / +10 physical baskets, 131/261 vs 126/
     assert.match(title, exp.title);
     assert.doesNotMatch(title, exp.noTitleBasket);
     assert.match(preview, exp.preview);
+    // A promise excluded from this plan is not an observed delivery failure.
+    assert.doesNotMatch(preview, /unmet|delayed|failed|falha|atraso|incumpl|SKU|种|延误|未履行/i);
+    assert.doesNotMatch(preview, /[{}]/);
     assert.match(outcome, exp.outcome);
     assert.match(target, exp.target);
     assert.doesNotMatch(target, exp.noTitleBasket);

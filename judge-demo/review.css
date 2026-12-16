@@ -557,6 +557,11 @@ summary:focus-visible {
   scroll-margin-block-start: 12px;
 }
 
+/* Keep the keyboard focus ring inside the viewport at large text sizes. */
+#paired-download {
+  scroll-margin-block: 8px;
+}
+
 .paired-plan > summary:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
