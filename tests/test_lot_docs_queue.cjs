@@ -40,7 +40,11 @@ function fixture(overrides = {}) {
   Object.assign(ctx, overrides);
   runInNewContext(source.replace("  init();", `
     render = () => record(state.view);
-    globalThis.api = { state, send, previousEvidence };
+    globalThis.api = { state, send, previousEvidence,
+      failRead() { currentQuery = () => { throw new Error("read fault"); }; },
+      failValidation() { validAnswer = () => { throw new Error("validation fault"); }; },
+      failRender() { render = () => { throw new Error("render fault"); }; },
+    };
   `), ctx);
   const { state, send, previousEvidence } = ctx.api;
   state.selection = { sku: "PART004", warehouse: "LOC-WARE-001", as_of: "2026-12-11", ship_by: early };
@@ -50,7 +54,7 @@ function fixture(overrides = {}) {
     state.selection.ship_by = day;
     void send();
   }
-  return { calls, seen, state, select, previousEvidence };
+  return { calls, seen, state, select, previousEvidence, api: ctx.api };
 }
 
 test("a fast date switch waits for the single service slot and keeps the verified comparison", async () => {
@@ -65,7 +69,10 @@ test("a fast date switch waits for the single service slot and keeps the verifie
   await tick();
   assert.equal(atStart, 1);
   assert.deepEqual(f.calls.map(c => c.day), [early, late]);
-  assert.deepEqual(f.seen.filter(v => v.kind === "result").map(v => v.body.lot_id), ["B"]);
+  // One result object, rendered again when its digest becomes available.
+  const views = new Set(f.seen.filter(v => v.kind === "result"));
+  assert.equal(views.size, 1);
+  assert.deepEqual([...views].map(v => v.body.lot_id), ["B"]);
   assert.equal(f.previousEvidence(f.state.selection).lot_id, "A");
 });
 
@@ -167,4 +174,55 @@ test("computing a receipt digest never holds the service slot", async () => {
   assert.equal(requests, 2);
   assert.equal(f.state.view.body.lot_id, "B");
   assert.equal(f.state.view.digest, "02");
+});
+
+test("a selection read error cannot strand the request slot", async () => {
+  const f = fixture();
+  const pending = f.api.send();
+  f.api.failRead();
+  f.calls[0].finish();
+  await pending;
+  assert.equal(f.state.inFlight, false);
+  assert.equal(f.state.view.key, "errContract");
+});
+
+test("a validation fault is never classified as a network failure", async () => {
+  const f = fixture();
+  f.api.failValidation();
+  f.select(early);
+  f.calls[0].finish();
+  await tick();
+  assert.equal(f.state.view.key, "errContract");
+  assert.equal(f.state.inFlight, false);
+});
+
+test("an incomplete selection stops loading and accepts a new choice", async () => {
+  const f = fixture();
+  f.select(early);
+  delete f.state.selection.ship_by;
+  f.calls[0].finish();
+  await tick();
+  assert.equal(f.state.view.kind, "idle");
+  f.select(late);
+  f.calls[1].finish();
+  await tick();
+  assert.equal(f.state.view.body.lot_id, "B");
+});
+
+test("the slot is already free if rendering the outcome fails", async () => {
+  const f = fixture();
+  const pending = f.api.send();
+  f.api.failRender();
+  f.calls[0].finish();
+  await assert.rejects(pending, /render fault/);
+  assert.equal(f.state.inFlight, false);
+});
+
+test("unavailable browser hashing has its own visible state", async () => {
+  const f = fixture();
+  f.select(early);
+  f.calls[0].finish();
+  await tick();
+  assert.equal(f.state.view.kind, "result");
+  assert.equal(f.state.view.digestUnavailable, true);
 });

@@ -47,6 +47,7 @@
       noReserve: "Read only. No stock reserved, moved or shipped.",
       receipt: "JSON receipt, as received",
       digest: "SHA-256 of the response body: {hash}",
+      digestUnavailable: "SHA-256 unavailable. Try opening the local app at 127.0.0.1.",
       err400: "SCO rejected the request (HTTP 400). The previous answer is hidden.",
       err503: "SCO is unavailable (HTTP 503). The previous answer is hidden.",
       errOther: "Unexpected HTTP {code}. The previous answer is hidden.",
@@ -89,6 +90,7 @@
       noReserve: "Só consulta. Sem reserva, movimentação ou envio.",
       receipt: "Recibo JSON, como recebido",
       digest: "SHA-256 do corpo da resposta: {hash}",
+      digestUnavailable: "SHA-256 indisponível. Tente abrir o aplicativo local em 127.0.0.1.",
       err400: "O SCO recusou o pedido (HTTP 400). A resposta anterior foi ocultada.",
       err503: "O SCO está indisponível (HTTP 503). A resposta anterior foi ocultada.",
       errOther: "HTTP {code} inesperado. A resposta anterior foi ocultada.",
@@ -131,6 +133,7 @@
       noReserve: "Solo consulta. Sin reservas, movimientos ni envíos.",
       receipt: "Recibo JSON, tal como se recibió",
       digest: "SHA-256 del cuerpo de la respuesta: {hash}",
+      digestUnavailable: "SHA-256 no disponible. Pruebe la aplicación local en 127.0.0.1.",
       err400: "SCO rechazó la solicitud (HTTP 400). La respuesta anterior está oculta.",
       err503: "SCO no está disponible (HTTP 503). La respuesta anterior está oculta.",
       errOther: "HTTP {code} inesperado. La respuesta anterior está oculta.",
@@ -173,6 +176,7 @@
       noReserve: "只读查询。不会预留、移动或发出任何库存。",
       receipt: "JSON 回执（按收到的原样）",
       digest: "响应正文的 SHA-256：{hash}",
+      digestUnavailable: "无法计算 SHA-256。请尝试通过 127.0.0.1 打开本地应用。",
       err400: "SCO 拒绝了该请求（HTTP 400）。上一个响应已隐藏。",
       err503: "SCO 不可用（HTTP 503）。上一个响应已隐藏。",
       errOther: "意外的 HTTP {code}。上一个响应已隐藏。",
@@ -470,8 +474,8 @@
     }
 
     if (els.json.textContent !== view.raw) els.json.textContent = view.raw;
-    if (view.digest) {
-      els.digest.textContent = t("digest", { hash: view.digest });
+    if (view.digest || view.digestUnavailable) {
+      els.digest.textContent = view.digest ? t("digest", { hash: view.digest }) : t("digestUnavailable");
       els.digest.hidden = false;
     } else {
       els.digest.textContent = "";
@@ -504,77 +508,76 @@
     if (els.live.textContent !== live) els.live.textContent = live;
   }
 
+  function classify(status, text, query) {
+    if (status === 200) {
+      const body = JSON.parse(text);
+      if (!validAnswer(body, query)) return errorView("errContract");
+      remember(query, body);
+      return { kind: "result", query, body, raw: text, digest: null };
+    }
+    const message = serverMessage(text);
+    if (status === 400) return errorView("err400", null, message);
+    if (status === 503) return errorView("err503", null, message);
+    return errorView("errOther", { code: String(status) }, message);
+  }
+
+  async function lookup(query, key) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+    let response, text;
+    try {
+      response = await fetch(LOT_PATH + "?" + key, {
+        method: "GET",
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+        credentials: "same-origin",
+        signal: controller.signal,
+      });
+      text = await response.text();
+    } catch {
+      return errorView(controller.signal.aborted ? "errTimeout" : "errNetwork");
+    } finally {
+      clearTimeout(timer);
+    }
+    try {
+      return classify(response.status, text, query);
+    } catch {
+      return errorView("errContract");
+    }
+  }
+
   async function send() {
-    const requested = currentQuery();
-    if (!requested) return;
-    state.view = { kind: "loading", query: requested };
+    let query = currentQuery();
+    state.view = query ? { kind: "loading", query } : { kind: "idle" };
     render();
-    // Aborting fetch does not stop the SCO command. The selection is our
-    // one pending request: an A → B → A switch can reuse the first reply.
-    if (state.inFlight) return;
+    // Aborting fetch does not stop the SCO command. The current selection
+    // is our only pending request, so an A → B → A switch reuses A.
+    if (!query || state.inFlight) return;
     state.inFlight = true;
-    let query = requested;
-    while (query) {
-      const key = toSearch(query);
-      const controller = new AbortController();
-      let timedOut = false;
-      const timer = setTimeout(() => {
-        timedOut = true;
-        controller.abort();
-      }, TIMEOUT_MS);
-
-      let outcome;
-      try {
-        const response = await fetch(LOT_PATH + "?" + key, {
-          method: "GET",
-          headers: { Accept: "application/json" },
-          cache: "no-store",
-          credentials: "same-origin",
-          signal: controller.signal,
-        });
-        const text = await response.text();
-        if (response.status === 200) {
-          let body = null;
-          try {
-            body = JSON.parse(text);
-          } catch {
-            body = null;
-          }
-          if (!validAnswer(body, query)) {
-            outcome = errorView("errContract");
-          } else {
-            remember(query, body);
-            outcome = { kind: "result", query, body, raw: text, digest: null };
-          }
-        } else {
-          const serverText = serverMessage(text);
-          outcome = response.status === 400
-            ? errorView("err400", null, serverText)
-            : response.status === 503
-              ? errorView("err503", null, serverText)
-              : errorView("errOther", { code: String(response.status) }, serverText);
-        }
-      } catch {
-        outcome = errorView(timedOut ? "errTimeout" : "errNetwork");
-      } finally {
-        clearTimeout(timer);
+    try {
+      while (query) {
+        const key = toSearch(query);
+        const outcome = await lookup(query, key);
+        query = currentQuery();
+        if (query && toSearch(query) !== key) continue;
+        state.view = query ? outcome : { kind: "idle" };
+        break;
       }
-
-      query = currentQuery();
-      if (query && toSearch(query) !== key) continue;
+    } catch {
+      state.view = errorView("errContract");
+    } finally {
       state.inFlight = false;
-      if (!query) return;
-      state.view = outcome;
-      render();
-      if (outcome.kind === "result") {
-        const hash = await digestOf(outcome.raw);
-        // A later request can finish while this digest is being computed.
-        if (hash && state.view === outcome) {
-          outcome.digest = hash;
-          render();
-        }
+    }
+    const shown = state.view;
+    render();
+    if (shown.kind === "result") {
+      const hash = await digestOf(shown.raw);
+      // A subsequent selection may have finished while hashing this receipt.
+      if (state.view === shown) {
+        shown.digest = hash;
+        shown.digestUnavailable = !hash;
+        render();
       }
-      return;
     }
   }
 
