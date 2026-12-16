@@ -1796,6 +1796,29 @@
   disclosure.addEventListener("toggle", () => {
     if (disclosure.open && caseData) void loadRecordedLead(caseData);
   });
+  // Reveal both lots only after a deliberate opening. Keep focus on the summary.
+  const lotSwitch = $("paired-lot-switch");
+  const lotQuestion = $("lot-question");
+  let lotSwitchActivation = null;
+  if (lotSwitch && lotQuestion) {
+    lotQuestion.addEventListener("click", (event) => {
+      lotSwitchActivation = event.isTrusted && !lotSwitch.open ? event : null;
+    });
+    lotSwitch.addEventListener("toggle", () => {
+      if (!lotSwitch.open) {
+        lotSwitchActivation = null;
+        return;
+      }
+      const explicit = lotSwitchActivation && !lotSwitchActivation.defaultPrevented;
+      lotSwitchActivation = null;
+      if (!explicit || lotSwitch.hidden || !pairedPlan || activePolicyId !== "strict" || !pairedPanel.open) return;
+      const bounds = lotSwitch.getBoundingClientRect?.();
+      const height = typeof window === "undefined" ? 0 : window.innerHeight;
+      if (bounds && height > 0 && bounds.height > 0 && (bounds.bottom > height || bounds.top < 0)) {
+        lotSwitch.scrollIntoView?.({ block: "start", behavior: "instant" });
+      }
+    });
+  }
   pairedPanel.addEventListener("toggle", () => {
     if (!pairedPanel.open) {
       stopPairedMotion();
