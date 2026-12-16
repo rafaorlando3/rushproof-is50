@@ -206,10 +206,9 @@
     specStatus: "loading",
     params: null,
     selection: {},
-    seq: 0,
-    controller: null,
     view: { kind: "idle" },
     evidence: new Map(),
+    inFlight: false,
   };
 
   function readLanguage() {
@@ -506,65 +505,76 @@
   }
 
   async function send() {
-    const query = currentQuery();
-    if (!query) return;
-    if (state.controller) state.controller.abort();
-    const controller = new AbortController();
-    state.controller = controller;
-    const seq = ++state.seq;
-    let timedOut = false;
-    const timer = setTimeout(() => {
-      timedOut = true;
-      controller.abort();
-    }, TIMEOUT_MS);
-
-    state.view = { kind: "loading", query };
+    const requested = currentQuery();
+    if (!requested) return;
+    state.view = { kind: "loading", query: requested };
     render();
-    try {
-      const response = await fetch(LOT_PATH + "?" + toSearch(query), {
-        method: "GET",
-        headers: { Accept: "application/json" },
-        cache: "no-store",
-        credentials: "same-origin",
-        signal: controller.signal,
-      });
-      const text = await response.text();
-      if (seq !== state.seq) return;
-      if (response.status === 200) {
-        let body = null;
-        try {
-          body = JSON.parse(text);
-        } catch {
-          body = null;
+    // Aborting fetch does not stop the SCO command. The selection is our
+    // one pending request: an A → B → A switch can reuse the first reply.
+    if (state.inFlight) return;
+    state.inFlight = true;
+    let query = requested;
+    while (query) {
+      const key = toSearch(query);
+      const controller = new AbortController();
+      let timedOut = false;
+      const timer = setTimeout(() => {
+        timedOut = true;
+        controller.abort();
+      }, TIMEOUT_MS);
+
+      let outcome;
+      try {
+        const response = await fetch(LOT_PATH + "?" + key, {
+          method: "GET",
+          headers: { Accept: "application/json" },
+          cache: "no-store",
+          credentials: "same-origin",
+          signal: controller.signal,
+        });
+        const text = await response.text();
+        if (response.status === 200) {
+          let body = null;
+          try {
+            body = JSON.parse(text);
+          } catch {
+            body = null;
+          }
+          if (!validAnswer(body, query)) {
+            outcome = errorView("errContract");
+          } else {
+            remember(query, body);
+            outcome = { kind: "result", query, body, raw: text, digest: null };
+          }
+        } else {
+          const serverText = serverMessage(text);
+          outcome = response.status === 400
+            ? errorView("err400", null, serverText)
+            : response.status === 503
+              ? errorView("err503", null, serverText)
+              : errorView("errOther", { code: String(response.status) }, serverText);
         }
-        if (!validAnswer(body, query)) {
-          state.view = errorView("errContract");
-          render();
-          return;
-        }
-        remember(query, body);
-        state.view = { kind: "result", query, body, raw: text, digest: null };
-        render();
-        const hash = await digestOf(text);
-        if (hash && seq === state.seq && state.view.kind === "result") {
-          state.view.digest = hash;
-          render();
-        }
-        return;
+      } catch {
+        outcome = errorView(timedOut ? "errTimeout" : "errNetwork");
+      } finally {
+        clearTimeout(timer);
       }
-      const serverText = serverMessage(text);
-      if (response.status === 400) state.view = errorView("err400", null, serverText);
-      else if (response.status === 503) state.view = errorView("err503", null, serverText);
-      else state.view = errorView("errOther", { code: String(response.status) }, serverText);
+
+      query = currentQuery();
+      if (query && toSearch(query) !== key) continue;
+      state.inFlight = false;
+      if (!query) return;
+      state.view = outcome;
       render();
-    } catch {
-      // A newer request aborted this one on purpose; only the latest request may report.
-      if (seq !== state.seq) return;
-      state.view = errorView(timedOut ? "errTimeout" : "errNetwork");
-      render();
-    } finally {
-      clearTimeout(timer);
-      if (state.controller === controller) state.controller = null;
+      if (outcome.kind === "result") {
+        const hash = await digestOf(outcome.raw);
+        // A later request can finish while this digest is being computed.
+        if (hash && state.view === outcome) {
+          outcome.digest = hash;
+          render();
+        }
+      }
+      return;
     }
   }
 
