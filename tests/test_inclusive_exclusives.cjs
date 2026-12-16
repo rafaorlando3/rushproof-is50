@@ -203,7 +203,7 @@ function boot({
     Object,
     String,
     JSON,
-    TextDecoder,
+    TextDecoder, Blob, URL,
     TextEncoder,
     Uint8Array,
     crypto: disableCrypto ? undefined : webcrypto,

@@ -270,7 +270,7 @@ async function buildDom({ lang = "en", reducedMotion = false, pairedOverride = n
     Object,
     String,
     JSON,
-    TextDecoder,
+    TextDecoder, Blob, URL,
     Uint8Array,
     crypto: { subtle: {
       digest(...args) {

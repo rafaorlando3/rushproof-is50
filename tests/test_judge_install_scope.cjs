@@ -97,7 +97,7 @@ async function bootJudgeDemo(lang = "en") {
     location: { search: "", hash: "" },
     fetch: localFetch,
     crypto: webcrypto,
-    TextDecoder,
+    TextDecoder, Blob, URL,
     URLSearchParams,
     Intl,
     Date,

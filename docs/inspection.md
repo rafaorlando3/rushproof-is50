@@ -1,6 +1,6 @@
 # Which orders can we keep if a lot goes on hold?
 
-This offline example withholds 60 units of PART004 from the lot expiring January 24, 2027. It assumes 117 incoming units of PART001 on December 11, 2026 with **unconfirmed** expiry on January 13, 2027. Nothing is reserved or shipped.
+This simulation is independent of the outdoor humidity alert. It withholds 60 units of PART004 from the lot expiring January 24, 2027. It assumes 117 incoming units of PART001 on December 11, 2026 with **unconfirmed** expiry on January 13, 2027. Nothing is reserved or shipped.
 
 ## Check the installed example
 

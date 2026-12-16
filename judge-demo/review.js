@@ -18,6 +18,7 @@
       entryCompare: "Compare paired plan",
       entryWait: "Checking paired plan…",
       entryFailed: "Paired plan unverified",
+      downloadFailed: "Receipt download unavailable",
       pairedPreview: "+{orderDelta} orders vs FEFO · {unmet}\u00a0promises unmet ({kept}/{fefo} kept) · +{basketDelta} physical baskets · {risk} fewer at-risk component units",
       scoreCaption: "Original RushProof plan vs FEFO",
       pairedCondition: "Simulation. Expiry {expiry} not confirmed in SCO.",
@@ -124,6 +125,7 @@
       entryCompare: "Comparar plano pareado",
       entryWait: "Conferindo o plano…",
       entryFailed: "Plano sem verificação",
+      downloadFailed: "Download do recibo indisponível",
       pairedPreview: "+{orderDelta} pedidos vs FEFO · {unmet}\u00a0promessas de fora ({kept}/{fefo} mantidas) · +{basketDelta} cestas físicas · −{risk} componentes em risco",
       scoreCaption: "Plano RushProof original frente ao FEFO",
       pairedCondition: "Simulação. Validade {expiry} não confirmada.",
@@ -230,6 +232,7 @@
       entryCompare: "Comparar plan pareado",
       entryWait: "Comprobando el plan…",
       entryFailed: "Plan sin verificar",
+      downloadFailed: "Descarga del recibo no disponible",
       pairedPreview: "+{orderDelta} pedidos vs FEFO · {unmet}\u00a0promesas fuera ({kept}/{fefo} cubiertas) · +{basketDelta} cestas físicas · −{risk} componentes en riesgo",
       scoreCaption: "Plan RushProof original frente a FEFO",
       pairedCondition: "Simulación. Caducidad {expiry} no confirmada en SCO.",
@@ -336,6 +339,7 @@
       entryCompare: "比较配对方案",
       entryWait: "正在核验配对方案…",
       entryFailed: "配对方案未核验",
+      downloadFailed: "回执无法下载",
       pairedPreview: "较 FEFO +{orderDelta} 笔订单，{unmet} 项承诺未纳入（保留 {kept}/{fefo}）· +{basketDelta} 个实体礼篮 · 少 {risk} 件风险组件",
       scoreCaption: "RushProof 原方案与 FEFO 对比",
       pairedCondition: "模拟。假设到货批次有效期为 {expiry}，SCO 尚未确认。",
@@ -453,6 +457,8 @@
   let activePolicyId = "strict";
   let pairedPlan = null;
   let pairedPending = true;
+  let downloadFailed = false;
+  let pairedReceiptUrl = null;
   let pairedLanesActivation = null;
   let pairedMotionRuns = 0;
   let pairedMotionRaf = null;
@@ -1408,7 +1414,7 @@
     if (ready) jump.setAttribute("href", "#paired-plan");
     else jump.removeAttribute("href");
     const shown = ready ? "paired-jump" : pairedPending ? "paired-wait" : "paired-failed";
-    for (const [id, key] of [["paired-jump","entryCompare"],["paired-wait","entryWait"],["paired-failed","entryFailed"]]) {
+    for (const [id, key] of [["paired-jump","entryCompare"],["paired-wait","entryWait"],["paired-failed",downloadFailed ? "downloadFailed" : "entryFailed"]]) {
       const node = $(id);
       node.textContent = t(key);
       node.hidden = id !== shown;
@@ -1559,6 +1565,15 @@
           !Number.isInteger(plan.risk_delta_vs_fefo) || plan.risk_delta_vs_fefo >= before.risk_delta_vs_fefo ||
           plan.target_complete !== true || !hasOrders(plan.restored_fefo) || !hasOrders(plan.replaced_from_published) ||
           !swapsDistinct(plan.restored_fefo, plan.replaced_from_published)) return;
+      // Bind both links to the exact verified bytes. Fetching again at click time
+      // can save a different revision during a deployment. Provenance copies this URL.
+      try {
+        pairedReceiptUrl = URL.createObjectURL(new Blob([pairedBytes], { type: "application/json" }));
+        $("paired-download").setAttribute("href", pairedReceiptUrl);
+      } catch {
+        downloadFailed = true;
+        return;
+      }
       pairedPlan = candidate;
       pairedPanel.removeAttribute("data-replay");
       pairedPanel.setAttribute("data-plan-sha", PAIRED_RECEIPT_SHA256);
@@ -1806,6 +1821,13 @@
   async function loadCase() {
     renderStaticChrome();
     showState("loading");
+    // Keep the URL alive for repeat downloads and back/forward cache restores.
+    // The browser releases it on document destruction. A retry replaces it here.
+    if (pairedReceiptUrl) URL.revokeObjectURL(pairedReceiptUrl);
+    pairedReceiptUrl = null;
+    $("paired-download").removeAttribute("href");
+    pairedPending = true;
+    downloadFailed = false;
     pairedPlan = null;
     pairedPanel.removeAttribute("data-plan-sha");
     pairedPanel.removeAttribute("data-replay");

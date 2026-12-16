@@ -131,7 +131,7 @@ async function bootJudgeDemo(lang = "en", options = {}) {
     fetch: localFetch,
     crypto: webcrypto,
     setTimeout, clearTimeout, AbortController, Uint8Array,
-    TextDecoder,
+    TextDecoder, Blob, URL,
     URLSearchParams,
     Intl,
     Date,
@@ -349,7 +349,7 @@ function assertNoOrigin(demo, safe, label) {
   assert.equal(demo.el("paired-plan").hidden, false, `${label}: paired plan still shown`);
   assert.ok(demo.el("paired-outcome").textContent.includes("123/126") || demo.el("paired-preview").textContent.includes("123/126"),
     `${label}: paired figures still shown`);
-  assert.equal(demo.el("paired-download").getAttribute("href"), "./receipts/paired-promises.json", `${label}: receipt still downloadable`);
+  assert.match(demo.el("paired-download").getAttribute("href"), /^blob:/, `${label}: receipt still downloadable`);
   assert.ok(contextFetches(demo).length <= 1, `${label}: one read at most`);
 }
 
@@ -359,7 +359,7 @@ test("EVENTO-0207: first frame stays unchanged and context.json is read only on 
   assert.equal(contextFetches(demo).length, 0, "no context read before a disclosure opens");
   assert.equal(demo.el("paired-condition").textContent, safe.en);
   assert.ok(!allText(demo).includes(SHIP), "first frame shows no shipment reference");
-  assert.equal(demo.el("paired-download").getAttribute("href"), "./receipts/paired-promises.json");
+  assert.match(demo.el("paired-download").getAttribute("href"), /^blob:/);
 });
 
 test("EVENTO-0207: opening #paired-plan in Strict adds the recorded shipment reference in 4 languages", async () => {
@@ -836,4 +836,43 @@ test("the collapsed paired summary names unmet FEFO promises, not the two origin
     assert.match(preview, new RegExp(`(?:^|[^0-9])${unmet}(?![0-9])`), code + ": state the FEFO shortfall without subtraction");
     assert.doesNotMatch(preview, /[{}]/);
   }
+});
+
+test("both paired links share the exact verified bytes across language changes", async () => {
+  const demo = await bootJudgeDemo("en");
+  const expected = fs.readFileSync(path.join(demoDir, "receipts/paired-promises.json"));
+  const url = demo.el("paired-download").getAttribute("href");
+  assert.match(url, /^blob:/);
+  try {
+    const saved = require("node:buffer").resolveObjectURL(url);
+    assert.equal(saved.type, "application/json");
+    assert.deepEqual(Buffer.from(await saved.arrayBuffer()), expected);
+    for (const {code} of LANGUAGES) {
+      demo.setLanguage(code);
+      const row = demo.el("provenance-list").children.find(item => item.dataset.plan === "paired");
+      const link = row.children[1].children[0];
+      assert.equal(link.href, url);
+      assert.equal(link.download, "rushproof-paired-promises.json");
+      assert.equal(demo.el("paired-download").getAttribute("href"), url);
+    }
+    assert.equal(demo.fetchLog.filter(s => s.endsWith("/paired-promises.json")).length, 1);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+});
+
+test("no unverified network link remains if the receipt cannot be saved", async () => {
+  const demo = await bootJudgeDemo("en", {
+    setup(env) {
+      env.URL = class extends URL {
+        static createObjectURL() { throw new Error("storage unavailable"); }
+      };
+    },
+  });
+  await until(() => demo.el("paired-failed").getAttribute("data-current") === "true", "refusal notice");
+  demo.setLanguage("zh-Hans");
+  assert.equal(demo.el("paired-failed").textContent, "回执无法下载");
+  assert.equal(demo.el("paired-download").getAttribute("href"), null);
+  assert.equal(demo.el("paired-plan").hidden, true);
+  assert.ok(!demo.el("provenance-list").children.some(row => row.dataset.plan === "paired"));
 });

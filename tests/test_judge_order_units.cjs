@@ -180,7 +180,7 @@ async function bootJudgeDemo({ lang = "en", pairedMode = "valid", script = revie
     navigator: { language: lang, languages: [lang] },
     crypto: webcrypto,
     fetch: fetchMock,
-    TextDecoder,
+    TextDecoder, Blob, URL,
     Intl,
     console,
     addEventListener() {},
