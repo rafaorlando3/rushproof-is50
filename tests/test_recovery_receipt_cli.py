@@ -1,5 +1,10 @@
 """Check replay and integrity for the operator's recovery download."""
 from copy import deepcopy
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
 import unittest
 
 from rushproof.inbound_recovery import CONTEXT_FIELDS, scenario_proposal
@@ -138,3 +143,54 @@ class RecoveryReceiptTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "supplied snapshot differs"):
             verify_receipt(receipt, shorter)
         self.assertNotIn("comparison", verify_receipt(receipt))
+
+    def run_cli(self, body, snapshot=None):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "operator proof.json"
+            path.write_text(body, encoding="utf-8")
+            command = [sys.executable, "-B", "-m", "scripts.verify_recovery_receipt", str(path)]
+            if snapshot is not None:
+                stock = path.with_name("stock.json")
+                stock.write_text(snapshot, encoding="utf-8")
+                command.extend(["--snapshot", str(stock)])
+            return subprocess.run(command, cwd=Path(__file__).resolve().parents[1],
+                                  capture_output=True, text=True, timeout=30)
+
+    def assert_rejected(self, body, message, snapshot=None):
+        result = self.run_cli(body, snapshot)
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertEqual(result.stdout, "")
+        self.assertNotIn("Traceback", result.stderr)
+        self.assertIn(message, result.stderr)
+
+    def test_duplicate_fields_cannot_hide_behind_a_valid_fingerprint(self):
+        body = json.dumps(self.receipt())
+        nested = body.replace('"simulation": {', '"simulation": {"mode": "live", ', 1)
+        self.assertNotEqual(nested, body)
+        for text in ('{"order_id":"other",' + body[1:], nested):
+            with self.subTest(field="mode" if text == nested else "order_id"):
+                self.assertEqual(json.loads(text), json.loads(body))
+                self.assert_rejected(text, "duplicate fields")
+        stock = '{"orders":[],' + json.dumps(SNAPSHOT)[1:]
+        self.assert_rejected(body, "duplicate fields", stock)
+
+    def test_snapshot_cannot_silently_disable_replay(self):
+        body = json.dumps(self.receipt())
+        for stock in ("null", "[]"):
+            with self.subTest(snapshot=stock):
+                self.assert_rejected(body, "--snapshot", stock)
+        for stock in (None, json.dumps(SNAPSHOT)):
+            result = self.run_cli(body, stock)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIs(json.loads(result.stdout)["snapshot_replayed"], stock is not None)
+
+    def test_nonfinite_json_never_counts_as_a_valid_download(self):
+        body = json.dumps(self.receipt())
+        for number in ("NaN", "Infinity", "-Infinity", "1e999"):
+            with self.subTest(number=number):
+                self.assert_rejected('{"extra":' + number + ',' + body[1:], "non-finite")
+
+    def test_wrong_or_ambiguous_receipt_gives_actionable_error(self):
+        self.assert_rejected('{"kind":"rushproof_paired_promise_receipt_v1"}', "scripts.verify_paired_units")
+        self.assert_rejected('{"scenario":null}', "recovery download")
+        self.assert_rejected(json.dumps({**self.receipt(), "simulation": {}}), "Ambiguous")

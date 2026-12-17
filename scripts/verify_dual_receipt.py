@@ -8,7 +8,7 @@ from rushproof.dual_receipt import KIND, PRIMARY_FIELDS, build_dual_receipt
 from rushproof.inbound_recovery import COVERAGE_REPAIR_ID, PRIORITY_SKU
 from rushproof.recovery import PreparedRecovery
 from rushproof.triage import json_sha256
-from scripts.verify_recovery_receipt import verify_receipt
+from scripts.verify_recovery_receipt import _nonfinite, _unique_fields, verify_receipt
 
 _RECEIPT_FIELDS = {"schema_version", "kind", "primary", "shortage", "secondary", "receipt_sha256"}
 
@@ -107,17 +107,6 @@ def verify_dual_receipt(record, snapshot, *, native_order=None, rehearse_shorter
         checks["partial_receipt_rehearsal"] = partial
         checks["partial_receipt_capture_matched"] = captured_partial
     return checks
-
-
-def _unique_fields(pairs):
-    result = dict(pairs)
-    if len(result) != len(pairs):
-        raise ValueError("JSON contains duplicate fields")
-    return result
-
-
-def _nonfinite(value):
-    raise ValueError(f"JSON contains a non-finite value: {value}")
 
 
 def main():

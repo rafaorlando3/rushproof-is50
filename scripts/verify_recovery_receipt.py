@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import math
 from pathlib import Path
 
 from rushproof.baseline import allocate
@@ -42,7 +43,13 @@ def verify_context_against_snapshot(context, snapshot):
 def verify_receipt(record, snapshot=None):
     if not isinstance(record, dict):
         raise ValueError("The recovery receipt must be an object")
+    if record.get("kind") == "rushproof_paired_promise_receipt_v1":
+        raise ValueError("For a paired plan, use python3 -m scripts.verify_paired_units --paired FILE")
+    if "scenario" in record and "simulation" in record:
+        raise ValueError("Ambiguous receipt. Use the original recovery download")
     scenario = record.get("scenario", record)
+    if not isinstance(scenario, dict) or not isinstance(scenario.get("simulation"), dict):
+        raise ValueError("Expected a simulation in the operator's recovery download")
     simulation = scenario["simulation"]
     if type(simulation["schema_version"]) is not int or simulation["schema_version"] != 1 or simulation["mode"] != "simulation":
         raise ValueError("Unsupported recovery simulation")
@@ -190,16 +197,49 @@ def verify_receipt(record, snapshot=None):
     return result
 
 
+def _unique_fields(pairs):
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError("JSON contains duplicate fields")
+    return result
+
+
+def _nonfinite(value):
+    raise ValueError(f"JSON contains a non-finite value: {value}")
+
+
+def _finite_float(text):
+    value = float(text)
+    if not math.isfinite(value):
+        raise ValueError("JSON contains a non-finite number")
+    return value
+
+
+def _read_object(path, label):
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_unique_fields,
+                          parse_constant=_nonfinite, parse_float=_finite_float)
+    except RecursionError as exc:
+        raise ValueError(f"{label} JSON is nested too deeply") from exc
+    except ValueError as exc:
+        raise ValueError(f"{label}: {exc}") from exc
+    if not isinstance(data, dict):
+        raise ValueError(f"{label} must contain a JSON object")
+    return data
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("receipt", type=Path)
     parser.add_argument("--snapshot", type=Path, help="replay using an exported SCO stock snapshot")
     args = parser.parse_args()
     try:
-        receipt = json.loads(args.receipt.read_text(encoding="utf-8"))
-        snapshot = json.loads(args.snapshot.read_text(encoding="utf-8")) if args.snapshot else None
+        receipt = _read_object(args.receipt, "Recovery download")
+        snapshot = _read_object(args.snapshot, "--snapshot") if args.snapshot else None
         result = verify_receipt(receipt, snapshot)
-    except (OSError, ValueError, TypeError, KeyError) as exc:
+    except KeyError as exc:
+        parser.exit(1, f"Could not verify recovery receipt: missing field {exc}\n")
+    except (OSError, ValueError, TypeError) as exc:
         parser.exit(1, f"Could not verify recovery receipt: {exc}\n")
     print(json.dumps(result, indent=2))
 
