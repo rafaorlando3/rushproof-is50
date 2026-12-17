@@ -27,7 +27,7 @@
 
 **One unit short?** [Check which order to hold with 74 instead of 75 units](docs/judge-online.md#replay-five-shipment-scenarios). See the shipment guide.
 
-**Optional audit** · **Download the paired-plan receipt (JSON)** saves `rushproof-paired-promises.json`. **Verify published evidence** checks file integrity (**6 of 6**). [Recount orders in Docker](docs/judge-online.md#recount-orders-and-physical-baskets-in-docker-this-source-version).
+**Optional audit** · **Download the paired-plan receipt (JSON)** saves `rushproof-paired-promises.json`. **Verify published evidence** checks six file hashes (**6 of 6**). [Recount orders in Docker](docs/judge-online.md#recount-orders-and-physical-baskets-in-docker-this-source-version).
 
 **RushProof vs FEFO under Strict** · Of the same 389 open orders, eight are covered only by the paired plan and three only by FEFO. The paired plan leaves 48 fewer component units at risk than FEFO.
 
@@ -259,13 +259,13 @@ The uncapped window displaces three orders for a further 15-unit reduction in th
 | Embedded Python | [Run the next lot check in IRIS](sco/christmas-eve.md) · Compare the Python decision with the native selector in the same SC namespace. | + |
 | Docker Container Usage | [Compose](compose.yaml) · [Dockerfile](Dockerfile). Run `docker compose up --build` in the project folder. Open the URL printed after **Reviewer demo at** and select **Start guided case** to see why the order is on hold. | + |
 | IPM Package Deployment |  |  |
-| Online Demo | [Open Sam’s case](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=2f0bda596d76#paired-plan) · No login. Select **Verify published evidence** to check six file hashes and see which orders changed in the saved Strict comparison. Use Docker for native SCO. | + |
+| Online Demo | [Open Sam’s case](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=2f0bda596d76#native-proof) · No login. Review the saved SCO results. Under **Three promises left out**, choose **Download plan receipt** or **Inspect orders**. Use Docker for native SCO. | + |
 | Implement an InterSystems Community Idea | [DPI-I-767](https://ideas.intersystems.com/ideas/DPI-I-767) · Docker only. [Compare two dispatch dates](#reviewer-demo-with-native-lot-lookup). After Compose reports ready, open `http://127.0.0.1:8762/docs`. On Dec 14 the first lot fails Strict at exactly 21 days. Its replacement has 31 days left. | + |
 | Find a Bug in Supply Chain Orchestrator |  |  |
 | Complete the Survey |  |  |
 | First Article on Developer Community | [Can a single receipt recover more holiday orders in SCO?](https://community.intersystems.com/post/can-single-receipt-recover-more-holiday-orders-sco) | + |
 | Second Article on Developer Community | [O lote chega a tempo. A cesta já pode sair?](https://pt.community.intersystems.com/post/o-lote-chega-tempo-cesta-j%C3%A1-pode-sair) | + |
-| Video | [Sam’s Monday shift, 76 seconds](https://youtu.be/sN6hGfBTZEA) · [Captions in four languages](docs/project-gallery.md#walkthrough-languages). The video shows the original Strict simulation (131 orders vs 126 FEFO, 22 fewer component units at risk). The narration uses “baskets” for orders. | + |
+| Video | [Sam’s Monday shift, 76 s](https://youtu.be/sN6hGfBTZEA) · Original plan, 121 FEFO promises kept, 22 fewer units at risk. [Paired tour, 66 s](https://youtu.be/5Daqf0q-K04) · 123 kept, 48 fewer. Both show 131 orders vs 126 FEFO under Strict. “Baskets” in the narration means orders. [Captions in four languages](docs/project-gallery.md#paired-tour) | + |
 
 ## Christmas Eve in SCO
 Run these optional checks only in the disposable contest container after startup. Leave real inventory alone. No external services are needed. See [the synthetic inventory and lot decision](sco/christmas-eve.md).
