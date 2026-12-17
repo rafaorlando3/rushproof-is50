@@ -2,6 +2,10 @@
 
 [Replay in your browser (no login)](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=2d58769#paired-plan) · [66-second tour](https://youtu.be/5Daqf0q-K04) · [Install with Docker](#start-rushproof)
 
+**TL;DR · Strict (>21 days)** · Assuming PART001 expires **Jan 13, 2027** (unconfirmed in SCO), 131 orders vs 126 FEFO of 389 (**+5**). Three due Dec 17–19 drop out. **123/126 FEFO promises kept**, eight added. The 123 include all 96 orders protected in this simulation.
+
+**Inclusive (≥21 days)** · 144 orders each. RushProof leaves five more component units at risk than FEFO under this rule.
+
 **Sam’s shift · After Docker setup**
 
 - [Supplier KPI](#review-inbound-supplier-evidence) tracks punctuality.
@@ -9,19 +13,17 @@
 - [High outdoor humidity](#warehouse-humidity) prompts an indoor sensor check. SCO records the alert.
 - [Warehouse dashboard](#dashboard-receipt) checks supplier timing and weather alerts.
 
-**Replay · Strict (>21 days)** · Assuming PART001 expires **Jan 13, 2027** (unconfirmed in SCO), 131 orders vs 126 FEFO of 389 (**+5**). Three due Dec 17–19 drop out. **123/126 FEFO promises kept**, eight added. The 123 include all 96 orders protected in this simulation.
-
-**Inclusive (≥21 days)** · 144 orders each. RushProof leaves five more component units at risk than FEFO under this rule.
-
 ## Verify the result in three steps
 
-1. Choose **English** → **Strict** → **Compare paired plan · 131**.
-2. Inside, select **Download the paired-plan receipt (JSON)**.
-3. Select **Verify published evidence** → **6 of 6** files.
+1. In **English**, keep **Strict** and the default 117 units. Open **Compare paired plan · 131**.
+2. Select **Check 3 FEFO promises left out**.
+3. Open **What is missing for the three orders?** Match each order to its ship date and PART004 shortage.
+
+**Can Sam switch plans?** If any of those dates is firm, keep FEFO until you replan. Keeping allocations fixed for all 131 orders leaves the three earlier orders short of **9 PART004 units** (3, 4 and 2 on Dec 17, 18 and 19). [Compare by ship date](bi/changes.md).
 
 **One unit short?** [Check which order to hold with 74 instead of 75 units](docs/judge-online.md#replay-five-shipment-scenarios). See the shipment guide.
 
-Look for `rushproof-paired-promises.json`. The 6-of-6 result confirms file integrity. To check the orders themselves, use this checkout’s `judge-demo`. A successful match shows **123 orders in both, 8 only in the paired plan, 3 only in FEFO**.
+**Optional audit** · **Download the paired-plan receipt (JSON)** saves `rushproof-paired-promises.json`. **Verify published evidence** checks file integrity (**6 of 6**). [Recount orders in Docker](docs/judge-online.md#keep-131-and-restore-two-earlier-promises).
 
 **RushProof vs FEFO under Strict** · Of the same 389 open orders, eight are covered only by the paired plan and three only by FEFO. The paired plan leaves 48 fewer component units at risk than FEFO.
 

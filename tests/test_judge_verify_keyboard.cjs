@@ -772,12 +772,12 @@ const ORDER_WORD = /order|pedido|订单/i;
 const SIX = /(^|\D)6(\D|$)|\bsix\b|\bseis\b|六/i;
 const CORRUPT = /corrupt|corromp|damag|danific|dañad|tamper|adulter|损坏|篡改/i;
 const DECISION_COUNTS = /(^|\D)(121|123|126|131|136|144)(\D|$)/;
-// collectText of the normal strict verified panel at base 46145cdb, per language: the normal case must not change.
+// collectText of the normal strict verified panel with order, ship date and shortage shown together, per language.
 const NORMAL_PANEL = {
-  en: "ba63ca02316c4cc741b98ec1f7a2698b28cbc56826db994c5d0e2085a006a376",
-  "pt-BR": "42d189296b6ed6883d3b5e6b5768b9d4bd76ff4c66d8c1f5adc2205610e78088",
-  es: "421426820166c5f321cdea441cde06f56f5d4b5019994df0cf6fee49ea30f0cc",
-  "zh-Hans": "726c51a9fdf0a04dedd4044954ffc952759ee50ff4c3e572b3f2a6fb15af8f35",
+  en: "2e726c581c29996ddcc9a536c5e18e73f149915e27b13f04e5feb9332d49366b",
+  "pt-BR": "10ccf8a31d52fdbbd1a7251dc5d988a92f251266c5640d721dd48f281c805d35",
+  es: "2d2eefb30f245144a3964a04b8b1010fccc498d86d1a9def8069101ccd677b07",
+  "zh-Hans": "71c43167aa15d0dd2d1db59fdf16999fbf4194cb34540e1e34dd97eeb7953e9a",
 };
 const sha = (text) => require("node:crypto").createHash("sha256").update(text).digest("hex");
 const textLines = (env) => findNodes(env.panel, (n) => typeof n === "object" && String(n.textContent || "").trim())
@@ -846,7 +846,7 @@ test("IS50-CONCILIACAO-0323: unreconciled orders lead the panel, then the six fi
   assert.equal(firsts.size, 4, "four localized headlines");
 });
 
-test("IS50-CONCILIACAO-0323: the normal verified panel is unchanged and carries no order-check flag", async () => {
+test("IS50-CONCILIACAO-0323: the verified panel matches the localized decision and carries no order-check flag", async () => {
   for (const [lang, digest] of Object.entries(NORMAL_PANEL)) {
     const env = bootVerifyEvidence(readLocalAsset, lang, STRICT_DEFAULT);
     await env.btn.click();
@@ -928,4 +928,24 @@ test("an expiry comparison that finishes while the manifest is pending can verif
   env.sandbox.RushProofExpiryEvidence = null;
   await env.btn.click();
   assert.equal(env.panel.getAttribute("data-state"), "verified");
+});
+
+test("Strict connects each affected order to its own PART004 deadline and quantity, with a firm-promise safeguard", async () => {
+  const rows = [["5dd8951b","2026-12-17",3],["b6e91426","2026-12-18",4],["f43b0052","2026-12-19",2]];
+  for (const [lang,action] of [["en","keep FEFO"],["pt-BR","mantenha o FEFO"],["es","mantenga FEFO"],["zh-Hans","保留 FEFO"]]) {
+    const env = bootVerifyEvidence(readLocalAsset, lang, {
+      withControls: true, strictSelected: "true", stressValue: "0",
+    });
+    await env.btn.click();
+    const [gap] = gapsOf(env);
+    assert.ok(collectText(gap).includes(action), lang);
+    const [list] = findNodes(gap, n => hasClass(n, "ve-gap-days"));
+    assert.equal(list.children.length, rows.length);
+    rows.forEach(([order, day, units], i) => {
+      const row = list.children[i];
+      assert.equal(collectText(row.children[0]).trim(), order);
+      assert.equal(row.children[1].getAttribute("datetime"), day);
+      assert.match(collectText(row.children[2]).trim(), new RegExp("^"+units+" (units|un[.]|uds[.]|件)$"));
+    });
+  }
 });

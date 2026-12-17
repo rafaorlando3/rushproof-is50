@@ -75,13 +75,12 @@
       exceptionsLabel: "To review: FEFO promises outside the paired plan, with a hypothetical expiry of {expiry}, not confirmed.",
       gapSummary: "What is missing for the three orders?",
       gapBody: "Original queue: PART001 was missing. The simulation covers 131 orders. The three excluded orders still lack {total} PART004 units:",
-      gapUnits: "{count}",
-      gapNext: "Confirm the hypothetical PART001 expiry ({expiry}) and look for PART004 by each ship date, that day included, with over 21 days of shelf life on that date.",
+      gapUnits: "{count} units",
+      gapNext: "Firm deadline? Then keep FEFO until you replan. Confirm PART001 expiry ({expiry}). Each PART004 lot must have over 21 days left on its ship date.",
       gapNote: "Pre-computed analysis, separate from the file check.",
       traceTitle: "Paired plan · {day}",
       traceRestored: "{code} · Restored. {qty} units of {sku} from the simulated shipment. {days} days left (> {minDays}). Receipt",
       traceExcluded: "{code} · Still out. Short by {units} units of {missing} in the separate calculation.",
-      daySep: ": ",
     }),
     "pt-BR": Object.freeze({
       btnIdle: "Verificar evidência publicada",
@@ -111,13 +110,12 @@
       exceptionsLabel: "Para revisar: promessas FEFO fora do plano pareado, com validade hipotética de {expiry}, não confirmada.",
       gapSummary: "O que falta para os três pedidos?",
       gapBody: "Fila original: faltava PART001. A simulação cobre 131 pedidos. Os três pedidos excluídos ainda precisam de {total} unidades de PART004:",
-      gapUnits: "{count}",
-      gapNext: "Confirme a validade hipotética de PART001 ({expiry}) e procure PART004 até cada envio, inclusive no dia, com mais de 21 dias de validade nessa data.",
+      gapUnits: "{count} un.",
+      gapNext: "Prazo fixo? Então mantenha o FEFO até replanejar. Confirme a validade de PART001 ({expiry}). Cada lote de PART004 precisa ter mais de 21 dias de validade no envio.",
       gapNote: "Análise pré-calculada, separada da conferência dos arquivos.",
       traceTitle: "Plano pareado · {day}",
       traceRestored: "{code} · Recuperado. {qty} un. de {sku} da remessa simulada. Restam {days} dias (> {minDays}). Recibo",
       traceExcluded: "{code} · Fora. Faltam {units} un. de {missing} (cálculo separado).",
-      daySep: ": ",
     }),
     es: Object.freeze({
       btnIdle: "Verificar evidencia publicada",
@@ -147,13 +145,12 @@
       exceptionsLabel: "Para revisar: promesas FEFO fuera del plan emparejado, con vencimiento hipotético del {expiry}, sin confirmar.",
       gapSummary: "¿Qué falta para los tres pedidos?",
       gapBody: "Cola original: faltaba PART001. La simulación cubre 131 pedidos. A los tres pedidos excluidos todavía les faltan {total} unidades de PART004:",
-      gapUnits: "{count}",
-      gapNext: "Confirme el vencimiento hipotético de PART001 ({expiry}) y busque PART004 a más tardar el día de cada envío, con más de 21 días de vida útil en esa fecha.",
+      gapUnits: "{count} uds.",
+      gapNext: "¿Fecha fija? Entonces mantenga FEFO hasta replanificar. Confirme la caducidad de PART001 ({expiry}). Cada lote de PART004 debe tener más de 21 días de vida útil al enviarse.",
       gapNote: "Análisis precalculado, separado de la comprobación de archivos.",
       traceTitle: "Plan pareado · {day}",
       traceRestored: "{code} · Recuperado. {qty} uds. de {sku} del envío simulado. Quedan {days} días (> {minDays}). Recibo",
       traceExcluded: "{code} · Fuera. Faltan {units} uds. de {missing} (cálculo aparte).",
-      daySep: ": ",
     }),
     "zh-Hans": Object.freeze({
       btnIdle: "核验已发布证据",
@@ -184,12 +181,11 @@
       gapSummary: "这三个订单还缺什么？",
       gapBody: "原始队列：缺少 PART001。模拟已覆盖 131 个订单。被排除的这三个订单仍缺 {total} 件 PART004：",
       gapUnits: "{count} 件",
-      gapNext: "请确认 PART001 的假设到期日（{expiry}），并寻找最迟在各发货日当天可用、且在该日剩余保质期超过 21 天的 PART004。",
+      gapNext: "如有任一交期不可更改，请保留 FEFO 方案，直至重新排程。请确认 PART001 的到期日（{expiry}）。发货时每批 PART004 的剩余保质期须超过 21 天。",
       gapNote: "预先计算的分析，与文件核验分开。",
       traceTitle: "最迟发货日 {day}",
       traceRestored: "{code} · 配对方案恢复了该订单。模拟到货分配了 {qty} 件 {sku}，剩余保质期为 {days} 天（> {minDays}）。回执",
       traceExcluded: "{code} · 仍未纳入。单独预先计算的结果显示还缺 {units} 件 {missing}。",
-      daySep: "：",
     }),
   });
 
@@ -621,7 +617,8 @@
         const li = el("li", "");
         const time = el("time", "", formatDay(item.ship_by, false));
         time.setAttribute("datetime", item.ship_by);
-        li.append(time, el("span", "", t("daySep") + t("gapUnits", { count: item.units })));
+        li.append(el("code", "", item.id.slice(0, 8)), time,
+          el("strong", "", t("gapUnits", { count: item.units })));
         days.append(li);
       }
       details.append(

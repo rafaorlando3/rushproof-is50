@@ -74,16 +74,27 @@ def assert_readme_controls_match_ui(
             f"README step 1 ({step1!r}) does not match common prefix {common_prefix!r} from review.js."
         )
 
+    script = (INDEX_HTML_PATH.parent / "verify-evidence.js").read_text(encoding="utf-8")
+    if extract_review_en_string(script, "pairedCheckExceptions") not in step2:
+        raise AssertionError("Step 2 must lead to the missing promises.")
+    if extract_review_en_string(script, "gapSummary") not in step3:
+        raise AssertionError("Step 3 must lead to the component shortage.")
+    if re.search("download|json", step1 + step2 + step3, re.I):
+        raise AssertionError("The operational decision must not require a download.")
+    _, marker, audit = readme_text.partition("**Optional audit**")
+    if not marker:
+        raise AssertionError("Keep the technical receipt path available.")
+    audit = audit.split("\n\n", 1)[0]
     download_label = extract_review_en_string(review_js_text, "pairedDownload")
-    if download_label not in step2:
+    if download_label not in audit:
         raise AssertionError(
-            f"README step 2 ({step2!r}) does not contain download label {download_label!r} from review.js."
+            f"Optional audit does not contain download label {download_label!r} from review.js."
         )
 
     verify_label = extract_verify_button_label(index_html_text)
-    if verify_label not in step3:
+    if verify_label not in audit:
         raise AssertionError(
-            f"README step 3 ({step3!r}) does not contain button label {verify_label!r} from index.html."
+            f"Optional audit does not contain button label {verify_label!r} from index.html."
         )
 
 

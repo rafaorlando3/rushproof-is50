@@ -225,12 +225,29 @@
   padding: 0 0 0 12px;
   list-style: none;
   border-inline-start: 2px solid var(--accent, #1d5b4c);
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 16px;
+  max-width: 23rem;
   font-size: 0.84rem;
   line-height: 1.45;
   color: var(--text, #1c1917);
+}
+
+.ve-panel ul.ve-gap-days li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 0.85fr);
+  gap: 0.5em;
+  align-items: baseline;
+  padding-block: 0.2em;
+  overflow-wrap: anywhere;
+}
+
+.ve-panel ul.ve-gap-days strong {
+  text-align: end;
+  padding-inline-end: .4em;
+}
+
+.ve-panel ul.ve-gap-days li + li {
+  border-block-start: 1px solid currentColor;
+  border-color: color-mix(in srgb, currentColor 20%, transparent);
 }
 
 .ve-panel ul.ve-gap-days time {
