@@ -6,13 +6,14 @@ const { join } = require("node:path");
 const vm = require("node:vm");
 const source = readFileSync(join(__dirname, "../judge-demo/review.js"), "utf8");
 
-function open(hash = "#native-proof", type = "navigate") {
-  const start = source.indexOf("function prepareNativeProofArrival()");
+function open(hash = "#native-proof", type = "navigate", retry = false) {
+  const start = source.indexOf("function prepareNativeProofArrival(");
   const end = source.indexOf("  prepareNativeProofArrival();", start);
   assert.ok(start > 0 && end > start);
   const listeners = new Map(), scrolls = [];
   let resize, timer, top = 760;
   const section = {
+    focus: opts => { assert.equal(opts.preventScroll, true); document.activeElement = section; },
     getBoundingClientRect: () => ({ top }),
     scrollIntoView: opts => { scrolls.push(opts.behavior); top = 0; window.scrollY = 720; }
   };
@@ -30,7 +31,8 @@ function open(hash = "#native-proof", type = "navigate") {
   };
   const document = {body:{},activeElement:section};
   const location = {hash};
-  vm.runInNewContext(source.slice(start,end)+"\nprepareNativeProofArrival();", {
+  vm.runInNewContext(source.slice(start,end)+"\nprepareNativeProofArrival(retry);", {
+    retry,
     window, document, location, setTimeout(cb){timer=cb;return 1;},clearTimeout(){timer=null;},
     $: id => ({"native-proof":section,"sco-read":button,"demo-app":{}})[id]
   });
@@ -57,5 +59,16 @@ test("SCO late content yields to user input, manual scroll, focus and navigation
     if(event==="scroll")c.window.scrollY=160;
     c.send(event);c.layout(900);
     assert.deepEqual(c.scrolls,[],event);assert.equal(c.listeners.size,0,event);
+  }
+});
+
+test("SCO retry restores the labelled section unless the visitor moved on", () => {
+  for (const input of [null, "pointerdown", "keydown", "hashchange", "focusin"]) {
+    const c = open("#native-proof", "navigate", true);
+    c.document.activeElement = c.document.body;
+    if (input) c.send(input);
+    c.layout(820);
+    assert.equal(c.document.activeElement, input ? c.document.body : c.section);
+    assert.deepEqual(c.scrolls, input ? [] : ["instant"]);
   }
 });

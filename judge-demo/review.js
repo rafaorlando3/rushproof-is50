@@ -1948,10 +1948,11 @@
 
   // The browser cannot reach a hidden fragment before its receipt arrives.
   // Only handle a fresh visit. Input or restored position takes precedence.
-  function preparePairedArrival() {
+  function preparePairedArrival(retry = false) {
     if (location.hash !== "#paired-plan" ||
         window.performance?.getEntriesByType?.("navigation")[0]?.type !== "navigate" ||
-        window.scrollY !== 0 || document.activeElement !== document.body) return null;
+        window.scrollY !== 0 || (document.activeElement !== document.body &&
+          !(retry && document.activeElement === $("retry-btn")))) return null;
 
     const events = ["pointerdown", "wheel", "touchstart", "keydown", "focusin",
       "scroll", "hashchange", "popstate", "pagehide"];
@@ -1976,6 +1977,7 @@
         if (location.hash !== "#paired-plan" || window.scrollY !== 0 ||
             document.activeElement !== document.body || pairedPanel.open ||
             heading.closest("[hidden]")) return;
+        if (retry) heading.focus({ preventScroll: true });
         const box = heading.getBoundingClientRect();
         if (box.top >= 0 && box.bottom <= window.innerHeight) return;
         // Align the container. Targeting the summary skips it on the next Tab in Chromium.
@@ -1983,11 +1985,12 @@
       });
     };
   }
-  const revealPairedArrival = preparePairedArrival();
+  const entryHash = location.hash;
+  let revealPairedArrival = preparePairedArrival();
 
   // The browser resolves the fragment before the plan and expiry table settle.
   // Keep the first SCO action visible only while the visitor has not taken over.
-  function prepareNativeProofArrival() {
+  function prepareNativeProofArrival(retry = false) {
     if (location.hash !== "#native-proof" || !window.ResizeObserver ||
         window.performance?.getEntriesByType?.("navigation")[0]?.type !== "navigate") return;
     const section = $("native-proof");
@@ -2010,13 +2013,17 @@
       for (const type of events) window.removeEventListener(type, stop, true);
     }
     const observer = new window.ResizeObserver(() => {
-      if (location.hash !== "#native-proof" ||
-          ![document.body, section].includes(document.activeElement)) return stop();
+      if (location.hash !== "#native-proof") return stop();
+      // The hidden retry control can retain focus until the next layout.
+      if (retry && document.activeElement === $("retry-btn") && app.hidden) return;
+      if (![document.body, section].includes(document.activeElement)) return stop();
       height = app.offsetHeight;
       expectedY = window.scrollY;
       const rect = button.getBoundingClientRect();
       const top = section.getBoundingClientRect().top;
-      if (!rect.height || (top >= -1 && top <= 24 && rect.bottom <= window.innerHeight)) return;
+      if (!rect.height) return;
+      if (retry && document.activeElement !== section) section.focus({ preventScroll: true });
+      if (top >= -1 && top <= 24 && rect.bottom <= window.innerHeight) return;
       section.scrollIntoView({ block: "start", behavior: "instant" });
       expectedY = window.scrollY;
     });
@@ -2150,7 +2157,15 @@
   $("sco-read")?.addEventListener("click", toggleSavedChecks);
 
   $("retry-btn").addEventListener("click", () => {
+    if ($("status-card").getAttribute("data-state") !== "error") return;
+    // The retry gesture cancelled the original arrival. Keep only the original
+    // destination, and let any subsequent input cancel this attempt too.
+    const resume = location.hash === entryHash && window.scrollY === 0;
     loadCase();
+    if (resume) {
+      revealPairedArrival = preparePairedArrival(true);
+      prepareNativeProofArrival(true);
+    }
   });
 
   loadCase();
