@@ -37,7 +37,7 @@
 .mp-sim-pill {
   margin: 0;
   padding: 5px 10px;
-  border-radius: 999px;
+  border-radius: 10px;
   background: var(--warn-bg, #fcefd8);
   color: var(--warn-fg, #7a4206);
   font-size: 0.8rem;
@@ -667,6 +667,32 @@ html[data-rp-theme="night"] .mp-copy-status {
   background: #06463f;
 }
 
+.mp-linked summary {
+  color: var(--accent, #2c5e4f);
+  font-weight: 600;
+  cursor: pointer;
+  padding-block: 12px;
+  min-height: 44px;
+  box-sizing: border-box;
+}
+.mp-linked summary:focus-visible, #monday-fallback-queue:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 2px;
+}
+#monday-fallback-queue {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 44px;
+  padding: .55rem .8rem;
+  text-decoration: none;
+  border: 1px solid var(--border, #ddd7cc);
+  border-radius: 10px;
+  font-weight: 600;
+  box-sizing: border-box;
+  color: var(--accent, #2c5e4f);
+}
+#monday-fallback-queue[hidden] { display: none; }
 .mp-card .btn-secondary {
   background: var(--surface, #ffffff);
   border-color: var(--border, #e3ded6);

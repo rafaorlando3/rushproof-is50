@@ -1072,12 +1072,15 @@
     const inboundMatch = findMatchingInbound(payload, primary);
 
     const title = el("p", "mp-primary-title", actionLabelForKind(primary.kind));
+    let linked;
     const brief = el("dl", "mp-brief-list");
     brief.setAttribute("aria-label", msg("briefAria"));
     if (primary.kind === "confirm_lot" || primary.kind === "expedite") {
       const shipmentText = primaryShipmentLine(primary, inboundMatch);
       if (shipmentText) brief.append(briefRow("briefLabelShipment", shipmentText));
-      brief.append(briefRow("briefLabelBaskets", primaryBasketsLine(primary, rest, sameDelivery)));
+      linked = el("details", "mp-linked");
+      linked.append(el("summary", "", msg("briefLabelBaskets")),
+        el("p", "mp-brief-value", primaryBasketsLine(primary, rest, sameDelivery)));
       brief.append(briefRow("briefLabelExpiry", primaryExpiryLine(primary)));
     } else {
       brief.append(briefRow("briefLabelBaskets", msg("whatifDisclaimer")));
@@ -1088,6 +1091,7 @@
     cta.href = withReturnHint(primary.case || "/queue.html");
     row.append(cta);
     els.primaryAction.replaceChildren(title, brief, row);
+    if (linked) els.primaryAction.append(linked);
 
     if (!rest.length) {
       els.moreActionsWrap.hidden = true;

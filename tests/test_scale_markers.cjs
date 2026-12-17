@@ -65,78 +65,35 @@ function loadRenderCompare(lang = "en") {
   return { renderCompare: ctx.renderCompare, makeNode };
 }
 
-test("IS50-ESCALA-1526: truncated axis (126 vs 131) renders axis-break, distinct marker classes, numeric short values, delta, and explicit scale caption", () => {
-  for (const [lang, expectedUnit] of [
-    ["en", /Scale starts at 120 orders\./],
-    ["pt-BR", /Escala a partir de 120 pedidos\./],
-    ["es", /Escala desde 120 pedidos\./],
-    ["zh-Hans", /刻度从 120 个订单开始。/],
-  ]) {
-    const { renderCompare, makeNode } = loadRenderCompare(lang);
-    const fig = makeNode("figure");
-    renderCompare(fig, { fefo: 126, plan: 131, gain: 5 }, "-80");
-    assert.equal(fig.hidden, false);
-
-    const grid = fig.findAll((n) => n.className === "rp-cmp")[0];
-    assert.ok(grid);
-    assert.equal(grid.dataset.scaleOrigin, "offset");
-    assert.equal(grid.getAttribute("aria-hidden"), "true");
-
-    const names = fig.findAll((n) => n.className === "rp-cmp-name");
-    assert.equal(names[0].children.join(""), "FEFO");
-    const [first, breakPoint, last] = names[1].children;
-    assert.equal(breakPoint.tagName, "WBR", "wrap at the word boundary in narrow layouts");
-    assert.equal(first + last, "RushProof");
-    assert.equal(first, "Rush");
-
-    const breaks = fig.findAll((n) => n.className === "rp-cmp-break");
-    assert.equal(breaks.length, 2, "both truncated tracks carry .rp-cmp-break");
-
-    const longs = fig.findAll((n) => n.className === "rp-cmp-long").map((n) => n.textContent);
-    const shorts = fig.findAll((n) => n.className === "rp-cmp-short");
-    assert.equal(longs.length, 2);
-    assert.deepEqual(shorts.map((n) => n.textContent), ["126", "131"]);
-    assert.ok(shorts.every((n) => n.getAttribute("aria-hidden") === "true"));
-
-    const deltas = fig.findAll((n) => n.className === "rp-cmp-delta");
-    assert.equal(deltas.length, 1);
-
-    const caption = fig.findAll((n) => n.tagName === "FIGCAPTION")[0];
-    assert.match(caption.className, /\brp-scale-offset\b/);
-    assert.match(caption.textContent, expectedUnit, lang);
+// A zero baseline makes the former broken-axis assertions obsolete.
+for (const [fefo, plan] of [[126,131],[144,144],[3,5],[4,4],[140,143],[5,3],[0,0],[0,5]]) {
+ test("V2: independent zero baseline, totals, risk and net for "+fefo+" / "+plan, () => {
+  for (const lang of ["en","pt-BR","es","zh-Hans"]) {
+    const {renderCompare,makeNode}=loadRenderCompare(lang);
+    const fig=makeNode("figure");
+    const gain=plan-fefo;
+    renderCompare(fig,{fefo,plan,gain},"-80");
+    const nodes=cls=>fig.findAll(n=>n.className===cls);
+    assert.equal(fig.hidden,false);
+    assert.equal(nodes("rp-cmp-break").length,0);
+    assert.deepEqual(nodes("rp-compare-name").map(n=>n.textContent),["FEFO","RushProof"]);
+    const unit=lang==="en"?"orders":lang==="zh-Hans"?"个订单":"pedidos";
+    assert.deepEqual(nodes("rp-amount").map(n=>n.textContent),[fefo,plan].map(n=>n+" "+unit));
+    const bars=nodes("rp-fill").map(n=>parseFloat(n.style.width));
+    assert.equal(bars.length,2);
+    for (const [i,n] of [fefo,plan].entries()) {
+     assert.ok(Math.abs(bars[i] - n*100/Math.max(fefo,plan,1))<.001);
+     assert.equal(nodes("rp-rail")[i].getAttribute("aria-hidden"),"true");
+    }
+    const sign=gain<=0?"":lang==="zh-Hans"?"多 ":"+";
+    assert.equal(nodes("rp-net")[0].textContent,sign+gain+" "+unit);
+    assert.match(nodes("rp-chip rp-chip-accent")[0].textContent,/80/);
+    renderCompare(fig,null,null);
+    assert.equal(fig.hidden,true);
+    assert.equal(nodes("rp-amount").length,0);
   }
-});
-
-test("IS50-ESCALA-1526: tie case (144 vs 144) keeps equal positions on offset scale and omits delta bracket", () => {
-  const { renderCompare, makeNode } = loadRenderCompare("en");
-  const fig = makeNode("figure");
-  renderCompare(fig, { fefo: 144, plan: 144, gain: 0 }, "0");
-
-  const grid = fig.findAll((n) => n.className === "rp-cmp")[0];
-  assert.equal(grid.dataset.scaleOrigin, "offset");
-  const bars = fig.findAll((n) => n.className.includes("rp-cmp-bar-"));
-  assert.equal(bars.length, 2);
-  assert.equal(bars[0].style.width, bars[1].style.width, "tied values must align at identical axis position");
-  assert.equal(fig.findAll((n) => n.className === "rp-cmp-delta").length, 0, "tie omits delta bracket");
-  assert.deepEqual(fig.findAll((n) => n.className === "rp-cmp-short").map((n) => n.textContent), ["144", "144"]);
-});
-
-test("IS50-ESCALA-1526: true zero-origin scale (low === 0) omits .rp-cmp-break and preserves filled bars for both gain and tie", () => {
-  for (const totals of [{ fefo: 3, plan: 5, gain: 2 }, { fefo: 4, plan: 4, gain: 0 }]) {
-    const { renderCompare, makeNode } = loadRenderCompare("en");
-    const fig = makeNode("figure");
-    renderCompare(fig, totals, "0");
-
-    const grid = fig.findAll((n) => n.className === "rp-cmp")[0];
-    assert.equal(grid.dataset.scaleOrigin, "zero");
-    assert.equal(fig.findAll((n) => n.className === "rp-cmp-break").length, 0, "zero-origin must NOT emit .rp-cmp-break");
-
-    const caption = fig.findAll((n) => n.tagName === "FIGCAPTION")[0];
-    assert.doesNotMatch(caption.className, /\brp-scale-offset\b/);
-    assert.equal(caption.textContent, "Completed orders.");
-    assert.equal(fig.findAll((n) => n.className === "rp-cmp-delta").length, totals.gain === 0 ? 0 : 1);
-  }
-});
+ });
+}
 
 test("IS50-ESCALA-1526: brief.css uses circle/square markers only on truncated axes and recovery.css compacts narrow 320px/200% values without shrinking type", () => {
   // Truncated-axis markers in brief.css

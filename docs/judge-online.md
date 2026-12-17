@@ -2,18 +2,18 @@
 
 **Sam’s Monday in SCO** · Suppliers delivered 994 of 1,667 shipments on time. Switch PART004 lots on Dec 14. Check indoor humidity after the outdoor alert. The dashboard shows one open alert.
 
-[Open the saved SCO run without signing in](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=e233fa29f201#native-proof) and select **Show 4 results**. Choose **Compare plan · 3 promises left out** to stay in the browser. If any of those promises is firm, keep FEFO and replan.
+[Open the saved SCO run without signing in](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=c7d355eb59dd#native-proof). The four checks open automatically. Scroll to **Three promises left out** for the shortfall by date. Choose **Inspect orders** to audit the plan.
 
-[Open the guided comparison](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=e233fa29f201#paired-plan). The browser compares two simulated plans from a verified InterSystems SCO snapshot. It has two shelf-life policies and a download for the active receipt. The app keeps the 96 orders already covered by the initial plan in both comparisons. Their lot allocations can differ by policy.
+[Open the guided comparison](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=c7d355eb59dd#paired-plan). The browser compares two simulated plans from a verified InterSystems SCO snapshot. It has two shelf-life policies and a download for the active receipt. The app keeps the 96 orders already covered by the initial plan in both comparisons. Their lot allocations can differ by policy.
 
 | Eligibility measured at the promised ship date | Original RushProof plan (complete orders) | FEFO (complete orders) | Original plan minus FEFO component units at risk |
 | --- | ---: | ---: | ---: |
 | The lot expires after ship date + 21 days (published default) | 131 | 126 | −22 |
-| The lot expires on or after ship date + 21 days | 144 | 144 | +5 |
+| The lot expires on or after ship date + 21 days | 144 | 144 | 5 more units at risk |
 
 With the published rule, five orders only FEFO covers are due before the first order covered only by RushProof. With equality allowed, both plans tie at 144 complete orders, and eight orders fall into that category despite the tie in volume. The demo lists both sets by promised ship date. Stock and the shipment stay in simulation, with no dispatch.
 
-The scorecards show the original RushProof plan. The **389 open orders** contain **787 physical baskets**. Orders and baskets are counted separately in this checkout. The [online replay](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=e233fa29f201#paired-plan) may show older controls until the same build is online.
+The scorecards show the original RushProof plan. The **389 open orders** contain **787 physical baskets**. Orders and baskets are counted separately in this checkout. The [online replay](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=c7d355eb59dd#paired-plan) may show older controls until the same build is online.
 
 ## Check the three earlier promises before choosing 131 orders
 
@@ -79,8 +79,8 @@ If Python reports `No module named scripts.verify_paired_units`, check that the 
 
 | Units | Assumed expiry | Covered | Conditional | FEFO | vs FEFO |
 | ---: | --- | ---: | ---: | ---: | ---: |
-| 117 | Jan 13 | 131 | 131 | 126 | +5 |
-| 75 | Jan 13 | 131 | 131 | 126 | +5 |
+| 117 | Jan 13 | 131 | 131 | 126 | +5 (3 FEFO promises drop out) |
+| 75 | Jan 13 | 131 | 131 | 126 | +5 (3 FEFO promises drop out) |
 | 74 | Jan 13 | 130 | 130 | 126 | +4 |
 | 117 | Jan 12 | 125 | 128 | 125 | 0 |
 | 117 | Jan 11 | 122 | 124 | 123 | −1 |
@@ -209,7 +209,7 @@ Each row holds the orders covered by that row's FEFO plan. The higher shelf life
 
 ## Check the saved SCO results
 
-Choose **Four saved SCO checks** and **Show 4 results**. This build compares the saved file with a separate SHA-256 digest. The six planning files have their own check. Neither check connects to a live warehouse.
+The four saved SCO checks open automatically. This build compares the saved file with a separate SHA-256 digest. The six planning files have their own check. Neither check connects to a live warehouse.
 
 The Dec 16 capture uses Dec 11 stock. The supplier KPI counts completed deliveries by committed calendar day across suppliers. The IRIS BI pivot, SQL and SCO KPI agree on 994 of 1,667. For PART004 the Dec 13 lot falls from 22 to exactly 21 days on Dec 14, so Strict selects a different lot with 31 days left. The regional humidity alert covers Nov 29, 07:56 to 08:56 UTC. Check indoors before acting. No inventory changed.
 

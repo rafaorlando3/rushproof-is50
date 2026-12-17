@@ -1184,4 +1184,97 @@
   } else {
     init();
   }
+  // Read the same pinned pair that is used by the audit view.
+  const summary = document.getElementById('impact');
+  // This optional view may be missing during a version transition.
+  // The receipt verifier above must remain usable on its own.
+  if (!summary) return;
+  let request = 0;
+  const labels = {
+    'pt-BR':['Comparação dos planos','pedidos a mais','promessas mantidas','entram','ficam de fora','Estas três promessas ficam de fora','Faltam','Se os prazos forem firmes, mantenha o FEFO e replaneje.','Regra estrita, mais de 21 dias. Validade de PART001 em 13/01/2027 é hipótese.','Com as alocações fixas, faltam 9 unidades de PART004.','Baixar recibo do plano','Falha ao conferir os recibos.','Analisar os pedidos','Enviar até'],
+    'es':['Comparación de planes','pedidos más','promesas mantenidas','entran','quedan fuera','Estas tres promesas quedan fuera','Faltan','Si los plazos son firmes, conserve FEFO y vuelva a planificar.','Regla estricta, más de 21 días. El vencimiento de PART001 el 13/01/2027 es hipotético.','Con las asignaciones fijas faltan 9 unidades de PART004.','Descargar comprobante','No se pudieron verificar los comprobantes.','Analizar pedidos','Enviar hasta'],
+    'zh-Hans':['方案比较','个额外订单','个承诺保留','个新增','个未覆盖','这三项承诺未覆盖','缺少','如果交期不可调整，请保留 FEFO 并重新规划。','严格规则要求剩余保质期超过 21 天。PART001 的到期日假设为 2027 年 1 月 13 日。','分配固定时，PART004 还缺 9 件。','下载方案凭证','无法验证凭证。','分析订单','最迟发货'],
+    'en':['Compare plans','more orders','promises kept','added','left out','Three promises left out','Short by','If deadlines are firm, keep FEFO and replan.','Strict requires more than 21 days. PART001 expiry on 13 Jan 2027 is hypothetical.','With allocations fixed, PART004 is short by 9 units.','Download plan receipt','Could not verify receipts.','Inspect orders','Ship by']
+  };
+  const observed=new WeakSet();
+  const once=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
+    for(const e of entries)if(e.isIntersecting&&e.intersectionRatio>=.18){
+      if(!matchMedia('(prefers-reduced-motion: reduce)').matches)e.target.classList.add('arrived');
+      once.unobserve(e.target);
+    }
+  },{threshold:.18}):null;
+  function watch(target){
+    if(!observed.has(target)){observed.add(target);once?.observe(target)}
+  }
+  const list=document.getElementById('sco-results');
+  const anchor=document.getElementById('saved-to-orders');
+  const panel=document.getElementById('paired-plan');
+  const download=document.getElementById('paired-download');
+  async function readReceipt(path,hex){
+    const r=await fetch('./receipts/'+path+'.json',{cache:'no-store'});
+    if(!r.ok)throw Error('receipt absent');
+    const raw=await r.arrayBuffer();
+    const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',raw)),b=>b.toString(16).padStart(2,'0')).join('');
+    if(digest!==hex)throw Error('receipt mismatch');
+    return JSON.parse(new TextDecoder().decode(raw));
+  }
+  async function updateResult(){
+    const epoch=++request;
+    const lang=document.documentElement.lang;
+    const t=labels[lang]||labels.en;
+    summary.hidden=true;
+    summary.replaceChildren();
+    if(list.hidden)return;
+    list.querySelectorAll('li').forEach(watch);
+    if(panel.hidden||anchor.hidden)return;
+    try{
+      const [s,p]=await Promise.all([readReceipt('strict','096f5a22e416740a5c865a6578e468a814ff56b5d1b770e8c25506f166c24fd8'),readReceipt('paired-promises','36e5f21192a9b6f3f89777fba04232ea284f73bae25289e7537c8bfea3f04e18')]);
+      if(epoch!==request)return;
+      const res=reconcileStrictCheck(s,p);
+      if(!res.ok||!gapBound(s,p,res.exceptions)||!download.href)throw Error('different scenario');
+      const {kept,added,removed}=res.result;
+      if(kept!==123||added!==8||removed!==3)throw Error('different reconciliation');
+      const element=(parent,tag,text,cls='')=>{
+        const node=document.createElement(tag);node.className=cls;node.textContent=text;parent.append(node);return node;
+      };
+      element(summary,'h3',t[0]);
+      element(summary,'p',t[8],'hypothesis');
+      const row=element(summary,'div','','score-pair');
+      for(const [label,value] of [['FEFO',p.fefo_orders],['RushProof',p.alternative.orders],[t[1],'+'+(added-removed)]]){
+        const cell=element(row,'div','');element(cell,'strong',value);element(cell,'span',label);
+      }
+      element(summary,'p',kept+' '+t[2]+' · '+added+' '+t[3]+' · '+removed+' '+t[4],'reconciliation');
+      element(summary,'h4',t[5]);
+      const cards=element(summary,'div','','tickets');
+      for(const g of GAP.items){
+        const ticket=element(cards,'div','','ticket');
+        const date=new Intl.DateTimeFormat(lang,{day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(g.ship_by+'T00:00:00Z'));
+        element(ticket,'b',t[13]+' '+date);
+        const code=element(ticket,'code',g.id.slice(0,8));code.title=g.id;
+        element(ticket,'span',t[6]+' '+g.units);
+      }
+      element(summary,'p',t[9]);
+      element(summary,'p',t[7],'firm');
+      const actions=element(summary,'div','','actions');
+      const a=element(actions,'a',t[10],'btn btn-primary');
+      a.href=download.href;a.download=download.download;
+      const more=element(actions,'a',t[12]);more.href='#paired-plan';
+
+      summary.hidden=false;
+      watch(row);cards.querySelectorAll('.ticket').forEach(watch);
+    }catch(e){
+      if(epoch!==request)return;
+      summary.textContent=t[11];summary.hidden=false;console.error(e);
+    }
+  }
+  if (typeof MutationObserver !== "function" || !list || !download || !anchor || !panel) {
+    // Keep the existing audited route usable without an automatic summary.
+    anchor?.setAttribute('data-manual-review', 'true');
+    return;
+  }
+  const resultObserver=new MutationObserver(updateResult);
+  for(const el of [list,anchor,download,panel])resultObserver.observe(el,{attributes:true,attributeFilter:['hidden','href']});
+  resultObserver.observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+  updateResult();
+
 })();

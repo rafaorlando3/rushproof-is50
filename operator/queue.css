@@ -131,6 +131,8 @@ main:focus-visible {
   color: var(--muted);
 }
 
+.form-actions:has(#btn-clear-filters[hidden]) { display: none; }
+
 .filters-grid {
   display: grid;
   grid-template-columns: minmax(min(100%, 200px), 1.4fr) minmax(min(100%, 180px), 1fr) auto;

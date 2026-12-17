@@ -877,7 +877,8 @@
     const button = $("sco-read");
     if (!button) return;
     const ready = scoState === "ready";
-    button.textContent = t(ready ? "scoHide" : "scoShow");
+    button.hidden = !["error","mismatch"].includes(scoState);
+    button.textContent = ({"pt-BR":"Conferir novamente",es:"Volver a comprobar","zh-Hans":"重新验证"})[locale] || "Check again";
     button.setAttribute("aria-expanded", String(ready));
     button.setAttribute("aria-disabled", String(scoState === "pending"));
     $("sco-message").textContent = scoState === "idle" ? "" :
@@ -913,6 +914,12 @@
     }
     scoState = "pending";
     renderSavedChecks();
+    if (typeof AbortController !== "function") {
+      scoReading = null;
+      scoState = "error";
+      renderSavedChecks();
+      return;
+    }
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 8000);
     try {
@@ -1644,6 +1651,12 @@
       guide.hidden = panel.hidden;
       if (guide.hidden) guide.open = false;
     }
+    const orig = $("original-details");
+    if (orig.dataset.paired !== String(!panel.hidden)) {
+      orig.open = panel.hidden;
+      orig.dataset.paired = String(!panel.hidden);
+    }
+    $("original-label").textContent = t(activePolicyId === "strict" ? "originalHeading" : "promisesHeading");
     renderPlanEntry(panel);
     renderSavedOrders();
     renderLotSwitch(!panel.hidden);
@@ -1849,6 +1862,7 @@
     $("verify-link").textContent = t("verifyLink");
     $("native-proof-link").textContent = t("nativeProofLink");
     renderSavedChecks();
+    $("reproduce-label").textContent = ({"pt-BR":"Reproduzir no computador","es":"Reproducir en el equipo","zh-Hans":"在电脑上复现"})[locale] || "Reproduce locally";
     $("native-proof-heading").textContent = t("nativeProofHeading");
     $("native-proof-scope").textContent = t("nativeProofScope");
     if ($("native-guide")) {
@@ -1908,8 +1922,8 @@
 
   // Keep native fragment history and modified clicks. Only a deliberate
   // activation of the shortcut opens the plan, never an incoming deep link.
-  function openPairedPlan(event) {
-    const pairedJump = event.currentTarget || $("paired-jump");
+  function openPairedPlan(event, trigger) {
+    const pairedJump = trigger || event.currentTarget || $("paired-jump");
     if (!event.isTrusted || event.defaultPrevented || event.button !== 0 ||
         event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ||
         pairedJump.getAttribute("href") !== "#paired-plan") return;
@@ -1926,6 +1940,10 @@
     });
   }
   $("paired-jump")?.addEventListener("click", openPairedPlan);
+  $("impact")?.addEventListener("click", (event) => {
+    const link = event.target.closest('a[href="#paired-plan"]');
+    if (link) openPairedPlan(event, link);
+  });
   $("saved-to-orders")?.addEventListener("click", openPairedPlan);
 
   // The browser cannot reach a hidden fragment before its receipt arrives.
@@ -1973,7 +1991,7 @@
     if (location.hash !== "#native-proof" || !window.ResizeObserver ||
         window.performance?.getEntriesByType?.("navigation")[0]?.type !== "navigate") return;
     const section = $("native-proof");
-    const button = $("sco-read");
+    const button = $("native-proof-heading") || $("sco-read") || section;
     const events = ["pointerdown", "wheel", "touchstart", "keydown", "focusin",
       "scroll", "hashchange", "popstate", "pagehide"];
     const app = $("demo-app");
@@ -2107,6 +2125,7 @@
       activeCase = token;
       if (languageChosen) rememberView();
       void loadPairedPlan(caseData);
+      if (scoState !== "ready" && token) void toggleSavedChecks();
       if (location.hash === "#details-disclosure") disclosure.open = true;
       if (disclosure.open) void loadRecordedLead(caseData);
     } catch (err) {

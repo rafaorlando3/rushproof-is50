@@ -135,43 +135,59 @@
         <p role="status">Expiry is unconfirmed. Loading the three simulations…</p>
       </section>
 
-      <section id="native-proof" class="card" aria-labelledby="native-proof-heading" tabindex="-1">
+      <div class="dock-tail"><section id="native-proof" class="card" aria-labelledby="native-proof-heading" tabindex="-1">
         <h2 id="native-proof-heading" class="section-title">What did SCO show?</h2>
         <p id="native-proof-scope">Saved simulation. Confirm incoming expiry on arrival.</p>
-        <button id="sco-read" type="button" class="btn btn-secondary" aria-expanded="false" aria-controls="sco-results">Show 4 results</button>
+        <button hidden id="sco-read" type="button" class="btn btn-secondary" aria-expanded="false" aria-controls="sco-results">Show 4 results</button>
         <p id="sco-message" role="status"></p>
         <ul id="sco-results" role="list" hidden>
-          <li><details name="sco-fact">
-            <summary>
-              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M3 6h11v11H3z M14 10h4l3 4v3h-7 M6 19a2 2 0 1 0 4 0a2 2 0 1 0-4 0 M15 19a2 2 0 1 0 4 0a2 2 0 1 0-4 0"/></svg>
-              <span><span id="native-proof-supplier"></span><strong id="sco-supplier-result"></strong></span>
-            </summary>
-            <p id="sco-supplier-why"></p>
-          </details></li>
-          <li><details name="sco-fact">
-            <summary>
-              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M3 7l9-4 9 4v10l-9 4-9-4z M3 7l9 4 9-4 M12 11v10 M8 5l9 4"/></svg>
-              <span><span id="native-proof-lot"></span><strong id="sco-lot-result"></strong></span>
-            </summary>
-            <p id="sco-lot-why"></p>
-          </details></li>
-          <li><details name="sco-fact">
-            <summary>
-              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M12 2C10 6 5 11 5 15a7 7 0 0 0 14 0c0-4-5-9-7-13Z M9 15q0 3 3 3"/></svg>
-              <span><span id="native-proof-humidity"></span><strong id="sco-humidity-result"></strong></span>
-            </summary>
-            <p id="sco-humidity-why"></p>
-          </details></li>
-          <li><details name="sco-fact">
-            <summary>
-              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M4 4v16h17 M9 16v-4 M14 16V6 M19 16V9"/></svg>
-              <span><span id="native-proof-dashboard"></span><strong id="sco-dashboard-result"></strong></span>
-            </summary>
-            <p id="sco-dashboard-why"></p>
-          </details></li>
-        </ul>
-        <a id="saved-to-orders" hidden></a>
-        <details class="native-check" id="native-guide" hidden>
+          <li><div><span class="label" id="native-proof-supplier"></span><strong id="sco-supplier-result"></strong></div><svg viewBox="0 0 168 116" aria-hidden="true" focusable="false" class="art">
+ <rect x="0" width="168" height="116" rx="18" fill="#DCF2ED"/>
+ <circle cx="132" cy="26" r="15" fill="#ffcc74"/>
+ <path fill="#B9DFD5" d="M0 70Q25 36 55 58T110 60Q137 36 168 57V96H0Z"/>
+ <path fill="#9ACFC2" d="M0 84Q26 72 72 82T168 72V98Q168 116 150 116H18Q0 116 0 98Z"/>
+ <g stroke="#173E36" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.8">
+ <path fill="#649889" stroke="none" d="M10 72l10-29 10 29h-6l9 10H7l8-10zm102-8 8-23 8 23z"/>
+ <path fill="#fffdf4" d="M108 39l27-12 25 12v42h-52z"/><path fill="#428876" d="M103 39l32-16 28 14v7l-28-14-32 15Z"/>
+ <path fill="#bae0d3" d="M119 81V51h31v30"/><path d="M124 59h21m-21 7h21m-21 7h21" stroke="#6da99b"/>
+ <path fill="#eef7ed" stroke="none" d="M0 88q40-11 88-4t80-2v16q0 8-5 12-30 6-74-3T2 105Z"/>
+ <path d="M10 97q43-8 80 0t66-1" stroke="#8fb5a8" stroke-width="3" stroke-dasharray="8 10" fill="none"/>
+ <g class="drive"><rect x="19" y="49" width="52" height="32" rx="4" fill="#fff"/><path d="M71 58h14l10 12v12H71Z" fill="#287967"/>
+ <path d="M77 61h6l7 9H77z" stroke="none" fill="#d6f4eb"/><path fill="#ffce80" d="M35 59l9-4 10 4v11l-10 5-9-5Z"/><path d="M35 59l9 5 10-5m-10 5v11" fill="none" stroke-width="1.8"/>
+ <circle cx="33" cy="83" r="6.5" fill="#fff" stroke-width="5"/><circle cx="81" cy="83" r="6.5" fill="#fff" stroke-width="5"/></g>
+ <path d="M105 57v34m-5 0h10"/><circle cx="105" cy="57" r="10" fill="#ffbe57"/><path d="M105 52v5m0 4v.2"/></g></svg><p id="sco-supplier-why"></p></li><li><div><span class="label" id="native-proof-lot"></span><strong id="sco-lot-result"></strong></div><svg viewBox="0 0 168 116" aria-hidden="true" focusable="false" class="art">
+ <rect x="0" width="168" height="116" rx="18" fill="#DCF2ED"/>
+ <circle cx="132" cy="26" r="15" fill="#ffcc74"/>
+ <path fill="#B9DFD5" d="M0 70Q25 36 55 58T110 60Q137 36 168 57V96H0Z"/>
+ <path fill="#9ACFC2" d="M0 84Q26 72 72 82T168 72V98Q168 116 150 116H18Q0 116 0 98Z"/>
+ <g stroke="#173E36" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.8">
+ <ellipse cx="83" cy="94" rx="61" ry="8" fill="#689f92" stroke="none"/>
+ <rect x="67" y="24" width="74" height="62" rx="10" fill="#fffefa"/>
+ <path d="M67 43V34q0-10 10-10h54q10 0 10 10v9z" fill="#449d86"/><path d="M84 18v12m39-12v12" stroke-width="5"/>
+ <g class="stamp"><circle cx="108" cy="64" r="15" fill="#ffcb79"/><path d="M108 55v10l7 3" fill="none"/></g>
+ <g class="parcel"><path fill="#eaa55c" d="M22 54l29-13 28 13v31L51 98 22 85Z"/><path d="M22 54l29 12 28-12-28-13Z" fill="#ffe0a4"/>
+ <path d="M22 54l29 12v32L22 85Z" fill="#ffc775"/><path d="M37 48l28 12v12" stroke="#fff4d1" stroke-width="6" fill="none"/><path d="M30 78l11 5"/></g></g></svg><p id="sco-lot-why"></p></li><li><div><span class="label" id="native-proof-humidity"></span><strong id="sco-humidity-result"></strong></div><svg viewBox="0 0 168 116" aria-hidden="true" focusable="false" class="art">
+ <rect x="0" width="168" height="116" rx="18" fill="#FFF1D9"/>
+ <circle cx="132" cy="26" r="15" fill="#ffcc74"/>
+ <path fill="#F3D9AC" d="M0 70Q25 36 55 58T110 60Q137 36 168 57V96H0Z"/>
+ <path fill="#DFBC88" d="M0 84Q26 72 72 82T168 72V98Q168 116 150 116H18Q0 116 0 98Z"/>
+ <g stroke="#173E36" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.8">
+ <path d="M15 49q-3-17 13-18c6-29 39-24 42-7q24-4 24 14 0 12-11 12H24Q17 50 15 49Z" fill="#fff"/>
+ <g class="rain" stroke="#347291" stroke-width="4"><path d="M29 61l-5 9m24-9-5 9m23-9-5 9m-22 8-4 7m22-7-4 7"/></g>
+ <path d="M85 62l33-22 31 22v32H85Z" fill="#fefcf3"/><path d="M78 62l40-27 38 27" fill="none" stroke-width="7"/>
+ <path d="M117 54c-6 10-13 15-13 22a13 13 0 0 0 26 0q0-7-13-22Z" fill="#6cc6c7"/><path d="M110 76q0 6 6 6" fill="none" stroke="white"/></g></svg><p id="sco-humidity-why"></p></li><li><div><span class="label" id="native-proof-dashboard"></span><strong id="sco-dashboard-result"></strong></div><svg viewBox="0 0 168 116" aria-hidden="true" focusable="false" class="art">
+ <rect x="0" width="168" height="116" rx="18" fill="#FFF1D9"/>
+ <circle cx="132" cy="26" r="15" fill="#ffcc74"/>
+ <path fill="#F3D9AC" d="M0 70Q25 36 55 58T110 60Q137 36 168 57V96H0Z"/>
+ <path fill="#DFBC88" d="M0 84Q26 72 72 82T168 72V98Q168 116 150 116H18Q0 116 0 98Z"/>
+ <g stroke="#173E36" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.8">
+ <ellipse cx="81" cy="96" rx="52" ry="6" fill="#c4975f" stroke="none"/>
+ <path fill="#87b6ac" d="M70 67h20v21l13 6H57l13-6Z"/>
+ <rect x="28" y="22" width="104" height="61" rx="8" fill="#fffefa"/><path d="M29 71h101"/>
+ <g class="bars" stroke-width="2"><rect x="42" y="51" width="12" height="13" rx="2" fill="#9edacd"/><rect x="63" y="42" width="12" height="22" rx="2" fill="#63b9a6"/><rect x="84" y="32" width="12" height="32" rx="2" fill="#338573"/></g>
+ <g class="stamp"><path d="M123 41l24 39q4 8-6 8h-40q-8 0-4-8l21-39q3-5 5 0Z" fill="#ffbe57"/><path d="M121 57v12m0 8v.2" stroke-width="5"/></g></g></svg><p id="sco-dashboard-why"></p></li></ul>
+        <div id="impact" hidden></div><a id="saved-to-orders" hidden></a>
+        <details class="replicate"><summary id="reproduce-label">Reproduce locally</summary><details class="native-check" id="native-guide" hidden>
           <summary id="native-recount">Paired plan · 123/126 FEFO kept
 Check in Docker</summary>
           <p id="native-require">Use the source with scripts/verify_paired_units.py. Stop if it is missing. The v1.1.0 ZIP only runs the original plan.</p>
@@ -182,10 +198,10 @@ Check in Docker</summary>
         <p><a id="native-proof-install" href="https://github.com/rafaorlando3/rushproof-is50/releases/tag/v1.1.0">Original plan · 121/126 FEFO kept
 One-click install · v1.1.0</a>
             <svg class="proof-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v4H3zM5 9v11h14V9M10 13h4"/></svg></p>
-      </section>
+      </details></section>
 
       <!-- Exclusive promises ordered by earliest date -->
-      <section class="card" aria-labelledby="promises-heading">
+      <section class="card" aria-labelledby="promises-heading"><details id="original-details" open><summary id="original-label">Original plan by date</summary>
         <div class="section-head">
           <h2 id="promises-heading" class="section-title">Exclusive promises by earliest ship-by date</h2>
           <p id="promises-summary" class="section-sub"></p>
@@ -203,12 +219,12 @@ One-click install · v1.1.0</a>
           </div>
         </div>
 
-        <details id="details-disclosure" class="disclosure">
+        </details><details id="details-disclosure" class="disclosure">
           <summary id="details-summary" class="disclosure-summary">Snapshot provenance &amp; receipt verification</summary>
           <dl id="provenance-list" class="provenance-list"></dl>
           <p><a id="verify-link" hidden href="#native-proof">Check the paired receipt in this version’s guide</a></p>
         </details>
-      </section>
+      </section></div>
     </div>
   </main>
 

@@ -362,7 +362,12 @@
     }
   }
 
+  function showClearIfFiltered() {
+    els.clearFiltersBtn.hidden = !state.searchQuery && state.causeFilter === "all";
+  }
+
   function filterResults() {
+    showClearIfFiltered();
     returnHref = undefined;
     state.limit = PAGE_SIZE;
     saveFilters();
@@ -410,5 +415,6 @@
   });
 
   restoreFilters();
+  showClearIfFiltered();
   loadQueue();
 })();

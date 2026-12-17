@@ -1401,76 +1401,34 @@
     });
   }
 
-  // Step 3 comparison (design explored in v0): completed orders for FEFO and the RushProof plan on one
-  // scale. The axis starts near the values so the difference is visible, and says so in words.
+  // A common zero baseline and a numeric difference replace the broken axis.
   function renderCompare(figure, totals, riskDelta) {
     if (!figure) return;
     figure.replaceChildren();
-    if (!totals) {
-      figure.hidden = true;
-      return;
-    }
+    if (!totals) { figure.hidden = true; return; }
     const fill = (source, values) => (translator()?.text(source) || source)
-      .replace(/\{(\w+)\}/g, (_, name) => (values && name in values ? values[name] : "{" + name + "}"));
-    const low = Math.max(0, Math.floor((Math.min(totals.plan, totals.fefo) - Math.max(4, Math.abs(totals.gain))) / 5) * 5);
-    const high = Math.ceil((Math.max(totals.plan, totals.fefo) + 3) / 5) * 5;
-    const pct = (value) => ((value - low) / Math.max(high - low, 1)) * 100;
-    const grid = element("div", "rp-cmp");
-    grid.dataset.scaleOrigin = low > 0 ? "offset" : "zero";
-    grid.setAttribute("aria-hidden", "true");
-    // A soft break keeps the brand readable when large text no longer fits in one line.
-    for (const [nameParts, sub, value, kind] of [
-      [["FEFO"], "Earliest expiry first", totals.fefo, "fefo"],
-      [["Rush", element("wbr"), "Proof"], "Includes this basket", totals.plan, "plan"],
+      .replace(/\{(\w+)\}/g, (_, key) => String(values[key]));
+    const top = Math.max(1, totals.plan, totals.fefo);
+    const grid = element("div", "rp-totals");
+    for (const [name, sub, value] of [
+      ["FEFO", "Earliest expiry first", totals.fefo],
+      ["RushProof", "Includes this basket", totals.plan],
     ]) {
-      const label = element("div", "rp-cmp-label");
-      const title = element("span", "rp-cmp-name");
-      title.append(...nameParts);
-      label.append(title, element("span", "rp-cmp-sub", sub));
-      const track = element("div", "rp-cmp-track");
-      const bar = element("div", "rp-cmp-bar rp-cmp-bar-" + kind);
-      bar.style.width = pct(value).toFixed(2) + "%";
-      track.append(bar);
-      if (low > 0) track.append(element("span", "rp-cmp-break"));
-      const amount = element("div", "rp-cmp-value");
-      const longValue = element("span", "rp-cmp-long");
-      longValue.textContent = fill("{count} orders", { count: value });
-      const shortValue = element("span", "rp-cmp-short");
-      shortValue.textContent = String(value);
-      shortValue.setAttribute("aria-hidden", "true");
-      amount.append(longValue, shortValue);
-      grid.append(label, amount, track);
+      const cell = element("div", "rp-total");
+      const rail = element("div", "rp-rail");
+      rail.setAttribute("aria-hidden", "true");
+      const ink = element("div", "rp-fill");
+      ink.style.width = (value * 100 / top).toFixed(3) + "%";
+      rail.append(ink);
+      const amount = element("strong", "rp-amount");
+      amount.textContent = fill("{count} orders", { count: value });
+      cell.append(element("b", "rp-compare-name", name), amount, rail, element("small", "rp-reason", sub));
+      grid.append(cell);
     }
-    if (totals.gain !== 0) {
-      const delta = element("div", "rp-cmp-delta");
-      const span = element("span", "rp-cmp-delta-span");
-      const from = Math.min(pct(totals.fefo), pct(totals.plan));
-      const to = Math.max(pct(totals.fefo), pct(totals.plan));
-      span.style.left = from.toFixed(2) + "%";
-      span.style.width = (to - from).toFixed(2) + "%";
-      const tag = element("span", "rp-cmp-delta-label");
-      tag.textContent = fill(totals.gain > 0 ? "+{gain} orders" : "{gain} orders", { gain: totals.gain });
-      tag.style.left = ((from + to) / 2).toFixed(2) + "%";
-      delta.append(span, tag);
-      grid.append(delta);
-    }
-    const axis = element("div", "rp-cmp-axis");
-    for (let tick = low; tick <= high; tick += 5) {
-      const mark = element("span");
-      mark.textContent = String(tick);
-      mark.style.left = pct(tick).toFixed(2) + "%";
-      if (tick === low) mark.className = "first";
-      if (tick === high) mark.className = "last";
-      axis.append(mark);
-    }
-    grid.append(axis);
     figure.append(grid);
-    const caption = element("figcaption", "rp-cmp-note");
-    if (low > 0) caption.className += " rp-scale-offset";
-    caption.textContent = low > 0
-      ? fill("Scale starts at {start} orders.", { start: low })
-      : fill("Completed orders.");
-    figure.append(caption);
+    const diff = element("figcaption", "rp-net");
+    diff.textContent = fill(totals.gain > 0 ? "+{gain} orders" : "{gain} orders", {gain:totals.gain});
+    figure.append(diff);
     const delta = Number.parseInt(riskDelta || "", 10);
     if (Number.isInteger(delta)) {
       const count = Math.abs(delta);

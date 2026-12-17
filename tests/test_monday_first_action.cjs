@@ -247,12 +247,25 @@ test("first-action Monday brief renders supplier/shipment, simulated order uses,
         assert.ok(snap.ctaHeight >= 44, `Primary CTA height < 44px at ${width}px: ${snap.ctaHeight}`);
         assert.ok(snap.ctaTop < 640, `Primary CTA below first viewport at ${width}px: ${snap.ctaTop}`);
         assert.equal(snap.ctaFocused, true, "Primary CTA must be keyboard focusable");
-        assert.equal(snap.rows.length, 3);
+        assert.equal(snap.rows.length, 2);
+        const orderDetail = await evalJs(`(() => {
+          const details = document.querySelector(".mp-linked");
+          const summary = details.querySelector("summary");
+          const node = details.querySelector(".mp-brief-value");
+          const initialHeight = details.offsetHeight;
+          const initiallyClosed = !details.open && !node.checkVisibility();
+          summary.click();
+          const afterOpen = details.open && node.checkVisibility() && details.offsetHeight > initialHeight;
+          const value = node.textContent;
+          summary.click();
+          return { initiallyClosed, afterOpen, value, closedAgain: !details.open && details.offsetHeight === initialHeight };
+        })()`);
+        assert.ok(orderDetail.initiallyClosed && orderDetail.afterOpen && orderDetail.closedAgain, JSON.stringify(orderDetail));
         assert.match(snap.rows[0].value, /Prairie Crunch Snacks.*a91f55ee.*PART001/);
-        assert.match(snap.rows[1].value, /5dd8951b.*12.*simulation/i);
-        assert.doesNotMatch(snap.rows[1].value, /99 baskets/);
-        assert.match(snap.rows[2].value, /Not in shipment record/i);
-        assert.doesNotMatch(snap.rows[2].value, /202[6-9]-\d{2}-\d{2}/, "Must never infer an expiry date");
+        assert.match(orderDetail.value, /5dd8951b.*12.*simulation/i);
+        assert.doesNotMatch(orderDetail.value, /99 baskets/);
+        assert.match(snap.rows[1].value, /Not in shipment record/i);
+        assert.doesNotMatch(snap.rows[1].value, /202[6-9]-\d{2}-\d{2}/, "Must never infer an expiry date");
       }
 
       // Check all 4 locales preserve localized labels and simulation framing
@@ -269,11 +282,11 @@ test("first-action Monday brief renders supplier/shipment, simulated order uses,
             label: r.querySelector(".mp-brief-label")?.textContent || "",
             value: r.querySelector(".mp-brief-value")?.textContent || "",
           }));
-          return { rows, href: document.querySelector(".mp-primary-cta-row .btn-primary")?.getAttribute("href") };
+          return { rows, linked: document.querySelector(".mp-linked .mp-brief-value").textContent, href: document.querySelector(".mp-primary-cta-row .btn-primary")?.getAttribute("href") };
         })()`);
         assert.match(res.rows[0].label, labelRe, `Locale ${locale} shipment label`);
-        assert.match(res.rows[1].value, simRe, `Locale ${locale} simulation framing`);
-        assert.match(res.rows[2].value, expiryRe, `Locale ${locale} unverified expiry guidance`);
+        assert.match(res.linked, simRe, `Locale ${locale} simulation framing`);
+        assert.match(res.rows[1].value, expiryRe, `Locale ${locale} unverified expiry guidance`);
         assert.equal(res.href, "/?case=5dd8951b-60b0-4d25-847c-741a3a5fadbe&from=monday");
       }
 
@@ -283,7 +296,7 @@ test("first-action Monday brief renders supplier/shipment, simulated order uses,
       await evalJs(`new Promise((resolve) => setTimeout(resolve, 250))`);
       const verifiedExpiry = await evalJs(`(() => {
         window.HolidayRushLanguage.setLanguage("en");
-        return document.querySelectorAll(".mp-brief-value")[2]?.textContent || "";
+        return document.querySelectorAll(".mp-brief-row .mp-brief-value")[1]?.textContent || "";
       })()`);
       assert.match(verifiedExpiry, /Verified lot expiry:/);
 
@@ -293,7 +306,7 @@ test("first-action Monday brief renders supplier/shipment, simulated order uses,
       await evalJs(`new Promise((resolve) => setTimeout(resolve, 250))`);
       const unverifiedExpiry = await evalJs(`(() => {
         window.HolidayRushLanguage.setLanguage("en");
-        return document.querySelectorAll(".mp-brief-value")[2]?.textContent || "";
+        return document.querySelectorAll(".mp-brief-row .mp-brief-value")[1]?.textContent || "";
       })()`);
       assert.match(unverifiedExpiry, /Not in shipment record/);
 
@@ -302,7 +315,7 @@ test("first-action Monday brief renders supplier/shipment, simulated order uses,
       await evalJs(`new Promise((resolve) => setTimeout(resolve, 250))`);
       const requiredExpiry = await evalJs(`(() => {
         window.HolidayRushLanguage.setLanguage("en");
-        return document.querySelectorAll(".mp-brief-value")[2]?.textContent || "";
+        return document.querySelectorAll(".mp-brief-row .mp-brief-value")[1]?.textContent || "";
       })()`);
       assert.match(requiredExpiry, /This order requires expiry after Jan 5\. Verify on arrival\./);
       assert.doesNotMatch(requiredExpiry, /Verified lot expiry/);
@@ -537,10 +550,12 @@ test("IS50-REMESSA-2131: primary/sibling action copy distinguishes guided exampl
     p1.actions[1].case = "/?case=60061e07-1111-4444-8888-000000000002";
     const ui1 = await boot(lang, p1);
     const rows = ui1.el("monday-primary-action").querySelectorAll(".mp-brief-row");
-    assert.equal(rows.length, 3, `${lang}: 3 brief rows`);
-    assert.equal(rows[1].querySelector(".mp-brief-label").textContent, sp.linkedLabel, `${lang}: linked label`);
-    assert.match(rows[1].querySelector(".mp-brief-value").textContent, sp.linkedRe, `${lang}: linked value`);
-    assert.match(rows[2].querySelector(".mp-brief-value").textContent, sp.expiryRe, `${lang}: expiry value`);
+    assert.equal(rows.length, 2, `${lang}: two visible facts plus linked orders`);
+    const linked = ui1.el("monday-primary-action").querySelector(".mp-linked");
+    assert.equal(linked.tagName,"DETAILS");
+    assert.equal(linked.querySelector("summary").textContent, sp.linkedLabel, `${lang}: linked label`);
+    assert.match(linked.querySelector(".mp-brief-value").textContent, sp.linkedRe, `${lang}: linked value`);
+    assert.match(rows[1].querySelector(".mp-brief-value").textContent, sp.expiryRe, `${lang}: expiry value`);
     assert.equal(ui1.el("monday-more-actions-summary").textContent, sp.moreOne, `${lang}: singular sibling summary`);
     assert.equal(ui1.el("monday-secondary-actions").querySelector(".mp-action-item-title").textContent, sp.siblingTitle, `${lang}: sibling example title`);
     assert.equal(ui1.el("monday-inbound-brief").textContent, sp.inboundOne, `${lang}: singular inbound shown`);

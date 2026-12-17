@@ -645,6 +645,16 @@
     const names = (row) => ({supplier: row.supplier_name.trim(), shipment: plan.collision ? row.shipment_id : planShortId(row.shipment_id)});
     // Contact priority can differ from the shipment the verified recovery deck uses.
     message(els.recoveryLink, "Simulate {supplier} · {shipment}", names(plan.lead));
+    // Keep exact localized text and full ID on prefix collisions.
+    const link = els.recoveryLink;
+    const suffix = " · " + names(plan.lead).shipment;
+    if (link && typeof link.replaceChildren === "function" && link.textContent.endsWith(suffix)) {
+      const name = document.createElement("span");
+      name.textContent = link.textContent.slice(0, -suffix.length);
+      const ref = document.createElement("small");
+      ref.textContent = suffix;
+      link.replaceChildren(name, ref);
+    }
     if (plan.first === plan.lead) {
       message(confirm, PLAN_SAME);
       message(simulate, "");
