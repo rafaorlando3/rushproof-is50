@@ -65,3 +65,67 @@ class GuardTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RebindTests(unittest.TestCase):
+    """--rebind: a model recording bound to the current facts, offline, with audio only when its narration still holds."""
+
+    def _recorded(self, tmp, narration_from_template=True, clip=b"clip"):
+        import hashlib
+        out = {"format": "rushproof_sam_ai_v1", "generated_utc": "2026-12-17T22:26:46+00:00", "text_model": rec.TEXT_MODEL,
+               "voice": rec.VOICE, "facts_sha256": "e" * 64, "locales": {}}
+        allowed = rec.verified_numbers(DATA)
+        texts = {"decide": "By Jan 25 RushProof covers 131 orders versus 126 with FEFO; by Dec 20, 71 versus 72.",
+                 "call": "Please read the expiry on the label of the 117 candy canes.",
+                 "notice": "Your order may be delayed by short stock."}
+        audio = Path(tmp) / "audio"
+        audio.mkdir()
+        for loc in rec.LOCALES:
+            (audio / f"sam-monday-{loc}.m4a").write_bytes(clip)
+            text = rec.narration_text(DATA, loc, texts["decide"]) if narration_from_template else "old wording"
+            out["locales"][loc] = {**{k: {"text": v, "source": "model", "checks": []} for k, v in texts.items()},
+                                   "model_refusals": [],
+                                   "narration": {"text": text, "src": f"./audio/sam-monday-{loc}.m4a", "bytes": len(clip),
+                                                 "sha256": hashlib.sha256(clip).hexdigest(), "voice": rec.VOICE}}
+        path = Path(tmp) / "sam-ai.json"
+        path.write_text(json.dumps(out))
+        return path, audio
+
+    def _run(self, path, audio):
+        import tempfile
+        tmp = Path(tempfile.mkdtemp())
+        with mock.patch.object(rec, "OUT", tmp / "out.json"), mock.patch.object(rec, "AUDIO", tmp / "a"), \
+                mock.patch.object(rec, "OPERATOR", tmp / "op"):
+            (tmp / "op").mkdir()
+            pending = rec.rebind(DATA, rec.verified_numbers(DATA), path, audio)
+            return pending, json.loads((tmp / "out.json").read_text())
+
+    def test_unchanged_narration_keeps_its_audio_and_keys_are_recomputed(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            pending, out = self._run(*self._recorded(tmp))
+        self.assertEqual(pending, [])
+        en = out["locales"]["en"]
+        self.assertEqual([c["key"] for c in en["decide"]["checks"]], ["date", "option1", "option2", "date", "week_plan", "week_fefo"])
+        self.assertIn("src", en["narration"])
+        self.assertEqual(out["recorded"]["facts_sha256"], "e" * 64)
+
+    def test_changed_wording_withholds_the_audio(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            pending, out = self._run(*self._recorded(tmp, narration_from_template=False))
+        self.assertEqual(pending, list(rec.LOCALES))
+        self.assertNotIn("src", out["locales"]["en"]["narration"])
+
+    def test_a_wrong_number_or_a_fixed_text_is_refused(self):
+        import tempfile
+        for change in ({"decide": {"text": "Pack 132 orders by Jan 25, not 126; by Dec 20, 71 versus 72.", "source": "model"}},
+                       {"call": {"text": "Please read the label of the 117 candy canes.", "source": "rule"}},
+                       {"notice": {"text": "Delay until Dec 20.", "source": "model"}}):
+            with tempfile.TemporaryDirectory() as tmp, self.subTest(change=list(change)):
+                path, audio = self._recorded(tmp)
+                data = json.loads(path.read_text())
+                data["locales"]["es"].update(change)
+                path.write_text(json.dumps(data))
+                with self.assertRaises(rec.Refused):
+                    self._run(path, audio)

@@ -56,13 +56,16 @@ async def live_cases(b, errs):
     def body(kind):
         issue = copy.deepcopy(run["issue"])
         if kind == "wrong-uid": issue["uid"] = "SYNTHETIC-OTHER-ISSUE"
+        if kind == "other-valid-uid": issue["uid"] = "IS50-SHORTAGE-5c14d8c0675a2ffabe682c"
+        if kind == "other-open": issue.update(uid="IS50-SHORTAGE-5c14d8c0675a2ffabe682c", status="open", resolutionUser="", resolutionNote="")
         if kind == "wrong-note": issue["resolutionNote"] = "Option 1: UNVERIFIED"
         if kind == "wrong-author": issue["resolutionUser"] = "SYNTHETIC"
         if kind == "open": issue.update(status="open", resolutionUser="", resolutionNote="")
         if kind == "opening": return 202, {"status": "shortage_opening"}
         if kind == "failed": return 503, {"status": "shortage_open_failed", "reason": "SCO analysis failed: boom"}
         return 200, {"status": "ok", "issue": issue, "facts": run["facts"], "scenarios": run["scenarios"]}
-    expect = {"previous": "closed", "wrong-uid": "warn", "wrong-note": "warn", "wrong-author": "warn",
+    expect = {"previous": "closed", "wrong-uid": "warn", "other-valid-uid": "warn", "other-open": "warn",
+              "wrong-note": "warn", "wrong-author": "warn",
               "opening": "wait", "failed": "warn", "open": "offer"}
     for kind, want in expect.items():
         pg = await b.new_page(viewport={"width": 390, "height": 844}, reduced_motion="reduce")

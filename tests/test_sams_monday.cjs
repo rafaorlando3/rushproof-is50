@@ -69,3 +69,32 @@ for (const loc of ["en", "pt-BR", "es", "zh-Hans"]) {
   if (src) for (const base of ["judge-demo", "operator"]) assert.ok(fs.existsSync(path.join(root, base, src)), `${loc} narration file exists in ${base}`);
 }
 console.log("sams-monday shelf and ai ok");
+
+// Issue identity (Sol 17/12 20h17, uid.cjs): only the issue these facts open counts, even against a valid-looking uid.
+{
+  const start = source.indexOf("function expectedNote("), end = source.indexOf("function buildDecide()", start);
+  assert.ok(start > 0 && end > start);
+  const api = vm.runInNewContext(source.slice(start, end) + "\n({ judgeIssue, canonJson })");
+  const crypto = require("node:crypto");
+  const otherValid = "IS50-SHORTAGE-5c14d8c0675a2ffabe682c";  // the earlier run: valid format, another issue
+  for (const opt of [1, 2]) {
+    const run = JSON.parse(read(`tests/fixtures/sam/decided-${opt}.json`));
+    const uid = "IS50-SHORTAGE-" + crypto.createHash("sha256").update(api.canonJson(run.facts)).digest("hex").slice(0, 22);
+    assert.equal(uid, run.issue.uid, "the page derives the same uid as the server (canonical JSON)");
+    const verdict = (change, expected = uid) => {
+      const j = api.judgeIssue({ ...run.issue, ...change }, run.facts, expected);
+      return j === null ? "open" : j.mismatch ? "rejected" : j.option === opt ? "accepted" : "other";
+    };
+    assert.equal(verdict({}), "accepted");
+    for (const [name, change] of Object.entries({ otherUid: { uid: otherValid }, invalid: { uid: "SYNTHETIC-OTHER-ISSUE" },
+      author: { resolutionUser: "Other" }, noAuthor: { resolutionUser: "" }, note: { resolutionNote: `Option ${opt}: unrelated` },
+      opposite: { resolutionNote: `Option ${3 - opt}: unrelated` } })) {
+      assert.equal(verdict(change), "rejected", `option ${opt}: ${name} is not this decision`);
+    }
+    assert.equal(verdict({}, null), "rejected", "no expected uid, no decision shown");
+    assert.equal(verdict({ status: "open", resolutionUser: "", resolutionNote: "" }), "open", "this issue open: offer the decision");
+    assert.equal(verdict({ status: "open", uid: otherValid, resolutionUser: "", resolutionNote: "" }), "rejected",
+      "another issue open: no decision offered");
+  }
+  console.log("sams-monday issue identity ok");
+}

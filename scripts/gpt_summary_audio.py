@@ -31,7 +31,7 @@ def gpt_voice_available():
     return bool(os.environ.get(GPT_KEY_ENV, "").strip()) and find_spec("websocket") is not None
 
 
-def render_realtime_wave(conn, language, text, voice, deadline):
+def render_realtime_wave(conn, language, text, voice, deadline, max_tokens=1024):
     def send(event):
         conn.send(json.dumps(event, ensure_ascii=False, separators=(",", ":")))
 
@@ -56,7 +56,7 @@ def render_realtime_wave(conn, language, text, voice, deadline):
     send({"type": "conversation.item.create", "item": {
         "type": "message", "role": "user", "content": [{"type": "input_text", "text": text}],
     }})
-    send({"type": "response.create", "response": {"output_modalities": ["audio"], "max_output_tokens": 1024}})
+    send({"type": "response.create", "response": {"output_modalities": ["audio"], "max_output_tokens": max_tokens}})
 
     frames = bytearray()
     while True:
@@ -83,7 +83,7 @@ def render_realtime_wave(conn, language, text, voice, deadline):
     return output.getvalue()
 
 
-def synthesize_gpt_summary(language, text, voice):
+def synthesize_gpt_summary(language, text, voice, max_tokens=1024):
     api_key = os.environ.get(GPT_KEY_ENV, "").strip()
     if not api_key or voice not in GPT_VOICES:
         raise RuntimeError("GPT voice is not configured")
@@ -98,6 +98,6 @@ def synthesize_gpt_summary(language, text, voice):
             header={"Authorization": f"Bearer {api_key}"},
             timeout=6,
         )) as conn:
-            return render_realtime_wave(conn, language, text, voice, deadline)
+            return render_realtime_wave(conn, language, text, voice, deadline, max_tokens)
     except websocket.WebSocketException as exc:
         raise RuntimeError("GPT voice service did not complete") from exc

@@ -355,35 +355,42 @@ def decide(option, sleep=time.sleep):
     _need(issue["status"] == "closed" or (analysis and (analysis[1] or "").lower() == "completed"),
           f"SCO is still running the analysis ({analysis and analysis[1]}); decide when it is completed")
     chosen = facts["plan"] if option == 1 else facts["fefo"]
+    comment = f"Option {option}: {chosen['name']}. {chosen['description']}"
     warnings = []
-    if issue["status"] != "closed" or not issue["resolutionUser"]:
-        comment = f"Option {option}: {chosen['name']}. {chosen['description']}"
+    _need(issue["uid"] == uid, f"SCO answered issue {issue['uid']!r} for {uid!r}")
+    if issue["status"] == "closed":
+        # Already decided: report it, never write. Only the exact note of this option by Sam counts as this decision.
+        _need(issue["resolutionNote"] == comment,
+              f"SCO already holds another decision: {str(issue['resolutionNote'])[:200]!r}")
+        _need(issue["resolutionUser"] == SAM,
+              f"SCO holds this decision without Sam as its author ({issue['resolutionUser']!r}); RushProof will not "
+              "attribute a decision it did not record")
+    else:
         with sco_user(SAM, "Warehouse manager decision") as sam:
-            if issue["status"] != "closed":
-                for attempt in range(1, CLOSE_ATTEMPTS + 1):
-                    status, answer = post(sam, f"/scbi/v1/closeissue/{uid}", {"comment": comment})
-                    if status in (200, 201, 204):
-                        break
-                    # SCO 1.7.3 answers 500 (<UNDEFINED> statusCode in CloseIssue, sco-bug-reports #100). Sometimes it
-                    # closed the issue anyway; right after the analysis it often did not. Trust only what SCO kept:
-                    # closed with this exact note is accepted; still open is retried; anything else stops.
-                    after = read_issue(uid)
-                    if after and after["status"] == "closed" and after["resolutionNote"] == comment:
+            for attempt in range(1, CLOSE_ATTEMPTS + 1):
+                status, answer = post(sam, f"/scbi/v1/closeissue/{uid}", {"comment": comment})
+                after = read_issue(uid)
+                if after and after["uid"] == uid and after["status"] == "closed":
+                    _need(after["resolutionNote"] == comment,
+                          f"SCO closed the issue with another note: {str(after['resolutionNote'])[:200]!r}")
+                    if status not in (200, 201, 204):
                         warnings.append(f"closeissue answered HTTP {status} but SCO kept the issue closed: {str(answer)[:200]}")
-                        break
-                    _need(after and after["status"] == "open" and status == 500 and attempt < CLOSE_ATTEMPTS,
-                          f"SCO did not close the issue (HTTP {status}, attempt {attempt}): {str(answer)[:300]}")
-                    warnings.append(f"closeissue attempt {attempt} answered HTTP {status}, issue still open; retried")
-                    sleep(CLOSE_RETRY_SECONDS)
-            # SCO 1.7.3 closeissue leaves resolutionUser empty: Sam's own session records his name on the issue.
+                    break
+                # SCO 1.7.3 answers 500 (<UNDEFINED> statusCode in CloseIssue, sco-bug-reports #100) and may leave
+                # the issue open. Still open after a 500 is retried; anything else stops with SCO's answer.
+                _need(after and after["status"] == "open" and status == 500 and attempt < CLOSE_ATTEMPTS,
+                      f"SCO did not close the issue (HTTP {status}, attempt {attempt}): {str(answer)[:300]}")
+                warnings.append(f"closeissue attempt {attempt} answered HTTP {status}, issue still open; retried")
+                sleep(CLOSE_RETRY_SECONDS)
+            # This request closed it with this exact note (re-read above). SCO 1.7.3 leaves resolutionUser empty:
+            # Sam's own session records his name.
             status, answer = post(sam, f"/scdata/v1/issues/{uid}", {"resolutionUser": SAM}, method="PATCH")
             _need(status in (200, 201, 204), f"SCO did not record Sam on the issue (HTTP {status}): {str(answer)[:300]}")
         issue = read_issue(uid)
-    _need(issue["status"] == "closed", f"SCO issue is {issue['status']} after the decision")
+    _need(issue["uid"] == uid and issue["status"] == "closed", f"SCO issue is {issue['status']} after the decision")
     _need(issue["resolutionUser"] == SAM,
           f"SCO recorded {issue['resolutionUser']!r} instead of {SAM!r} as the resolution user")
-    _need((issue["resolutionNote"] or "").startswith(f"Option {option}:"),
-          f"SCO kept a different decision: {issue['resolutionNote']!r}")
+    _need(issue["resolutionNote"] == comment, f"SCO kept a different decision: {issue['resolutionNote']!r}")
     return _receipt("decided", facts, issue, analysis, scenarios, option=option, warnings=warnings)
 
 
@@ -430,7 +437,7 @@ def api_status():
         if OPEN_ERROR.is_file():
             return 503, {"status": "shortage_open_failed", "reason": OPEN_ERROR.read_text(encoding="utf-8")[:400]}
         return 202, {"status": "shortage_opening", "facts": receipt["facts"]}
-    return 200, {"status": "ok", **receipt}
+    return 200, {"status": "ok", **receipt, "expected_uid": facts_uid(receipt["facts"])}
 
 
 def api_decide(raw):
@@ -442,7 +449,9 @@ def api_decide(raw):
     except (ValueError, ShortageRefused) as error:
         return 400, {"status": "invalid_decision", "reason": str(error)[:200]}
     try:
-        return 200, {"status": "ok", **decide(option)}
+        receipt = decide(option)
+        expected = {"expected_uid": facts_uid(receipt["facts"])} if receipt.get("facts") else {}
+        return 200, {"status": "ok", **receipt, **expected}
     except (ShortageRefused, OSError, ValueError, KeyError, RuntimeError) as error:
         return 409, {"status": "decision_not_recorded", "reason": str(error)[:400]}
 

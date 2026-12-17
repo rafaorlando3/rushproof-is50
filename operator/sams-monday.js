@@ -21,7 +21,7 @@
       pack: { verb: "Pack", title: "Switch gingerbread lot on {day}", line: "Lots with {rule} days or less never ship.",
               daysLeft: "days left", from: "Current lot", to: "Switch to" },
       check: { verb: "Check", title: "Read the indoor sensor", line: "Damp air outside for {minutes} min. Stock not moved.",
-               gauge: "Humidity outside" },
+               gauge: "Humidity outside, 60 min at or above" },
       decide: { verb: "Decide", title: "Short stock: which orders first?", group: "Choose a plan",
                 pack: "Pack", keep: "Keep", subPlan: "RushProof plan · +{gain} orders by {end}", subFefo: "FEFO · every earlier promise holds", week: "Due by {day}: {n} of {total}",
                 badge: "Recommended if dates can move", wait: "Would wait if you pack {n}",
@@ -51,7 +51,7 @@
       pack: { verb: "Separar", title: "Trocar o lote de gengibre em {day}", line: "Lotes com {rule} dias ou menos nunca saem.",
               daysLeft: "dias restantes", from: "Lote atual", to: "Trocar para" },
       check: { verb: "Conferir", title: "Ler o sensor interno", line: "Ar úmido lá fora por {minutes} min. Estoque não mexido.",
-               gauge: "Umidade lá fora" },
+               gauge: "Umidade lá fora, 60 min nesse nível ou acima" },
       decide: { verb: "Decidir", title: "Estoque curto: quais pedidos primeiro?", group: "Escolha um plano",
                 pack: "Separar", keep: "Manter", subPlan: "Plano RushProof · +{gain} pedidos até {end}", subFefo: "FEFO · toda promessa anterior se mantém", week: "Prazo até {day}: {n} de {total}",
                 badge: "Recomendado se as datas puderem mudar", wait: "Esperariam se você separar {n}",
@@ -81,7 +81,7 @@
       pack: { verb: "Preparar", title: "Cambiar el lote de jengibre el {day}", line: "Los lotes con {rule} días o menos nunca salen.",
               daysLeft: "días restantes", from: "Lote actual", to: "Cambiar a" },
       check: { verb: "Revisar", title: "Leer el sensor interior", line: "Aire húmedo afuera durante {minutes} min. Stock sin mover.",
-               gauge: "Humedad exterior" },
+               gauge: "Humedad exterior, 60 min en ese nivel o más" },
       decide: { verb: "Decidir", title: "Stock corto: ¿qué pedidos primero?", group: "Elija un plan",
                 pack: "Preparar", keep: "Mantener", subPlan: "Plan RushProof · +{gain} pedidos hasta el {end}", subFefo: "FEFO · toda promesa anterior se mantiene", week: "Plazo hasta el {day}: {n} de {total}",
                 badge: "Recomendado si las fechas pueden moverse", wait: "Esperarían si prepara {n}",
@@ -111,7 +111,7 @@
       pack: { verb: "拣货", title: "{day} 更换姜饼批次", line: "剩余 {rule} 天或更少的批次一律不发。",
               daysLeft: "天剩余", from: "当前批次", to: "更换为" },
       check: { verb: "检查", title: "读取室内传感器", line: "室外潮湿持续 {minutes} 分钟。库存未移动。",
-               gauge: "室外湿度" },
+               gauge: "室外湿度，持续 60 分钟达到或超过" },
       decide: { verb: "决策", title: "库存不足：先发哪些订单？", group: "选择方案",
                 pack: "打包", keep: "保持", subPlan: "RushProof 方案 · 截至 {end} 多 {gain} 单", subFefo: "FEFO · 所有更早的承诺不变", week: "截至 {day} 到期：{n}/{total}",
                 badge: "如日期可调整则推荐", wait: "打包 {n} 单时需等待", button: "在 SCO 中决策", pending: "正在发送到 SCO",
@@ -542,8 +542,9 @@
   }
   function buildCheck() {
     var d = data.check, t = T().check;
-    var big = h("span", { class: "sm-big", text: d.threshold_pct + "%" });
-    var gauge = h("div", { class: "sm-gauge", role: "img", "aria-label": t.gauge + " " + d.threshold_pct + "%" }, [
+    /* A threshold held for the window, not one reading: shown as "≥80%". */
+    var big = h("span", { class: "sm-big", text: "\u2265" + d.threshold_pct + "%" });
+    var gauge = h("div", { class: "sm-gauge", role: "img", "aria-label": t.gauge + " \u2265" + d.threshold_pct + "%" }, [
       h("div", { html: '<svg viewBox="0 0 120 68" aria-hidden="true" focusable="false">' +
         '<path class="sm-gauge__track" d="M10 60 A50 50 0 0 1 110 60" fill="none" stroke-width="12" stroke-linecap="round"/>' +
         '<path class="sm-gauge__fill" d="M10 60 A50 50 0 0 1 110 60" fill="none" stroke-width="12" stroke-linecap="round" pathLength="100"/></svg>' }),
@@ -552,7 +553,7 @@
     ]);
     gauge.style.setProperty("--rp-g-off", String(100 - d.threshold_pct));
     var c = simpleCard("check", 2, t.verb, t.title, fill(t.line, { minutes: d.window_minutes }), "drop", gauge);
-    c.onIn.push(function () { countUp(big, d.threshold_pct, function (n) { return n + "%"; }, 1100); });
+    c.onIn.push(function () { countUp(big, d.threshold_pct, function (n) { return "\u2265" + n + "%"; }, 1100); });
   }
 
   /* Expected SCO resolution note for an option, from the facts the server decided on (live) or the build (replay). */
@@ -560,14 +561,39 @@
     var f = facts && (option === 1 ? facts.plan : facts.fefo);
     return f ? "Option " + option + ": " + f.name + ". " + f.description : null;
   }
-  /* What SCO holds for this issue, checked before anything is shown as a decision. */
-  function judgeIssue(issue, facts) {
-    if (!issue || issue.status !== "closed") return null;
+  /* What SCO holds for this issue, checked before anything is shown as a decision or a decision is offered.
+     expectedUid: the issue these facts open (IS50-SHORTAGE- and the first 22 hex of their SHA-256). Any other issue,
+     even with a valid-looking uid, is a mismatch (Sol 17/12 20h17). null: not closed, the issue is still open. */
+  function judgeIssue(issue, facts, expectedUid) {
+    var uidOk = !!issue && /^IS50-SHORTAGE-[0-9a-f]{22}$/.test(expectedUid || "") && issue.uid === expectedUid;
+    if (uidOk && issue.status === "open") return null;
+    if (!uidOk || issue.status !== "closed") return { mismatch: true, issue: issue };
     var m = /^Option ([12]):/.exec(issue.resolutionNote || "");
     var option = m ? Number(m[1]) : null;
-    var ok = !!option && /^IS50-SHORTAGE-[0-9a-f]{22}$/.test(issue.uid || "") && issue.resolutionUser === "Sam" &&
-      issue.resolutionNote === expectedNote(facts, option);
+    var ok = !!option && issue.resolutionUser === "Sam" && issue.resolutionNote === expectedNote(facts, option);
     return ok ? { option: option, issue: issue } : { mismatch: true, issue: issue };
+  }
+  /* The uid the server derives from the facts, recomputed here: canonical JSON (sorted keys, no spaces, ASCII escapes,
+     as Python json.dumps) hashed with SHA-256. Without Web Crypto (plain http on a LAN address) the page falls back to
+     the uid the server states, and says so in the console. */
+  function canonJson(v) {
+    var esc = function (str) { return JSON.stringify(str).replace(/[\u007f-\uffff]/g, function (c) { return "\\u" + ("000" + c.charCodeAt(0).toString(16)).slice(-4); }); };
+    if (Array.isArray(v)) return "[" + v.map(canonJson).join(",") + "]";
+    if (v && typeof v === "object") return "{" + Object.keys(v).sort().map(function (k) { return esc(k) + ":" + canonJson(v[k]); }).join(",") + "}";
+    return typeof v === "string" ? esc(v) : JSON.stringify(v);
+  }
+  function expectedUidFor(body) {
+    var stated = body && body.expected_uid;
+    var subtle = window.crypto && window.crypto.subtle;
+    if (!subtle || !window.TextEncoder || !body || !body.facts) {
+      if (window.console) console.warn("Sam's Monday: issue identity taken from the server (no Web Crypto here)");
+      return Promise.resolve(stated || null);
+    }
+    return subtle.digest("SHA-256", new TextEncoder().encode(canonJson(body.facts))).then(function (buf) {
+      var hex = Array.prototype.map.call(new Uint8Array(buf), function (b) { return ("0" + b.toString(16)).slice(-2); }).join("");
+      var uid = "IS50-SHORTAGE-" + hex.slice(0, 22);
+      return stated && stated !== uid ? null : uid;
+    });
   }
 
   function buildDecide() {
@@ -712,9 +738,12 @@
         .then(function (res) {
           return res.json().catch(function () { return {}; }).then(function (body) {
             if (!res.ok || body.status !== "ok") throw new Error(body.reason || ("HTTP " + res.status));
-            var j = judgeIssue(body.issue, body.facts);
-            if (!j || j.mismatch || j.option !== option) throw new Error("SCO kept " + ((body.issue && body.issue.resolutionNote) || "no decision"));
-            return { option: option, when: "now", issue: body.issue };
+            return expectedUidFor(body).then(function (uid) {
+              if (!uid || uid !== live.uid) throw new Error("SCO answered for another issue");
+              var j = judgeIssue(body.issue, body.facts, uid);
+              if (!j || j.mismatch || j.option !== option) throw new Error("SCO kept " + ((body.issue && body.issue.resolutionNote) || "no decision"));
+              return { option: option, when: "now", issue: body.issue };
+            });
           });
         });
     }
@@ -735,14 +764,15 @@
       .then(function (res) { return res.json().catch(function () { return {}; }).then(function (b) { return [res.status, b]; }); })
       .then(function (pair) {
         var code = pair[0], body = pair[1] || {};
-        if (code === 202) live = { kind: "opening" };
-        else if (code !== 200 || body.status !== "ok") live = { kind: "failed", reason: body.reason || body.status || ("HTTP " + code) };
-        else {
-          var j = judgeIssue(body.issue, body.facts);
-          if (!j) live = { kind: body.issue && body.issue.status === "open" ? "open" : "failed", reason: "issue " + (body.issue && body.issue.status) };
+        if (code === 202) { live = { kind: "opening" }; return; }
+        if (code !== 200 || body.status !== "ok") { live = { kind: "failed", reason: body.reason || body.status || ("HTTP " + code) }; return; }
+        return expectedUidFor(body).then(function (uid) {
+          if (!uid) { live = { kind: "failed", reason: "the issue identity does not match its facts" }; return; }
+          var j = judgeIssue(body.issue, body.facts, uid);
+          if (!j) live = { kind: "open", uid: uid };
           else if (j.mismatch) live = { kind: "mismatch", issue: body.issue };
-          else { live = { kind: "closed" }; state.decided = { option: j.option, when: "before", issue: j.issue }; state.decide = true; }
-        }
+          else { live = { kind: "closed", uid: uid }; state.decided = { option: j.option, when: "before", issue: j.issue }; state.decide = true; }
+        });
       })
       .catch(function (e) { live = { kind: "failed", reason: (e && e.message) || "network" }; })
       .then(function () {

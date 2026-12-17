@@ -108,7 +108,7 @@ class PureTests(unittest.TestCase):
     def test_api_decide_refuses_values_that_only_look_like_1_or_2(self):
         """Sol 17/12 15h24: true, 1.0 and 2.0 reached the decision. Only the JSON integers 1 and 2 may."""
         decided = []
-        with mock.patch.object(nsi, "decide", side_effect=lambda o: decided.append(o) or {}):
+        with mock.patch.object(nsi, "decide", side_effect=lambda o: decided.append(o) or {"facts": sample_facts()}):
             for raw in (b'{"option": true}', b'{"option": 1.0}', b'{"option": 2.0}', b'{"option": "1"}',
                         b'{"option": null}', b'{"option": 7}', b'{"option": false}'):
                 with self.subTest(raw=raw):
@@ -194,56 +194,80 @@ class PureTests(unittest.TestCase):
             with self.assertRaisesRegex(nsi.ShortageRefused, "still running the analysis"):
                 nsi.decide(1)
 
-    def test_sco_500_on_an_open_issue_is_retried_then_closes(self):
-        """Clean install 17/12 19h27: deciding right after opening got 500 with the issue left open; 20 s later it worked."""
+    def _run_decide(self, reads, answers, option=1):
+        """decide() against an in-memory SCO. reads: issues returned in order; answers: closeissue HTTP codes."""
         facts = sample_facts()
-        comment = f"Option 1: {facts['plan']['name']}. {facts['plan']['description']}"
-        base = {k: None for k in nsi.ISSUE_KEYS} | {"uid": "u", "resolutionUser": ""}
-        reads = iter([base | {"status": "open"}, base | {"status": "open"},
-                      base | {"status": "closed", "resolutionNote": comment, "resolutionUser": "Sam"}])
-        answers = iter([500, 200])
         scen = [["1", facts["plan"]["name"], 1, facts["plan"]["revenue"]], ["2", facts["fefo"]["name"], 0, facts["fefo"]["revenue"]]]
+        reads, answers, calls, slept = iter(reads), iter(answers), [], []
         from contextlib import nullcontext
-        slept = []
+
+        def fake_post(cred, path, body, method="POST"):
+            calls.append((method, path))
+            return (next(answers) if "closeissue" in path else 200), {}
         with mock.patch.object(nsi, "shortage_facts", return_value=facts), mock.patch.object(nsi, "load_inputs", return_value=(1, 2, 3)), \
                 mock.patch.object(nsi, "read_issue", side_effect=lambda uid: next(reads)), \
                 mock.patch.object(nsi, "read_analysis", return_value=((None, "completed", "", "r"), scen)), \
                 mock.patch.object(nsi, "sco_user", return_value=nullcontext(("Sam1234abcd", "x"))), \
-                mock.patch.object(nsi, "post", side_effect=lambda c, path, b, method="POST": (next(answers) if "closeissue" in path else 200, {})), \
-                mock.patch.object(nsi, "_receipt", side_effect=lambda *a, **k: k):
-            receipt = nsi.decide(1, sleep=slept.append)
+                mock.patch.object(nsi, "post", side_effect=fake_post), mock.patch.object(nsi, "_receipt", side_effect=lambda *a, **k: k):
+            return nsi.decide(option, sleep=slept.append), calls, slept
+
+    def _issue(self, **change):
+        facts = sample_facts()
+        return {k: None for k in nsi.ISSUE_KEYS} | {"uid": nsi.facts_uid(facts), "status": "open", "resolutionUser": "",
+                                                     "resolutionNote": ""} | change
+
+    def _note(self, option):
+        f = sample_facts()["plan" if option == 1 else "fefo"]
+        return f"Option {option}: {f['name']}. {f['description']}"
+
+    def test_sco_500_on_an_open_issue_is_retried_then_closes(self):
+        """Clean install 17/12 19h27: deciding right after opening got 500 with the issue left open; 20 s later it worked."""
+        closed = self._issue(status="closed", resolutionNote=self._note(1))
+        receipt, calls, slept = self._run_decide(
+            [self._issue(), self._issue(), closed, closed | {"resolutionUser": "Sam"}], [500, 200])
         self.assertEqual(slept, [nsi.CLOSE_RETRY_SECONDS])
         self.assertIn("attempt 1", receipt["warnings"][0])
-
-    def _decide_with(self, close_status, kept_note):
-        facts = sample_facts()
-        comment = f"Option 1: {facts['plan']['name']}. {facts['plan']['description']}"
-        open_issue = {k: None for k in nsi.ISSUE_KEYS} | {"uid": "u", "status": "open", "resolutionUser": ""}
-        closed = open_issue | {"status": "closed", "resolutionNote": comment if kept_note else "other"}
-        done = closed | {"resolutionUser": "Sam"}
-        reads = iter([open_issue, closed, done])
-        scen = [["1", facts["plan"]["name"], 1, facts["plan"]["revenue"]], ["2", facts["fefo"]["name"], 0, facts["fefo"]["revenue"]]]
-        calls = []
-
-        def fake_post(cred, path, body, method="POST"):
-            calls.append((method, path))
-            return (close_status, {"errors": "x"}) if "closeissue" in path else (200, {})
-        from contextlib import nullcontext
-        with mock.patch.object(nsi, "shortage_facts", return_value=facts), mock.patch.object(nsi, "load_inputs", return_value=(1, 2, 3)), \
-                mock.patch.object(nsi, "read_issue", side_effect=lambda uid: next(reads)), \
-                mock.patch.object(nsi, "read_analysis", return_value=((None, "completed", "", "r"), scen)), \
-                mock.patch.object(nsi, "sco_user", return_value=nullcontext(("Sam", "x"))), \
-                mock.patch.object(nsi, "post", side_effect=fake_post), mock.patch.object(nsi, "_receipt", side_effect=lambda *a, **k: k):
-            return nsi.decide(1), calls
+        self.assertEqual([c[0] for c in calls], ["POST", "POST", "PATCH"])
 
     def test_sco_500_after_closing_is_accepted_and_reported(self):
-        receipt, calls = self._decide_with(500, kept_note=True)
+        closed = self._issue(status="closed", resolutionNote=self._note(1))
+        receipt, calls, _ = self._run_decide([self._issue(), closed, closed | {"resolutionUser": "Sam"}], [500])
         self.assertIn("HTTP 500", receipt["warnings"][0])
         self.assertEqual([c[0] for c in calls], ["POST", "PATCH"])
 
     def test_sco_500_without_closing_stops(self):
-        with self.assertRaisesRegex(nsi.ShortageRefused, "did not close the issue .HTTP 500"):
-            self._decide_with(500, kept_note=False)
+        with self.assertRaisesRegex(nsi.ShortageRefused, "did not close the issue .HTTP 500, attempt 8"):
+            self._run_decide([self._issue()] * 10, [500] * 8)
+
+    def test_closing_with_another_note_never_records_sam(self):
+        """Sol 17/12 20h17 (closed.py): a note with the same prefix but other text was accepted."""
+        wrong = self._issue(status="closed", resolutionNote="Option 1: unrelated")
+        with self.assertRaisesRegex(nsi.ShortageRefused, "another note"):
+            _, calls, _ = self._run_decide([self._issue(), wrong], [200])
+
+    def test_a_decided_issue_is_reported_and_never_written(self):
+        """Sol 17/12 20h17: an issue already closed (other note, no author, other author) got a PATCH before 409."""
+        cases = {"same prefix, other text": self._issue(status="closed", resolutionNote="Option 1: unrelated", resolutionUser="Sam"),
+                 "opposite option, no author": self._issue(status="closed", resolutionNote=self._note(2)),
+                 "this option, no author": self._issue(status="closed", resolutionNote=self._note(1)),
+                 "this option, other author": self._issue(status="closed", resolutionNote=self._note(1), resolutionUser="Other")}
+        for name, issue in cases.items():
+            with self.subTest(name), self.assertRaises(nsi.ShortageRefused):
+                with mock.patch.object(nsi, "post", side_effect=AssertionError("no write on a decided issue")):
+                    self._run_decide([issue], [])
+        receipt, calls, _ = self._run_decide([self._issue(status="closed", resolutionNote=self._note(1), resolutionUser="Sam")], [])
+        self.assertEqual(calls, [], "the same decision by Sam is reported without writing")
+
+    def test_another_issue_from_sco_is_refused(self):
+        with self.assertRaisesRegex(nsi.ShortageRefused, "answered issue"):
+            self._run_decide([self._issue(uid="IS50-SHORTAGE-" + "0" * 22)], [])
+
+    def test_api_bodies_carry_the_expected_uid(self):
+        facts = sample_facts()
+        receipt = {"issue": self._issue(status="closed"), "scenarios": [{}, {}], "facts": facts, "analysis": {"status": "completed"}}
+        with mock.patch.object(nsi, "status", return_value=receipt):
+            self.assertEqual(nsi.api_status()[1]["expected_uid"], nsi.facts_uid(facts))
+
 
 
 @unittest.skipUnless(SNAPSHOT and DATASET, "set IS50_DOCK_SNAPSHOT and IS50_DOCK_DATASET")

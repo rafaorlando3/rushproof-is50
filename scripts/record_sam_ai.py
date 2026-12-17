@@ -170,19 +170,27 @@ def ask_model(d, locale, feedback=None):
     key = os.environ.get(TEXT_KEY, "").strip()
     if not key:
         raise Refused(f"{TEXT_KEY} is not set")
-    facts = {"call": {k: v for k, v in d["call"].items() if k != "control"},
-             "pack": {k: v for k, v in d["pack"].items() if k not in ("lots", "lots_sha256")}, "check": d["check"],
-             "decide": {k: d["decide"][k] for k in ("open_orders", "options", "waiting", "week", "horizon")}}
+    # Only the fields the three messages need (Sol, gravador-isolado.patch 17/12): the truck ETA and the snapshot
+    # start are not decision deadlines, and giving them made the model write day 11.
+    dec, call = d["decide"], d["call"]
+    units = call["truck"]["units"]
+    plan, fefo = dec["options"]
+    week = dec["week"]
+    facts = {"call": {"supplier": call["supplier"], "units": units},
+             "decide": {"horizon": {"end": dec["horizon"]["end"]}, "week": week, "rushproof": plan["orders"],
+                        "fefo": fefo["orders"], "earlier_orders_waiting": len(dec["waiting"])}}
     instructions = (
-        f"Write in {LOCALE_NAMES[locale]} for Sam, a warehouse manager on a Monday morning in December. "
-        "Use only facts and numbers from the data, and write every number with digits. Never add a number that is "
-        "not in the data. Plain, warm, short sentences. No em dashes. Return JSON: "
-        "decide (at most 2 sentences, 40 words: the option counts hold by horizon.end; the orders due by week.end are "
-        "week.plan with RushProof against week.fefo with FEFO, because the waiting orders are due that week; never "
-        "call the option counts weekly; it must contain the four numbers options[0].orders, options[1].orders, "
-        "week.plan and week.fefo); call (what Sam says on the phone to the supplier of the truck, at most "
-        "45 words, ask for the label expiry date); notice (message Sam sends to the stores whose orders would wait, "
-        "at most 50 words, no promise of a specific new date).")
+        f"Write in {LOCALE_NAMES[locale]} for Sam at CrunchCo. Return JSON strings decide, call, notice. "
+        "Use plain short sentences. No em dash. Use ASCII digits for every quantity and day. "
+        "For dates use a month name and day, no years. These are plans, no shipping has occurred. "
+        f"decide: at most 2 short sentences. By horizon.end RushProof covers {plan['orders']} orders "
+        f"versus {fefo['orders']} with FEFO, only if the {len(dec['waiting'])} earlier promises can move. "
+        f"For the week ending week.end, RushProof covers {week['plan']} versus {week['fefo']} with FEFO. "
+        "Include both end dates and both comparisons, in this order. Keep FEFO if dates are firm. "
+        f"call: Sam asks the supplier to read the expiry on the label of the {units} candy canes. "
+        f"Include the digits {units} in call. No other numbers in call. At most 35 words. "
+        "notice: tell the affected store about a possible delay due to short stock, "
+        "no numbers, dates, promises or invented details. At most 35 words.")
     if feedback:
         instructions += f" Your previous answer was refused: {feedback}. Fix that."
     body = {"model": TEXT_MODEL, "store": False, "max_output_tokens": 600, "instructions": instructions,
@@ -217,6 +225,8 @@ def checked_texts(d, locale, allowed, use_model):
                     check_text(model[k], allowed, required[k])
                     if "\u2014" in model[k]:
                         raise Refused("em dash in the text")
+                if numbers_in(model["notice"]):
+                    raise Refused("no numbers or dates in the store notice")
                 break
             except Refused as error:
                 attempts.append(str(error))
@@ -232,19 +242,19 @@ def checked_texts(d, locale, allowed, use_model):
 NARRATION = {
     "en": "Sam's Monday. First, call {supplier}: their {units} candy canes decide the shortage, so ask for the label date. "
           "Second, switch the gingerbread lot on {switch}: the old one has exactly {old} days left and never ships. "
-          "Third, outdoor humidity held at {hum} percent for an hour: read the indoor sensor. "
+          "Third, outdoor humidity stayed at {hum} percent or more for an hour: read the indoor sensor. "
           "And the decision: {decide}",
     "pt-BR": "A segunda do Sam. Primeiro, ligue para a {supplier}: as {units} bengalas de doce decidem a falta, então peça a validade da etiqueta. "
              "Segundo, troque o lote de gengibre em {switch}: o antigo tem exatamente {old} dias e nunca sai. "
-             "Terceiro, a umidade lá fora ficou em {hum} por cento por uma hora: leia o sensor interno. "
+             "Terceiro, a umidade lá fora ficou em {hum} por cento ou mais por uma hora: leia o sensor interno. "
              "E a decisão: {decide}",
     "es": "El lunes de Sam. Primero, llame a {supplier}: sus {units} bastones de caramelo deciden la falta, así que pida la fecha de la etiqueta. "
           "Segundo, cambie el lote de jengibre el {switch}: el antiguo tiene exactamente {old} días y nunca sale. "
-          "Tercero, la humedad exterior se mantuvo en {hum} por ciento durante una hora: lea el sensor interior. "
+          "Tercero, la humedad exterior se mantuvo en {hum} por ciento o más durante una hora: lea el sensor interior. "
           "Y la decisión: {decide}",
     "zh-Hans": "Sam 的周一。第一，致电 {supplier}：他们的 {units} 支拐杖糖决定这次缺货，请询问标签上的日期。"
                "第二，{switch} 更换姜饼批次：旧批次正好剩 {old} 天，一律不发。"
-               "第三，室外湿度在 {hum}% 持续了一小时：请读取室内传感器。"
+               "第三，室外湿度在 {hum}% 或以上持续了一小时：请读取室内传感器。"
                "最后是决策：{decide}",
 }
 
@@ -261,7 +271,7 @@ def narration_text(d, locale, decide_text):
 def record_audio(locale, text):
     sys.path.insert(0, str(ROOT))
     from scripts.gpt_summary_audio import synthesize_gpt_summary
-    wave_bytes = synthesize_gpt_summary(locale, text, VOICE)
+    wave_bytes = synthesize_gpt_summary(locale, text, VOICE, max_tokens=2048)  # 1024 cut 40 s clips (Sol 17/12)
     AUDIO.mkdir(parents=True, exist_ok=True)
     ffmpeg = shutil.which("ffmpeg")
     if ffmpeg:
@@ -278,12 +288,117 @@ def record_audio(locale, text):
     return {"src": f"./audio/{target.name}", "bytes": len(data), "sha256": sha256(data).hexdigest(), "voice": VOICE}
 
 
+REQUIRED = lambda d: {"decide": (d["decide"]["options"][0]["orders"], d["decide"]["options"][1]["orders"],
+                                  d["decide"]["week"]["plan"], d["decide"]["week"]["fefo"]),
+                      "call": (d["call"]["truck"]["units"],), "notice": ()}
+
+
+def write_outputs(out):
+    text = json.dumps(out, ensure_ascii=False, indent=2) + "\n"
+    OUT.write_text(text, encoding="utf-8")
+    (OPERATOR / "sam-ai.json").write_text(text, encoding="utf-8")
+    (OPERATOR / "audio").mkdir(exist_ok=True)
+    for entry in out["locales"].values():
+        name = entry["narration"].get("src", "").rsplit("/", 1)[-1]
+        if name:
+            shutil.copyfile(AUDIO / name, OPERATOR / "audio" / name)
+
+
+def rebind(d, allowed, recorded_path, audio_dir):
+    """Offline: bind a recorded manifest to the current facts. Texts must come from the model and pass the number
+    check against the current facts (keys and sources recomputed). Audio is kept only when its narration text is
+    still exactly the one the current templates produce and its bytes match the recording; otherwise the narration
+    is marked pending and the Listen button stays hidden. Nothing is regenerated, nothing is edited by hand."""
+    raw = Path(recorded_path).read_bytes()
+    rec = json.loads(raw)
+    if rec.get("format") != "rushproof_sam_ai_v1" or rec.get("text_model") != TEXT_MODEL or rec.get("voice") != VOICE:
+        raise Refused("the recorded manifest is not a model recording of this format")
+    need = REQUIRED(d)
+    out = {"format": "rushproof_sam_ai_v1", "generated_utc": rec["generated_utc"], "text_model": TEXT_MODEL,
+           "voice": VOICE, "facts_sha256": sha256(DATA.read_bytes()).hexdigest(),
+           "recorded": {"manifest_sha256": sha256(raw).hexdigest(), "facts_sha256": rec["facts_sha256"],
+                        "generated_utc": rec["generated_utc"]},
+           "rebound_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"), "locales": {}}
+    pending = []
+    for locale in LOCALES:
+        old = rec["locales"][locale]
+        entry = {}
+        for k in ("decide", "call", "notice"):
+            if old[k].get("source") != "model":
+                raise Refused(f"{locale} {k} was not written by the model")
+            if k == "notice" and numbers_in(old[k]["text"]):
+                raise Refused(f"{locale} notice has numbers")
+            entry[k] = {"text": old[k]["text"], "source": "model",
+                        "checks": check_text(old[k]["text"], allowed, need[k])}
+        entry["model_refusals"] = old.get("model_refusals", [])
+        text = narration_text(d, locale, entry["decide"]["text"])
+        check_text(text, allowed)
+        entry["narration"] = {"text": text}
+        said = old.get("narration", {})
+        clip = Path(audio_dir) / Path(said.get("src", "")).name if said.get("src") else None
+        if said.get("text") == text and clip and clip.is_file() and sha256(clip.read_bytes()).hexdigest() == said.get("sha256"):
+            AUDIO.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(clip, AUDIO / clip.name)
+            entry["narration"].update({k: said[k] for k in ("src", "bytes", "sha256", "voice")})
+        else:
+            entry["narration"]["pending"] = "narration text differs from the recording; run --narration-only"
+            pending.append(locale)
+        out["locales"][locale] = entry
+        print(f"{locale}: texts rebound, numbers {sum(len(entry[k]['checks']) for k in need)}, "
+              f"audio={'kept' if 'src' in entry['narration'] else 'pending'}", file=sys.stderr)
+    write_outputs(out)
+    return pending
+
+
+def narration_only(d, allowed):
+    """Record Cedar only for narrations without audio (after --rebind), from the current manifest's texts."""
+    cur = json.loads(OUT.read_text(encoding="utf-8"))
+    if cur.get("facts_sha256") != sha256(DATA.read_bytes()).hexdigest():
+        raise Refused("the manifest is bound to other facts; run --rebind first")
+    problems = []
+    for locale in LOCALES:
+        entry = cur["locales"][locale]
+        text = narration_text(d, locale, entry["decide"]["text"])
+        if entry["narration"].get("src") and entry["narration"]["text"] == text:
+            continue
+        check_text(text, allowed)
+        try:
+            entry["narration"] = {"text": text, **record_audio(locale, text)}
+            cur["narrated_utc"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        except (RuntimeError, ValueError, OSError, subprocess.SubprocessError) as error:
+            problems.append(f"{locale} audio: {error}")
+        print(f"{locale}: audio={'src' in entry['narration']}", file=sys.stderr)
+    write_outputs(cur)
+    return problems
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--dry-run", action="store_true", help="no network: rule texts and narration scripts only")
+    parser.add_argument("--rebind", metavar="MANIFEST", help="offline: bind a recorded manifest to the current facts")
+    parser.add_argument("--audio", metavar="DIR", help="with --rebind: folder holding the recorded clips")
+    parser.add_argument("--narration-only", action="store_true", help="record Cedar only where the narration is pending")
     args = parser.parse_args(argv)
     d = json.loads(DATA.read_text(encoding="utf-8"))
     allowed = verified_numbers(d)
+    if args.rebind:
+        try:
+            pending = rebind(d, allowed, args.rebind, args.audio or Path(args.rebind).parent.parent / "audio")
+        except (Refused, KeyError, OSError, ValueError) as error:
+            print(f"PROBLEM: rebind refused: {error}", file=sys.stderr)
+            return 1
+        if pending:
+            print(f"PENDING narration: {', '.join(pending)} (python3 -m scripts.record_sam_ai --narration-only)", file=sys.stderr)
+        return 0
+    if args.narration_only:
+        try:
+            problems = narration_only(d, allowed)
+        except (Refused, KeyError, OSError, ValueError) as error:
+            print(f"PROBLEM: {error}", file=sys.stderr)
+            return 1
+        for p in problems:
+            print("PROBLEM:", p, file=sys.stderr)
+        return 1 if problems else 0
     out = {"format": "rushproof_sam_ai_v1", "generated_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
            "text_model": None if args.dry_run else TEXT_MODEL, "voice": None if args.dry_run else VOICE,
            "facts_sha256": sha256(DATA.read_bytes()).hexdigest(), "locales": {}}
@@ -302,15 +417,7 @@ def main(argv=None):
         print(f"{locale}: decide={texts['decide']['source']} call={texts['call']['source']} "
               f"notice={texts['notice']['source']} audio={'src' in entry['narration']}"
               + (f" refusals={attempts}" if attempts else ""), file=sys.stderr)
-    text = json.dumps(out, ensure_ascii=False, indent=2) + "\n"
-    OUT.write_text(text, encoding="utf-8")
-    (OPERATOR / "sam-ai.json").write_text(text, encoding="utf-8")
-    if AUDIO.is_dir():
-        (OPERATOR / "audio").mkdir(exist_ok=True)
-        for entry in out["locales"].values():
-            name = entry["narration"].get("src", "").rsplit("/", 1)[-1]
-            if name:
-                shutil.copyfile(AUDIO / name, OPERATOR / "audio" / name)
+    write_outputs(out)
     for p in problems:
         print("PROBLEM:", p, file=sys.stderr)
     return 1 if problems else 0
