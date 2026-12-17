@@ -1110,3 +1110,26 @@ html[data-rp-theme="night"] #supplier-simulate-plan {
     margin-right: .5rem;
   }
 }
+
+/* The hold notice names this action. Keep its label visible while recovery is needed. */
+body.rushproof:has(#suppliers-banner.banner-err) .rp-pagebar {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+body.rushproof:has(#suppliers-banner.banner-err) .rp-page-actions,
+body.rushproof:has(#suppliers-banner.banner-err) #btn-reload-suppliers:not([hidden]) {
+  flex: 0 1 auto;
+  width: auto;
+  max-width: 100%;
+}
+
+body.rushproof:has(#suppliers-banner.banner-err) #btn-reload-suppliers:not([hidden]) {
+  height: auto;
+  min-height: 44px;
+  padding: 0.5rem 0.875rem;
+  gap: 0.5rem;
+  font-size: 1rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

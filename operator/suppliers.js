@@ -248,6 +248,20 @@
     return {box, sub: null};
   }
 
+  // Older exports omit case identifiers on shipments and status on the simulation lead.
+  // Check any explicit claim against the held order before showing even the contact plan.
+  function linkedToCase(item, basket) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) return false;
+    const warehouse = basket.warehouse ?? basket.warehouse_id;
+    return (item.order_id === undefined || item.order_id === basket.order_id) &&
+      (item.sku === undefined || item.sku === basket.sku) &&
+      (item.warehouse === undefined || item.warehouse === warehouse) &&
+      (item.warehouse_id === undefined || item.warehouse_id === warehouse) &&
+      (item.status === undefined || item.status === "Shipped") &&
+      (item.release_allowed === undefined || item.release_allowed === false) &&
+      (item.shelf_life_verified === undefined || item.shelf_life_verified === false);
+  }
+
   // Only the case can authorize the hold. A shipment row describes a forecast,
   // never an inventory lot, and older responses may not have a transport status.
   function forecastEligible(row, list, basket, asOf) {
@@ -1078,9 +1092,11 @@
         !payload ||
         typeof payload !== "object" ||
         !payload.case || payload.case.release_allowed !== false ||
+        !cleanText(payload.case.sku) || !cleanText(payload.case.order_id) ||
         (orderId && payload.case.order_id !== orderId) ||
         !Array.isArray(payload.shipments) ||
-        payload.shipments.some((shipment) => !shipment || shipment.shelf_life_verified !== false) ||
+        payload.shipments.some(row => !linkedToCase(row, payload.case) || row.shelf_life_verified !== false) ||
+        (payload.simulation_lead != null && !linkedToCase(payload.simulation_lead, payload.case)) ||
         !payload.performance || typeof payload.performance !== "object"
       ) {
         throw new Error("Supplier evidence is incomplete or violates the hold rule.");

@@ -573,3 +573,42 @@ test("supplier comparisons bind localized metric labels to the right supplier, i
     assert.equal(cells[5].textContent, i ? "No denominator (0 eligible)" : "66.7% (2/3)");
   }
 });
+
+test("shipment and simulation lead must both describe this held order", async () => {
+  const id = "order-1";
+  async function load(change) {
+    const data = makeVerifiedPayload(id);
+    change(data);
+    const {element} = boot("?order_id=" + id, Promise.resolve({
+      ok: true, status: 200, text: async () => JSON.stringify(data),
+    }));
+    await new Promise(setImmediate);
+    return element;
+  }
+  for (const change of [
+    p => { delete p.case.sku; },
+    p => { p.simulation_lead.sku = "PART004"; },
+    p => { p.shipments[0].sku = "PART004"; },
+    p => { p.shipments[0].order_id = p.simulation_lead.order_id = "other"; },
+    p => { p.simulation_lead.status = "Received"; },
+    p => { p.shipments[0].status = "Delivered"; },
+    p => { p.simulation_lead.release_allowed = true; },
+    p => { p.shipments[0].release_allowed = true; },
+    p => { p.simulation_lead.shelf_life_verified = true; },
+    p => { p.shipments[0].warehouse = "WH02"; },
+    p => { p.simulation_lead.warehouse_id = "WH02"; },
+    p => { p.shipments.push({...p.shipments[0], shipment_id: "SHP-2", order_id: "other"}); },
+  ]) {
+    const el = await load(change);
+    assert.equal(el("supplier-cta-row").hidden, true, String(change));
+    assert.match(el("suppliers-banner").textContent, /keep the basket on hold.*reload/i, String(change));
+    assert.equal(el("btn-reload-suppliers").hidden, false);
+    assert.equal(el("shipments-body").children.length, 0);
+  }
+  for (const fields of [{}, {status: "Shipped", order_id: id, warehouse_id: "WH01", sku: "PART001",
+      release_allowed: false, shelf_life_verified: false}]) {
+    const el = await load(p => Object.assign(p.simulation_lead, fields));
+    assert.equal(el("supplier-cta-row").hidden, false);
+    assert.equal(el("supplier-recovery-link").href, "/recovery.html?order_id=" + id);
+  }
+});
