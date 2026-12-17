@@ -43,7 +43,7 @@ test("recovery.html exposes #editable-receipt-origin and #editable-receipt-scope
   assert.match(html, /id="editable-joint-receipt-handoff"/);
 });
 
-test("messages.js provides all 4 receipt scope keys in EN/PT/ES/ZH with valid {qty} placeholders", () => {
+test("messages.js provides receipt scope keys in EN/PT/ES/ZH with valid {qty} placeholders", () => {
   const messages = loadMessages();
   const staticKeys = [
     "Suggested values. Change a field to test another receipt.",
@@ -52,6 +52,7 @@ test("messages.js provides all 4 receipt scope keys in EN/PT/ES/ZH with valid {q
   const qtyKeys = [
     "Your simulated receipt · Qty {qty}",
     "Download proof · Qty {qty}",
+    "Download first proof · Qty {qty}",
   ];
 
   for (const key of staticKeys) {
@@ -130,7 +131,7 @@ test("IS50-CONTEXTO-1325: messages.js translates 'First simulation · Qty {qty}'
   }
 });
 
-test("IS50-CONTEXTO-1325: editable-joint-receipt.js shows first-simulation qty on valid complete/shortage result when open, syncs collapse/reopen/language, and clears on edit/reload/error", async () => {
+test("IS50-CONTEXTO-1325: editable-joint-receipt.js keeps the first dispatch labeled while testing a second receipt, including edits and errors", async () => {
   const jointScript = fs.readFileSync(path.join(root, "operator/editable-joint-receipt.js"), "utf8");
   const langScript = fs.readFileSync(path.join(root, "operator/language.js"), "utf8");
   const nodes = new Map();
@@ -285,14 +286,15 @@ test("IS50-CONTEXTO-1325: editable-joint-receipt.js shows first-simulation qty o
 
   const panel = getEl("editable-joint-receipt");
   const badge = getEl("editable-joint-receipt-dispatch-context");
-  ctx.JointReceipt.load(data, source);
+  assert.equal(ctx.JointReceipt.load(data, source), true);
   assert.equal(badge.hidden, true);
   assert.equal(badge.textContent, "");
 
   // Open panel, revise first quantity to 59, run complete rehearsal -> badge must show 58 (NOT 59)
   panel.open = true;
   await dispatch("editable-joint-receipt", "toggle");
-  assert.equal(badge.hidden, true, "remains hidden before a verified joint result");
+  assert.equal(badge.hidden, false);
+  assert.equal(badge.textContent, "First simulation · Qty 58");
   getEl("editable-joint-receipt-first-quantity").value = "59";
   getEl("editable-joint-receipt-second-quantity").value = "2";
   getEl("editable-joint-receipt-second-arrival").value = "2026-12-13";
@@ -325,27 +327,46 @@ test("IS50-CONTEXTO-1325: editable-joint-receipt.js shows first-simulation qty o
   assert.equal(badge.hidden, false);
   assert.equal(badge.textContent, "First simulation · Qty 58");
 
-  // Editing an input clears and hides the badge immediately
+  // The groups below the joint panel still describe the first simulation.
+  const assertOnlyFirst = () => {
+    assert.equal(badge.hidden, false);
+    assert.equal(badge.textContent, "First simulation · Qty 58");
+    for (const name of ["result", "download", "handoff"]) {
+      assert.equal(getEl("editable-joint-receipt-" + name).hidden, true);
+    }
+  };
   await dispatch("editable-joint-receipt-form", "input");
-  assert.equal(badge.hidden, true);
-  assert.equal(badge.textContent, "");
+  assertOnlyFirst();
 
-  // Fetch error leaves badge cleared and hidden
-  nextFetch = async () => ({ ok: false, status: 503, async json() { return { status: "receipt_simulation_busy" }; } });
-  await dispatch("editable-joint-receipt-form", "submit");
+  for (const [status, code] of [[503, "receipt_simulation_busy"], [422, "invalid_receipt"]]) {
+    nextFetch = async () => ({ ok: false, status, async json() { return { status: code, quantity: 59 }; } });
+    await dispatch("editable-joint-receipt-form", "submit");
+    assertOnlyFirst();
+  }
+  panel.open = false;
+  await dispatch("editable-joint-receipt", "toggle");
   assert.equal(badge.hidden, true);
   assert.equal(badge.textContent, "");
+  panel.open = true;
+  await dispatch("editable-joint-receipt", "toggle");
+  assertOnlyFirst();
 
   // New load clears and hides even after a verified result
   nextFetch = async () => makeResponse(true);
   await dispatch("editable-joint-receipt-form", "submit");
   assert.equal(badge.hidden, false);
-  ctx.JointReceipt.load(data, source);
+  const wrongLead = { ...data.joint_receipt_option, shipment_id: "different" };
+  assert.equal(ctx.JointReceipt.load({ ...data, joint_receipt_option: wrongLead }, source), false);
+  assert.equal(panel.hidden, true);
+  assert.equal(badge.hidden, true);
+  assert.equal(badge.textContent, "");
+  assert.equal(ctx.JointReceipt.load(data, source), true);
+  assert.equal(panel.open, false);
   assert.equal(badge.hidden, true);
   assert.equal(badge.textContent, "");
 });
 
-test("IS50-CONJUNTO-1355: change without input invalidates stale result, scope, downloads, and in-flight response across all 4 fields, while no-op change preserves state", async () => {
+test("IS50-CONJUNTO-1355: change without input preserves the first scope and invalidates joint result, downloads, and in-flight response across all 4 fields, while no-op change preserves state", async () => {
   const jointScript = fs.readFileSync(path.join(root, "operator/editable-joint-receipt.js"), "utf8");
   const handoffScript = fs.readFileSync(path.join(root, "operator/joint-handoff.js"), "utf8");
   const langScript = fs.readFileSync(path.join(root, "operator/language.js"), "utf8");
@@ -515,7 +536,7 @@ test("IS50-CONJUNTO-1355: change without input invalidates stale result, scope, 
   await dispatch("editable-joint-receipt-download", "click");
   assert.equal(exports.length, 1);
 
-  // 2. Real change WITHOUT input on each of the 4 fields (including clearing to "") invalidates everything
+  // 2. Real change WITHOUT input on each of the 4 fields (including clearing to "") invalidates the joint result only
   for (const [fieldId, nextVal] of [
     ["editable-joint-receipt-second-expiry", "2027-01-07"],
     ["editable-joint-receipt-second-expiry", ""],
@@ -528,8 +549,8 @@ test("IS50-CONJUNTO-1355: change without input invalidates stale result, scope, 
     getEl(fieldId).value = nextVal;
     await dispatch("editable-joint-receipt-form", "change");
     assert.equal(result.hidden, true, `${fieldId}=${nextVal} must hide result`);
-    assert.equal(badge.hidden, true, `${fieldId}=${nextVal} must hide scope`);
-    assert.equal(badge.textContent, "", `${fieldId}=${nextVal} must clear scope`);
+    assert.equal(badge.hidden, false, `${fieldId}=${nextVal} must retain the first scope`);
+    assert.equal(badge.textContent, "First simulation · Qty 58");
     assert.equal(dlBtn.hidden, true, `${fieldId}=${nextVal} must hide JSON download`);
     assert.equal(handoffBtn.hidden, true, `${fieldId}=${nextVal} must hide TXT download`);
     await dispatch("editable-joint-receipt-download", "click");
@@ -582,8 +603,16 @@ test("IS50-CONJUNTO-1355: change without input invalidates stale result, scope, 
   resolveStale(makeResponse());
   await inFlightStale;
   assert.equal(result.hidden, true, "obsolete response must not render after change");
-  assert.equal(badge.hidden, true);
+  assert.equal(badge.hidden, false);
+  assert.equal(badge.textContent, "First simulation · Qty 58");
   assert.equal(dlBtn.hidden, true);
+  assert.equal(handoffBtn.hidden, true);
+
+  ctx.JointReceipt.load(null);
+  panel.open = true;
+  await dispatch("editable-joint-receipt", "toggle");
+  assert.equal(badge.hidden, true);
+  assert.equal(badge.textContent, "");
 });
 
 test("IS50-RECALCULAR-1425: localizes shipment legends with SKU across 4 languages and announces stale status once after editing a result or canceling pending without moving focus", async () => {

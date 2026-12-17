@@ -60,14 +60,16 @@
 
   function syncDispatchContext() {
     if (!dispatchContext) return;
-    const refQuantity = receipt?.reference?.scenario?.inputs?.quantity;
-    if (!receipt || !positive(refQuantity)) {
+    // The dispatch groups below the panel belong to the unchanged first run,
+    // even while the second run is pending, rejected or edited.
+    const refQuantity = current?.reference.inputs.quantity;
+    if (!panel.open || !positive(refQuantity)) {
       dispatchContext.hidden = true;
       showCopy(dispatchContext, "");
       return;
     }
     showCopy(dispatchContext, "First simulation · Qty {qty}", {qty: refQuantity});
-    dispatchContext.hidden = !panel.open;
+    dispatchContext.hidden = false;
   }
 
   function clearResult(preserveStale = false) {
@@ -99,12 +101,12 @@
   }
 
   function load(data, source) {
-    clearResult();
     current = null;
+    clearResult();
     activeValues = null;
     panel.open = false;
     panel.hidden = true;
-    if (!data?.joint_receipt_option) return;
+    if (!data?.joint_receipt_option) return false;
     const lead = data.joint_receipt_option;
     const terms = source.dispatch_replenishment;
     const reference = data.scenario;
@@ -112,7 +114,7 @@
       || lead.sku === source.sku || !positive(lead.quantity) || lead.quantity !== terms.announced_quantity
       || lead.source_proof_sha256 !== terms.proof_sha256
       || !["sku", "shipment_id", "purchase_order_id", "supplier_name", "eta"].every((key) => lead[key] === terms[key])
-      || !positive(reference.inputs.quantity) || !positive(reference.ingredient_fit?.cohort_order_count)) return;
+      || !positive(reference.inputs.quantity) || !positive(reference.ingredient_fit?.cohort_order_count)) return false;
     current = {source, lead, reference};
     if (firstLegend) showCopy(firstLegend, "First shipment ({sku})", {sku: source.sku});
     else if (element("first-sku")) element("first-sku").textContent = source.sku;
@@ -140,6 +142,7 @@
     showCivilDates();
     activeValues = formValues();
     panel.hidden = false;
+    return true;
   }
 
   function formatCivilDay(value) {

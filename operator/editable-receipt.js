@@ -142,7 +142,7 @@
   // Says which receipt the form and the proof describe. Before a result: the suggested values or the operator's
   // own, not yet simulated. After a verified result: the quantity of that request, never the announced one.
   // Any reset, edit, failure or new load brings back the pre-result copy and the plain download label.
-  function showOrigin(simulatedQuantity) {
+  function showOrigin(simulatedQuantity, jointAvailable = false) {
     const simulated = Number.isSafeInteger(simulatedQuantity) && simulatedQuantity >= 0;
     const values = simulated ? {qty: simulatedQuantity} : {};
     let copy = "";
@@ -153,7 +153,8 @@
     }
     if (receiptOrigin) showCopy(receiptOrigin, copy, values);
     if (receiptScope) showCopy(receiptScope, simulated ? copy : "", values);
-    showCopy(download, simulated ? "Download proof · Qty {qty}" : "Download simulation proof", values);
+    const proof = jointAvailable ? "Download first proof · Qty {qty}" : "Download proof · Qty {qty}";
+    showCopy(download, simulated ? proof : "Download simulation proof", values);
   }
 
   function updateDraft() {
@@ -1105,14 +1106,15 @@
       renderImpact(impact);
       renderConstraint(constraint);
       renderIngredientFit(fit);
+      let jointAvailable = false;
       if (data.joint_receipt_option && typeof globalThis.JointReceipt?.load !== "function") {
         document.getElementById("recovery-module-status").hidden = false;
       } else {
-        globalThis.JointReceipt?.load?.(data, source);
+        jointAvailable = globalThis.JointReceipt?.load?.(data, source) === true;
       }
       const {joint_receipt_option, ...primaryReceipt} = data;
       receipt = joint_receipt_option ? primaryReceipt : data;
-      showOrigin(request.quantity);
+      showOrigin(request.quantity, jointAvailable);
       result.hidden = false;
       download.hidden = false;
       showCopy(status, decision);
