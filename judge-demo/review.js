@@ -34,6 +34,7 @@
       lotSwitch: "Other lot",
       replayOffline: "Shipment scenarios unavailable. You can still check the paired plan.",
       pairedDownload: "Download the paired-plan receipt (JSON)",
+      pairedUnits: "{qty} units",
       pairedLanesSummary: "Compare with FEFO",
       pairedLanesHeading: "{common} orders in common",
       pairedLanesUnit: "orders",
@@ -141,6 +142,7 @@
       lotSwitch: "Outro lote",
       replayOffline: "Cenários da remessa indisponíveis. Você ainda pode conferir o plano pareado.",
       pairedDownload: "Baixar o recibo do plano pareado (JSON)",
+      pairedUnits: "{qty} un.",
       pairedLanesSummary: "Comparar com FEFO",
       pairedLanesHeading: "{common} pedidos em comum",
       pairedLanesUnit: "pedidos",
@@ -248,6 +250,7 @@
       lotSwitch: "Otro lote",
       replayOffline: "Escenarios del envío no disponibles. Aún puedes verificar el plan pareado.",
       pairedDownload: "Descargar el recibo del plan pareado (JSON)",
+      pairedUnits: "{qty} uds.",
       pairedLanesSummary: "Comparar con FEFO",
       pairedLanesHeading: "{common} pedidos en común",
       pairedLanesUnit: "pedidos",
@@ -355,6 +358,7 @@
       lotSwitch: "另一批次",
       replayOffline: "发货情景暂不可用。仍可核验配对方案。",
       pairedDownload: "下载配对方案回执（JSON）",
+      pairedUnits: "{qty} 件",
       pairedLanesSummary: "与 FEFO 比较",
       pairedLanesHeading: "共有 {common} 笔订单",
       pairedLanesUnit: "笔订单",
@@ -924,7 +928,7 @@
       receipts.push({
         plan: "paired", name: t("provReceiptPaired"),
         kept: pairedPlan.alternative.kept_fefo, fefo: pairedPlan.fefo_orders,
-        href: paired.getAttribute("href"), download: paired.getAttribute("download"), label: t("pairedDownload"),
+        href: paired.getAttribute("href"), download: paired.getAttribute("download"), label: pairedDownloadLabel(),
       });
     }
     const own = receiptLink(policy);
@@ -1036,6 +1040,13 @@
     return new Intl.DateTimeFormat(locale, {
       day: "numeric", month: "short", ...(withYear ? { year: "numeric" } : {}), timeZone: "UTC",
     }).format(new Date(iso));
+  }
+
+  function pairedDownloadLabel() {
+    // Changing the shipment scenario never changes the verified file.
+    const { quantity, expires_on } = pairedPlan.receipt;
+    const units = t("pairedUnits", { qty: quantity });
+    return [t("pairedDownload"), units, formatPairedDate(expires_on)].join(" · ");
   }
 
   function renderPairedCondition() {
@@ -1514,13 +1525,13 @@
       kept: plan.kept_fefo,
       protected: pairedPlan.protected_count,
     });
-    $("paired-download").textContent = t("pairedDownload");
+    $("paired-download").textContent = pairedDownloadLabel();
     renderPairedLanes();
     const stress = $("shipment-stress");
     renderReplayNotice();
     if (stress && stressCases) {
       try {
-        if (window.renderShipmentStress(stress, locale, stressCases) === false) {
+        if (window.renderShipmentStress(stress, locale, stressCases, pairedPlan.receipt) === false) {
           replayUnavailable(pairedPlan, "scenario rejected");
         }
       } catch {

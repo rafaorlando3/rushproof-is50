@@ -82,6 +82,8 @@ The three FEFO promises outside the plan are due Dec 17, Dec 18 and Dec 19 in bo
 
 **Assumptions** · Same stock and 389 orders. Strict requires more than 21 days at dispatch. The assumed Jan 13, 2027 expiry is unconfirmed in SCO. If that date changes, check eligibility again. For Dec 22, a Jan 12 lot has exactly 21 days left and fails Strict, even with 117 units.
 
+**Which file covers my scenario?** The paired JSON always covers 117 units with an assumed Jan 13, 2027 expiry. Changing the selector does not change that file. Use the replay below to check all five scenarios.
+
 **Optional reproduction** · Use this version’s `tools/replay_shipment_stress.py` and `judge-demo/stress.json`.
 
 The one-click installation requires only Docker. This optional audit also needs Python 3.10+ on your computer. Run it from this checkout with `tools` and `judge-demo`. The running container supplies only the stock snapshot.

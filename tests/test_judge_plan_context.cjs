@@ -853,6 +853,15 @@ test("both paired links share the exact verified bytes across language changes",
       const link = row.children[1].children[0];
       assert.equal(link.href, url);
       assert.equal(link.download, "rushproof-paired-promises.json");
+      const { receipt } = JSON.parse(expected);
+      const date = new Intl.DateTimeFormat(code, {
+        day: "numeric", month: "short", timeZone: "UTC",
+      }).format(new Date(receipt.expires_on));
+      const label = demo.el("paired-download").textContent;
+      assert.equal(link.textContent, label, code + ": both links describe the same download");
+      assert.ok(label.includes(String(receipt.quantity)), code + ": show the quantity in the file");
+      assert.ok(label.includes(date), code + ": show the expiry in the file");
+      assert.doesNotMatch(label, /[{}]/);
       assert.equal(demo.el("paired-download").getAttribute("href"), url);
     }
     assert.equal(demo.fetchLog.filter(s => s.endsWith("/paired-promises.json")).length, 1);

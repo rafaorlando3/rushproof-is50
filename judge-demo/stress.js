@@ -1,5 +1,5 @@
 /* RushProof · shipment stress detail (Claude, IS50-ROBUSTEZ-UX-1645).
- * window.renderShipmentStress(host, locale, data) fills <details id="shipment-stress" hidden>.
+ * window.renderShipmentStress(host, locale, data, receipt) fills <details id="shipment-stress" hidden>.
  * Simulated cases only: strict rule (more than 21 days at dispatch), expiry not confirmed in SCO.
  * No fetch, no innerHTML, no CSS. Keeps the chosen case and the open state across language changes.
  * Returns true when rendered; on invalid input it leaves the host hidden and returns false. */
@@ -20,6 +20,7 @@
       "fefoCond": "Of {fefo} FEFO promises, the {n}-order plan keeps {kept}. It misses {dates}.",
       "margin": "35 orders need 75 PART001 units. With 74, the plan drops to 130 orders.",
       "simulation": "Expiry unconfirmed. Check for more than 21 days at dispatch.",
+      "outsideReceipt": "This scenario is outside the paired JSON.",
       "conditional": "If the other items are available, rebuild to {n} orders."
     },
     "pt-BR": {
@@ -33,6 +34,7 @@
       "fefoCond": "O plano de {n} pedidos mantém {kept} de {fefo} promessas FEFO. Fica de fora a de {dates}.",
       "margin": "35 pedidos usam 75 unidades de PART001. Com 74, o plano cai para 130 pedidos.",
       "simulation": "Validade não confirmada. Exija mais de 21 dias no envio.",
+      "outsideReceipt": "Este cenário não consta no JSON pareado.",
       "conditional": "Se os demais itens estiverem disponíveis, o plano passa a {n} pedidos."
     },
     "es": {
@@ -46,6 +48,7 @@
       "fefoCond": "El plan de {n} pedidos conserva {kept} de {fefo} compromisos FEFO. Se pierde el del {dates}.",
       "margin": "35 pedidos usan 75 unidades de PART001. Con 74, el plan baja a 130 pedidos.",
       "simulation": "Caducidad sin confirmar. Exija más de 21 días al despachar.",
+      "outsideReceipt": "Este escenario no figura en el JSON del plan pareado.",
       "conditional": "Si los demás artículos están disponibles, el plan pasa a {n} pedidos."
     },
     "zh-Hans": {
@@ -59,6 +62,7 @@
       "fefoCond": "{n} 笔订单方案保留 FEFO 的 {fefo} 项承诺中的 {kept} 项，未保留 {dates} 的承诺。",
       "margin": "35 笔订单需要 75 件 PART001。若只有 74 件，计划只能满足 130 笔订单。",
       "simulation": "有效期未确认。发货时须剩余超过21天。",
+      "outsideReceipt": "配对方案的 JSON 不包含此情景。",
       "conditional": "若其他物品仍可用，可重新安排为 {n} 笔订单。"
     }
   };
@@ -294,7 +298,7 @@
     return Object.values(n).every(Boolean) ? n : null;
   }
 
-  window.renderShipmentStress = function renderShipmentStress(host, locale, data) {
+  window.renderShipmentStress = function renderShipmentStress(host, locale, data, receipt) {
     if (!host || host.nodeType !== 1 || !valid(data)) {
       if (host && host.nodeType === 1) host.hidden = true;
       return false;
@@ -340,7 +344,8 @@
       const sep = lang === "zh-Hans" ? "" : " ";
       if (boundary && (c === full || c === limit)) n.target.textContent += sep + copy.margin;
       const conditional = c.conditional > c.kept;
-      n.condition.textContent = copy.simulation;
+      const outside = receipt && (c.quantity !== receipt.quantity || c.expiry !== receipt.expires_on);
+      n.condition.textContent = copy.simulation + (outside ? sep + copy.outsideReceipt : "");
       n.refill.hidden = !conditional;
       n.refill.textContent = conditional ? fill(copy.conditional, { n: num.format(c.conditional) }) : "";
       n.impact.textContent = fill(conditional ? copy.fefoCond : copy.fefo, {
