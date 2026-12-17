@@ -39,7 +39,7 @@ The replay counts orders. In **physical baskets**, that’s **261 vs 251** with 
 
 ### Local guided case · Original plan
 
-[Start RushProof](#start-rushproof) with Docker. In the Monday panel, choose **Guided case** → **Start guided case**. Check incoming stock, test the receipt and choose **Inspect alternative** → **Download this scenario's proof**.
+[Start RushProof](#start-rushproof) with Docker. In the Monday panel, choose **Guided case** (**Guided** on mobile) → **Start guided case**. Check incoming stock, test the receipt and choose **Inspect alternative** → **Download this scenario's proof**.
 
 The **v1.1.0 ZIP** shows the original plan. It also covers **131 complete orders**, keeps **121/126 FEFO promises** and leaves **22 fewer component units at risk** than FEFO. Both plans keep the same 96 orders fixed in the simulation. Nothing is reserved in SCO.
 
@@ -80,7 +80,7 @@ The launcher checks Docker, local port **8762**, and free space visible to the D
 
 On macOS and on an Ubuntu desktop, the launcher also opens a setup page in your browser. It follows five steps: check Docker, port and space; download and prepare the SCO image; start SCO; load the official data and run the checks; verify the Monday panel. Each step shows its real state and elapsed time, without an estimated percentage. On Ubuntu Desktop, this page opens the verified panel in the same tab when setup finishes. If a step fails, the page names the problem and what to do, and **Show the setup log** opens the Docker output, which stays on your computer. Press Enter in the launcher window to try again. Without a desktop, for example over SSH, the same steps print in the terminal.
 
-If your system blocks the shortcut, open a terminal in the extracted folder and run `docker compose up --build`. After **Reviewer demo at** appears, open the panel link. Stop the demo from the same folder with `docker compose down`, or stop the **rushproof-is50** project in Docker Desktop.
+If your system blocks the shortcut, open a terminal in the extracted folder and run `docker compose up --build`. Open the address after **Reviewer demo at** to start the guided case. The launcher opens the Monday panel instead. Stop the demo from the same folder with `docker compose down`, or stop the **rushproof-is50** project in Docker Desktop.
 
 **After the Monday panel opens on this computer** (port 8762), try these checks in English.
 
@@ -93,7 +93,7 @@ If your system blocks the shortcut, open a terminal in the extracted folder and 
 
 **389 open orders analyzed (787 physical baskets total), each with a verified decision** on the pinned InterSystems Supply Chain Orchestrator (SCO) snapshot. Of these orders, **95** can be completed with eligible stock already in the warehouse.
 
-In the guided case, with the same simulated receipt, RushProof completes **131 orders vs 126 with FEFO**, keeps **96 orders from the initial plan covered**, and leaves **22 fewer component units at risk**. [Reproduce the comparison](docs/judge-walkthrough.md#verify-a-coverage-gain-under-the-same-receipt). [Original plan · 76 s with English captions](https://youtu.be/sN6hGfBTZEA).
+In the original guided plan, with the same simulated receipt, RushProof completes **131 orders vs 126 with FEFO**, keeps **96 orders from the initial plan covered**, and leaves **22 fewer component units at risk**. [Reproduce the comparison](docs/judge-walkthrough.md#verify-a-coverage-gain-under-the-same-receipt). [Original plan · 76 s with English captions](https://youtu.be/sN6hGfBTZEA).
 
 The simulation projects **366 of 389** orders on time with **60 days** of shelf life on arrival and **389 of 389** orders with **66 days**. The 66-day scenario assumes the announced shipments arrive on the expected date, in the announced quantities, with that shelf life. Decisions stay in simulation until receiving verifies the physical stock.
 
@@ -137,8 +137,8 @@ After setup, [open the warehouse checks](http://127.0.0.1:8762/api/warehouse-das
 
 ## Reviewer walkthrough
 
-1. From the Monday panel, choose **Guided case** in the navigation, then **Start guided case**. The **Open guided case** link under **What to do today** follows the current day's priority basket. For the comparison below, start from the navigation. Read why the basket is on hold. Choose **Next: incoming stock** (or **View incoming stock** if the lot check needs a retry), then **Next: test the receipt**.
-2. Choose **Inspect alternative** near the top. With the same simulated receipt, RushProof completes **131** orders and FEFO completes **126**, with **96** existing reservations preserved and **22** fewer units at risk. **Dispatch impact** shows **10** orders covered only by RushProof and **5** only by FEFO. The earliest exclusive promise is in the FEFO plan. Keep the basket on hold until receiving checks the lot, quantity and expiry.
+1. From the Monday panel, choose **Guided case** (**Guided** on mobile) in the navigation, then **Start guided case**. Read why order `50e1fd5c` is on hold. **Open guided case** under **What to do today** follows the day’s priority order, which can differ. Choose **Next: incoming stock** (or **View incoming stock** if the lot check needs a retry), then **Next: test the receipt**.
+2. Choose **Inspect alternative** near the top. In this simulation, the original plan covers **131** orders against **126** for FEFO. It protects **96** orders, keeps **121** FEFO promises and leaves **22** fewer units at risk. The paired replay keeps **123** and leaves **48** fewer units at risk. **Dispatch impact** shows **10** orders covered only by RushProof and **5** only by FEFO. The earliest exclusive promise is in the FEFO plan. Keep the basket on hold until receiving checks the lot, quantity and expiry.
 3. After **Inspect alternative**, choose **Download this scenario's proof** below the result heading. With a keyboard, press Tab once from the heading, then Enter. Save the file as `receipt.json` in the RushProof folder. You can replay it in the running Docker demo from that folder.
 
    ```sh
@@ -192,7 +192,7 @@ fingerprint.
 
 ### Optional guarded allocation
 
-For an opt-in rehearsal on the pinned SCO snapshot, the guided case completes **133** orders against **126** with FEFO and leaves **51** fewer units at risk. Order `02a33955` completes **148** against **140** with FEFO and leaves **11** fewer units at risk. In each comparison, both plans use the same hypothetical receipt and keep the **96** existing reservations. Keep the basket on hold until receiving checks the physical lot, quantity and expiry. [Run, check and replay the optional rehearsal](docs/judge-walkthrough.md#optional-guarded-allocation).
+For an opt-in rehearsal on the pinned SCO snapshot, the guided case completes **133** orders against **126** with FEFO and leaves **51** fewer units at risk. Order `02a33955` completes **148** against **140** with FEFO and leaves **11** fewer units at risk. In each comparison, both plans use the same hypothetical receipt and protect the same **96** orders in simulation. Keep the basket on hold until receiving checks the physical lot, quantity and expiry. [Run, check and replay the optional rehearsal](docs/judge-walkthrough.md#optional-guarded-allocation).
 
 ## Rehearse dispatch recovery
 
@@ -257,7 +257,7 @@ The uncapped window displaces three orders for a further 15-unit reduction in th
 | Build Your Own Dataset | [Christmas Eve inventory](sco/christmas-eve.md) · Six synthetic lots in SCO. Two dispatch dates make the same lot pass at 22 days and fail at 21. | + |
 | Business Intelligence Visualization | [Power BI Desktop](bi/RushProof.pbix) · [Six dates from the saved run](bi/changes.md) · [Three views](bi/RushProof.gif) · [SCO check](bi/refresh-check.json) · [Guide](bi/README.md). In the offline report, filter Dec 17 to find 5dd8951b (12 vs 13 FEFO). Paired plan keeps 123 FEFO orders. Original video keeps 121. | + |
 | Embedded Python | [Run the next lot check in IRIS](sco/christmas-eve.md) · Compare the Python decision with the native selector in the same SC namespace. | + |
-| Docker Container Usage | [Compose](compose.yaml) · [Dockerfile](Dockerfile). Run `docker compose up --build` in the project folder. Open the URL printed after **Reviewer demo at** and select **Start guided case** to see why the order is on hold. | + |
+| Docker Container Usage | [Compose](compose.yaml) · [Dockerfile](Dockerfile). Run `docker compose up --build` in the project folder. Open the address after **Reviewer demo at**. If you used the launcher, choose **Guided case** (**Guided** on mobile) in the Monday panel navigation. Select **Start guided case** to see why order `50e1fd5c` is on hold. | + |
 | IPM Package Deployment |  |  |
 | Online Demo | [Open Sam’s case](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=2f0bda596d76#native-proof) · No login. Review the saved SCO results. Under **Three promises left out**, choose **Download plan receipt** or **Inspect orders**. Use Docker for native SCO. | + |
 | Implement an InterSystems Community Idea | [DPI-I-767](https://ideas.intersystems.com/ideas/DPI-I-767) · Docker only. [Compare two dispatch dates](#reviewer-demo-with-native-lot-lookup). After Compose reports ready, open `http://127.0.0.1:8762/docs`. On Dec 14 the first lot fails Strict at exactly 21 days. Its replacement has 31 days left. | + |
@@ -331,7 +331,7 @@ For [Community Idea DPI-I-767](https://ideas.intersystems.com/ideas/DPI-I-767), 
 
 Each class in `sco/iris` that directly extends `%CSP.REST` and annotates a literal GET route with `/// @openapi` gets a [request preview](http://127.0.0.1:8762/docs/classes/RushProof.LotREST) at `/docs/classes/<class>` and a matching `/openapi.json` suffix on startup. Use the same UrlMap format and string query examples as the lot class. Rebuild and restart Compose after editing the source. New classes get a local request builder only. Automatic documentation never grants permission to execute a new route.
 
-In Docker, open **Guided case** → **Start guided case** → **Show why** → **Lot check**. Check the first eligible lot in stock. An expected shipment is not on hand.
+From the Monday panel, choose **Guided case** (**Guided** on mobile) → **Start guided case** → **Show why** → **Lot check**. Check the first eligible lot in stock. An expected shipment is not on hand.
 
 `GET /is50/lot` on the private IRIS gateway accepts `sku`, `warehouse`, and ISO `as_of`, plus optional `ship_by` (defaults to `as_of`). It returns the first on-hand lot expiring strictly after `ship_by + 21 days`, with stable lot ID as a tie-breaker. It returns `no_eligible_lot` with null lot fields when the cutoff rules out every lot. Inventory or gateway errors surface as errors.
 
