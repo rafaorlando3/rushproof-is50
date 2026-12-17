@@ -30,6 +30,31 @@ def task_section(markdown, label, anchor):
 
 
 class ReviewerTaskRoutes(unittest.TestCase):
+    def test_paired_plan_links_land_on_the_requested_evidence(self):
+        gallery = (ROOT / "docs/project-gallery.md").read_text(encoding="utf-8")
+        sections = re.split(r"(?m)^#{2,4} ", GUIDE)[1:]
+        comparison = ("fc94b526", "c0e8da11", "Earlier-promise alternative")
+        routes = (
+            (README, "Recount orders in Docker", "docs/judge-online.md",
+             ("scripts.verify_paired_units --paired - < judge-demo/receipts/paired-promises.json",)),
+            (README, "Two earlier promises return", "docs/judge-online.md", comparison),
+            (gallery, "paired plan", "judge-online.md", comparison),
+        )
+        for page, label, target, markers in routes:
+            with self.subTest(link=label):
+                hrefs = re.findall(r"\[" + re.escape(label) + r"\]\(([^)]+)\)", page)
+                self.assertEqual(len(hrefs), 1)
+                path, _, anchor = hrefs[0].partition("#")
+                self.assertEqual(path, target)
+                matches = []
+                for part in sections:
+                    title = part.splitlines()[0].lower()
+                    if re.sub(r"[()]", "", title).replace(" ", "-") == anchor:
+                        matches.append(part)
+                self.assertEqual(len(matches), 1, hrefs[0])
+                for marker in markers:
+                    self.assertIn(marker, matches[0])
+
     def test_four_tasks_stay_in_the_open_version(self):
         for label, (anchor, endpoint) in TASKS.items():
             with self.subTest(task=label):

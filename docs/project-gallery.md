@@ -10,7 +10,7 @@ The recording calls open orders “baskets”. The snapshot contains **389 order
 
 **In the video** · The original Strict plan completes 131 orders versus 126 with FEFO. Both protect the same 96 reservations. The original plan keeps 121 of the 126 FEFO promises and leaves 22 fewer component units at risk.
 
-**In this checkout** · The [paired plan](judge-online.md#keep-131-and-restore-two-earlier-promises) also completes 131 orders. It keeps 123 of 126 promises and leaves 48 fewer component units at risk than FEFO. Both simulations assume PART001 expires on Jan 13, 2027. SCO has not confirmed that date.
+**In this checkout** · The [paired plan](judge-online.md#check-the-three-earlier-promises-before-choosing-131-orders) also completes 131 orders. It keeps 123 of 126 promises and leaves 48 fewer component units at risk than FEFO. Both simulations assume PART001 expires on Jan 13, 2027. SCO has not confirmed that date.
 
 ![Allocation comparison showing 126 complete orders under FEFO and 131 under RushProof with 22 fewer units at risk](images/receipt-comparison.png)
 

@@ -23,13 +23,13 @@
 
 **One unit short?** [Check which order to hold with 74 instead of 75 units](docs/judge-online.md#replay-five-shipment-scenarios). See the shipment guide.
 
-**Optional audit** · **Download the paired-plan receipt (JSON)** saves `rushproof-paired-promises.json`. **Verify published evidence** checks file integrity (**6 of 6**). [Recount orders in Docker](docs/judge-online.md#keep-131-and-restore-two-earlier-promises).
+**Optional audit** · **Download the paired-plan receipt (JSON)** saves `rushproof-paired-promises.json`. **Verify published evidence** checks file integrity (**6 of 6**). [Recount orders in Docker](docs/judge-online.md#recount-orders-and-physical-baskets-in-docker-this-source-version).
 
 **RushProof vs FEFO under Strict** · Of the same 389 open orders, eight are covered only by the paired plan and three only by FEFO. The paired plan leaves 48 fewer component units at risk than FEFO.
 
 The replay counts orders. In **physical baskets**, that’s **261 vs 251** with FEFO (**+10**) out of **787**. Nothing is dispatched. Confirm expiry in SCO before acting.
 
-[Two earlier promises return](docs/judge-online.md#keep-131-and-restore-two-earlier-promises) · Compared with the original plan, Dec 18 and 19 replace Dec 20 and 21. [Separate risk alternative](docs/judge-online.md#alternative-with-74-fewer-units-at-risk) · [Technical article](https://community.intersystems.com/post/same-131-baskets-two-more-fefo-promises-kept)
+[Two earlier promises return](docs/judge-online.md#check-the-three-earlier-promises-before-choosing-131-orders) · Compared with the original plan, Dec 18 and 19 replace Dec 20 and 21. [Separate risk alternative](docs/judge-online.md#alternative-with-74-fewer-units-at-risk) · [Technical article](https://community.intersystems.com/post/same-131-baskets-two-more-fefo-promises-kept)
 
 Video captions in English and Simplified Chinese. Localized audio and screens in [Portuguese](https://youtu.be/ZroGp7ZUj3A) and [Spanish](https://youtu.be/fDvHow36a7E).
 
