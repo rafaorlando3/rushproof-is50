@@ -10,11 +10,11 @@
 
 The operating window contains 389 orders and 787 physical baskets. The 11 earlier open orders have no linked dispatch in the supplied data. They are due before the window, not confirmed late deliveries. Sales lines total USD 39,962.13 within the window. No invoices were provided. Realized revenue stays blank.
 
-At 11 Dec, 64,569 of 117,692 valid units expire during the following 21 days. Exclude the hypothetical receipt. Count distinct inbound shipment IDs, with actual arrival day no later than committed day. The six suppliers have 994 on time out of 1,667. The 2,602 shipment and part combinations are not distinct shipments.
+**History.** 994 of 1,667 shipments arrived by the committed day (2,602 shipment and part pairs). Filtering by supplier never changes the simulated receipt. On Dec 11, 64,569 of 117,692 valid units expire within 21 days.
 
-**Why simulate 117 units?** Only one PART001 line had a Dec 11 ETA (shipment `a91f55ee`, SUP-0005). The paired plan tests what happens if those 117 units arrive that day. Diagnostics keeps them out of on-hand stock.
+**Follow up now · SUP-0003.** 185 of 276 arrived on time. But `d9882c88` still shows `Shipped` (ETA Dec 8, due Dec 9). The Monday forecast excludes it. Only 440 of 870 units are PART001.
 
-Shipment `d9882c88` (SUP-0003) had a Dec 8 ETA. Only 440 of its 870 units are PART001. Its ETA has passed, so the Monday forecast excludes it. Both shipments still show `Shipped` with no delivery date. Confirm receipt and lot expiry before promising an order.
+**Verify on arrival · SUP-0005.** Only `a91f55ee` has a Dec 11 ETA for PART001 (due Dec 13). Status is `Shipped`. Diagnostics excludes all 117 units from stock. Both plans first use them on Dec 17 (12 proposed, 14 FEFO). Verify receipt and expiry. If unavailable by dispatch, replan.
 
 ## Match the evidence to the plan
 
