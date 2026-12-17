@@ -550,3 +550,26 @@ test("late delivery references are keyboard disclosures and keep IDs, UTC days a
   assert.equal(Number(cells[4].textContent), 2);
   assert.equal(calls, 2);
 });
+
+test("supplier comparisons bind localized metric labels to the right supplier, including zero eligible", async () => {
+  const payload = makeVerifiedPayload("basket");
+  payload.performance = {as_of: payload.as_of, suppliers: [
+    {supplier_id: "X", supplier_name: "Same", eligible: 3, on_time: 2, late: 1},
+    {supplier_id: "Y", supplier_name: "Same", eligible: 0, on_time: 0, late: 0},
+  ]};
+  const run = boot("?order_id=basket", Promise.resolve({ok: true, text: async () => JSON.stringify(payload)}));
+  await new Promise(setImmediate);
+  const rows = run.element("suppliers-perf-body").children;
+  assert.equal(rows.length, 2);
+  for (const [i, row] of rows.entries()) {
+    const cells = row.children;
+    assert.equal(cells.length, 6);
+    assert.equal(cells[0].children[0].dataset.supplierId, cells[1].textContent);
+    assert.equal(cells[1].textContent, i ? "Y" : "X");
+    const trigger = cells[0].children[0];
+    assert.ok(trigger.getAttribute("aria-label").includes("Same (" + cells[1].textContent + ")"));
+    assert.equal(trigger.textContent, "History");
+    assert.deepEqual(cells.slice(2).map(c => c.dataset.label), ["Eligible", "On Time", "Late", "On-Time Rate"]);
+    assert.equal(cells[5].textContent, i ? "No denominator (0 eligible)" : "66.7% (2/3)");
+  }
+});

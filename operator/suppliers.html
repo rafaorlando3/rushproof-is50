@@ -161,18 +161,18 @@
         </div>
 
         <div id="suppliers-table-wrap" class="table-wrap" tabindex="0" role="region" aria-label="Supplier reliability results" data-i18n-aria-label>
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th data-i18n>Supplier</th>
-                <th data-i18n>Supplier ID</th>
-                <th class="num" data-i18n>Eligible</th>
-                <th class="num" data-i18n>On Time</th>
-                <th class="num" data-i18n>Late</th>
-                <th class="num" data-i18n>On-Time Rate</th>
+          <table role="table" class="data-table">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th scope="col" role="columnheader" data-i18n>Supplier</th>
+                <th scope="col" role="columnheader" data-i18n>Supplier ID</th>
+                <th scope="col" role="columnheader" class="num" data-i18n>Eligible</th>
+                <th scope="col" role="columnheader" class="num" data-i18n>On Time</th>
+                <th scope="col" role="columnheader" class="num" data-i18n>Late</th>
+                <th scope="col" role="columnheader" class="num" data-i18n>On-Time Rate</th>
               </tr>
             </thead>
-            <tbody id="suppliers-perf-body"></tbody>
+            <tbody role="rowgroup" id="suppliers-perf-body"></tbody>
           </table>
         </div>
 

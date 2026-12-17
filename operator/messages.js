@@ -540,6 +540,7 @@ globalThis.HolidayRushMessages = Object.freeze({
   "No denominator (0 eligible)": ["Indisponível (0 entregas elegíveis)", "No disponible (0 entregas aptas)", "无法计算（0 批符合条件）"],
   "Overall: {percent}% on time": ["Geral: {percent}% no prazo", "Total: {percent}% a tiempo", "总计：{percent}% 准时交付"],
   "Overall: no eligible deliveries": ["Geral: sem entregas elegíveis", "Total: sin entregas aptas", "总计：没有符合条件的交货"],
+  "History": ["Histórico", "Historial", "逾期交货记录"],
   "Late delivery history": ["Histórico de entregas atrasadas", "Historial de entregas tardías", "逾期交货记录"],
   "Late delivery history for {supplier}": ["Histórico de entregas atrasadas de {supplier}", "Historial de entregas tardías de {supplier}", "{supplier} 的逾期交货记录"],
   "{count} excluded": ["{count} excluídas", "{count} excluidas", "已排除 {count} 批"],

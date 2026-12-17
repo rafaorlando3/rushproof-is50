@@ -65,7 +65,9 @@
 
   function labelHistory(button, supplier) {
     historyLabels.set(button, supplier);
-    button.setAttribute("aria-label", text("Late delivery history for {supplier}", {supplier}));
+    const description = text("Late delivery history for {supplier}", {supplier});
+    button.setAttribute("aria-label", description);
+    button.setAttribute("title", description);
   }
 
   function clearEl(el) {
@@ -764,7 +766,7 @@
       triggerButton.focus();
       return;
     }
-    const label = supplier.supplier_name || supplierId;
+    const label = historyLabels.get(triggerButton) || supplier.supplier_name || supplierId;
     evidenceTrigger = triggerButton;
     evidenceTrigger.setAttribute("aria-pressed", "true");
     els.evidencePanel.classList.remove("hidden");
@@ -855,6 +857,17 @@
     }
   }
 
+  function bindSupplierMetricLabels() {
+    // Keep mobile captions out of numeric text and use the same keys as the headers.
+    const captions = ["Eligible", "On Time", "Late", "On-Time Rate"].map(key => text(key));
+    for (const row of els.suppliersPerfBody.children) {
+      for (let index = 2; index < 6; index += 1) {
+        const cell = row.children[index];
+        cell.dataset.label = captions[index - 2];
+      }
+    }
+  }
+
   function renderPerformance(performance, asOf, orderId) {
     const perf = performance && typeof performance === "object" ? performance : {};
     const overall = perf.overall && typeof perf.overall === "object" ? perf.overall : {};
@@ -894,6 +907,13 @@
       els.suppliersEmpty.classList.add("hidden");
       els.suppliersTableWrap.classList.remove("hidden");
 
+      // Also disambiguate matching names in the accessible action and the opened history.
+      const names = new Set();
+      const duplicates = new Set();
+      for (const {supplier_name: name} of suppliers) {
+        if (names.has(name)) duplicates.add(name);
+        names.add(name);
+      }
       for (const sup of suppliers) {
         const tr = document.createElement("tr");
 
@@ -932,8 +952,11 @@
           button.dataset.supplierId = sup.supplier_id;
           button.setAttribute("aria-pressed", "false");
           button.setAttribute("aria-controls", "delivery-evidence-panel");
-          labelHistory(button, sup.supplier_name || sup.supplier_id);
-          message(button, "Late delivery history");
+          const supplierLabel = sup.supplier_name && duplicates.has(sup.supplier_name)
+            ? sup.supplier_name + " (" + sup.supplier_id + ")"
+            : sup.supplier_name || sup.supplier_id;
+          labelHistory(button, supplierLabel);
+          message(button, "History");
           button.addEventListener("click", () => loadSupplierDeliveryEvidence(orderId, sup, perf.as_of, button));
           tdName.appendChild(button);
         }
@@ -944,8 +967,11 @@
         tr.appendChild(tdOn);
         tr.appendChild(tdLate);
         tr.appendChild(tdRate);
+        tr.setAttribute("role", "row");
+        for (const cell of tr.children) cell.setAttribute("role", "cell");
         els.suppliersPerfBody.appendChild(tr);
       }
+      bindSupplierMetricLabels();
     }
 
     clearEl(els.exclusionsGrid);
@@ -1377,6 +1403,7 @@
     for (const unit of els.evidenceBody.querySelectorAll(".rp-late-unit")) {
       unit.dataset.label = text("Days Late");
     }
+    bindSupplierMetricLabels();
     for (const button of els.suppliersPerfBody.querySelectorAll("button[data-supplier-id]")) {
       const supplier = historyLabels.get(button);
       if (supplier) labelHistory(button, supplier);
