@@ -713,6 +713,10 @@
     els.nativeVerification.hidden = false;
   }
 
+  function checkSupplierRequest(signal) {
+    if (signal.aborted) throw signal.reason ?? new Error("Supplier request aborted");
+  }
+
   function resetDeliveryEvidence() {
     evidenceRequest?.abort();
     evidenceRequest = null;
@@ -745,9 +749,10 @@
     const request = new AbortController();
     evidenceRequest = request;
     const query = new URLSearchParams({order_id: orderId, supplier_id: supplierId});
+    const timer = setTimeout(() => request.abort(), 10000);
     try {
       const response = await fetch("/api/supplier-delivery-evidence?" + query, {signal: request.signal});
-      if (request.signal.aborted) return;
+      checkSupplierRequest(request.signal);
       if (response.status === 404) {
         setBadge(els.evidenceBadge, "Unavailable", "neutral");
         message(els.evidenceStatus, "Delivery history is unavailable for {supplier}.", {supplier: label});
@@ -755,7 +760,7 @@
       }
       if (!response.ok) throw new Error("Unable to load evidence");
       const evidence = await response.json();
-      if (request.signal.aborted) return;
+      checkSupplierRequest(request.signal);
       const counts = evidence.counts;
       const shipments = evidence.shipments;
       if (evidence.status !== "ready" || evidence.supplier_id !== supplierId || evidence.as_of !== cutoff ||
@@ -798,12 +803,16 @@
       message(els.evidenceStatus, "Latest late deliveries for {supplier} as of {date}.", {supplier: label, date: cutoff});
       els.evidenceTableWrap.classList.remove("hidden");
     } catch {
-      if (request.signal.aborted) return;
+      // Closing the panel or switching suppliers revokes ownership. A timeout
+      // keeps it so the same button can retry immediately, just as for HTTP errors.
+      if (evidenceRequest !== request) return;
       evidenceNeedsRetry = true;
       setBadge(els.evidenceBadge, "Unavailable", "warn");
       message(els.evidenceStatus, "Could not load delivery history for {supplier}. Select the supplier to retry.", {
         supplier: label,
       });
+    } finally {
+      clearTimeout(timer);
     }
   }
 
@@ -978,7 +987,7 @@
       resetDeliveryEvidence();
       const response = await fetch(endpoint, { cache: "no-store", signal: request.signal });
       const raw = await response.text();
-      request.signal.throwIfAborted();
+      checkSupplierRequest(request.signal);
       let payload = null;
       if (raw) {
         try {

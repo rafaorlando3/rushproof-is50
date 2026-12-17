@@ -61,7 +61,9 @@ function boot(search, fetchResponse, hash = "", clocks = {}) {
         appendChild(c) { this.children.push(c); return c; },
         append(...children) { this.children.push(...children); },
         removeChild(c) { this.children = this.children.filter((x) => x !== c); return c; },
-        classList: { add() {}, remove() {} },
+        classList: { add() {}, remove() {}, contains() { return false; } },
+        scrollIntoView() {},
+        click() { actions.get(id + ":click")(); },
         getAttribute: (name) => attributes.get(name) ?? null,
         setAttribute: (name, value) => attributes.set(name, String(value)),
         removeAttribute: (name) => attributes.delete(name),
@@ -73,7 +75,7 @@ function boot(search, fetchResponse, hash = "", clocks = {}) {
 
   vm.runInNewContext(supplierScript, {
     URLSearchParams,
-    AbortController,
+    AbortController: clocks.AbortController ?? AbortController,
     setTimeout: clocks.setTimeout ?? (() => 1),
     clearTimeout: clocks.clearTimeout ?? (() => {}),
     window: { location: { search, hash } },
@@ -422,4 +424,96 @@ test("only an unambiguous in-window shipment on a held basket can expose the for
     assert.ok(button.getAttribute("aria-label").includes(row.supplier_name));
     assert.ok(all.find(node => node.id === button.getAttribute("aria-controls")).hidden);
   }
+});
+
+test("supplier history times out during JSON, retries once and ignores an obsolete result", async () => {
+  const payload = makeVerifiedPayload("basket");
+  const supplier = id => ({ supplier_id: id, supplier_name: id, eligible: 4, on_time: 4, late: 0 });
+  payload.performance = { as_of: payload.as_of, suppliers: [supplier("Alpha"), supplier("Beta")] };
+  const tick = () => new Promise(setImmediate);
+  const timers = new Map();
+  const requests = [];
+  const {element} = boot("?order_id=basket", ({signal}) => {
+    if (!requests.length) {
+      requests.push("coverage");
+      return {ok: true, text: async () => JSON.stringify(payload)};
+    }
+    const row = {signal};
+    requests.push(row);
+    if (requests.length === 3) return {ok: false, status: 503};
+    return {ok: true, json: () => new Promise((resolve, reject) => {
+      row.finish = id => resolve({status: "ready", supplier_id: id, as_of: payload.as_of,
+        counts: {eligible: 4, on_time: 4, late: 0}, shipments: []});
+      // Simulate the browser aborting a pending body. Alpha's later stale result deliberately ignores abort.
+      if (requests.length === 2) signal.addEventListener("abort", () => reject(signal.reason));
+    })};
+  }, "", {
+    setTimeout(fn, ms) { timers.set(fn, ms); return fn; },
+    clearTimeout(fn) { timers.delete(fn); },
+  });
+  await tick();
+  const [alpha, beta] = element("suppliers-perf-body").children.map(row => row.children[0].children[0]);
+  const status = () => element("delivery-evidence-status").textContent;
+  const open = async button => { button.click(); await tick(); };
+  await open(alpha);
+  assert.deepEqual([...timers.values()], [10000]);
+  timers.keys().next().value();
+  await tick();
+  assert.match(status(), /Select the supplier to retry/);
+  assert.equal(timers.size, 0);
+  await open(alpha);
+  assert.equal(requests.length, 3);
+  assert.match(status(), /Select the supplier to retry/);
+  await open(alpha);
+  await open(beta);
+  assert(requests[3].signal.aborted);
+  requests[4].finish("Beta");
+  await tick();
+  assert.match(status(), /No late deliveries.*Beta/);
+  requests[3].finish("Alpha");
+  await tick();
+  assert.match(status(), /No late deliveries.*Beta/);
+  assert.equal(timers.size, 0);
+});
+
+test("supplier history handles a deadline during JSON without relying on throwIfAborted", async () => {
+  const payload = makeVerifiedPayload("basket");
+  payload.performance = {as_of: payload.as_of, suppliers: [
+    {supplier_id: "A", supplier_name: "Acme", eligible: 3, on_time: 3, late: 0},
+  ]};
+  class LegacyController extends AbortController {
+    constructor() {
+      super();
+      Object.defineProperty(this.signal, "throwIfAborted", {value: undefined});
+    }
+  }
+  const tick = () => new Promise(setImmediate);
+  const valid = {status: "ready", supplier_id: "A", as_of: payload.as_of,
+    counts: {eligible: 3, on_time: 3, late: 0}, shipments: []};
+  let calls = 0;
+  let deadline;
+  const {element} = boot("?order_id=basket", () => {
+    calls++;
+    if (calls === 1) return {ok: true, text: async () => JSON.stringify(payload)};
+    return {ok: true, json: async () => {
+      if (calls === 2) deadline();
+      return valid;
+    }};
+  }, "", {
+    AbortController: LegacyController,
+    setTimeout(fn) { deadline = fn; return fn; },
+    clearTimeout() { deadline = null; },
+  });
+  await tick();
+  const button = element("suppliers-perf-body").children[0]?.children[0].children[0];
+  assert.ok(button, "coverage should load without throwIfAborted");
+  button.click();
+  await tick();
+  assert.match(element("delivery-evidence-status").textContent, /Select the supplier to retry/);
+  assert.equal(deadline, null);
+  button.click();
+  await tick();
+  assert.equal(calls, 3);
+  assert.match(element("delivery-evidence-status").textContent, /No late deliveries.*Acme/);
+  assert.equal(deadline, null);
 });
