@@ -259,7 +259,7 @@ The uncapped window displaces three orders for a further 15-unit reduction in th
 | Embedded Python | [Run the next lot check in IRIS](sco/christmas-eve.md) · Compare the Python decision with the native selector in the same SC namespace. | + |
 | Docker Container Usage | [Compose](compose.yaml) · [Dockerfile](Dockerfile). Run `docker compose up --build` in the project folder. Open the URL printed after **Reviewer demo at** and select **Start guided case** to see why the order is on hold. | + |
 | IPM Package Deployment |  |  |
-| Online Demo | [Open Sam’s case](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=2f0bda596d76#paired-plan) · working replay demo of a captured SCO run, no login. Select **Strict**, **Compare paired plan · 131**, then **Verify published evidence**. Use Docker for native SCO. | + |
+| Online Demo | [Open Sam’s case](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=2f0bda596d76#paired-plan) · No login. Select **Verify published evidence** to check six file hashes and see which orders changed in the saved Strict comparison. Use Docker for native SCO. | + |
 | Implement an InterSystems Community Idea | [DPI-I-767](https://ideas.intersystems.com/ideas/DPI-I-767) · Docker only. [Compare two dispatch dates](#reviewer-demo-with-native-lot-lookup). After Compose reports ready, open `http://127.0.0.1:8762/docs`. On Dec 14 the first lot fails Strict at exactly 21 days. Its replacement has 31 days left. | + |
 | Find a Bug in Supply Chain Orchestrator |  |  |
 | Complete the Survey |  |  |

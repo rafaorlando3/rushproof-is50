@@ -12,6 +12,10 @@ The operating window contains 389 orders and 787 physical baskets. The 11 earlie
 
 At 11 Dec, 64,569 of 117,692 valid units expire during the following 21 days. Exclude the hypothetical receipt. Count distinct inbound shipment IDs, with actual arrival day no later than committed day. The six suppliers have 994 on time out of 1,667. The 2,602 shipment and part combinations are not distinct shipments.
 
+**Why simulate 117 units?** Only one PART001 line had a Dec 11 ETA (shipment `a91f55ee`, SUP-0005). The paired plan tests what happens if those 117 units arrive that day. Diagnostics keeps them out of on-hand stock.
+
+Shipment `d9882c88` (SUP-0003) had a Dec 8 ETA. Only 440 of its 870 units are PART001. Its ETA has passed, so the Monday forecast excludes it. Both shipments still show `Shipped` with no delivery date. Confirm receipt and lot expiry before promising an order.
+
 ## Match the evidence to the plan
 
 | Strict simulation | Complete orders | FEFO orders kept | Component units at risk versus FEFO |
