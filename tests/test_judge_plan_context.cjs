@@ -814,6 +814,59 @@ test("entry opens once on unmodified activation and leaves browser navigation al
   assert.equal(focused(), "paired-heading");
 });
 
+test("Tab before the first frame starts at the plan summary exactly once", async () => {
+  const frames = [], listeners = new Set();
+  let here;
+  const demo = await bootJudgeDemo("en", { setup(env) {
+    here = env.location;
+    env.window.requestAnimationFrame = cb => frames.push(cb);
+    env.window.addEventListener = (type, fn) => { if (type === "keydown") listeners.add(fn); };
+    env.window.removeEventListener = (type, fn) => { if (type === "keydown") listeners.delete(fn); };
+  }});
+  const link = demo.el("paired-jump"), panel = demo.el("paired-plan");
+  await until(() => link.getAttribute("href") === "#paired-plan", "verified link");
+  function activate() {
+    link.focus();
+    link.dispatch("click", { button: 0, isTrusted: true, detail: 0 });
+    here.hash = "#paired-plan";
+    assert.equal(listeners.size, 1);
+  }
+  function tab(opts) {
+    for (const fn of [...listeners]) fn({ key: "Tab", isTrusted: true, ...opts,
+      preventDefault() { assert.fail("keep the native Tab action"); } });
+  }
+  for (const opts of [{ shiftKey: true }, { ctrlKey: true }, { defaultPrevented: true }]) {
+    activate();
+    tab(opts);
+    assert.equal(listeners.size, 0);
+    frames.shift()();
+    assert.equal(panel.open, false);
+    assert.equal(focused(), "paired-jump");
+  }
+  activate();
+  demo.el("lang-select").focus();
+  tab();
+  frames.shift()();
+  assert.equal(focused(), "lang-select");
+  assert.equal(panel.open, false);
+  activate();
+  activate();
+  frames.shift()();
+  tab({ isTrusted: false });
+  tab({ isComposing: true });
+  assert.equal(panel.open, false);
+  tab();
+  assert.equal(panel.open, true);
+  assert.equal(focused(), "paired-heading");
+  assert.equal(listeners.size, 0);
+  demo.el("paired-download").focus();
+  frames.shift()();
+  assert.equal(focused(), "paired-download");
+  activate();
+  frames.shift()();
+  assert.equal(listeners.size, 0);
+});
+
 test("entry stylesheet and secondary fallback ship with the page", () => {
   const html = fs.readFileSync(path.join(demoDir, "index.html"), "utf8");
   assert.match(html, /<a id="paired-jump" class="btn-secondary">/);

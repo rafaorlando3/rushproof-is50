@@ -1977,13 +1977,28 @@
 
   // Keep native fragment history and modified clicks. Only a deliberate
   // activation of the shortcut opens the plan, never an incoming deep link.
+  let pendingPlanFocus = null;
   function openPairedPlan(event, trigger) {
     const pairedJump = trigger || event.currentTarget || $("paired-jump");
     if (!event.isTrusted || event.defaultPrevented || event.button !== 0 ||
         event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ||
         pairedJump.getAttribute("href") !== "#paired-plan") return;
 
-    window.requestAnimationFrame(() => {
+    // A quick Tab can precede the frame. Start native traversal at the
+    // same summary either way, without swallowing Tab or refocusing later.
+    pendingPlanFocus?.();
+    function cancel() {
+      window.removeEventListener?.("keydown", onTab);
+      pendingPlanFocus = null;
+    }
+    function onTab(key) {
+      if (key.key !== "Tab" || !key.isTrusted || key.isComposing) return;
+      if (key.shiftKey || key.ctrlKey || key.metaKey || key.altKey || key.defaultPrevented) cancel();
+      else transfer();
+    }
+    function transfer() {
+      if (pendingPlanFocus !== cancel) return;
+      cancel();
       if (event.defaultPrevented || location.hash !== "#paired-plan" ||
           activePolicyId !== "strict" || !pairedPlan || pairedPanel.hidden ||
           pairedJump.getAttribute("href") !== "#paired-plan") return;
@@ -1992,7 +2007,10 @@
       if (!summary || ![document.body, pairedJump, pairedPanel, summary].includes(document.activeElement)) return;
       pairedPanel.open = true;
       summary.focus({ preventScroll: true });
-    });
+    }
+    pendingPlanFocus = cancel;
+    window.addEventListener?.("keydown", onTab);
+    window.requestAnimationFrame(transfer);
   }
   $("paired-jump")?.addEventListener("click", openPairedPlan);
   $("impact")?.addEventListener("click", (event) => {

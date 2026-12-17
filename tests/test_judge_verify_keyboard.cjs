@@ -203,6 +203,7 @@ function bootVerifyEvidence(fetchImpl, lang = "en", opts = {}) {
     ? scriptSource.replace('el("p", "ve-action"', 'el("p", "highlight ve-action"')
     : scriptSource;
   vm.runInNewContext((opts.noHasOwn ? "Object.hasOwn = undefined;\n" : "") + source, sandbox);
+  if (opts.noHasOwn) assert.equal(vm.runInContext("typeof Object.hasOwn", sandbox), "undefined");
   return { sandbox, doc, body, btn, panel, provJump, langSelect, tablist, tabStrict, tabInclusive, stressChoice };
 }
 
@@ -991,13 +992,28 @@ for (const options of [{ noHasOwn: true }, { compound: true }]) {
     const env = bootVerifyEvidence(readLocalAsset, "en", { ...STRICT_DEFAULT, svg: true, ...options });
     await env.btn.click();
     assert.equal(env.panel.getAttribute("data-state"), "verified");
-    for (const name of ["ve-action", "ve-decision", "ve-summary", "ve-gap-summary", "ve-exceptions-label", "ve-trace-title"]) {
-      const [target] = findNodes(env.panel, node => hasClass(node, name));
-      const icons = target.children.filter(node => node.tagName === "SVG");
-      assert.equal(icons.length, 1, name);
-      assert.equal(icons[0].getAttribute("aria-hidden"), "true");
-      assert.equal(icons[0].getAttribute("focusable"), "false");
-      assert.ok(icons[0].children[0].getAttribute("d"));
+    for (const lang of ["en", "pt-BR", "es", "zh-Hans", "en"]) {
+      env.langSelect.value = lang;
+      await env.langSelect.dispatchEvent({ type: "change", target: env.langSelect });
+      await flushTick();
+      for (const name of ["ve-action", "ve-decision", "ve-summary", "ve-gap-summary", "ve-exceptions-label", "ve-trace-title"]) {
+        const [target] = findNodes(env.panel, node => hasClass(node, name));
+        const icons = target.children.filter(node => node.tagName === "SVG");
+        assert.equal(icons.length, 1, name);
+        assert.equal(icons[0].getAttribute("aria-hidden"), "true");
+        assert.equal(icons[0].getAttribute("focusable"), "false");
+        assert.ok(icons[0].children[0].getAttribute("d"));
+      }
     }
   });
 }
+
+test("judge scripts avoid known compatibility hazards without a build step", () => {
+  // Conservative source check. Exercise the missing Object.hasOwn path in the VM above.
+  const unsupported = /\bObject\.hasOwn\b|\bAbortSignal\.timeout\b|\.at\(|\.findLast(?:Index)?\(|\bstructuredClone\b|\bcrypto\.randomUUID\b|\.toSorted\(|\.toReversed\(|\(\?<[=!]|\bstatic\s*\{/;
+  const scripts = fs.readdirSync(demoDir).filter(file => file.endsWith(".js"));
+  assert.ok(scripts.includes("verify-evidence.js"));
+  for (const file of scripts) {
+    assert.doesNotMatch(fs.readFileSync(path.join(demoDir, file), "utf8"), unsupported, file);
+  }
+});
