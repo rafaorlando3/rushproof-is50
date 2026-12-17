@@ -157,20 +157,20 @@
 
   /* ---------- header and progress ---------- */
   function buildHeader() {
-    title = h("h1", { class: "rp-title", id: "rp-sam-title", text: T().title });
-    ring = h("div", { class: "rp-ring is-zero", html:
+    title = h(root.getAttribute("data-heading") === "h2" ? "h2" : "h1", { class: "sm-title", id: "rp-sam-title", text: T().title });
+    ring = h("div", { class: "sm-ring is-zero", html:
       '<svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><g transform="rotate(-90 24 24)">' +
-      '<circle class="rp-ring__track" cx="24" cy="24" r="20" fill="none" stroke-width="5"/>' +
-      '<circle class="rp-ring__fill" cx="24" cy="24" r="20" fill="none" stroke-width="5" stroke-linecap="round" pathLength="100"/></g>' +
-      '<circle class="rp-ring__disc" cx="24" cy="24" r="22.5"/>' +
-      '<path class="rp-ring__check" d="M15 24.5l6 6L33 18" fill="none" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/></svg>' });
-    progN = h("span", { class: "rp-progress__n" });
-    progL = h("span", { class: "rp-progress__l" });
-    progSr = h("span", { class: "rp-sr" });
+      '<circle class="sm-ring__track" cx="24" cy="24" r="20" fill="none" stroke-width="5"/>' +
+      '<circle class="sm-ring__fill" cx="24" cy="24" r="20" fill="none" stroke-width="5" stroke-linecap="round" pathLength="100"/></g>' +
+      '<circle class="sm-ring__disc" cx="24" cy="24" r="22.5"/>' +
+      '<path class="sm-ring__check" d="M15 24.5l6 6L33 18" fill="none" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/></svg>' });
+    progN = h("span", { class: "sm-progress__n" });
+    progL = h("span", { class: "sm-progress__l" });
+    progSr = h("span", { class: "sm-sr" });
     var eyebrow = fill(T().eyebrow, { day: day(data.monday), warehouse: data.warehouse });
-    return h("header", { class: "rp-head" }, [
-      h("div", null, [h("p", { class: "rp-eyebrow", text: eyebrow }), title]),
-      h("div", { class: "rp-progress" }, [h("p", { class: "rp-progress__text", "aria-live": "polite", "aria-atomic": "true" }, [progN, progL, progSr]), ring])
+    return h("header", { class: "sm-head" }, [
+      h("div", null, [h("p", { class: "sm-eyebrow", text: eyebrow }), title]),
+      h("div", { class: "sm-progress" }, [h("p", { class: "sm-progress__text", "aria-live": "polite", "aria-atomic": "true" }, [progN, progL, progSr]), ring])
     ]);
   }
   function update(announce) {
@@ -197,12 +197,12 @@
   /* ---------- cards ---------- */
   function shell(key, i, verb, heading, icon, extraClass) {
     var hid = "rp-" + key + "-h";
-    var sec = h("section", { class: "rp-card" + (extraClass ? " " + extraClass : ""), "aria-labelledby": hid, "data-card": key });
+    var sec = h("section", { class: "sm-card" + (extraClass ? " " + extraClass : ""), "aria-labelledby": hid, "data-card": key });
     sec.style.setProperty("--rp-i", String(i));
-    var inner = h("div"), collapse = h("div", { class: "rp-collapse" }, [inner]);
-    sec.appendChild(h("div", { class: "rp-card__head" }, [
-      h("span", { class: "rp-icon", html: svg(icon) }),
-      h("div", null, [h("p", { class: "rp-verb", text: verb }), h("h2", { id: hid, text: heading })])
+    var inner = h("div"), collapse = h("div", { class: "sm-collapse" }, [inner]);
+    sec.appendChild(h("div", { class: "sm-card__head" }, [
+      h("span", { class: "sm-icon", html: svg(icon) }),
+      h("div", null, [h("p", { class: "sm-verb", text: verb }), h("h2", { id: hid, text: heading })])
     ]));
     sec.appendChild(collapse);
     var c = { sec: sec, inner: inner, collapse: collapse, onIn: [] };
@@ -210,7 +210,7 @@
     return c;
   }
   function chip(c, key) {
-    c.sec.appendChild(h("span", { class: "rp-chip" }, [h("span", { html: svg("sco") }), T().chips[key]]));
+    c.sec.appendChild(h("span", { class: "sm-chip" }, [h("span", { html: svg("sco") }), T().chips[key]]));
   }
   function collapseBody(c, instant) {
     c.sec.classList.add("is-done");
@@ -226,13 +226,13 @@
   }
   function simpleCard(key, i, verb, heading, line, icon, visual) {
     var c = shell(key, i, verb, heading, icon);
-    var btn = h("button", { type: "button", class: "rp-btn", text: T().doneButton });
+    var btn = h("button", { type: "button", class: "sm-btn", text: T().doneButton });
     c.inner.appendChild(visual);
-    c.inner.appendChild(h("p", { class: "rp-line", text: line }));
+    c.inner.appendChild(h("p", { class: "sm-line", text: line }));
     c.inner.appendChild(btn);
-    var doneText = h("span", { class: "rp-done__text" });
-    var undo = h("button", { type: "button", class: "rp-link", text: T().undo });
-    var done = h("div", { class: "rp-done", hidden: true }, [h("span", { class: "rp-check", html: svg("check", 2.6) }), doneText, undo]);
+    var doneText = h("span", { class: "sm-done__text" });
+    var undo = h("button", { type: "button", class: "sm-link", text: T().undo });
+    var done = h("div", { class: "sm-done", hidden: true }, [h("span", { class: "sm-check", html: svg("check", 2.6) }), doneText, undo]);
     c.sec.appendChild(done);
     chip(c, key);
     function show(at, instant) {
@@ -261,41 +261,41 @@
 
   function buildCall() {
     var d = data.call, t = T().call, v = d.on_time / d.delivered, all = d.all_on_time / d.all_delivered;
-    var big = h("span", { class: "rp-big", text: num(d.on_time), "aria-hidden": "true" });
+    var big = h("span", { class: "sm-big", text: num(d.on_time), "aria-hidden": "true" });
     var of = fill(t.of, { total: num(d.delivered) }), scope = fill(t.scope, { pct: Math.round(all * 100) });
-    var stat = h("div", { class: "rp-stat" }, [big, h("span", { class: "rp-stat__of", "aria-hidden": "true" }, [of, h("br"), d.supplier])]);
-    var meter = h("div", { class: "rp-meterwrap", role: "img",
+    var stat = h("div", { class: "sm-stat" }, [big, h("span", { class: "sm-stat__of", "aria-hidden": "true" }, [of, h("br"), d.supplier])]);
+    var meter = h("div", { class: "sm-meterwrap", role: "img",
       "aria-label": num(d.on_time) + " " + of + " (" + d.supplier + "). " + scope + "." }, [
-      h("div", { class: "rp-truckrow" }, [h("div", { class: "rp-mover" }, [h("span", { class: "rp-truck", html: svg("truck", 1.8) })])]),
-      h("div", { class: "rp-meter" }, [h("div", { class: "rp-meter__fill" })]),
-      h("div", { class: "rp-marker" }, [h("span", { class: "rp-marker__tick" }), h("span", { class: "rp-marker__label", text: scope })])
+      h("div", { class: "sm-truckrow" }, [h("div", { class: "sm-mover" }, [h("span", { class: "sm-truck", html: svg("truck", 1.8) })])]),
+      h("div", { class: "sm-meter" }, [h("div", { class: "sm-meter__fill" })]),
+      h("div", { class: "sm-marker" }, [h("span", { class: "sm-marker__tick" }), h("span", { class: "sm-marker__label", text: scope })])
     ]);
     var c = simpleCard("call", 0, t.verb, fill(t.title, { supplier: d.supplier }), fill(t.line, { units: num(d.truck.units) }),
-      "phone", h("div", { class: "rp-vstack" }, [stat, meter]));
+      "phone", h("div", { class: "sm-vstack" }, [stat, meter]));
     c.sec.style.setProperty("--rp-v", String(v));
     c.sec.style.setProperty("--rp-m", String(all));
     c.onIn.push(function () { countUp(big, d.on_time, num, 1100); });
   }
   function lot(l, cls, label) {
-    return h("div", { class: "rp-lot " + cls }, [
-      h("span", { class: "rp-sr", text: label + ": " }), h("span", { class: "rp-lot__id", text: l.id }),
-      h("span", { class: "rp-lot__days" }, [h("b", { text: num(l.days_left) }), T().pack.daysLeft])
+    return h("div", { class: "sm-lot " + cls }, [
+      h("span", { class: "sm-sr", text: label + ": " }), h("span", { class: "sm-lot__id", text: l.id }),
+      h("span", { class: "sm-lot__days" }, [h("b", { text: num(l.days_left) }), T().pack.daysLeft])
     ]);
   }
   function buildPack() {
     var d = data.pack, t = T().pack;
     simpleCard("pack", 1, t.verb, fill(t.title, { day: day(d.day) }), fill(t.line, { rule: d.rule_days }), "box",
-      h("div", { class: "rp-lots" }, [lot(d.from, "is-old", t.from), h("span", { class: "rp-lots__arrow", html: svg("arrow") }), lot(d.to, "is-new", t.to)]));
+      h("div", { class: "sm-lots" }, [lot(d.from, "is-old", t.from), h("span", { class: "sm-lots__arrow", html: svg("arrow") }), lot(d.to, "is-new", t.to)]));
   }
   function buildCheck() {
     var d = data.check, t = T().check;
-    var big = h("span", { class: "rp-big", text: d.threshold_pct + "%" });
-    var gauge = h("div", { class: "rp-gauge", role: "img", "aria-label": t.gauge + " " + d.threshold_pct + "%" }, [
+    var big = h("span", { class: "sm-big", text: d.threshold_pct + "%" });
+    var gauge = h("div", { class: "sm-gauge", role: "img", "aria-label": t.gauge + " " + d.threshold_pct + "%" }, [
       h("div", { html: '<svg viewBox="0 0 120 68" aria-hidden="true" focusable="false">' +
-        '<path class="rp-gauge__track" d="M10 60 A50 50 0 0 1 110 60" fill="none" stroke-width="12" stroke-linecap="round"/>' +
-        '<path class="rp-gauge__fill" d="M10 60 A50 50 0 0 1 110 60" fill="none" stroke-width="12" stroke-linecap="round" pathLength="100"/></svg>' }),
-      h("div", { class: "rp-gauge__read", "aria-hidden": "true" }, [h("span", { class: "rp-drop", html: svg("drop", 1.8) }), big]),
-      h("span", { class: "rp-gauge__label", "aria-hidden": "true", text: t.gauge })
+        '<path class="sm-gauge__track" d="M10 60 A50 50 0 0 1 110 60" fill="none" stroke-width="12" stroke-linecap="round"/>' +
+        '<path class="sm-gauge__fill" d="M10 60 A50 50 0 0 1 110 60" fill="none" stroke-width="12" stroke-linecap="round" pathLength="100"/></svg>' }),
+      h("div", { class: "sm-gauge__read", "aria-hidden": "true" }, [h("span", { class: "sm-drop", html: svg("drop", 1.8) }), big]),
+      h("span", { class: "sm-gauge__label", "aria-hidden": "true", text: t.gauge })
     ]);
     gauge.style.setProperty("--rp-g-off", String(100 - d.threshold_pct));
     var c = simpleCard("check", 2, t.verb, t.title, fill(t.line, { minutes: d.window_minutes }), "drop", gauge);
@@ -304,39 +304,39 @@
 
   function buildDecide() {
     var d = data.decide, t = T().decide;
-    var c = shell("decide", 3, t.verb, t.title, "scale", "rp-card--hero");
+    var c = shell("decide", 3, t.verb, t.title, "scale", "sm-card--hero");
     var plan = d.options[0], fefo = d.options[1], selected = null, pending = false;
     var opts = [
       { id: 1, verb: t.pack, value: plan.orders, sub: fill(t.subPlan, { gain: plan.gain }), badge: t.badge },
       { id: 2, verb: t.keep, value: fefo.orders, sub: t.subFefo }
     ];
     var tiles = opts.map(function (o) {
-      return h("button", { type: "button", class: "rp-tile", "aria-pressed": "false", "data-opt": o.id }, [
-        h("span", { class: "rp-tile__radio", html: svg("check", 3.2) }), h("span", { class: "rp-tile__verb", text: o.verb }),
-        h("span", { class: "rp-tile__num", text: num(o.value) }), h("span", { class: "rp-tile__sub", text: o.sub }),
-        o.badge ? h("span", { class: "rp-tile__badge", text: o.badge }) : null
+      return h("button", { type: "button", class: "sm-tile", "aria-pressed": "false", "data-opt": o.id }, [
+        h("span", { class: "sm-tile__radio", html: svg("check", 3.2) }), h("span", { class: "sm-tile__verb", text: o.verb }),
+        h("span", { class: "sm-tile__num", text: num(o.value) }), h("span", { class: "sm-tile__sub", text: o.sub }),
+        o.badge ? h("span", { class: "sm-tile__badge", text: o.badge }) : null
       ]);
     });
-    c.inner.appendChild(h("div", { class: "rp-tiles", role: "group", "aria-label": t.group }, tiles));
-    c.inner.appendChild(h("div", { class: "rp-wait" }, [
-      h("p", { class: "rp-wait__label", id: "rp-wait-l", text: fill(t.wait, { n: num(plan.orders) }) }),
-      h("ul", { class: "rp-pills", "aria-labelledby": "rp-wait-l" }, d.waiting.map(function (w) {
-        return h("li", { class: "rp-pill" }, [h("span", { text: w.store }), h("span", { "aria-hidden": "true", text: "·" }), h("b", { text: day(w.ship_by) })]);
+    c.inner.appendChild(h("div", { class: "sm-tiles", role: "group", "aria-label": t.group }, tiles));
+    c.inner.appendChild(h("div", { class: "sm-wait" }, [
+      h("p", { class: "sm-wait__label", id: "sm-wait-l", text: fill(t.wait, { n: num(plan.orders) }) }),
+      h("ul", { class: "sm-pills", "aria-labelledby": "sm-wait-l" }, d.waiting.map(function (w) {
+        return h("li", { class: "sm-pill" }, [h("span", { text: w.store }), h("span", { "aria-hidden": "true", text: "·" }), h("b", { text: day(w.ship_by) })]);
       }))
     ]));
-    var btn = h("button", { type: "button", class: "rp-btn", text: t.button });
-    var err = h("p", { class: "rp-error", hidden: true });
-    var action = h("div", { class: "rp-action", hidden: true }, [btn, err]);
+    var btn = h("button", { type: "button", class: "sm-btn", text: t.button });
+    var err = h("p", { class: "sm-error", hidden: true });
+    var action = h("div", { class: "sm-action", hidden: true }, [btn, err]);
     c.inner.appendChild(action);
 
-    var closedTitle = h("p", { class: "rp-closed__title" }), closedMeta = h("p", { class: "rp-closed__meta" });
-    var see = h("button", { type: "button", class: "rp-link", "aria-expanded": "false", text: t.see });
-    var closed = h("div", { class: "rp-closed", hidden: true }, [
-      h("span", { class: "rp-check", html: svg("check", 2.6) }), h("div", { class: "rp-closed__body" }, [closedTitle, closedMeta]), see
+    var closedTitle = h("p", { class: "sm-closed__title" }), closedMeta = h("p", { class: "sm-closed__meta" });
+    var see = h("button", { type: "button", class: "sm-link", "aria-expanded": "false", text: t.see });
+    var closed = h("div", { class: "sm-closed", hidden: true }, [
+      h("span", { class: "sm-check", html: svg("check", 2.6) }), h("div", { class: "sm-closed__body" }, [closedTitle, closedMeta]), see
     ]);
-    var record = h("div", { class: "rp-record", hidden: true, id: "rp-sam-record" });
+    var record = h("div", { class: "sm-record", hidden: true, id: "rp-sam-record" });
     see.setAttribute("aria-controls", "rp-sam-record");
-    var status = h("p", { class: "rp-sr", role: "status", "aria-live": "polite", "aria-atomic": "true" });
+    var status = h("p", { class: "sm-sr", role: "status", "aria-live": "polite", "aria-atomic": "true" });
     c.sec.appendChild(closed);
     c.sec.appendChild(record);
     c.sec.appendChild(status);
@@ -355,8 +355,8 @@
       tiles.forEach(function (x) { x.setAttribute("aria-disabled", on ? "true" : "false"); });
       btn.replaceChildren();
       if (on) {
-        btn.appendChild(h("span", { class: "rp-dots", "aria-hidden": "true" }, [h("i"), h("i"), h("i")]));
-        btn.appendChild(h("span", { class: "rp-sr", text: t.pending }));
+        btn.appendChild(h("span", { class: "sm-dots", "aria-hidden": "true" }, [h("i"), h("i"), h("i")]));
+        btn.appendChild(h("span", { class: "sm-sr", text: t.pending }));
       } else btn.textContent = t.button;
     }
     function showClosed(r, instant) {
@@ -370,7 +370,7 @@
         h("dt", { text: t.rNote }), h("dd", { text: r.issue.resolutionNote }),
         h("dt", { text: t.rScen }), h("dd", { text: fill(t.rScenVal, { process: r.issue.processName }) })
       ]));
-      if (!r.live) record.appendChild(h("p", { class: "rp-record__note", text: t.rReplay }));
+      if (!r.live) record.appendChild(h("p", { class: "sm-record__note", text: t.rReplay }));
       closed.hidden = false;
       collapseBody(c, instant);
     }
@@ -446,10 +446,10 @@
   function render() {
     cards = {};
     var header = buildHeader();
-    var grid = h("div", { class: "rp-grid" });
+    var grid = h("div", { class: "sm-grid" });
     buildCall(); buildPack(); buildCheck(); buildDecide();
     ORDER.forEach(function (k) { grid.appendChild(cards[k].sec); });
-    root.replaceChildren(h("div", { class: "rp-wrap" }, [header, grid, h("footer", { class: "rp-foot" }, [h("p", { text: T().footer })])]));
+    root.replaceChildren(h("div", { class: "sm-wrap" }, [header, grid, h("footer", { class: "sm-foot" }, [h("p", { text: T().footer })])]));
     update(false);
     ORDER.forEach(function (k) { if (state[k] && k !== "decide") cards[k].sec.classList.add("is-in"); });
     if (reduced || !("IntersectionObserver" in window)) { ORDER.forEach(function (k) { reveal(cards[k]); }); return; }
@@ -476,7 +476,7 @@
   }
 
   root.setAttribute("lang", "en");
-  root.replaceChildren(h("p", { class: "rp-state", role: "status", text: COPY.en.loading }));
+  root.replaceChildren(h("p", { class: "sm-state", role: "status", text: COPY.en.loading }));
   fetch(SOURCE, { cache: "no-cache" })
     .then(function (res) { if (!res.ok) throw new Error("HTTP " + res.status); return res.json(); })
     .then(function (json) {
@@ -498,6 +498,6 @@
       });
     })
     .catch(function (e) {
-      root.replaceChildren(h("p", { class: "rp-state", role: "alert", text: fill(COPY.en.failed, { reason: (e && e.message) || "unknown" }) }));
+      root.replaceChildren(h("p", { class: "sm-state", role: "alert", text: fill(COPY.en.failed, { reason: (e && e.message) || "unknown" }) }));
     });
 })();
