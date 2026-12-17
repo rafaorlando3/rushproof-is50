@@ -249,7 +249,7 @@ The uncapped window displaces three orders for a further 15-unit reduction in th
 | Bonus Title | Proof | Added |
 | --- | --- | :---: |
 | Build Your Own Dataset | [Christmas Eve inventory](sco/christmas-eve.md) · Six synthetic lots in SCO. Two dispatch dates make the same lot pass at 22 days and fail at 21. | + |
-| Business Intelligence Visualization |  |  |
+| Business Intelligence Visualization | [Power BI Desktop](bi/RushProof.pbix) · [Six dates from the saved run](bi/changes.md) · [Three views](bi/RushProof.gif) · [SCO check](bi/refresh-check.json) · [Guide](bi/README.md). In the offline report, filter Dec 17 to find 5dd8951b (12 vs 13 FEFO). Paired plan keeps 123 FEFO orders. Original video keeps 121. | + |
 | Embedded Python | [Run the next lot check in IRIS](sco/christmas-eve.md) · Compare the Python decision with the native selector in the same SC namespace. | + |
 | Docker Container Usage | [Compose](compose.yaml) · [Dockerfile](Dockerfile). Run `docker compose up --build` in the project folder. Open the URL printed after **Reviewer demo at** and select **Start guided case** to see why the order is on hold. | + |
 | IPM Package Deployment |  |  |

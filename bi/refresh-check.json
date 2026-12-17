@@ -1,0 +1,370 @@
+{
+  "scope": "Saved validation, not current warehouse stock. Refresh checks the observed lots, not the hypothetical receipt.",
+  "connector": "InterSystems Health Insight",
+  "inventory": [
+    {
+      "[Live]": 119
+    }
+  ],
+  "desktop": "2.161.732.0",
+  "pbix_sha256": "d306a34ccf867206d0ed89e7011d9518ba8ba2190e6382b66e580a2097069c1a",
+  "time_local": "2026-12-17T00:08:58-03:00",
+  "partitions": [
+    "Methods 1 12/17/2026 03:08:51",
+    "Orders 1 12/17/2026 03:08:51",
+    "Swaps 1 12/17/2026 03:08:51",
+    "Trace 1 12/17/2026 03:08:51",
+    "Sales 1 12/17/2026 03:08:51",
+    "Parts 1 12/17/2026 03:08:51",
+    "Stock 1 12/17/2026 03:08:39",
+    "Earlier 1 12/17/2026 03:08:39",
+    "Receipts 1 12/17/2026 03:08:51",
+    "LiveCheck 1 12/17/2026 03:08:51"
+  ],
+  "reopened_offline": true,
+  "dax_sha256": {
+    "connected": "8da2a7b19f2a3d241e1620afabf1e94cd293026cdc5085849b8e5a2afae03129",
+    "disconnected": "8da2a7b19f2a3d241e1620afabf1e94cd293026cdc5085849b8e5a2afae03129"
+  },
+  "controls": [
+    {
+      "[Orders]": 389,
+      "[Plan]": 131,
+      "[FEFO]": 126,
+      "[Shared]": 123,
+      "[Added]": 8,
+      "[Displaced]": 3,
+      "[Plan baskets]": 261,
+      "[FEFO baskets]": 251,
+      "[Open before window]": 11,
+      "[On time]": 994,
+      "[Inbound]": 1667,
+      "[Sales USD]": 39962.13,
+      "[Revenue]": null
+    }
+  ],
+  "changed_order_units": [
+    {
+      "Swaps[OrderID]": "c9929157-74a2-4a07-85c2-b34524b5a281",
+      "[Units]": 14
+    },
+    {
+      "Swaps[OrderID]": "ed886607-4d04-42a2-9acd-e4cfc6964f7e",
+      "[Units]": 4
+    },
+    {
+      "Swaps[OrderID]": "e2b16fbc-ce27-463c-b165-892e4b0be589",
+      "[Units]": 11
+    },
+    {
+      "Swaps[OrderID]": "2bd26664-35ec-440a-9db9-e65e31628121",
+      "[Units]": 18
+    },
+    {
+      "Swaps[OrderID]": "50e1fd5c-cc22-4c90-be89-cb95d2ae6820",
+      "[Units]": 16
+    },
+    {
+      "Swaps[OrderID]": "8b00bb2b-b65f-4c81-adcf-8410bd254b98",
+      "[Units]": 14
+    },
+    {
+      "Swaps[OrderID]": "cb2a2da5-dd76-4f44-be17-b4e8debfbabc",
+      "[Units]": 17
+    },
+    {
+      "Swaps[OrderID]": "cf31c678-4376-4eb4-9e9d-4eb05a2600e9",
+      "[Units]": 16
+    },
+    {
+      "Swaps[OrderID]": "5dd8951b-60b0-4d25-847c-741a3a5fadbe",
+      "[Units]": 22
+    },
+    {
+      "Swaps[OrderID]": "b6e91426-7a31-403d-a68d-487e4df18dd3",
+      "[Units]": 22
+    },
+    {
+      "Swaps[OrderID]": "f43b0052-bf32-4527-8fd3-e762343e0610",
+      "[Units]": 18
+    }
+  ],
+  "days": [
+    {
+      "Orders[ShipDate]": "2026-12-11",
+      "[Total]": 6,
+      "[Plan]": 6,
+      "[FEFO]": 6
+    },
+    {
+      "Orders[ShipDate]": "2026-12-12",
+      "[Total]": 3,
+      "[Plan]": 3,
+      "[FEFO]": 3
+    },
+    {
+      "Orders[ShipDate]": "2026-12-13",
+      "[Total]": 6,
+      "[Plan]": 6,
+      "[FEFO]": 6
+    },
+    {
+      "Orders[ShipDate]": "2026-12-14",
+      "[Total]": 10,
+      "[Plan]": 10,
+      "[FEFO]": 10
+    },
+    {
+      "Orders[ShipDate]": "2026-12-15",
+      "[Total]": 11,
+      "[Plan]": 11,
+      "[FEFO]": 11
+    },
+    {
+      "Orders[ShipDate]": "2026-12-16",
+      "[Total]": 9,
+      "[Plan]": 9,
+      "[FEFO]": 9
+    },
+    {
+      "Orders[ShipDate]": "2026-12-17",
+      "[Total]": 13,
+      "[Plan]": 12,
+      "[FEFO]": 13
+    },
+    {
+      "Orders[ShipDate]": "2026-12-18",
+      "[Total]": 8,
+      "[Plan]": 7,
+      "[FEFO]": 8
+    },
+    {
+      "Orders[ShipDate]": "2026-12-19",
+      "[Total]": 15,
+      "[Plan]": 14,
+      "[FEFO]": 15
+    },
+    {
+      "Orders[ShipDate]": "2026-12-20",
+      "[Total]": 11,
+      "[Plan]": 8,
+      "[FEFO]": 6
+    },
+    {
+      "Orders[ShipDate]": "2026-12-21",
+      "[Total]": 10,
+      "[Plan]": 8,
+      "[FEFO]": 7
+    },
+    {
+      "Orders[ShipDate]": "2026-12-22",
+      "[Total]": 10,
+      "[Plan]": 10,
+      "[FEFO]": 5
+    },
+    {
+      "Orders[ShipDate]": "2026-12-23",
+      "[Total]": 14,
+      "[Plan]": 6,
+      "[FEFO]": 6
+    },
+    {
+      "Orders[ShipDate]": "2026-12-24",
+      "[Total]": 9,
+      "[Plan]": 3,
+      "[FEFO]": 3
+    },
+    {
+      "Orders[ShipDate]": "2026-12-25",
+      "[Total]": 13,
+      "[Plan]": 6,
+      "[FEFO]": 6
+    },
+    {
+      "Orders[ShipDate]": "2026-12-26",
+      "[Total]": 15,
+      "[Plan]": 3,
+      "[FEFO]": 3
+    },
+    {
+      "Orders[ShipDate]": "2026-12-27",
+      "[Total]": 14,
+      "[Plan]": 2,
+      "[FEFO]": 2
+    },
+    {
+      "Orders[ShipDate]": "2026-12-28",
+      "[Total]": 12,
+      "[Plan]": 0,
+      "[FEFO]": 0
+    },
+    {
+      "Orders[ShipDate]": "2026-12-29",
+      "[Total]": 9,
+      "[Plan]": 1,
+      "[FEFO]": 1
+    },
+    {
+      "Orders[ShipDate]": "2026-12-30",
+      "[Total]": 12,
+      "[Plan]": 0,
+      "[FEFO]": 0
+    },
+    {
+      "Orders[ShipDate]": "2026-12-31",
+      "[Total]": 4,
+      "[Plan]": 0,
+      "[FEFO]": 0
+    },
+    {
+      "Orders[ShipDate]": "2027-01-01",
+      "[Total]": 13,
+      "[Plan]": 1,
+      "[FEFO]": 1
+    },
+    {
+      "Orders[ShipDate]": "2027-01-02",
+      "[Total]": 13,
+      "[Plan]": 2,
+      "[FEFO]": 2
+    },
+    {
+      "Orders[ShipDate]": "2027-01-03",
+      "[Total]": 4,
+      "[Plan]": 0,
+      "[FEFO]": 0
+    },
+    {
+      "Orders[ShipDate]": "2027-01-04",
+      "[Total]": 8,
+      "[Plan]": 1,
+      "[FEFO]": 1
+    },
+    {
+      "Orders[ShipDate]": "2027-01-05",
+      "[Total]": 14,
+      "[Plan]": 2,
+      "[FEFO]": 2
+    },
+    {
+      "Orders[ShipDate]": "2027-01-06",
+      "[Total]": 8,
+      "[Plan]": 0,
+      "[FEFO]": 0
+    },
+    {
+      "Orders[ShipDate]": "2027-01-07",
+      "[Total]": 8,
+      "[Plan]": 0,
+      "[FEFO]": 0
+    },
+    {
+      "Orders[ShipDate]": "2027-01-08",
+      "[Total]": 4,
+      "[Plan]": 0,
+      "[FEFO]": 0
+    },
+    {
+      "Orders[ShipDate]": "2027-01-09",
+      "[Total]": 15,
+      "[Plan]": 0,
+      "[FEFO]": 0
+    },
+    {
+      "Orders[ShipDate]": "2027-01-10",
+      "[Total]": 9,
+      "[Plan]": 0,
+      "[FEFO]": 0
+    },
+    {
+      "Orders[ShipDate]": "2027-01-11",
+      "[Total]": 10,
+      "[Plan]": 0,
+      "[FEFO]": 0
+    },
+    {
+      "Orders[ShipDate]": "2027-01-12",
+      "[Total]": 7,
+      "[Plan]": 0,
+      "[FEFO]": 0
+    },
+    {
+      "Orders[ShipDate]": "2027-01-13",
+      "[Total]": 10,
+      "[Plan]": 0,
+      "[FEFO]": 0
+    },
+    {
+      "Orders[ShipDate]": "2027-01-14",
+      "[Total]": 6,
+      "[Plan]": 0,
+      "[FEFO]": 0
+    },
+    {
+      "Orders[ShipDate]": "2027-01-15",
+      "[Total]": 4,
+      "[Plan]": 0,
+      "[FEFO]": 0
+    },
+    {
+      "Orders[ShipDate]": "2027-01-16",
+      "[Total]": 2,
+      "[Plan]": 0,
+      "[FEFO]": 0
+    },
+    {
+      "Orders[ShipDate]": "2027-01-17",
+      "[Total]": 4,
+      "[Plan]": 0,
+      "[FEFO]": 0
+    },
+    {
+      "Orders[ShipDate]": "2027-01-18",
+      "[Total]": 4,
+      "[Plan]": 0,
+      "[FEFO]": 0
+    },
+    {
+      "Orders[ShipDate]": "2027-01-19",
+      "[Total]": 7,
+      "[Plan]": 0,
+      "[FEFO]": 0
+    },
+    {
+      "Orders[ShipDate]": "2027-01-20",
+      "[Total]": 1,
+      "[Plan]": 0,
+      "[FEFO]": 0
+    },
+    {
+      "Orders[ShipDate]": "2027-01-21",
+      "[Total]": 4,
+      "[Plan]": 0,
+      "[FEFO]": 0
+    },
+    {
+      "Orders[ShipDate]": "2027-01-22",
+      "[Total]": 6,
+      "[Plan]": 0,
+      "[FEFO]": 0
+    },
+    {
+      "Orders[ShipDate]": "2027-01-23",
+      "[Total]": 5,
+      "[Plan]": 0,
+      "[FEFO]": 0
+    },
+    {
+      "Orders[ShipDate]": "2027-01-24",
+      "[Total]": 4,
+      "[Plan]": 0,
+      "[FEFO]": 0
+    },
+    {
+      "Orders[ShipDate]": "2027-01-25",
+      "[Total]": 5,
+      "[Plan]": 0,
+      "[FEFO]": 0
+    }
+  ]
+}

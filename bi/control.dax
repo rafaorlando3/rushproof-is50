@@ -1,0 +1,10 @@
+// Run in DAX query view after Refresh. Expect 389, 131, 126, 123, 8, 3, 261, 251,
+// 11, 994, 1667, 39962.13, blank. The last three checks use separate populations.
+EVALUATE
+ROW(
+    "Orders", [Scope], "Plan", [Proposed], "FEFO", [Baseline], "Shared", [Shared],
+    "Added", [Gained], "Displaced", [Displaced],
+    "Plan baskets", [Plan baskets], "FEFO baskets", [FEFO baskets],
+    "Open before window", [Past due], "On time", [On time], "Inbound", [Inbound],
+    "Sales USD", [Order value], "Revenue", [Realized revenue]
+)
