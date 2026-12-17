@@ -514,7 +514,7 @@
     updateDraftControls(false, false);
     panel.hidden = true;
     panel.open = false;
-    element("comparison").open = false;
+    element("comparison").open = true;  // inside the receipt tool, the comparison is content: loads open
     if (shortcut) shortcut.hidden = true;
     if (payload?.editable_receipt_available !== true) return;
 
@@ -924,7 +924,7 @@
     showCopy(dispatch("impact-summary"), summary, {count: earlier});
     const details = impactPanel.querySelector(".editable-dispatch-details");
     details.hidden = !alternative.length && !fefo.length;
-    details.open = false;
+    details.open = !details.hidden;  // no nested fold inside the receipt result
     impactPanel.hidden = false;
   }
 

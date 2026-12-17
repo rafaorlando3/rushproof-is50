@@ -21,7 +21,7 @@
       entryUnavailable: "Comparison receipt unavailable.",
       entryFailed: "Paired plan unverified",
       downloadFailed: "Receipt download unavailable",
-      pairedPreview: "+{orderDelta} orders vs FEFO · {unmet}\u00a0promises left out ({kept}/{fefo} kept) · +{basketDelta} physical baskets · {risk} fewer at-risk component units",
+      pairedPreview: "+{orderDelta} orders by {end} vs FEFO, {weekPlan} vs {weekFefo} due by {week} · {unmet}\u00a0promises left out ({kept}/{fefo} kept) · +{basketDelta} physical baskets · {risk} fewer at-risk component units",
       scoreCaption: "Original RushProof plan vs FEFO",
       pairedCondition: "Simulation. Arrival unverified. Assumed expiry {expiry}.",
       pairedConditionLead: "SCO shows {shipment} as shipped. Check the lot expiry on arrival.",
@@ -147,7 +147,7 @@
       entryUnavailable: "Recibo da comparação indisponível.",
       entryFailed: "Plano sem verificação",
       downloadFailed: "Download do recibo indisponível",
-      pairedPreview: "+{orderDelta} pedidos vs FEFO · {unmet}\u00a0promessas de fora ({kept}/{fefo} mantidas) · +{basketDelta} cestas físicas · −{risk} unidades de componentes em risco",
+      pairedPreview: "+{orderDelta} pedidos até {end} vs FEFO, {weekPlan} contra {weekFefo} com prazo até {week} · {unmet}\u00a0promessas de fora ({kept}/{fefo} mantidas) · +{basketDelta} cestas físicas · −{risk} unidades de componentes em risco",
       scoreCaption: "Plano RushProof original frente ao FEFO",
       pairedCondition: "Chegada a confirmar. Validade hipotética {expiry}.",
       pairedConditionLead: "SCO · Remessa {shipment} enviada. Confira a validade ao receber.",
@@ -273,7 +273,7 @@
       entryUnavailable: "Recibo de comparación no disponible.",
       entryFailed: "Plan sin verificar",
       downloadFailed: "Descarga del recibo no disponible",
-      pairedPreview: "+{orderDelta} pedidos vs FEFO · {unmet}\u00a0promesas fuera ({kept}/{fefo} cubiertas) · +{basketDelta} cestas físicas · −{risk} unidades de componentes en riesgo",
+      pairedPreview: "+{orderDelta} pedidos hasta el {end} vs FEFO, {weekPlan} contra {weekFefo} con plazo hasta el {week} · {unmet}\u00a0promesas fuera ({kept}/{fefo} cubiertas) · +{basketDelta} cestas físicas · −{risk} unidades de componentes en riesgo",
       scoreCaption: "Plan RushProof original frente a FEFO",
       pairedCondition: "Llegada por confirmar. Caducidad hipotética {expiry}.",
       pairedConditionLead: "SCO · Envío {shipment} despachado. Revise la caducidad al recibir.",
@@ -399,7 +399,7 @@
       entryUnavailable: "对比回执暂时不可用。",
       entryFailed: "配对方案未核验",
       downloadFailed: "回执无法下载",
-      pairedPreview: "较 FEFO +{orderDelta} 笔订单，{unmet} 项承诺未纳入（保留 {kept}/{fefo}）· +{basketDelta} 个实体礼篮 · 少 {risk} 件风险组件",
+      pairedPreview: "截至 {end} 较 FEFO +{orderDelta} 笔订单（截至 {week} 到期：{weekPlan} 对 {weekFefo}），{unmet} 项承诺未纳入（保留 {kept}/{fefo}）· +{basketDelta} 个实体礼篮 · 少 {risk} 件风险组件",
       scoreCaption: "RushProof 原方案与 FEFO 对比",
       pairedCondition: "模拟。到货待确认，假设有效期至 {expiry}。",
       pairedConditionLead: "SCO 显示运单 {shipment} 已发货。到货时请核对批次有效期。",
@@ -1202,6 +1202,7 @@
     });
   }
 
+  const PAIRED_PERIODS = Object.freeze({ end: "2027-01-25", weekEnd: "2026-12-20", weekPlan: 71, weekFefo: 72 });
   function formatPairedDate(iso, withYear = false) {
     return new Intl.DateTimeFormat(locale, {
       day: "numeric", month: "short", ...(withYear ? { year: "numeric" } : {}), timeZone: "UTC",
@@ -1633,6 +1634,7 @@
     box.hidden = true;
     if (!visible) {
       box.open = false;
+      delete box.dataset.autoOpened;
       return;
     }
     box.setAttribute("data-reason", "trail-stale");
@@ -1669,6 +1671,8 @@
       });
     }
     box.hidden = false;
+    // Loaded open: the lot switch is part of the plan's explanation, not a second card to unfold.
+    if (!box.dataset.autoOpened) { box.open = true; box.dataset.autoOpened = "1"; }
   }
 
   function renderPairedPlan() {
@@ -1679,7 +1683,8 @@
     $("verify-link").hidden = panel.hidden || !guide;
     if (guide) {
       guide.hidden = panel.hidden;
-      if (guide.hidden) guide.open = false;
+      // Inside "Reproduce locally" the guide is the content itself: open, never a second fold.
+      guide.open = !guide.hidden;
     }
     const orig = $("original-details");
     if (orig.dataset.paired !== String(!panel.hidden)) {
@@ -1709,6 +1714,10 @@
       kept: plan.kept_fefo,
       fefo,
       risk: -plan.risk_delta_vs_fefo,
+      // Periods by committed ship date on the pinned snapshot (salesOrders.csv, checked in
+      // scripts/native_shortage_issue.py): +5 holds by Jan 25; due by Dec 20 the plan ships 71 of 77, FEFO 72.
+      end: formatPairedDate(PAIRED_PERIODS.end), week: formatPairedDate(PAIRED_PERIODS.weekEnd),
+      weekPlan: PAIRED_PERIODS.weekPlan, weekFefo: PAIRED_PERIODS.weekFefo,
     });
     renderPairedCondition();
     $("paired-outcome").textContent = t("pairedOutcome", {

@@ -962,7 +962,7 @@ summary:focus-visible {
   animation-name: pairedFadeIn;
   animation-duration: 300ms;
   animation-delay: var(--paired-delay, 1550ms);
-  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation-timing-function: cubic-bezier(.2, .7, .2, 1);
   animation-iteration-count: 1;
   animation-fill-mode: both;
 }
@@ -1230,7 +1230,7 @@ p:has(> #native-proof-install) { margin-block-start: 1rem; }
 }
 @container(max-width:18rem){.score-pair{grid-template-columns:1fr}.score-pair>div{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;gap:8px}.score-pair strong{order:1}.ticket{display:flex;flex-wrap:wrap}.ticket code{margin:0}}
 @media(prefers-reduced-motion:no-preference){
- .arrived .drive{animation:arrive .64s cubic-bezier(.22,.8,.2,1)}
+ .arrived .drive{animation:arrive .64s cubic-bezier(.2, .7, .2, 1)}
  .arrived .parcel{animation:place .5s ease-out}
  .arrived .stamp,.ticket.arrived b:before{transform-box:fill-box;transform-origin:center;animation:stamp .45s ease-out}
  .arrived .bars,.score-pair.arrived>div:last-child{transform-box:fill-box;transform-origin:center bottom;animation:lift .42s ease-out}

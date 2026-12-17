@@ -1224,11 +1224,17 @@
   // The receipt verifier above must remain usable on its own.
   if (!summary) return;
   let request = 0;
+  const WEEK = {
+    'en':'Due by Dec 20: 71 of 77 with RushProof, 72 with FEFO.',
+    'pt-BR':'Com prazo até 20 dez: 71 de 77 com RushProof, 72 com FEFO.',
+    'es':'Con plazo hasta el 20 dic: 71 de 77 con RushProof, 72 con FEFO.',
+    'zh-Hans':'截至 12月20日到期：RushProof 71/77，FEFO 72。',
+  };
   const labels = {
-    'pt-BR':['Comparação dos planos','pedidos a mais','promessas mantidas','entram','ficam de fora','Estas três promessas ficam de fora','Faltam','Se os prazos forem firmes, mantenha o FEFO e replaneje.','Estrita · Mais de 21 dias. {qty} un. de PART001 previstas. Validade de 13/01/2027 é hipótese.','Com as alocações fixas, faltam 9 unidades de PART004.','Baixar recibo do plano','Falha ao conferir os recibos.','Analisar os pedidos','Enviar até'],
-    'es':['Comparación de planes','pedidos más','promesas mantenidas','entran','quedan fuera','Estas tres promesas quedan fuera','Faltan','Si los plazos son firmes, conserve FEFO y vuelva a planificar.','Estricta · Más de 21 días. {qty} uds. de PART001 previstas. Caducidad hipotética del 13/01/2027.','Con las asignaciones fijas faltan 9 unidades de PART004.','Descargar comprobante','No se pudieron verificar los comprobantes.','Analizar pedidos','Enviar hasta'],
-    'zh-Hans':['方案比较','个额外订单','个承诺保留','个新增','个未覆盖','这三项承诺未覆盖','缺少','如果交期不可调整，请保留 FEFO 并重新规划。','严格规则要求剩余保质期超过 21 天。预计到货 {qty} 件 PART001，假设有效期至 2027 年 1 月 13 日。','分配固定时，PART004 还缺 9 件。','下载方案凭证','无法验证凭证。','分析订单','最迟发货'],
-    'en':['Compare plans','more orders','promises kept','added','left out','Three promises left out','Short by','If deadlines are firm, keep FEFO and replan.','Strict · Over 21 days. {qty} PART001 units expected. Assumed expiry 13 Jan 2027.','With allocations fixed, PART004 is short by 9 units.','Download plan receipt','Could not verify receipts.','Inspect orders','Ship by']
+    'pt-BR':['Comparação dos planos','pedidos a mais até 25 jan','promessas mantidas','entram','ficam de fora','Estas três promessas ficam de fora','Faltam','Se os prazos forem firmes, mantenha o FEFO e replaneje.','Estrita · Mais de 21 dias. {qty} un. de PART001 previstas. Validade de 13/01/2027 é hipótese.','Com as alocações fixas, faltam 9 unidades de PART004.','Baixar recibo do plano','Falha ao conferir os recibos.','Analisar os pedidos','Enviar até'],
+    'es':['Comparación de planes','pedidos más hasta el 25 ene','promesas mantenidas','entran','quedan fuera','Estas tres promesas quedan fuera','Faltan','Si los plazos son firmes, conserve FEFO y vuelva a planificar.','Estricta · Más de 21 días. {qty} uds. de PART001 previstas. Caducidad hipotética del 13/01/2027.','Con las asignaciones fijas faltan 9 unidades de PART004.','Descargar comprobante','No se pudieron verificar los comprobantes.','Analizar pedidos','Enviar hasta'],
+    'zh-Hans':['方案比较','个额外订单（截至 1月25日）','个承诺保留','个新增','个未覆盖','这三项承诺未覆盖','缺少','如果交期不可调整，请保留 FEFO 并重新规划。','严格规则要求剩余保质期超过 21 天。预计到货 {qty} 件 PART001，假设有效期至 2027 年 1 月 13 日。','分配固定时，PART004 还缺 9 件。','下载方案凭证','无法验证凭证。','分析订单','最迟发货'],
+    'en':['Compare plans','more orders by Jan 25','promises kept','added','left out','Three promises left out','Short by','If deadlines are firm, keep FEFO and replan.','Strict · Over 21 days. {qty} PART001 units expected. Assumed expiry 13 Jan 2027.','With allocations fixed, PART004 is short by 9 units.','Download plan receipt','Could not verify receipts.','Inspect orders','Ship by']
   };
   const observed=new WeakSet();
   const once=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
@@ -1299,6 +1305,8 @@
         const cell=element(row,'div','');element(cell,'strong',value);element(cell,'span',label);
       }
       element(summary,'p',kept+' '+t[2]+' · '+added+' '+t[3]+' · '+removed+' '+t[4],'reconciliation');
+      // Due by Dec 20 (committed ship date, pinned snapshot): RushProof 71 of 77, FEFO 72. The three left out are due that week.
+      element(summary,'p',(WEEK[lang]||WEEK.en),'reconciliation');
       element(summary,'h4',t[5]);
       const cards=element(summary,'div','','tickets');
       for(const g of GAP.items){

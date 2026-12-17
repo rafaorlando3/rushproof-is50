@@ -222,7 +222,7 @@
     }
 
     const key = c.quantity + "|" + c.expiry;
-    if (changes.dataset.orderCase !== key) changes.open = false;  // new case: collapse; same case: keep open state
+    if (changes.dataset.orderCase !== key) changes.open = true;  // new case: shown open (no nested click); same case: keep the reader's choice
     changes.dataset.orderCase = key;
     summary.textContent = copy.summary;
     clear();
@@ -375,6 +375,8 @@
     host.__stressShow = show;
     show();
     host.hidden = false;
+    // Inside the paired plan, this answer is read, not hunted for: it loads open once, the reader may still fold it.
+    if (!host.dataset.autoOpened) { host.open = true; host.dataset.autoOpened = "1"; }
     return true;
   };
 })();

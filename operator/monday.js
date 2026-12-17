@@ -1305,7 +1305,8 @@
     const union = supplierOrderUnion(draft);
     const banner = union === null ? dmsg("ordersUnknown") : dmsg("ordersBanner", { count: formatNum(union) });
     draftCopyGen += 1;
-    if (els.draftReview) els.draftReview.open = false;
+    // Shown open with the draft: the facts are what Sam checks before sending (no second fold).
+    if (els.draftReview) els.draftReview.open = true;
     if (els.draftReviewLabel) els.draftReviewLabel.textContent = dmsg("reviewLabel", { count: formatNum(draft.items.length) });
     draftRecipient = draft.supplier_name || draft.supplier_id;
     els.draftOrigin.replaceChildren(

@@ -84,7 +84,7 @@
       expiryUseButton.hidden = true;
       showCopy(expiryUseButton, "");
     }
-    if (detailsPanel) detailsPanel.open = false;
+    if (detailsPanel) detailsPanel.open = true;  // assumptions shown with the joint result, no nested fold
     result.hidden = true;
     assumptions.replaceChildren();
     expiryRecovery.hidden = true;
