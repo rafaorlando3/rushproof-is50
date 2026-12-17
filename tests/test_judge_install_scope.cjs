@@ -150,7 +150,8 @@ function nativeProofSection() {
 
 test("static English fallback states what v1.1.0 installs, with one link and the same URL", () => {
   const section = nativeProofSection();
-  assert.equal((section.match(/<a\b/g) || []).length, 1, "native-proof keeps a single link");
+  assert.equal((section.match(/<a\b[^>]*\bhref\s*=/gi) || []).length, 1, "only the installer has a static destination");
+  assert.match(section, /<a id="saved-to-orders" hidden><\/a>/, "the browser shortcut is inert until verified");
   assert.equal((indexSource.match(/id="native-proof-install"/g) || []).length, 1);
   const m = section.match(/<a id="native-proof-install" href="([^"]+)">([^<]+)<\/a>/);
   assert.ok(m, "install link keeps its id, href and plain text");

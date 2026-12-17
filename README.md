@@ -1,10 +1,10 @@
 # RushProof · What can Sam ship?
 
-**Sam’s Monday in SCO** · Check supplier punctuality, pick the next eligible lot, investigate a humidity alert and verify the warehouse dashboard.
+**Sam’s Monday in SCO** · Suppliers delivered 994 of 1,667 shipments on time. Switch PART004 lots on Dec 14. Check indoor humidity after the outdoor alert. The dashboard shows one open alert.
 
-[Open the saved SCO run without signing in](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=fffa5f358699#native-proof) and select **Show 4 results**. Open any result to see why.
+[Open the saved SCO run without signing in](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=e233fa29f201#native-proof) and select **Show 4 results**. Choose **Compare plan · 3 promises left out** to stay in the browser. If any of those promises is firm, keep FEFO and replan.
 
-[Compare orders when stock runs short](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=fffa5f358699#paired-plan) · [Paired plan · 66 s](https://youtu.be/5Daqf0q-K04) · [Install with Docker](#start-rushproof)
+[Compare orders when stock runs short](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=e233fa29f201#paired-plan) · [Paired plan · 66 s](https://youtu.be/5Daqf0q-K04) · [Install with Docker](#start-rushproof)
 
 **Strict (>21 days)** · With the same stock and shipment, the paired plan fills **131 orders vs 126 FEFO** out of 389. **Five more orders, but three FEFO promises due Dec 17–19 drop out.** It keeps 123/126 FEFO promises and adds eight. The 123 include all 96 orders protected in this simulation. This simulation assumes PART001 expires **Jan 13, 2027**. SCO has no confirmed date. Check the label on arrival.
 
@@ -59,7 +59,7 @@ See [the expected checksum and troubleshooting](docs/judge-online.md#recount-ord
 
 ## Start RushProof
 
-[**Open demo (no login)**](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=fffa5f358699#paired-plan)
+[**Open demo (no login)**](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=e233fa29f201#paired-plan)
 
 [See the three steps](#verify-the-result-in-three-steps).
 
@@ -259,7 +259,7 @@ The uncapped window displaces three orders for a further 15-unit reduction in th
 | Embedded Python | [Run the next lot check in IRIS](sco/christmas-eve.md) · Compare the Python decision with the native selector in the same SC namespace. | + |
 | Docker Container Usage | [Compose](compose.yaml) · [Dockerfile](Dockerfile). Run `docker compose up --build` in the project folder. Open the URL printed after **Reviewer demo at** and select **Start guided case** to see why the order is on hold. | + |
 | IPM Package Deployment |  |  |
-| Online Demo | [Open Sam’s case](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=fffa5f358699#paired-plan) · working replay demo of a captured SCO run, no login. Select **Strict**, **Compare paired plan · 131**, then **Verify published evidence**. Use Docker for native SCO. | + |
+| Online Demo | [Open Sam’s case](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=e233fa29f201#paired-plan) · working replay demo of a captured SCO run, no login. Select **Strict**, **Compare paired plan · 131**, then **Verify published evidence**. Use Docker for native SCO. | + |
 | Implement an InterSystems Community Idea | [DPI-I-767](https://ideas.intersystems.com/ideas/DPI-I-767) · Docker only. [Compare two dispatch dates](#reviewer-demo-with-native-lot-lookup). After Compose reports ready, open `http://127.0.0.1:8762/docs`. On Dec 14 the first lot fails Strict at exactly 21 days. Its replacement has 31 days left. | + |
 | Find a Bug in Supply Chain Orchestrator |  |  |
 | Complete the Survey |  |  |

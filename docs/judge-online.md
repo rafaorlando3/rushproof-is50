@@ -1,10 +1,10 @@
 # Online reviewer case
 
-**Sam’s Monday in SCO** · Check supplier punctuality, pick the next eligible lot, investigate a humidity alert and verify the warehouse dashboard.
+**Sam’s Monday in SCO** · Suppliers delivered 994 of 1,667 shipments on time. Switch PART004 lots on Dec 14. Check indoor humidity after the outdoor alert. The dashboard shows one open alert.
 
-[Open the saved SCO run without signing in](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=fffa5f358699#native-proof) and select **Show 4 results**. Open any result to see why.
+[Open the saved SCO run without signing in](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=e233fa29f201#native-proof) and select **Show 4 results**. Choose **Compare plan · 3 promises left out** to stay in the browser. If any of those promises is firm, keep FEFO and replan.
 
-[Open the guided comparison](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=fffa5f358699#paired-plan). The browser compares two simulated plans from a verified InterSystems SCO snapshot. It has two shelf-life policies and a download for the active receipt. The app keeps the 96 orders already covered by the initial plan in both comparisons. Their lot allocations can differ by policy.
+[Open the guided comparison](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=e233fa29f201#paired-plan). The browser compares two simulated plans from a verified InterSystems SCO snapshot. It has two shelf-life policies and a download for the active receipt. The app keeps the 96 orders already covered by the initial plan in both comparisons. Their lot allocations can differ by policy.
 
 | Eligibility measured at the promised ship date | Original RushProof plan (complete orders) | FEFO (complete orders) | Original plan minus FEFO component units at risk |
 | --- | ---: | ---: | ---: |
@@ -13,7 +13,7 @@
 
 With the published rule, five orders only FEFO covers are due before the first order covered only by RushProof. With equality allowed, both plans tie at 144 complete orders, and eight orders fall into that category despite the tie in volume. The demo lists both sets by promised ship date. Stock and the shipment stay in simulation, with no dispatch.
 
-The scorecards show the original RushProof plan. The **389 open orders** contain **787 physical baskets**. Orders and baskets are counted separately in this checkout. The [online replay](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=fffa5f358699#paired-plan) may show older controls until the same build is online.
+The scorecards show the original RushProof plan. The **389 open orders** contain **787 physical baskets**. Orders and baskets are counted separately in this checkout. The [online replay](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=e233fa29f201#paired-plan) may show older controls until the same build is online.
 
 ## Check the three earlier promises before choosing 131 orders
 

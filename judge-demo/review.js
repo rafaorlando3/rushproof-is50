@@ -16,6 +16,7 @@
       expiryJump: "Compare possible expiry dates",
       pairedHeading: "Compare paired plan · {orders} orders",
       entryCompare: "Compare paired plan",
+      savedOrders: "Compare plan · {count} promises left out",
       entryWait: "Checking paired plan…",
       entryFailed: "Paired plan unverified",
       downloadFailed: "Receipt download unavailable",
@@ -140,6 +141,7 @@
       expiryJump: "Comparar validades possíveis",
       pairedHeading: "Comparar plano pareado · {orders} pedidos",
       entryCompare: "Comparar plano pareado",
+      savedOrders: "Comparar plano · {count} promessas de fora",
       entryWait: "Conferindo o plano…",
       entryFailed: "Plano sem verificação",
       downloadFailed: "Download do recibo indisponível",
@@ -264,6 +266,7 @@
       expiryJump: "Comparar posibles vencimientos",
       pairedHeading: "Comparar plan pareado · {orders} pedidos",
       entryCompare: "Comparar plan pareado",
+      savedOrders: "Comparar plan · {count} promesas excluidas",
       entryWait: "Comprobando el plan…",
       entryFailed: "Plan sin verificar",
       downloadFailed: "Descarga del recibo no disponible",
@@ -388,6 +391,7 @@
       expiryJump: "比较有效期假设",
       pairedHeading: "比较配对方案 · {orders} 笔订单齐套",
       entryCompare: "比较配对方案",
+      savedOrders: "比较方案 · 未保留 {count} 个承诺",
       entryWait: "正在核验配对方案…",
       entryFailed: "配对方案未核验",
       downloadFailed: "回执无法下载",
@@ -851,7 +855,25 @@
   let scoReading = null;
   let scoState = "idle";
 
+  // The saved checks and the paired plan finish independently.
+  function renderSavedOrders() {
+    const link = $("saved-to-orders");
+    if (!link) return;
+    link.hidden = scoState !== "ready" || activePolicyId !== "strict" ||
+      !pairedPlan || $("paired-plan").hidden;
+    if (link.hidden) {
+      link.removeAttribute("href");
+      link.textContent = "";
+      return;
+    }
+    link.textContent = t("savedOrders", {
+      count: pairedPlan.fefo_orders - pairedPlan.alternative.kept_fefo,
+    });
+    link.setAttribute("href", "#paired-plan");
+  }
+
   function renderSavedChecks() {
+    renderSavedOrders();
     const button = $("sco-read");
     if (!button) return;
     const ready = scoState === "ready";
@@ -1623,6 +1645,7 @@
       if (guide.hidden) guide.open = false;
     }
     renderPlanEntry(panel);
+    renderSavedOrders();
     renderLotSwitch(!panel.hidden);
     if (panel.hidden) {
       stopPairedMotion();
@@ -1885,8 +1908,8 @@
 
   // Keep native fragment history and modified clicks. Only a deliberate
   // activation of the shortcut opens the plan, never an incoming deep link.
-  const pairedJump = $("paired-jump");
-  pairedJump?.addEventListener("click", event => {
+  function openPairedPlan(event) {
+    const pairedJump = event.currentTarget || $("paired-jump");
     if (!event.isTrusted || event.defaultPrevented || event.button !== 0 ||
         event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ||
         pairedJump.getAttribute("href") !== "#paired-plan") return;
@@ -1901,7 +1924,9 @@
       pairedPanel.open = true;
       summary.focus({ preventScroll: true });
     });
-  });
+  }
+  $("paired-jump")?.addEventListener("click", openPairedPlan);
+  $("saved-to-orders")?.addEventListener("click", openPairedPlan);
 
   // The browser cannot reach a hidden fragment before its receipt arrives.
   // Only handle a fresh visit. Input or restored position takes precedence.

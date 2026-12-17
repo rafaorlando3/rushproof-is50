@@ -1032,6 +1032,30 @@ summary:focus-visible {
 #sco-read { min-height: 44px; max-width: 100%; white-space: normal; }
 #sco-message { color: var(--muted); font-size: .925rem; line-height: 1.5; }
 #sco-message:empty { display: none; }
+#saved-to-orders:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  min-height: 44px;
+  padding: .6rem .85rem;
+  margin-block: .85rem;
+  border-radius: var(--radius);
+  color: var(--on-accent);
+  background: var(--accent);
+  font-weight: 700;
+  text-decoration: none;
+}
+#saved-to-orders:hover { background: var(--accent-strong); }
+#saved-to-orders:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+#saved-to-orders::after {
+  content: "";
+  flex: 0 0 .43rem;
+  height: .43rem;
+  border-top: 2px solid;
+  border-right: 2px solid;
+  transform: rotate(-45deg);
+}
 #sco-results { list-style: none; padding: 0; margin: .85rem 0; border: 1px solid var(--border); border-radius: var(--radius); }
 #sco-results li + li { border-top: 1px solid var(--border); }
 #sco-results summary {
