@@ -268,9 +268,9 @@ function jointFixture() {
   return { data: { joint_receipt_option: lead, scenario: reference }, source };
 }
 
-function bootJointEditor(fetchHandler, fixture = jointFixture()) {
+function bootJointEditor(fetchHandler, fixture = jointFixture(), extras = {}) {
   return bootEditorModule("editable-joint-receipt",
-    (sandbox) => sandbox.JointReceipt.load(fixture.data, fixture.source), fetchHandler);
+    (sandbox) => sandbox.JointReceipt.load(fixture.data, fixture.source), fetchHandler, undefined, extras);
 }
 
 test("expiry on or before arrival is explained and focused without a request", async () => {
@@ -403,7 +403,7 @@ test("editing while pending drops both late failure and late success", async () 
   }
 });
 
-async function rehearseShortage(mutate = () => {}) {
+async function rehearseShortage(mutate = () => {}, extras = {}) {
   const fixture = jointFixture();
   const editor = bootJointEditor((_route, options) => {
     const input = JSON.parse(options.body);
@@ -435,7 +435,7 @@ async function rehearseShortage(mutate = () => {}) {
     };
     mutate(payload);
     return { ok: true, status: 200, json: async () => payload };
-  }, fixture);
+  }, fixture, extras);
   editor.field("second-quantity").value = "2";
   editor.field("second-expiry").value = "2027-01-07";
   await editor.submit();
@@ -2153,4 +2153,52 @@ test("a late dispatch digest cannot restore a stale summary after editing", asyn
   await checking;
   assert.equal(editor.field("result").hidden, true);
   assert.equal(editor.field("download").hidden, true);
+});
+
+test("a divergent joint receipt hash blocks the result, handoff and download", async () => {
+  let seen = null;
+  const editor = await rehearseShortage(() => {}, {
+    crypto: {subtle: {}},
+    matchesDigest: async (body, hash) => {
+      seen = {body, hash};
+      return false;
+    },
+  });
+  assert.equal(seen.hash, "d".repeat(64));
+  assert.equal(Object.hasOwn(seen.body, "receipt_sha256"), false);
+  assert.match(editor.field("status-detail").textContent, /The rehearsal could not be verified for this case/);
+  assert.equal(editor.field("expiry-recovery").hidden, true);
+  assert.equal(editor.field("handoff").hidden, true);
+  assert.equal(editor.field("download").hidden, true);
+});
+
+test("joint receipts cannot proceed with Web Crypto but no definite digest match", async () => {
+  for (const matchesDigest of [undefined, async () => null, async () => { throw new TypeError("digest failed"); }]) {
+    const editor = await rehearseShortage(undefined, { crypto: { subtle: {} }, matchesDigest });
+    assert.equal(editor.field("result").hidden, true);
+    assert.equal(editor.field("status-hold").hidden, false);
+    assert.equal(editor.field("download").hidden, true);
+    assert.match(editor.field("status-detail").textContent, /could not be verified/);
+  }
+});
+
+test("a joint receipt check finishing after an edit cannot restore the earlier result", async () => {
+  const editor = await rehearseShortage(undefined, { crypto: { subtle: {} }, matchesDigest: async () => true });
+  assert.equal(editor.field("download").hidden, false);
+  let release, started;
+  const ready = new Promise(resolve => { started = resolve; });
+  editor.sandbox.RecoveryQuantity.matchesDigest = () => new Promise(resolve => {
+    release = resolve;
+    started();
+  });
+  const pending = editor.submit();
+  await Promise.race([ready, pending.then(() => assert.fail("submit finished without a digest check"))]);
+  assert.equal(editor.field("download").hidden, true);
+  editor.field("second-quantity").value = "3";
+  editor.edit();
+  release(true);
+  await pending;
+  assert.equal(editor.field("result").hidden, true);
+  assert.equal(editor.field("download").hidden, true);
+  assert.equal(editor.field("handoff").hidden, true);
 });

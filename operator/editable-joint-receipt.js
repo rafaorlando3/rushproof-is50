@@ -359,6 +359,22 @@
         throw new Error("This rehearsal is unavailable. Try again.");
       }
       const evidence = inspect(data, submitted, basis);
+      // The server hashes the whole joint record except its own fingerprint.
+      // Check consistency before showing guidance or offering either export.
+      if (globalThis.crypto?.subtle) {
+        const {receipt_sha256: hash, ...body} = data;
+        const matchesDigest = globalThis.RecoveryQuantity?.matchesDigest;
+        let verified = false;
+        if (typeof matchesDigest === "function") {
+          try {
+            verified = await matchesDigest(body, hash, globalThis.crypto);
+          } catch {
+            verified = false;
+          }
+        }
+        if (pending !== operation) return;
+        if (verified !== true) throw new Error("The rehearsal could not be verified for this case.");
+      }
       const complete = evidence.status === "cohort_complete";
       const orderCount = evidence.cohort_order_ids.length;
       renderAssumptions(data);
