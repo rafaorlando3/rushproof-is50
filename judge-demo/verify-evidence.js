@@ -1210,13 +1210,33 @@
   const anchor=document.getElementById('saved-to-orders');
   const panel=document.getElementById('paired-plan');
   const download=document.getElementById('paired-download');
-  async function readReceipt(path,hex){
-    const r=await fetch('./receipts/'+path+'.json',{cache:'no-store'});
+  async function readReceipt(url,hex){
+    const r=await fetch(url,{cache:'no-store'});
     if(!r.ok)throw Error('receipt absent');
-    const raw=await r.arrayBuffer();
+    return decodeReceipt(r,hex);
+  }
+  async function decodeReceipt(source,hex){
+    const raw=await source.arrayBuffer();
     const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',raw)),b=>b.toString(16).padStart(2,'0')).join('');
     if(digest!==hex)throw Error('receipt mismatch');
     return JSON.parse(new TextDecoder().decode(raw));
+  }
+  // Only the automatic summary shares the verified download. The manual
+  // verifier still reads the published files independently on request.
+  let summaryRead;
+  function readSummary(url) {
+    const source = download.receiptSource;
+    if (!source || source.url !== url || !url.startsWith("blob:")) throw Error("receipt not bound");
+    if (summaryRead?.url === url) return summaryRead.promise;
+    const promise = Promise.all([
+      readReceipt("./receipts/strict.json", "096f5a22e416740a5c865a6578e468a814ff56b5d1b770e8c25506f166c24fd8"),
+      decodeReceipt(source.blob, "36e5f21192a9b6f3f89777fba04232ea284f73bae25289e7537c8bfea3f04e18"),
+    ]);
+    summaryRead = { url, promise };
+    promise.catch(() => {
+      if (summaryRead?.promise === promise) summaryRead = null;
+    });
+    return promise;
   }
   async function updateResult(){
     const epoch=++request;
@@ -1228,8 +1248,9 @@
     list.querySelectorAll('li').forEach(watch);
     if(panel.hidden||anchor.hidden)return;
     try{
-      const [s,p]=await Promise.all([readReceipt('strict','096f5a22e416740a5c865a6578e468a814ff56b5d1b770e8c25506f166c24fd8'),readReceipt('paired-promises','36e5f21192a9b6f3f89777fba04232ea284f73bae25289e7537c8bfea3f04e18')]);
-      if(epoch!==request)return;
+      const url = download.href;
+      const [s,p] = await readSummary(url);
+      if (epoch !== request || download.href !== url) return;
       const res=reconcileStrictCheck(s,p);
       if(!res.ok||!gapBound(s,p,res.exceptions)||!download.href)throw Error('different scenario');
       const {kept,added,removed}=res.result;

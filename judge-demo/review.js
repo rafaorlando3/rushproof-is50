@@ -18,6 +18,7 @@
       entryCompare: "Compare paired plan",
       savedOrders: "Compare plan · {count} promises left out",
       entryWait: "Checking paired plan…",
+      entryUnavailable: "Comparison receipt unavailable.",
       entryFailed: "Paired plan unverified",
       downloadFailed: "Receipt download unavailable",
       pairedPreview: "+{orderDelta} orders vs FEFO · {unmet}\u00a0promises left out ({kept}/{fefo} kept) · +{basketDelta} physical baskets · {risk} fewer at-risk component units",
@@ -143,6 +144,7 @@
       entryCompare: "Comparar plano pareado",
       savedOrders: "Comparar plano · {count} promessas de fora",
       entryWait: "Conferindo o plano…",
+      entryUnavailable: "Recibo da comparação indisponível.",
       entryFailed: "Plano sem verificação",
       downloadFailed: "Download do recibo indisponível",
       pairedPreview: "+{orderDelta} pedidos vs FEFO · {unmet}\u00a0promessas de fora ({kept}/{fefo} mantidas) · +{basketDelta} cestas físicas · −{risk} unidades de componentes em risco",
@@ -268,6 +270,7 @@
       entryCompare: "Comparar plan pareado",
       savedOrders: "Comparar plan · {count} promesas excluidas",
       entryWait: "Comprobando el plan…",
+      entryUnavailable: "Recibo de comparación no disponible.",
       entryFailed: "Plan sin verificar",
       downloadFailed: "Descarga del recibo no disponible",
       pairedPreview: "+{orderDelta} pedidos vs FEFO · {unmet}\u00a0promesas fuera ({kept}/{fefo} cubiertas) · +{basketDelta} cestas físicas · −{risk} unidades de componentes en riesgo",
@@ -393,6 +396,7 @@
       entryCompare: "比较配对方案",
       savedOrders: "比较方案 · 未保留 {count} 个承诺",
       entryWait: "正在核验配对方案…",
+      entryUnavailable: "对比回执暂时不可用。",
       entryFailed: "配对方案未核验",
       downloadFailed: "回执无法下载",
       pairedPreview: "较 FEFO +{orderDelta} 笔订单，{unmet} 项承诺未纳入（保留 {kept}/{fefo}）· +{basketDelta} 个实体礼篮 · 少 {risk} 件风险组件",
@@ -529,7 +533,7 @@
   let activePolicyId = "strict";
   let pairedPlan = null;
   let pairedPending = true;
-  let downloadFailed = false;
+  let receiptReason = null;
   let pairedReceiptUrl = null;
   let pairedLanesActivation = null;
   let pairedMotionRuns = 0;
@@ -1586,12 +1590,38 @@
     const ready = !entry.hidden && !panel.hidden && !!pairedPlan;
     if (ready) jump.setAttribute("href", "#paired-plan");
     else jump.removeAttribute("href");
-    const shown = ready ? "paired-jump" : pairedPending ? "paired-wait" : "paired-failed";
-    for (const [id, key] of [["paired-jump","entryCompare"],["paired-wait","entryWait"],["paired-failed",downloadFailed ? "downloadFailed" : "entryFailed"]]) {
+    // Keep the retry button in the tab order while its own request is pending.
+    const retry = $("paired-retry");
+    const problem = !entry.hidden && !ready && !!receiptReason;
+    const canRetry = problem && receiptReason === "unavailable";
+    const transferFocus = !entry.hidden && retry && document.activeElement === retry && !canRetry;
+    const shown = ready ? "paired-jump" : problem ? "paired-failed" : "paired-wait";
+    const failedKey = receiptReason === "download" ? "downloadFailed" :
+      canRetry ? (pairedPending ? "entryWait" : "entryUnavailable") : "entryFailed";
+    const notice = $("paired-failed");
+    if (problem) {
+      entry.setAttribute("data-problem", receiptReason);
+      notice.setAttribute("data-reason", receiptReason);
+    } else {
+      entry.removeAttribute("data-problem");
+      notice.removeAttribute("data-reason");
+    }
+    for (const [id, key] of [["paired-jump","entryCompare"],["paired-wait","entryWait"],["paired-failed",failedKey]]) {
       const node = $(id);
       node.textContent = t(key);
       node.hidden = id !== shown;
       node.setAttribute("data-current", String(id === shown));
+    }
+    if (retry) {
+      retry.hidden = !canRetry;
+      retry.textContent = t("retryBtn");
+      retry.setAttribute("aria-disabled", String(pairedPending));
+    }
+    if (transferFocus) {
+      if (ready) {
+        const control = jump.getClientRects?.().length ? jump : $("paired-heading");
+        control.focus();
+      } else if (problem) notice.focus();
     }
   }
 
@@ -1715,6 +1745,8 @@
   }
 
   async function loadPairedPlan(data) {
+    // A failed transfer may be retried. Rejected bytes must stay blocked.
+    let failure = "unavailable";
     try {
       const response = await fetch("./receipts/paired-promises.json", {
         cache: "no-store", credentials: "omit", redirect: "error",
@@ -1722,6 +1754,7 @@
       if (!response.ok) return;
       const pairedBytes = await response.arrayBuffer();
       // Unverifiable or different bytes keep the original receipt alone.
+      failure = "unverified";
       if (await sha256Hex(pairedBytes) !== PAIRED_RECEIPT_SHA256) return;
       const candidate = JSON.parse(new TextDecoder().decode(pairedBytes));
       const reference = data.policies.find(({ id }) => id === "strict");
@@ -1756,12 +1789,16 @@
       // Bind both links to the exact verified bytes. Fetching again at click time
       // can save a different revision during a deployment. Provenance copies this URL.
       try {
-        pairedReceiptUrl = URL.createObjectURL(new Blob([pairedBytes], { type: "application/json" }));
+        const blob = new Blob([pairedBytes], { type: "application/json" });
+        pairedReceiptUrl = URL.createObjectURL(blob);
+        // The summary can hash this same immutable Blob even under connect-src 'self'.
+        $("paired-download").receiptSource = Object.freeze({ url: pairedReceiptUrl, blob });
         $("paired-download").setAttribute("href", pairedReceiptUrl);
       } catch {
-        downloadFailed = true;
+        failure = "download";
         return;
       }
+      receiptReason = null;
       pairedPlan = candidate;
       pairedPanel.removeAttribute("data-replay");
       pairedPanel.setAttribute("data-plan-sha", PAIRED_RECEIPT_SHA256);
@@ -1774,11 +1811,19 @@
       // The reference case remains available if its optional comparison cannot load.
     } finally {
       if (caseData === data) {
+        if (!pairedPlan) receiptReason = failure;
         pairedPending = false;
         renderPlanEntry($("paired-plan"));
       }
     }
   }
+
+  $("paired-retry")?.addEventListener("click", () => {
+    if (pairedPending || receiptReason !== "unavailable" || !caseData || activePolicyId !== "strict") return;
+    pairedPending = true;
+    renderPlanEntry(pairedPanel);
+    void loadPairedPlan(caseData);
+  });
 
   function renderCase() {
     if (!caseData) return;
@@ -2092,9 +2137,10 @@
     // The browser releases it on document destruction. A retry replaces it here.
     if (pairedReceiptUrl) URL.revokeObjectURL(pairedReceiptUrl);
     pairedReceiptUrl = null;
+    delete $("paired-download").receiptSource;
     $("paired-download").removeAttribute("href");
     pairedPending = true;
-    downloadFailed = false;
+    receiptReason = null;
     pairedPlan = null;
     pairedPanel.removeAttribute("data-plan-sha");
     pairedPanel.removeAttribute("data-replay");

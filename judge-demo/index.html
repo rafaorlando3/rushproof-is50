@@ -62,7 +62,8 @@
           <div id="plan-entry" hidden>
             <a id="paired-jump" class="btn-secondary"></a>
             <span id="paired-wait"></span>
-            <span id="paired-failed"></span>
+            <span id="paired-failed" tabindex="-1"></span>
+            <button id="paired-retry" class="btn btn-primary" type="button" aria-describedby="paired-failed" hidden></button>
           </div>
           <p id="score-caption" class="score-caption" hidden></p>
           <div class="score-grid" role="group" aria-labelledby="score-caption">

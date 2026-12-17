@@ -94,6 +94,7 @@ async function bootJudgeDemo(lang = "en", options = {}) {
     if (!fs.existsSync(full)) return { ok: false, status: 404 };
     let raw = fs.readFileSync(full);
     if (options.response) raw = await options.response(rel, raw);
+    if (Number.isInteger(raw?.status)) return { ok: false, status: raw.status };
 
     if (rel === "case.json" && options.editPolicy) {
       const data = JSON.parse(raw);
@@ -884,4 +885,122 @@ test("no unverified network link remains if the receipt cannot be saved", async 
   assert.equal(demo.el("paired-download").getAttribute("href"), null);
   assert.equal(demo.el("paired-plan").hidden, true);
   assert.ok(!demo.el("provenance-list").children.some(row => row.dataset.plan === "paired"));
+});
+
+// Receipt-only errors must not reset the verified case or reuse an unverified link.
+const receiptFile = "receipts/paired-promises.json";
+async function receiptFixture(plan) {
+  const calls = { receipt: 0, case: 0 };
+  const demo = await bootJudgeDemo("en", { response: async (file, bytes) => {
+    if (file === "case.json") calls.case++;
+    if (file !== receiptFile) return bytes;
+    const step = plan[Math.min(calls.receipt++, plan.length - 1)];
+    if (typeof step === "function") return step(bytes);
+    if (step === "503") return { status: 503 };
+    if (step === "reject") throw new TypeError("network");
+    if (step === "tamper") return Buffer.concat([bytes, Buffer.from(" ")]);
+    return bytes;
+  }});
+  const failure = demo.el("paired-failed");
+  await until(() => failure.getAttribute("data-current") === "true", "receipt failure");
+  assert.equal(demo.el("demo-app").hidden, false);
+  assert.equal(demo.el("status-card").hidden, true);
+  assert.equal(demo.el("paired-jump").getAttribute("href"), null);
+  assert.equal(demo.el("paired-download").getAttribute("href"), null);
+  assert.equal(demo.el("paired-plan").hidden, true);
+  const retry = demo.el("paired-retry");
+  return { demo, calls, failure, retry, reason: () => failure.getAttribute("data-reason") };
+}
+
+test("receipt only: 503 and rejected bytes explain different failures in every locale", async () => {
+  const a = await receiptFixture(["503"]), b = await receiptFixture(["tamper"]);
+  for (const { code } of LANGUAGES) {
+    a.demo.setLanguage(code);
+    b.demo.setLanguage(code);
+    assert.equal(a.reason(), "unavailable");
+    assert.equal(b.reason(), "unverified");
+    assert.ok(a.failure.textContent && b.failure.textContent && a.retry.textContent);
+    assert.notEqual(a.failure.textContent, b.failure.textContent);
+    assert.equal(a.retry.hidden, false);
+    assert.equal(b.retry.hidden, true);
+  }
+  b.retry.dispatch("click");
+  assert.equal(b.calls.receipt, 1);
+});
+
+test("receipt only: a network rejection offers a retry", async () => {
+  const { retry, reason } = await receiptFixture(["reject"]);
+  assert.equal(reason(), "unavailable");
+  assert.equal(retry.hidden, false);
+});
+
+test("receipt only: a verified retry restores the comparator without a second case", async () => {
+  const { demo, calls, retry } = await receiptFixture(["503", "ok"]);
+  retry.dispatch("click");
+  await until(() => demo.el("paired-jump").getAttribute("href") === "#paired-plan", "verified retry");
+  assert.deepEqual(calls, { receipt: 2, case: 1 });
+  assert.equal(demo.el("paired-plan").hidden, false);
+  assert.equal(retry.hidden, true);
+  assert.match(demo.el("paired-download").getAttribute("href"), /^blob:/);
+  clickPolicy(demo, "inclusive");
+  assert.equal(demo.el("paired-jump").getAttribute("href"), null);
+  clickPolicy(demo, "strict");
+  assert.equal(demo.el("paired-jump").getAttribute("href"), "#paired-plan");
+});
+
+test("receipt only: a retry cannot accept modified bytes", async () => {
+  const { demo, reason, retry } = await receiptFixture(["503", "tamper"]);
+  retry.dispatch("click");
+  await until(() => reason() === "unverified", "integrity refusal", 1000);
+  assert.equal(retry.hidden, true);
+  assert.equal(demo.el("paired-download").getAttribute("href"), null);
+  assert.equal(demo.el("paired-plan").hidden, true);
+});
+
+test("receipt only: retain focus and ignore duplicate retry while checking", async () => {
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  const { calls, retry } = await receiptFixture(["503", async bytes => { await gate; return bytes; }]);
+  retry.focus();
+  retry.dispatch("click");
+  retry.dispatch("click");
+  assert.equal(retry.hidden, false);
+  assert.equal(retry.getAttribute("aria-disabled"), "true");
+  assert.equal(calls.receipt, 2);
+  release();
+  await until(() => retry.hidden, "verified and hidden");
+});
+
+test("receipt only: switching policy during retry does not force Strict or steal focus", async () => {
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  const { demo, calls, retry } = await receiptFixture(["503", async bytes => { await gate; return bytes; }]);
+  retry.dispatch("click");
+  clickPolicy(demo, "inclusive");
+  release();
+  await until(() => demo.el("paired-download").getAttribute("href"), "verified receipt stored");
+  assert.equal(demo.el("paired-plan").hidden, true);
+  assert.equal(demo.el("plan-entry").hidden, true);
+  assert.equal(calls.case, 1);
+  clickPolicy(demo, "strict");
+  assert.equal(demo.el("paired-plan").hidden, false);
+});
+
+test("receipt only: keyboard focus follows the result only if retry still owns it", async () => {
+  for (const [step, target] of [["ok", "paired-heading"], ["tamper", "paired-failed"], ["503", "paired-retry"]]) {
+    const { demo, retry } = await receiptFixture(["503", step]);
+    retry.focus();
+    retry.dispatch("click");
+    await until(() => retry.getAttribute("aria-disabled") === "false", step);
+    assert.equal(focusState.active, demo.el(target), step);
+  }
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  const { demo, retry } = await receiptFixture(["503", async bytes => { await gate; return bytes; }]);
+  retry.focus();
+  retry.dispatch("click");
+  demo.el("lang-select").focus();
+  release();
+  await until(() => demo.el("paired-jump").getAttribute("href") === "#paired-plan", "ready");
+  assert.equal(focusState.active, demo.el("lang-select"));
 });
