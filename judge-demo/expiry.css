@@ -149,6 +149,9 @@
 }
 
 .exp-receipt-link {
+  font-family: inherit;
+  line-height: inherit;
+  cursor: pointer;
   max-width: 100%;
   min-height: 44px;
   padding: 8px 14px;
@@ -163,6 +166,14 @@
   align-items: center;
   justify-content: center;
 }
+
+.exp-save-status:empty { display: none; }
+.exp-save-status {
+  flex-basis: 100%;
+  color: var(--muted);
+  margin: 0;
+}
+.exp-receipt-link[aria-busy="true"] { cursor: wait; }
 
 .exp-receipt-link:hover {
   border-color: var(--accent, #1d5b4c);

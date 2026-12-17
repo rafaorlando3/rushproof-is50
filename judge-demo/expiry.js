@@ -12,6 +12,7 @@
       sub: "{sku} · {units} units due {eta}. Strict only, over 21 days at dispatch. FEFO is recalculated for each date. Select a count to see days gained.",
       colExpiry: "Assumed expiry",
       footNote: "Peak extra stock vs FEFO at any expiry cutoff: {peak} units. Gap on {horizon}: 0. Simulation only.",
+      fileError: "Could not verify or save the receipt. Try again.",
       receiptLink: "Download expiry evidence (JSON)",
       loading: "Loading expiry-date hypotheses…",
       errorTitle: "Expiry scenarios are unavailable",
@@ -33,6 +34,7 @@
       sub: "{sku} · {units} unidades previstas para {eta}. Regra estrita, mais de 21 dias na expedição. Recalculamos o FEFO por data. Selecione o resultado para ver os dias ganhos.",
       colExpiry: "Validade simulada",
       footNote: "Estoque extra frente ao FEFO por corte de validade: até {peak} unidades. Diferença em {horizon}: 0. Apenas simulação.",
+      fileError: "Falha ao conferir ou salvar o recibo. Tente de novo.",
       receiptLink: "Baixar evidência de validade (JSON)",
       loading: "Carregando hipóteses de validade…",
       errorTitle: "Cenários de validade indisponíveis",
@@ -54,6 +56,7 @@
       sub: "{sku} · {units} unidades previstas para el {eta}. Regla estricta, más de 21 días al despachar. Recalculamos FEFO para cada fecha. Elige un resultado para ver los días ganados.",
       colExpiry: "Caducidad simulada",
       footNote: "Inventario adicional frente a FEFO por fecha de corte: hasta {peak} unidades. Diferencia al {horizon}: 0. Solo simulación.",
+      fileError: "No se pudo verificar o guardar el comprobante. Inténtalo de nuevo.",
       receiptLink: "Descargar evidencia de caducidad (JSON)",
       loading: "Cargando hipótesis de caducidad…",
       errorTitle: "Escenarios de caducidad no disponibles",
@@ -75,6 +78,7 @@
       sub: "{sku} 共 {units} 件，预计 {eta} 到货。仅按严格规则，发货时剩余超过 21 天。每个日期均重新计算 FEFO。选择数字查看增加的天数。",
       colExpiry: "假设有效期",
       footNote: "按各到期日统计，库存比 FEFO 最多多出 {peak} 件。{horizon} 差额为 0。仅为模拟。",
+      fileError: "无法核对或保存凭证，请重试。",
       receiptLink: "下载效期核验证据（JSON）",
       loading: "正在加载效期情景假设…",
       errorTitle: "有效期情景暂不可用",
@@ -167,6 +171,9 @@
 
     // One read on demand. Keep the dated FEFO populations separate.
     let gains;
+    // Only one verified receipt can exist for this build. Keep its object URL
+    // through language switches and back/forward restores, until document unload.
+    let pinnedUrl;
     function readGains(data) {
       if (!gains) {
         gains = loadGains(data).catch(error => {
@@ -206,7 +213,7 @@
         }
         rows.set(row.expiry, [...groups.values()].sort((a, b) => a.before - b.before || a.after - b.after));
       }
-      return rows;
+      return { rows, bytes };
     }
 
     function render() {
@@ -292,7 +299,7 @@
           button.setAttribute("aria-expanded", "true");
           detail.textContent = t("checking");
           try {
-            const rows = await readGains(data);
+            const { rows } = await readGains(data);
             if (active !== button || !detail.isConnected) return;
             const list = el("ul", "exp-gains");
             for (const group of rows.get(row.expiry)) {
@@ -320,10 +327,41 @@
 
       const foot = el("div", "exp-foot");
       foot.append(el("p", "exp-note", t("footNote", { peak: maxPeak, horizon: formatDate(data.risk_through) })));
-      const receipt = el("a", "exp-receipt-link", t("receiptLink"));
-      receipt.href = data.receipt;
-      receipt.download = "expiry-evidence.json";
-      foot.append(receipt);
+      const receipt = el("button", "exp-receipt-link", t("receiptLink"));
+      receipt.type = "button";
+      const status = el("p", "exp-save-status");
+      status.setAttribute("role", "status");
+      receipt.addEventListener("click", async () => {
+        if (receipt.getAttribute("aria-busy") === "true") return;
+        receipt.setAttribute("aria-busy", "true");
+        receipt.setAttribute("aria-disabled", "true");
+        status.textContent = t("checking");
+        try {
+          const { bytes } = await readGains(data);
+          if (!receipt.isConnected) return;
+          // Use the exact bytes that supplied the table, never a second HTTP read.
+          if (!pinnedUrl) {
+            pinnedUrl = URL.createObjectURL(new Blob([bytes], { type: "application/json" }));
+          }
+          const saver = document.createElement("a");
+          saver.href = pinnedUrl;
+          saver.download = "expiry-evidence.json";
+          document.body.append(saver);
+          try {
+            saver.click();
+          } finally {
+            saver.remove();
+          }
+          status.textContent = "";
+        } catch (error) {
+          console.warn("RushProof expiry download:", error.message);
+          if (receipt.isConnected) status.textContent = t("fileError");
+        } finally {
+          receipt.removeAttribute("aria-busy");
+          receipt.removeAttribute("aria-disabled");
+        }
+      });
+      foot.append(receipt, status);
       host.append(foot);
     }
 
