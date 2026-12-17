@@ -566,10 +566,10 @@ test("the operating decision leaves machine keys and the evidence reference in t
   const receipt = quantityEnvelope();
   const expected = receipt.scenarios[2];
   for (const [locale, action, origin, assumption, proofLabel] of [
-    ["en", /Hypothetical confirmed receipt/, /Hypothetical receipt/, /Assumed available/, "Intervention key"],
-    ["pt-BR", /Recebimento confirmado na simulação/, /Recebimento hipotético/, /Disponibilidade assumida/, "Chave da ação"],
-    ["es", /Recepción confirmada en la simulación/, /Recepción hipotética/, /Disponibilidad supuesta/, "Clave de la intervención"],
-    ["zh-Hans", /模拟中确认收货/, /假设收货/, /假设于/, "措施键"],
+    ["en", /Simulate receipt/, /Hypothetical receipt/, /Assumed available/, "Intervention key"],
+    ["pt-BR", /Simular recebimento/, /Recebimento hipotético/, /Disponibilidade assumida/, "Chave da ação"],
+    ["es", /Simular recepción/, /Recepción hipotética/, /Disponibilidad supuesta/, "Clave de la intervención"],
+    ["zh-Hans", /模拟收货/, /假设收货/, /假设于/, "措施键"],
   ]) {
     language.setLanguage(locale);
     const {element, actions, downloads, focused} = boot("?order_id=" + quantityOrder, inboundResponse(receipt), {language});
@@ -704,6 +704,56 @@ function withDispatchImpact(alternativeDates, fefoDates) {
     alternative_only: alternative, fefo_only: fefo};
   return receipt;
 }
+
+
+test("the impact explanation describes simulated allocations without suggesting real warehouse holds", () => {
+  assert.doesNotMatch(recoveryScript, /existing (lot )?reservations/i);
+  assert.doesNotMatch(recoveryHtml, /protected reservations|existing lot reservations/i);
+});
+
+test("simulated receipts and protected orders stay explicit after a language change", async () => {
+  for (const count of [1, 96]) {
+    const language = loadLanguage();
+    const receipt = withDispatchImpact(["2026-12-20"], ["2026-12-17"]);
+    for (const {simulation} of receipt.scenarios) {
+      simulation.protected_order_ids = Array.from({length: count}, (_, i) => "protected-" + i);
+    }
+    receipt.dispatch_impact.protected_count = count;
+    const {element, actions} = boot("?order_id=" + quantityOrder, inboundResponse(receipt), {language});
+    await new Promise(setImmediate);
+    actions.get("inspect-coverage-repair:click")();
+    for (const [locale, unit, simulated, unverified] of [
+      ["en", count === 1 ? "order" : "orders", /Simulation/, /not verified in SCO/],
+      ["pt-BR", count === 1 ? "pedido" : "pedidos", /Simulação/, /não verificado no SCO/],
+      ["es", count === 1 ? "pedido" : "pedidos", /Simulación/, /no verificada en SCO/],
+      ["zh-Hans", "张订单", /模拟/, /未在 SCO 中核实/],
+    ]) {
+      language.setLanguage(locale);
+      // The VM has no document. Apply live translations before the event, as setLanguage does.
+      const badge = element("dispatch-impact-protected");
+      const queueMeta = element("scenario-queue").children[2].children[1];
+      language.apply({querySelectorAll: () => [badge, queueMeta]});
+      actions.get("document:holidayrush:languagechange")();
+      assert.equal(element("dispatch-impact").hidden, false, locale);
+      const seal = badge.textContent;
+      assert.match(seal, simulated, locale);
+      assert.ok(seal.endsWith(count + " " + unit), seal);
+      const meta = queueMeta.textContent;
+      assert.match(meta, unverified, locale);
+      assert.equal(meta.split("·").length, 2, meta);
+      assert.doesNotMatch(seal + meta, /reserv|confirmed|confirmad|预留|确认|hypothetical_receipt|confirmed_receipt/i);
+    }
+  }
+});
+
+test("dispatch does not claim protection if the count and the order IDs disagree", async () => {
+  const receipt = withDispatchImpact(["2026-12-20"], ["2026-12-17"]);
+  receipt.dispatch_impact.protected_count = 96;
+  const {element, actions} = boot("?order_id=" + quantityOrder, inboundResponse(receipt));
+  await new Promise(setImmediate);
+  actions.get("inspect-coverage-repair:click")();
+  assert.equal(element("dispatch-impact").hidden, true);
+});
 
 test("dispatch impact finds a later cumulative FEFO lead and localizes the date when the language changes", async () => {
   const language = loadLanguage();

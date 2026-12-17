@@ -210,7 +210,7 @@
 
   function humanProposalKind(kind) {
     const k = String(kind || "").trim();
-    if (k === "confirmed_receipt") return "Hypothetical confirmed receipt";
+    if (k === "confirmed_receipt") return "Simulate receipt";
     if (k === "reallocate") return "Reallocation within existing lots";
     return "Unknown intervention";
   }
@@ -568,12 +568,16 @@
 
       const meta = document.createElement("span");
       meta.className = "queue-item-meta";
-      showCopyParts(meta, [
-        ["Origin: "],
-        [scenarioOriginLabel(entry.origin)],
-        [" · "],
-        [humanProposalKind(sim.proposal_kind)],
-      ]);
+      if (entry.origin === "hypothetical_receipt" && sim.proposal_kind === "confirmed_receipt") {
+        showCopy(meta, "Simulated receipt · not verified in SCO");
+      } else {
+        showCopyParts(meta, [
+          ["Origin: "],
+          [scenarioOriginLabel(entry.origin)],
+          [" · "],
+          [humanProposalKind(sim.proposal_kind)],
+        ]);
+      }
 
       btn.appendChild(head);
       btn.appendChild(meta);
@@ -685,7 +689,7 @@
       [change.target_complete
         ? " This basket has a complete simulated allocation."
         : " This basket is still incomplete in the simulation."],
-      [" Existing lot reservations stay in place."],
+      [" Protected orders keep their simulated lot allocations."],
     ];
     if (decision) parts.push([" " + decision]);
     parts.push([" Incomplete orders:"]);
@@ -812,7 +816,7 @@
     }
     if (!visible) return;
     showCopy(els.dispatchReplenishmentSummary,
-      "The second shipment needs {count} of {sku} on {arrival}, with expiry on or after {expiry}. If both receipts arrive as simulated, this basket and the earlier FEFO orders fit while existing reservations stay in place.",
+      "The second shipment needs {count} of {sku} on {arrival}, with expiry on or after {expiry}. If both receipts arrive as simulated, this basket and the earlier FEFO orders fit without changing the simulated allocations for protected orders.",
       {count: lead.hypothetical_receipt_units, sku: lead.sku, arrival: lead.eta, expiry: lead.hypothetical_minimum_expiry});
     showCopy(els.dispatchReplenishmentSource,
       "SCO shipment {shipment} · PO {purchase} · supplier {supplier} · ETA {arrival} · announced quantity {quantity}",
@@ -900,7 +904,7 @@
       return false;
     }
     showCopy(els.dispatchProtected, impact.protected_count === 1
-      ? "Both plans keep {count} existing reservation" : "Both plans keep {count} existing reservations",
+      ? "Simulation · Both plans protect {count} order" : "Simulation · Both plans protect {count} orders",
     { count: impact.protected_count });
     renderDispatchTiming(firstFefoCumulativeLead(impact.alternative_only, impact.fefo_only));
     renderDispatchGroup(els.dispatchAlternativeSummary, els.dispatchAlternativeList, impact.alternative_only);
