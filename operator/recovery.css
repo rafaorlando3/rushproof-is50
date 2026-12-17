@@ -1318,6 +1318,15 @@ html[data-rp-theme="night"] .editable-receipt-scope {
 }
 
 @media (max-width: 600px) {
+  .editable-receipt-result > .editable-receipt-metrics {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.35rem;
+  }
+
+  .editable-receipt-result > .editable-receipt-metrics .quantity-metric {
+    padding: 0.25rem 0.5rem;
+  }
+
   .editable-receipt-submit,
   .editable-receipt-draft-reset,
   .editable-receipt-expiry-next,

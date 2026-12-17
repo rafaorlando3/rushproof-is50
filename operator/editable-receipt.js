@@ -639,14 +639,11 @@
     return count ? {total, shared: total - count, count} : null;
   }
 
-  // A recoverable gain over FEFO stated as one trade by date, from the verified exclusive sets (inspectImpact):
-  // each side's exclusive orders share one ship date and the FEFO-only date is strictly earlier. Every count is
-  // rechecked: totals, gain from the comparison, group sizes, ids, the basket on the proposal side only when it is
-  // recovered, and no protected reservation among the exclusive orders. Protected reservations are kept by both
-  // plans, so they must be distinct valid ids that fit in the orders both plans cover (total minus proposal-only),
-  // together with the basket when FEFO covers it too. Any doubt or mixed dates returns null and keeps the previous
-  // summary.
-  function tradeByDate(sim, comparison, impact) {
+  // inspectImpact has already checked the IDs and sorted ISO days on each side.
+  // State a deadline trade only when every FEFO-only order is due before every
+  // proposal-only order. Mixed dates also require the impact digest.
+  // Common orders must include all protected reservations plus a shared target.
+  function tradeByDate(sim, comparison, impact, impactVerified) {
     const total = sim.after?.complete_orders;
     const fefo = sim.same_input_fefo?.complete_orders;
     const added = impact?.alternative_only;
@@ -667,15 +664,17 @@
     if (reserved.size !== protectedIds.length || reserved.has(sim.order_id)
       || reserved.size + sharedTarget > shared) return null;
     const addedDate = added[0].ship_by;
-    const lostDate = lost[0].ship_by;
+    const lostDate = lost[lost.length - 1].ship_by;
     if (comparison?.coverageDelta !== gain || added.length - lost.length !== gain || added.length > total
       || lost.length > fefo || ids.size !== rows.length
       || !rows.every((row) => uuidPattern.test(row?.order_id) && !reserved.has(row.order_id))
       || !canonicalDate(addedDate) || !canonicalDate(lostDate) || lostDate >= addedDate
-      || !added.every((row) => row.ship_by === addedDate) || !lost.every((row) => row.ship_by === lostDate)
       || lost.some((row) => row.order_id === sim.order_id)
       || added.some((row) => row.order_id === sim.order_id) !== (comparison.targetStatus === "recovered")) return null;
-    return {total, fefo, gain, added: added.length, addedDate, lost: lost.length, lostDate};
+    const counts = {total, fefo, gain, added: added.length, lost: lost.length};
+    const mixed = added[added.length - 1].ship_by !== addedDate || lost[0].ship_by !== lostDate;
+    if (mixed) return impactVerified ? counts : null;
+    return {...counts, addedDate, lostDate};
   }
 
   // A blocked receipt keeps the saved plan. FEFO with the same receipt may still complete more orders, but this is
@@ -718,7 +717,7 @@
     return {saved, fefo};
   }
 
-  function showComparison(sim, comparison, impact) {
+  function showComparison(sim, comparison, impact, impactVerified) {
     showCopy(element("target-summary"), targetMessages[comparison.targetStatus]);
     if (sim.status === "blocked") {
       const opportunity = fefoOpportunity(sim);
@@ -738,9 +737,12 @@
       return;
     }
     const swap = tieSwap(sim, comparison, impact);
-    const trade = swap ? null : tradeByDate(sim, comparison, impact);
+    const trade = swap ? null : tradeByDate(sim, comparison, impact, impactVerified);
     if (swap) showCopy(element("orders-summary"), "{total} each. {shared} in common, {count} only in the proposal and {count} only in FEFO.", swap);
-    else if (trade) {
+    else if (trade && !trade.addedDate) {
+      showCopy(element("orders-summary"),
+        "{total} vs {fefo} FEFO (+{gain}). Proposal only · {added}. FEFO only · {lost} due earlier.", trade);
+    } else if (trade) {
       // Keep the day together at 200% text zoom. The proof and order details retain ASCII ISO dates.
       const displayDay = (day) => day.replace(/-/g, "\u2011");
       showCopy(element("orders-summary"),
@@ -1059,6 +1061,18 @@
       }
       if (!comparison) throw new Error("The simulation could not be verified for this order and input.");
       const impact = inspectImpact(data.scenario, sim);
+      // Match operator_dispatch_impact_sha256 before displaying deadlines or
+      // offering a download. The simulation digest alone does not cover them.
+      const impactVerified = verified && impact !== null;
+      if (impactVerified) {
+        const impactOk = await matchesDigest(
+          {simulation_sha256: sim.simulation_sha256, dispatch_impact: impact},
+          data.scenario.dispatch_impact_sha256, globalThis.crypto);
+        if (controller !== pending) return;
+        if (impactOk !== true) {
+          throw new Error("The dispatch comparison could not be verified for this simulation.");
+        }
+      }
       const constraint = inspectConstraint(data.scenario, impact, source);
       const fit = inspectIngredientFit(data.scenario, impact, sim, source);
       const complete = sim.status === "recoverable";
@@ -1073,7 +1087,7 @@
       } else {
         decision = "Keep this basket on hold. " + decision;
       }
-      showComparison(sim, comparison, impact);
+      showComparison(sim, comparison, impact, impactVerified);
       showCopy(element("decision"), decision);
       showCopy(element("plan"), complete ? "{count} complete orders" : "{count} complete orders in the saved plan",
         {count: sim.after.complete_orders});

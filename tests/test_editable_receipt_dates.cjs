@@ -2085,3 +2085,72 @@ test("a partial receipt names only the supplier bound to its shipment", async ()
     assert.equal(await scopeFor(valid, {...valid, ...mismatch}), "");
   }
 });
+
+const mixedTrade = {
+  total: 131, fefo: 126,
+  added: [20, 20, 20, 21, 22, 22, 22, 22, 22].map((day, i) =>
+    [i ? uuid(i) : TARGET_UUID, "2026-12-" + day]),
+  lost: [17, 18, 19, 19].map((day, i) => [uuid(i + 9), "2026-12-" + day]),
+};
+const mixedCrypto = {crypto: {subtle: {}}, matchesDigest: async () => true};
+
+test("a verified net gain with mixed dates states the earlier FEFO trade in the first summary", async () => {
+  const calls = [];
+  const editor = await runTrade(recoverableTrade(mixedTrade), {
+    ...mixedCrypto, matchesDigest: async (body, hex) => { calls.push({body, hex}); return true; },
+  });
+  assert.equal(editor.field("orders-summary").textContent,
+    "131 vs 126 FEFO (+5). Proposal only · 9. FEFO only · 4 due earlier.");
+  assert.equal(calls.length, 3);
+  assert.equal(calls[2].hex, "a".repeat(64));
+  assert.deepEqual(Object.keys(calls[2].body).sort(), ["dispatch_impact", "simulation_sha256"]);
+  assert.equal(calls[2].body.simulation_sha256, "d".repeat(64));
+  assert.equal(calls[2].body.dispatch_impact.fefo_only.length, 4);
+  assert.equal((await runTrade(recoverableTrade(mixedTrade))).field("orders-summary").textContent,
+    "131, which is 5 more than FEFO.");
+  const oneSide = {...REAL_SHAPE, added: [...REAL_SHAPE.added.slice(0, 2), [uuid(2), "2026-12-21"]]};
+  const one = await runTrade(recoverableTrade(oneSide), mixedCrypto);
+  assert.equal(one.field("orders-summary").textContent,
+    "125 vs 123 FEFO (+2). Proposal only · 3. FEFO only · 1 due earlier.");
+});
+
+test("a later or coincident FEFO deadline cannot be described as strictly earlier", async () => {
+  for (const day of ["2026-12-20", "2026-12-22", "2027-01-01"]) {
+    const lost = [...mixedTrade.lost.slice(0, 3), [uuid(12), day]];
+    const editor = await runTrade(recoverableTrade({...mixedTrade, lost}), mixedCrypto);
+    assert.equal(editor.field("result").hidden, false);
+    assert.equal(editor.field("orders-summary").textContent, "131, which is 5 more than FEFO.");
+  }
+});
+
+test("impact hash mismatch or indeterminate result blocks both summary and proof with Web Crypto", async () => {
+  for (const answer of [false, null]) {
+    for (const shape of [mixedTrade, REAL_SHAPE]) {
+      const editor = await runTrade(recoverableTrade(shape), {
+        ...mixedCrypto, matchesDigest: async (_body, hex) => hex === "a".repeat(64) ? answer : true,
+      });
+      assert.equal(editor.field("result").hidden, true);
+      assert.equal(editor.field("download").hidden, true);
+      assert.match(editor.field("status").textContent, /dispatch comparison could not be verified/);
+    }
+  }
+});
+
+test("a late dispatch digest cannot restore a stale summary after editing", async () => {
+  let resolveImpact;
+  const editor = bootEditor(null, {order_id: TARGET_UUID, ...protectedIdentity(PROTECTED_UUID)},
+    recoverableTrade(mixedTrade), {...mixedCrypto, summarizeRecovery: realSummary,
+      matchesDigest: async (_body, hex) => hex === "a".repeat(64)
+        ? new Promise(resolve => { resolveImpact = resolve; }) : true});
+  setFields(editor, "70", "2026-12-11", "2027-01-13");
+  editor.edit();
+  const checking = editor.submit();
+  await new Promise(setImmediate);
+  assert.equal(typeof resolveImpact, "function");
+  editor.field("quantity").value = "71";
+  editor.edit();
+  resolveImpact(true);
+  await checking;
+  assert.equal(editor.field("result").hidden, true);
+  assert.equal(editor.field("download").hidden, true);
+});
