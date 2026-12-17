@@ -11,12 +11,15 @@ build with its reason. The online demo replays this file; nothing in it is typed
 from __future__ import annotations
 
 import argparse
+import csv
+from hashlib import sha256
 import json
 from datetime import date, timedelta
 from pathlib import Path
 import sys
 
 RUNTIME = Path("/proof/runtime")
+DATASET = Path(__file__).resolve().parents[1] / "dataset"
 LEAD_SUPPLIER = "SUP-0005"  # ships the PART001 receipt that the short-stock decision depends on (context.json)
 
 
@@ -29,7 +32,17 @@ def _need(condition, message):
         raise BuildRefused(message)
 
 
-def build(tasks, context, workqueue, opened, decided, alternative=None):
+def supplier_control(dataset=DATASET, as_of="2026-12-11"):
+    """p-chart of supplier on-time by committed day, from the pinned official CSV."""
+    from rushproof.dock_inputs import CSV_PINS
+    from rushproof.supplier_control import control_chart
+    raw = (Path(dataset) / "supplyShipments.csv").read_bytes()
+    _need(sha256(raw).hexdigest() == CSV_PINS["supplyShipments.csv"], "supplyShipments.csv differs from the pinned file")
+    rows = list(csv.DictReader(raw.decode("utf-8-sig").splitlines()))
+    return control_chart(rows, as_of)
+
+
+def build(tasks, context, workqueue, opened, decided, alternative=None, control=None):
     lead_truck = context["native_lead"]
     _need(lead_truck["supplier_id"] == LEAD_SUPPLIER, "the guided receipt comes from another supplier")
     perf = workqueue["supplier_performance"]
@@ -40,6 +53,11 @@ def build(tasks, context, workqueue, opened, decided, alternative=None):
     lead = [s for s in perf["suppliers"] if s["supplier_id"] == LEAD_SUPPLIER]
     _need(len(lead) == 1, f"{LEAD_SUPPLIER} is missing from the supplier KPI")
     lead = lead[0]
+    others = [x for x in perf["suppliers"] if x["supplier_id"] != LEAD_SUPPLIER and x["eligible"]]
+    best = max(others, key=lambda x: (x["on_time"] / x["eligible"], x["supplier_id"]))
+    backup = {"supplier": best["supplier_name"], "on_time": best["on_time"], "delivered": best["eligible"]}
+    if control is not None:
+        _need(control["as_of"] == tasks["as_of"], "control chart as-of differs from the SCO checks")
     switch = tasks["lot"]["switch"]
     excluded = tasks["excluded_at_switch"]
     _need(len(switch) == 2 and excluded["id"] == switch[0]["id"] and not excluded["eligible"],
@@ -66,7 +84,8 @@ def build(tasks, context, workqueue, opened, decided, alternative=None):
         "snapshot_sha256": tasks["snapshot_sha256"], "live": False,
         "call": {"supplier": lead["supplier_name"], "on_time": lead["on_time"], "delivered": lead["eligible"],
                  "all_on_time": overall["on_time"], "all_delivered": overall["eligible"],
-                 "truck": {"sku": context["sku"], "units": lead_truck["quantity"], "eta": lead_truck["eta"]}},
+                 "truck": {"sku": context["sku"], "units": lead_truck["quantity"], "eta": lead_truck["eta"]},
+                 "backup": backup, "control": control},
         "pack": {"part": tasks["lot"]["part"], "day": switch[1]["ship"], "from": {"id": excluded["id"],
                  "days_left": excluded["days_left"]}, "to": {"id": switch[1]["id"], "days_left": switch[1]["days_left"]},
                  "rule_days": tasks["lot"]["strict_over_days"]},
@@ -101,7 +120,7 @@ def main(argv=None):
         context = json.loads(Path(args.context).read_text(encoding="utf-8"))
         alternative = json.loads(Path(args.alternative).read_text(encoding="utf-8")) if args.alternative else None
         out = build(tasks, context, read("workqueue-verified.json"), read("shortage-opened.json"),
-                    read("shortage-decided.json"), alternative)
+                    read("shortage-decided.json"), alternative, supplier_control(as_of=tasks["as_of"]))
     except (BuildRefused, OSError, ValueError, KeyError) as error:
         print(f"Sam's Monday not built: {error}", file=sys.stderr)
         return 1

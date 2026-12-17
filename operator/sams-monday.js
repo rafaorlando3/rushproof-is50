@@ -16,7 +16,8 @@
       loading: "Loading Sam's Monday…", failed: "Sam's Monday did not load: {reason}",
       chips: { call: "SCO · Business KPI", pack: "SCO · Lot API", check: "SCO · Weather issue", decide: "SCO · Issue analysis" },
       call: { verb: "Call", title: "Call {supplier}", line: "Ask for the label date on the {units} candy canes.",
-              of: "of {total} deliveries on time", scope: "All suppliers {pct}%" },
+              of: "of {total} deliveries on time", scope: "All suppliers {pct}%",
+              control: "No slump in 14 days", controlSlump: "Slump on {day}", controlLabel: "Daily on-time share by committed day, with the normal range", backup: "Backup: {supplier} {pct}%" },
       pack: { verb: "Pack", title: "Switch gingerbread lot on {day}", line: "Lots with {rule} days or less never ship.",
               daysLeft: "days left", from: "Current lot", to: "Switch to" },
       check: { verb: "Check", title: "Read the indoor sensor", line: "Damp air outside for {minutes} min. Stock not moved.",
@@ -37,7 +38,8 @@
       loading: "Carregando a segunda do Sam…", failed: "A segunda do Sam não carregou: {reason}",
       chips: { call: "SCO · KPI de negócio", pack: "SCO · API de lote", check: "SCO · Issue de clima", decide: "SCO · Análise da issue" },
       call: { verb: "Ligar", title: "Ligar para {supplier}", line: "Pergunte a validade das {units} bengalas de doce.",
-              of: "de {total} entregas no prazo", scope: "Todos os fornecedores {pct}%" },
+              of: "de {total} entregas no prazo", scope: "Todos os fornecedores {pct}%",
+              control: "Sem queda em 14 dias", controlSlump: "Queda em {day}", controlLabel: "Entregas no prazo por dia prometido, com a faixa normal", backup: "Reserva: {supplier} {pct}%" },
       pack: { verb: "Separar", title: "Trocar o lote de gengibre em {day}", line: "Lotes com {rule} dias ou menos nunca saem.",
               daysLeft: "dias restantes", from: "Lote atual", to: "Trocar para" },
       check: { verb: "Conferir", title: "Ler o sensor interno", line: "Ar úmido lá fora por {minutes} min. Estoque não mexido.",
@@ -58,7 +60,8 @@
       loading: "Cargando el lunes de Sam…", failed: "El lunes de Sam no cargó: {reason}",
       chips: { call: "SCO · KPI de negocio", pack: "SCO · API de lotes", check: "SCO · Issue de clima", decide: "SCO · Análisis del issue" },
       call: { verb: "Llamar", title: "Llamar a {supplier}", line: "Pregunte la fecha de vencimiento de los {units} bastones de caramelo.",
-              of: "de {total} entregas a tiempo", scope: "Todos los proveedores {pct}%" },
+              of: "de {total} entregas a tiempo", scope: "Todos los proveedores {pct}%",
+              control: "Sin caída en 14 días", controlSlump: "Caída el {day}", controlLabel: "Entregas a tiempo por día comprometido, con el rango normal", backup: "Respaldo: {supplier} {pct}%" },
       pack: { verb: "Preparar", title: "Cambiar el lote de jengibre el {day}", line: "Los lotes con {rule} días o menos nunca salen.",
               daysLeft: "días restantes", from: "Lote actual", to: "Cambiar a" },
       check: { verb: "Revisar", title: "Leer el sensor interior", line: "Aire húmedo afuera durante {minutes} min. Stock sin mover.",
@@ -79,7 +82,8 @@
       loading: "正在加载 Sam 的周一…", failed: "Sam 的周一未能加载：{reason}",
       chips: { call: "SCO · 业务 KPI", pack: "SCO · 批次 API", check: "SCO · 天气问题单", decide: "SCO · 问题分析" },
       call: { verb: "致电", title: "致电 {supplier}", line: "询问这 {units} 支拐杖糖的到期日期。",
-              of: "/ {total} 次按时交付", scope: "全部供应商 {pct}%" },
+              of: "/ {total} 次按时交付", scope: "全部供应商 {pct}%",
+              control: "14 天内无下滑", controlSlump: "{day} 出现下滑", controlLabel: "按承诺日期的每日准时率及正常范围", backup: "备选：{supplier} {pct}%" },
       pack: { verb: "拣货", title: "{day} 更换姜饼批次", line: "剩余 {rule} 天或更少的批次一律不发。",
               daysLeft: "天剩余", from: "当前批次", to: "更换为" },
       check: { verb: "检查", title: "读取室内传感器", line: "室外潮湿持续 {minutes} 分钟。库存未移动。",
@@ -270,12 +274,36 @@
       h("div", { class: "sm-meter" }, [h("div", { class: "sm-meter__fill" })]),
       h("div", { class: "sm-marker" }, [h("span", { class: "sm-marker__tick" }), h("span", { class: "sm-marker__label", text: scope })])
     ]);
+    var extra = [stat, meter];
+    if (d.control && d.control.points && d.control.points.length) extra.push(controlStrip(d.control, t));
+    if (d.backup) extra.push(h("p", { class: "sm-backup", text: fill(t.backup, { supplier: d.backup.supplier.split(" ").slice(0, 2).join(" "),
+      pct: Math.round(100 * d.backup.on_time / d.backup.delivered) }) }));
     var c = simpleCard("call", 0, t.verb, fill(t.title, { supplier: d.supplier }), fill(t.line, { units: num(d.truck.units) }),
-      "phone", h("div", { class: "sm-vstack" }, [stat, meter]));
+      "phone", h("div", { class: "sm-vstack" }, extra));
     c.sec.style.setProperty("--rp-v", String(v));
     c.sec.style.setProperty("--rp-m", String(all));
     c.onIn.push(function () { countUp(big, d.on_time, num, 1100); });
   }
+  /* Supplier p-chart by committed day: band = normal range (3 sigma), dot = that day's on-time share. */
+  function controlStrip(ctl, t) {
+    var pts = ctl.points, W = 220, H = 60, n = pts.length, step = n > 1 ? (W - 12) / (n - 1) : 0;
+    function x(i) { return 6 + i * step; }
+    function y(v) { return 4 + (1 - v) * (H - 8); }
+    var up = pts.map(function (p, i) { return x(i).toFixed(1) + "," + y(p.ucl).toFixed(1); });
+    var down = pts.map(function (p, i) { return x(i).toFixed(1) + "," + y(p.lcl).toFixed(1); }).reverse();
+    var dots = pts.map(function (p, i) {
+      return '<circle class="sm-ctl__dot' + (p.signal === "slump" ? " is-slump" : "") + '" cx="' + x(i).toFixed(1) + '" cy="' + y(p.p).toFixed(1) + '" r="3.6"/>';
+    }).join("");
+    var line = '<line class="sm-ctl__centre" x1="6" x2="' + (W - 6) + '" y1="' + y(ctl.centre).toFixed(1) + '" y2="' + y(ctl.centre).toFixed(1) + '"/>';
+    var slump = ctl.slumps && ctl.slumps.length;
+    var caption = slump ? fill(t.controlSlump, { day: day(ctl.slumps[ctl.slumps.length - 1]) }) : t.control;
+    return h("div", { class: "sm-ctl" + (slump ? " is-slump" : ""), role: "img", "aria-label": t.controlLabel + ". " + caption }, [
+      h("span", { class: "sm-ctl__chart", html: '<svg viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true" focusable="false">' +
+        '<polygon class="sm-ctl__band" points="' + up.concat(down).join(" ") + '"/>' + line + dots + "</svg>" }),
+      h("span", { class: "sm-ctl__cap", text: caption })
+    ]);
+  }
+
   function lot(l, cls, label) {
     return h("div", { class: "sm-lot " + cls }, [
       h("span", { class: "sm-sr", text: label + ": " }), h("span", { class: "sm-lot__id", text: l.id }),
