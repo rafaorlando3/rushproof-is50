@@ -88,6 +88,10 @@ def main():
                                "--stock-snapshot", str(snapshot), "--lot-command", lot,
                                "--compose-bind", "--live-budget", "0", "--voice-budget", "0")
         (RUNTIME / "bootstrap-error").unlink(missing_ok=True)
+        with open(RUNTIME / "shortage-open.log", "ab") as log:
+            # Sam's short-stock decision becomes a native SCO issue (about a minute). The panel shows progress or the reason.
+            subprocess.Popen(python_flags("scripts.native_shortage_issue", "open"), stdout=log, stderr=log,
+                             stdin=subprocess.DEVNULL, start_new_session=True)
         os.execv(command[0], command)
     except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as exc:
         reason = " ".join(str(exc).split())[:320] or type(exc).__name__

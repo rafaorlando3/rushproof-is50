@@ -751,6 +751,9 @@ def handler_for(catalog, assets, model_command=None, lot_command=None, live_budg
                     self.send_json(400, {"status": "invalid_monday_groups_query"})
                 else:
                     self.send_json(group_status, group_view)
+            elif url.path == "/api/sam/shortage":
+                from scripts.native_shortage_issue import api_status
+                self.send_json(*api_status())
             elif url.path == "/api/humidity-advisory":
                 if url.query:
                     self.send_json(400, {"status": "invalid_humidity_advisory_query"})
@@ -1075,6 +1078,11 @@ def handler_for(catalog, assets, model_command=None, lot_command=None, live_budg
                 return
             if self.path in {"/api/rehearse-receipt", "/api/rehearse-joint-receipt"}:
                 self.rehearse_receipt(joint=self.path == "/api/rehearse-joint-receipt")
+                return
+            if self.path == "/api/sam/shortage/decide":
+                from scripts.native_shortage_issue import api_decide
+                length = int(self.headers.get("Content-Length", "0") or 0)
+                self.send_json(*api_decide(self.rfile.read(length) if 0 < length <= 256 else b"{}"))
                 return
             if self.path == "/api/step-suggestion":
                 self.step_suggestion()

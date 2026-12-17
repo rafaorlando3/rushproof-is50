@@ -1,0 +1,163 @@
+"""Sam's short-stock decision as a native SCO issue (scripts.native_shortage_issue).
+
+Pure checks always run. Checks on real inputs run when IS50_DOCK_SNAPSHOT (native SCO snapshot) and
+IS50_DOCK_DATASET (official CSV directory) are set, as in tests/test_verify_paired_units.py. The native SCO
+round trip (open, analysis, decide) runs inside the container: IS50_SHORTAGE_NATIVE=1.
+"""
+import copy
+import json
+import os
+from pathlib import Path
+import unittest
+from unittest import mock
+
+from scripts import native_shortage_issue as nsi
+
+ROOT = Path(__file__).resolve().parents[1]
+SNAPSHOT = os.environ.get("IS50_DOCK_SNAPSHOT")
+DATASET = os.environ.get("IS50_DOCK_DATASET")
+
+
+def sample_facts(store="Evergreen Grocers"):
+    waiting = [{"order_id": f"o{i}", "store": store, "ship_by": f"2026-12-1{7 + i}", "baskets": 3} for i in range(3)]
+    plan = {"name": "Pack 131 orders (RushProof)", "orders": 131, "baskets": 261, "revenue": 12972.39,
+            "added": 8, "removed": 0, "days": 0,
+            "description": f"+5 orders this week. 3 earlier orders wait: {store} Dec 17, {store} Dec 18, "
+                           f"{store} Dec 19. Check the PART001 label (Jan 13) at receipt."}
+    fefo = {"name": "Keep FEFO: 126 orders", "orders": 126, "baskets": 251, "revenue": 12487.49, "added": 0,
+            "removed": 3, "days": 0, "description": "Every earlier promise holds. 5 fewer orders ship this week."}
+    return {"format": nsi.FORMAT, "as_of": "2026-12-11", "open_orders": 389, "cause": "c", "recommendation": "r",
+            "plan": plan, "fefo": fefo, "waiting": waiting, "sources": {}}
+
+
+class PureTests(unittest.TestCase):
+    def test_issue_fits_sco_fields(self):
+        body = nsi.issue_body(sample_facts())
+        self.assertLessEqual(len(body["issueData"]), 512)
+        self.assertLessEqual(len(body["description"]), 128)
+        self.assertEqual(body["processName"], "RushProof.BP.ShortageAnalysis")
+        self.assertTrue(body["uid"].startswith("IS50-SHORTAGE-"))
+        data = json.loads(body["issueData"])
+        self.assertEqual((data["plan"]["orders"] - data["fefo"]["orders"]),
+                         data["plan"]["added"] - data["fefo"]["removed"])
+
+    def test_too_long_issue_data_is_refused_not_truncated(self):
+        with self.assertRaisesRegex(nsi.ShortageRefused, "SCO keeps 512"):
+            nsi.issue_body(sample_facts(store="X" * 120))
+
+    def test_uid_changes_with_any_fact(self):
+        facts = sample_facts()
+        other = copy.deepcopy(facts)
+        other["plan"]["revenue"] += 0.01
+        self.assertNotEqual(nsi.facts_uid(facts), nsi.facts_uid(other))
+        self.assertEqual(nsi.facts_uid(facts), nsi.facts_uid(copy.deepcopy(facts)))
+
+    def test_saved_scenarios_must_match_facts(self):
+        facts = sample_facts()
+        good = [["1", "Pack 131 orders (RushProof)", 1, 12972.39], ["2", "Keep FEFO: 126 orders", 0, 12487.49]]
+        nsi.check_scenarios(facts, good)
+        for bad in ([good[0]],                                                  # one scenario missing
+                    [[*good[0][:2], 0, good[0][3]], [*good[1][:2], 1, good[1][3]]],  # recommendation swapped
+                    [[*good[0][:3], 12000.0], good[1]],                          # revenue changed
+                    [["1", "Keep FEFO: 126 orders", 1, 12972.39], good[1]]):     # names swapped
+            with self.subTest(bad=bad), self.assertRaises(nsi.ShortageRefused):
+                nsi.check_scenarios(facts, bad)
+
+    def test_decide_refuses_unknown_option_before_touching_sco(self):
+        with mock.patch.object(nsi, "load_inputs", side_effect=AssertionError("must not read")):
+            with self.assertRaisesRegex(nsi.ShortageRefused, "option must be 1"):
+                nsi.decide(3)
+
+    def test_iris_errors_are_reported_with_reason(self):
+        with mock.patch.object(nsi, "_run", return_value="SC>\nERROR #892: Resource X does not exist\n"):
+            with self.assertRaisesRegex(nsi.ShortageRefused, "#892"):
+                nsi.iris("write 1", "IS50_OK")
+        with mock.patch.object(nsi, "_run", return_value="SC>\n"):
+            with self.assertRaisesRegex(nsi.ShortageRefused, "did not confirm IS50_OK"):
+                nsi.iris("write 1", "IS50_OK")
+
+    def test_http_body_is_kept_when_sco_refuses(self):
+        answer = '{"Status":"Error","Message":"Failed to import json"}\n400'
+        with mock.patch.object(nsi, "_run", return_value=answer):
+            status, body = nsi.post(("u", "p"), "/scdata/v1/issues", {"a": 1})
+        self.assertEqual(status, 400)
+        self.assertEqual(body["Message"], "Failed to import json")
+
+    def test_objectscript_classes_are_shipped(self):
+        for name in nsi.CLASSES:
+            text = (ROOT / "sco" / "iris" / name).read_text(encoding="utf-8")
+            self.assertIn("RushProof", text)
+        bpl = (ROOT / "sco" / "iris" / "RushProof.BP.ShortageAnalysis.cls").read_text(encoding="utf-8")
+        self.assertIn("SC.Core.BP.IssueContext", bpl)
+        self.assertIn("RushProof.ShortageDecision).Fill(context, request)", bpl)
+
+    def test_pinned_receipt_copy_is_identical(self):
+        self.assertEqual((ROOT / "sco" / "receipts" / "paired-promises.json").read_bytes(),
+                         (ROOT / "judge-demo" / "receipts" / "paired-promises.json").read_bytes())
+
+    def test_api_decide_validates_before_sco(self):
+        with mock.patch.object(nsi, "decide", side_effect=AssertionError("must not decide")):
+            for raw in (b"{}", b'{"option": 3}', b'{"option": 1, "x": 2}', b"not json", b'[1]'):
+                with self.subTest(raw=raw):
+                    code, body = nsi.api_decide(raw)
+                    self.assertEqual((code, body["status"]), (400, "invalid_decision"))
+
+    def test_api_decide_reports_sco_refusal(self):
+        with mock.patch.object(nsi, "decide", side_effect=nsi.ShortageRefused("SCO did not close the issue (HTTP 500)")):
+            code, body = nsi.api_decide(b'{"option": 1}')
+        self.assertEqual((code, body["status"]), (409, "decision_not_recorded"))
+        self.assertIn("HTTP 500", body["reason"])
+
+    def test_api_status_shows_opening_then_the_open_error(self):
+        import tempfile
+        pending = {"issue": None, "scenarios": [], "facts": {"x": 1}}
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(nsi, "status", return_value=pending), \
+                mock.patch.object(nsi, "OPEN_ERROR", Path(tmp) / "err.txt"):
+            self.assertEqual(nsi.api_status()[0], 202)
+            (Path(tmp) / "err.txt").write_text("SCO analysis failed: boom")
+            code, body = nsi.api_status()
+        self.assertEqual((code, body["status"]), (503, "shortage_open_failed"))
+        self.assertIn("boom", body["reason"])
+
+
+@unittest.skipUnless(SNAPSHOT and DATASET, "set IS50_DOCK_SNAPSHOT and IS50_DOCK_DATASET")
+class RealInputTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.inputs = nsi.load_inputs(SNAPSHOT, Path(DATASET), nsi.PAIRED)
+        cls.facts = nsi.shortage_facts(*copy.deepcopy(cls.inputs))
+
+    def test_verified_counts(self):
+        f = self.facts
+        self.assertEqual((f["open_orders"], f["plan"]["orders"], f["fefo"]["orders"]), (389, 131, 126))
+        self.assertEqual((f["plan"]["added"], f["fefo"]["removed"], len(f["waiting"])), (8, 3, 3))
+        self.assertEqual((f["plan"]["baskets"], f["fefo"]["baskets"]), (261, 251))
+        self.assertEqual([w["ship_by"] for w in f["waiting"]], ["2026-12-17", "2026-12-18", "2026-12-19"])
+        self.assertTrue(all(w["store"] for w in f["waiting"]))
+        nsi.issue_body(f)
+
+    def test_a_changed_receipt_is_refused(self):
+        snapshot, dataset, paired = copy.deepcopy(self.inputs)
+        paired["fefo_orders"] = 127
+        with self.assertRaisesRegex(nsi.ShortageRefused, "paired plan not verified"):
+            nsi.shortage_facts(snapshot, dataset, paired)
+
+    def test_same_inputs_same_issue(self):
+        self.assertEqual(nsi.facts_uid(self.facts), nsi.facts_uid(nsi.shortage_facts(*copy.deepcopy(self.inputs))))
+
+
+@unittest.skipUnless(os.environ.get("IS50_SHORTAGE_NATIVE") == "1", "set IS50_SHORTAGE_NATIVE=1 inside the container")
+class NativeRoundTrip(unittest.TestCase):
+    def test_open_analyse_decide_in_sco(self):
+        opened = nsi.open_issue()
+        self.assertEqual([s["recommended"] for s in opened["scenarios"]], [1, 0])
+        decided = nsi.decide(1)
+        self.assertEqual(decided["issue"]["status"], "closed")
+        self.assertEqual(decided["issue"]["resolutionUser"], "Sam")
+        self.assertTrue(decided["issue"]["resolutionNote"].startswith("Option 1: Pack 131 orders"))
+        again = nsi.decide(1)  # idempotent: nothing changes the second time
+        self.assertEqual(again["issue"], decided["issue"])
+
+
+if __name__ == "__main__":
+    unittest.main()
