@@ -1,66 +1,94 @@
 /* RushProof Expiry-Hypothesis Comparison Component (Neon, IS50).
  * Standalone module populating <section id="expiry-compare" class="card" aria-labelledby="expiry-heading">.
- * Fetches relative ./expiry.json only (zero external URLs), syncs with #lang-select (EN/PT-BR/ES/ZH-Hans),
+ * Loads ./expiry.json and checks its local receipt on demand, syncs with #lang-select (EN/PT-BR/ES/ZH-Hans),
  * displays 123/5, 125/6, 126/8 under explicit unverified-expiry hypotheses, and degrades honestly on error. */
 (function () {
   "use strict";
 
   const COPY = Object.freeze({
     en: Object.freeze({
-      heading: "How lot expiry changes the result",
+      heading: "What if the lot expires earlier?",
       badgeUnverified: "Expiry unconfirmed in SCO",
-      sub: "SCO lists {units} units of {sku} due {eta}. These three dates are assumptions. Each simulation keeps the orders served by its own FEFO run. Those orders can change with the date.",
+      sub: "{sku} · {units} units due {eta}. Strict only, over 21 days at dispatch. FEFO is recalculated for each date. Select a count to see days gained.",
       colExpiry: "Assumed expiry",
-      footNote: "More than 21 days left at dispatch. Peak: {peak} extra units left vs FEFO at any expiry cutoff. Difference on {horizon}: 0. Read-only simulation.",
+      footNote: "Peak extra stock vs FEFO at any expiry cutoff: {peak} units. Gap on {horizon}: 0. Simulation only.",
       receiptLink: "Download expiry evidence (JSON)",
       loading: "Loading expiry-date hypotheses…",
       errorTitle: "Expiry scenarios are unavailable",
       errorDetail: "SCO has no confirmed expiry for this lot. The comparison figures are unavailable.",
       retry: "Try again",
-      colOrders: "Orders kept",
-      colImproved: "More shelf life",
+      subset: "{improved} of {orders}",
+      daysTitle: "{date} · Days left at dispatch",
+      metric: "Earliest expiry among ingredients. Same orders as FEFO.",
+      days: "{before} to {after} days",
+      one: "1 order",
+      many: "{count} orders",
+      checking: "Checking the receipt…",
+      noProof: "Could not verify days gained. Select the count again to retry.",
+      colImproved: "FEFO orders with longer shelf life",
     }),
     "pt-BR": Object.freeze({
-      heading: "Como a validade do lote muda o resultado",
+      heading: "E se o lote vencer antes?",
       badgeUnverified: "Validade não confirmada no SCO",
-      sub: "O SCO registra {units} unidades de {sku} com chegada prevista em {eta}. As três validades são hipóteses. Cada simulação mantém os pedidos atendidos pelo FEFO daquela data. Os pedidos podem mudar entre datas.",
+      sub: "{sku} · {units} unidades previstas para {eta}. Regra estrita, mais de 21 dias na expedição. Recalculamos o FEFO por data. Selecione o resultado para ver os dias ganhos.",
       colExpiry: "Validade simulada",
-      footNote: "Mais de 21 dias de validade na expedição. Pico de {peak} unidades a mais no estoque frente ao FEFO em qualquer corte de vencimento. Diferença em {horizon}: 0. Simulação somente leitura.",
+      footNote: "Estoque extra frente ao FEFO por corte de validade: até {peak} unidades. Diferença em {horizon}: 0. Apenas simulação.",
       receiptLink: "Baixar evidência de validade (JSON)",
       loading: "Carregando hipóteses de validade…",
       errorTitle: "Cenários de validade indisponíveis",
       errorDetail: "O SCO não tem validade confirmada para este lote. Os números da comparação estão indisponíveis.",
       retry: "Tentar novamente",
-      colOrders: "Pedidos mantidos",
-      colImproved: "Com mais validade",
+      subset: "{improved} de {orders}",
+      daysTitle: "{date} · Dias restantes na expedição",
+      metric: "Vale o ingrediente que vence primeiro. São os mesmos pedidos do FEFO.",
+      days: "De {before} para {after} dias",
+      one: "1 pedido",
+      many: "{count} pedidos",
+      checking: "Conferindo o recibo…",
+      noProof: "Não foi possível conferir os dias ganhos. Selecione o resultado de novo para tentar.",
+      colImproved: "Pedidos FEFO com mais validade",
     }),
     es: Object.freeze({
-      heading: "Cómo cambia el resultado con la caducidad del lote",
+      heading: "¿Y si el lote vence antes?",
       badgeUnverified: "Caducidad sin confirmar en SCO",
-      sub: "SCO registra {units} unidades de {sku} con llegada prevista el {eta}. Las tres fechas son supuestos. Cada simulación conserva los pedidos atendidos por su propio FEFO. Los pedidos pueden cambiar entre fechas.",
+      sub: "{sku} · {units} unidades previstas para el {eta}. Regla estricta, más de 21 días al despachar. Recalculamos FEFO para cada fecha. Elige un resultado para ver los días ganados.",
       colExpiry: "Caducidad simulada",
-      footNote: "Más de 21 días de vida útil al despacho. Pico de {peak} unidades extra en inventario frente a FEFO en cualquier corte de caducidad. Diferencia al {horizon}: 0. Simulación de solo lectura.",
+      footNote: "Inventario adicional frente a FEFO por fecha de corte: hasta {peak} unidades. Diferencia al {horizon}: 0. Solo simulación.",
       receiptLink: "Descargar evidencia de caducidad (JSON)",
       loading: "Cargando hipótesis de caducidad…",
       errorTitle: "Escenarios de caducidad no disponibles",
       errorDetail: "SCO no tiene una fecha de caducidad confirmada para este lote. Las cifras de comparación no están disponibles.",
       retry: "Intentar de nuevo",
-      colOrders: "Pedidos mantenidos",
-      colImproved: "Más vida útil",
+      subset: "{improved} de {orders}",
+      daysTitle: "{date} · Días restantes al despachar",
+      metric: "Cuenta el ingrediente que vence primero. Son los mismos pedidos de FEFO.",
+      days: "De {before} a {after} días",
+      one: "1 pedido",
+      many: "{count} pedidos",
+      checking: "Verificando el comprobante…",
+      noProof: "No se pudo verificar la ganancia. Elige otra vez la cifra para reintentar.",
+      colImproved: "Pedidos FEFO con más vida útil",
     }),
     "zh-Hans": Object.freeze({
-      heading: "批次有效期如何影响结果",
+      heading: "如果批次提前到期？",
       badgeUnverified: "SCO 尚未确认有效期",
-      sub: "SCO 记录了 {units} 件 {sku}，预计 {eta} 到货。三个有效期均为假设。每个情景保留其对应 FEFO 基准所满足的订单。订单可能随日期而变化。",
+      sub: "{sku} 共 {units} 件，预计 {eta} 到货。仅按严格规则，发货时剩余超过 21 天。每个日期均重新计算 FEFO。选择数字查看增加的天数。",
       colExpiry: "假设有效期",
-      footNote: "发货时有效期须超过 21 天。任一有效期截止日，相比 FEFO 库存最多多留 {peak} 件。{horizon} 的差额为 0。只读模拟。",
+      footNote: "按各到期日统计，库存比 FEFO 最多多出 {peak} 件。{horizon} 差额为 0。仅为模拟。",
       receiptLink: "下载效期核验证据（JSON）",
       loading: "正在加载效期情景假设…",
       errorTitle: "有效期情景暂不可用",
       errorDetail: "SCO 未确认此批次的有效期。当前无法显示比较数据。",
       retry: "重试",
-      colOrders: "保留订单数",
-      colImproved: "有效期余量增加",
+      subset: "{orders} 单中有 {improved} 单",
+      daysTitle: "{date} · 发货时剩余天数",
+      metric: "以最早到期的原料为准。订单与 FEFO 相同。",
+      days: "从 {before} 天到 {after} 天",
+      one: "1 单",
+      many: "{count} 单",
+      checking: "正在核对凭证…",
+      noProof: "无法核实增加的天数。请重新选择数字重试。",
+      colImproved: "保质期延长的 FEFO 订单",
     }),
   });
 
@@ -137,6 +165,50 @@
       return new Intl.DateTimeFormat(language, options).format(new Date(`${value}T00:00:00Z`));
     }
 
+    // One read on demand. Keep the dated FEFO populations separate.
+    let gains;
+    function readGains(data) {
+      if (!gains) {
+        gains = loadGains(data).catch(error => {
+          gains = null;
+          throw error;
+        });
+      }
+      return gains;
+    }
+
+    async function loadGains(data) {
+      if (!state.evidence) throw new Error("Unverified expiry inputs");
+      const response = await fetch(data.receipt, {
+        cache: "no-store", signal: AbortSignal.timeout(10000),
+      });
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      const bytes = await response.arrayBuffer();
+      const digest = await crypto.subtle.digest("SHA-256", bytes);
+      const sha = Array.from(new Uint8Array(digest), n => n.toString(16).padStart(2, "0")).join("");
+      if (sha !== receiptSHA) throw new Error("Receipt digest mismatch");
+      const proof = JSON.parse(new TextDecoder().decode(bytes));
+      if (proof.expiry_json_sha256 !== expirySHA || proof.source.physical_expiry_confirmed !== false ||
+          proof.rules.minimum_remaining_days_exclusive !== 21) throw new Error("Expiry scope mismatch");
+      const rows = new Map();
+      for (const expected of data.scenarios) {
+        const row = proof.scenarios.find(r => r.expiry === expected.expiry);
+        if (!row || row.orders !== expected.orders || row.improved_orders.length !== expected.improved) {
+          throw new Error("Expiry totals mismatch");
+        }
+        const groups = new Map();
+        for (const order of row.improved_orders) {
+          const before = order.remaining_days_before;
+          const after = order.remaining_days_after;
+          const key = before + ":" + after;
+          if (!groups.has(key)) groups.set(key, { before, after, count: 0 });
+          groups.get(key).count++;
+        }
+        rows.set(row.expiry, [...groups.values()].sort((a, b) => a.before - b.before || a.after - b.after));
+      }
+      return rows;
+    }
+
     function render() {
       host.replaceChildren();
       const head = el("div", "exp-head");
@@ -179,7 +251,7 @@
       const table = el("table", "exp-table");
       const thead = document.createElement("thead");
       const hrow = document.createElement("tr");
-      const cols = [t("colExpiry"), t("colOrders"), t("colImproved")];
+      const cols = [t("colExpiry"), t("colImproved")];
       for (const label of cols) {
         const th = el("th", "", label);
         th.scope = "col";
@@ -189,6 +261,11 @@
       table.append(thead);
 
       const tbody = document.createElement("tbody");
+      const detail = el("div", "exp-detail");
+      detail.id = "exp-detail";
+      detail.setAttribute("role", "status");
+      detail.hidden = true;
+      let active;
       let maxPeak = 0;
       for (const row of data.scenarios) {
         if (row.peak > maxPeak) maxPeak = row.peak;
@@ -199,11 +276,47 @@
         const date = el("time", "", formatDate(row.expiry));
         date.dateTime = row.expiry;
         dateCell.append(date);
-        tr.append(dateCell, el("td", "", row.orders), el("td", "exp-pair", row.improved));
+        const cell = el("td", "exp-pair");
+        const button = el("button", "exp-count", t("subset", row));
+        button.type = "button";
+        dateCell.id = "exp-date-" + row.expiry;
+        button.setAttribute("aria-describedby", dateCell.id);
+        button.setAttribute("aria-expanded", "false");
+        button.setAttribute("aria-controls", detail.id);
+        button.addEventListener("click", async () => {
+          const collapse = active === button;
+          if (active) active.setAttribute("aria-expanded", "false");
+          active = collapse ? null : button;
+          detail.hidden = collapse;
+          if (collapse) return;
+          button.setAttribute("aria-expanded", "true");
+          detail.textContent = t("checking");
+          try {
+            const rows = await readGains(data);
+            if (active !== button || !detail.isConnected) return;
+            const list = el("ul", "exp-gains");
+            for (const group of rows.get(row.expiry)) {
+              const item = document.createElement("li");
+              item.append(el("span", "", group.count === 1 ? t("one") : t("many", group)),
+                          el("strong", "", t("days", group)));
+              list.append(item);
+            }
+            detail.replaceChildren(el("strong", "", t("daysTitle", { date: formatDate(row.expiry) })),
+                                   list, el("p", "", t("metric")));
+          } catch (error) {
+            if (active !== button || !detail.isConnected) return;
+            console.warn("RushProof shelf life:", error.message);
+            button.setAttribute("aria-expanded", "false");
+            active = null;
+            detail.textContent = t("noProof");
+          }
+        });
+        cell.append(button);
+        tr.append(dateCell, cell);
         tbody.append(tr);
       }
       table.append(tbody);
-      host.append(table);
+      host.append(table, detail);
 
       const foot = el("div", "exp-foot");
       foot.append(el("p", "exp-note", t("footNote", { peak: maxPeak, horizon: formatDate(data.risk_through) })));
