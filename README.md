@@ -1,13 +1,13 @@
 # RushProof · What can Sam ship?
 
-[Replay in your browser (no login)](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=2d58769#paired-plan) · [66-second tour](https://youtu.be/5Daqf0q-K04) · [Install with Docker](https://github.com/rafaorlando3/rushproof-is50#start-rushproof)
+[Replay in your browser (no login)](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=2d58769#paired-plan) · [66-second tour](https://youtu.be/5Daqf0q-K04) · [Install with Docker](#start-rushproof)
 
-**Sam’s shift on your computer · Docker**
+**Sam’s shift · After Docker setup**
 
-- [Supplier KPI](https://github.com/rafaorlando3/rushproof-is50#review-inbound-supplier-evidence) tracks punctuality.
-- [Next lot API](https://github.com/rafaorlando3/rushproof-is50#reviewer-demo-with-native-lot-lookup) skips ≤21 days at dispatch (defaults to as-of).
-- [High outdoor humidity](https://github.com/rafaorlando3/rushproof-is50#warehouse-humidity) prompts an indoor sensor check. SCO records the alert.
-- [Warehouse dashboard](https://github.com/rafaorlando3/rushproof-is50/blob/main/docs/native-warehouse-dashboard.md) shows delays and humidity.
+- [Supplier KPI](#review-inbound-supplier-evidence) tracks punctuality.
+- [Next lot API](#reviewer-demo-with-native-lot-lookup) skips ≤21 days at dispatch (defaults to as-of).
+- [High outdoor humidity](#warehouse-humidity) prompts an indoor sensor check. SCO records the alert.
+- [Warehouse dashboard](#dashboard-receipt) checks supplier timing and weather alerts.
 
 **Replay · Strict (>21 days)** · Assuming PART001 expires **Jan 13, 2027** (unconfirmed in SCO), 131 orders vs 126 FEFO of 389 (**+5**). Three due Dec 17–19 drop out. **123/126 FEFO promises kept**, eight added. The 123 include all 96 orders protected in this simulation.
 
@@ -18,6 +18,8 @@
 1. Choose **English** → **Strict** → **Compare paired plan · 131**.
 2. Inside, select **Download the paired-plan receipt (JSON)**.
 3. Select **Verify published evidence** → **6 of 6** files.
+
+**One unit short?** [Check which order to hold with 74 instead of 75 units](docs/judge-online.md#replay-five-shipment-scenarios). See the shipment guide.
 
 Look for `rushproof-paired-promises.json`. The 6-of-6 result confirms file integrity. To check the orders themselves, use this checkout’s `judge-demo`. A successful match shows **123 orders in both, 8 only in the paired plan, 3 only in FEFO**.
 
@@ -31,15 +33,13 @@ Video captions in English and Simplified Chinese. Localized audio and screens in
 
 ### Local guided case · Original plan
 
-[Start RushProof](https://github.com/rafaorlando3/rushproof-is50#start-rushproof) with Docker. In the Monday panel, choose **Guided case** → **Start guided case**. Check incoming stock, test the receipt and choose **Inspect alternative** → **Download this scenario's proof**.
+[Start RushProof](#start-rushproof) with Docker. In the Monday panel, choose **Guided case** → **Start guided case**. Check incoming stock, test the receipt and choose **Inspect alternative** → **Download this scenario's proof**.
 
 The **v1.1.0 ZIP** shows the original plan. It also covers **131 complete orders**, keeps **121/126 FEFO promises** and leaves **22 fewer component units at risk** than FEFO. Both plans keep the same 96 orders fixed in the simulation. Nothing is reserved in SCO.
 
 **Why does Monday show 95?** With stock alone, Monday breaks same-day ties by order ID. The guided case prioritizes smaller PART001 requests on the same day. On Dec 17, the same two units cover two orders instead of one.
 
-For the **paired plan (123/126)**, [start this version with Docker](https://github.com/rafaorlando3/rushproof-is50#start-rushproof). Use that same folder to [check the downloaded receipt](docs/judge-online.md#check-the-file-you-downloaded).
-
-To [replay five shipment scenarios, including 75 vs 74 units](docs/judge-online.md#replay-five-shipment-scenarios), check that your source version includes `tools/replay_shipment_stress.py` and `judge-demo/stress.json` before you start.
+For the **paired plan (123/126)**, [start this version with Docker](#start-rushproof). Use that same folder to [check the downloaded receipt](docs/judge-online.md#check-the-file-you-downloaded).
 
 **Recount the paired plan in Docker.** Use a running image built from a checkout that contains `scripts/verify_paired_units.py`. The v1.1.0 ZIP predates these optional proofs. From the project root, run this in a POSIX shell or Windows Command Prompt (`cmd.exe`). In PowerShell, open `cmd.exe` first for input redirection.
 
@@ -55,11 +55,11 @@ See [the expected checksum and troubleshooting](docs/judge-online.md#recount-ord
 
 [**Open demo (no login)**](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=2d58769#paired-plan)
 
-[See the three steps](https://github.com/rafaorlando3/rushproof-is50#verify-the-result-in-three-steps).
+[See the three steps](#verify-the-result-in-three-steps).
 
 **Use the source that comes with this guide.** Extract the ZIP into a new folder (Windows Explorer → **Extract All**). Open the folder containing `compose.yaml` and `scripts/verify_paired_units.py`. Start Docker with Compose v2.
 
-**Missing the verifier?** Stop here and get the [matching source](https://github.com/rafaorlando3/rushproof-is50) before checking the paired plan. The Dec 7, 2026 ZIP (v1.1.0) runs the original plan only.
+**Missing the verifier?** Stop here. Use the source archive for the same release as this guide before checking the paired plan. The Dec 7, 2026 ZIP (v1.1.0) runs the original plan only.
 
 | System | Start |
 | --- | --- |
@@ -118,12 +118,16 @@ Developer Community articles: [English](https://community.intersystems.com/post/
 
 [Check the source and SHA-256](sco/weather/provenance.json) · [20 archived readings](sco/weather/kmdt-historical-local-replay.json) · [NWS data terms](https://www.weather.gov/index.php/disclaimer)
 
-**In Docker** · Open **Explore tools → Warehouse humidity → Show evidence**. For this snapshot, check **1 open alert** for **LOC-WARE-001**.
+**In Docker** · [Open Warehouse humidity](http://127.0.0.1:8762/humidity.html) → **Show evidence**. For this snapshot, check **1 open alert** for **LOC-WARE-001**.
 
 1. Match the ID in the [saved alert](http://127.0.0.1:8762/api/humidity-advisory) with the screen. Expect `IS50-HUMIDITY-dff6bb24d097206e5697c7`.
 2. Check the same warehouse and count under `open_weather_advisories` in the [dashboard receipt](http://127.0.0.1:8762/api/warehouse-dashboard-proof). Both links replay setup checks. [Verify in IRIS](docs/native-warehouse-dashboard.md).
 
 **Trace the alert** · Python checks the archived readings. [The adapter](scripts/native_humidity_advisory.py) sends a new [external issue](https://docs.intersystems.com/supplychain20261/csp/docbook/DocBook.UI.Page.cls?KEY=SCINTRO_issuemgmt) through the SCO Data API, checks the stored issue twice with SQL and reconciles the Business KPI. Raw readings stay in the file.
+
+## Dashboard receipt
+
+After setup, [open the warehouse checks](http://127.0.0.1:8762/api/warehouse-dashboard-proof). Look for `"verified": true`. This setup receipt compares the IRIS BI pivots with SQL and the SCO KPIs. [Open the visual dashboard](docs/native-warehouse-dashboard.md#open-it) separately in the IRIS portal or Workbench.
 
 ## Reviewer walkthrough
 
@@ -218,7 +222,7 @@ If a scenario remains blocked, the final plan shown preserves the original cover
 
 ## Review inbound supplier evidence
 
-Choose **Suppliers** on a blocked order with a single shortage, then **Late delivery history**. Compare the promised date with the delivery date before deciding whom to call. An overdue shipment still in transit is excluded from the completed-delivery rate.
+After setup, [open the guided order’s suppliers](http://127.0.0.1:8762/suppliers.html?order_id=50e1fd5c-cc22-4c90-be89-cb95d2ae6820). Expand **Supplier performance and delivery history** → **Late delivery history**. Compare the promised date with the delivery date before deciding whom to call. An overdue shipment still in transit is excluded from the completed-delivery rate.
 
 The blocked order queue shows 24 results at a time. Search and cause filters cover the full queue. **Show more orders** adds the next set, and returning from an order restores the visible results and focus.
 
@@ -411,7 +415,7 @@ The launcher waits for the pinned image's Docker health check before importing i
 
 If `snapshot.json` already exists, choose an unused filename for `--snapshot-out`. You can also use `--snapshot-dir review-proofs` to give each launch its own folder. When the macOS shortcut opens the demo, it defaults to `--snapshot-dir review-proofs` and saves `snapshot.json` in a new folder. Keep it with the proof from the same launch.
 
-If the inventory download stops, run the same command again. The launcher validates the CSV files before starting a fresh SCO container. To use a local copy, pass `--dataset /path/to/contest-data/dataset`. The [native SCO instructions](https://github.com/rafaorlando3/rushproof-is50#native-sco-run) show how to obtain the pinned copy.
+If the inventory download stops, run the same command again. The launcher validates the CSV files before starting a fresh SCO container. To use a local copy, pass `--dataset /path/to/contest-data/dataset`. The [native SCO instructions](#native-sco-run) show how to obtain the pinned copy.
 
 ### Run without dependency downloads (`--offline`)
 

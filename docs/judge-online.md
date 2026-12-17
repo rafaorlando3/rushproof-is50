@@ -13,7 +13,7 @@ The scorecards show the original RushProof plan. The **389 open orders** contain
 
 ## Keep 131 and restore two earlier promises
 
-Choose **Strict (> 21 days)**, open **Compare paired plan · 131 orders** and choose **Download the paired-plan receipt (JSON)**. The three plans use the same snapshot, the same 96 reserved orders and the same simulated receipt of 117 PART001 units. **The assumed 13 January 2027 expiry still needs confirmation in SCO.**
+Choose **Strict (> 21 days)**, open **Compare paired plan · 131** and choose **Download the paired-plan receipt (JSON)**. The three plans use the same snapshot, the same 96 reserved orders and the same simulated receipt of 117 PART001 units. **The assumed 13 January 2027 expiry still needs confirmation in SCO.**
 
 | Strict-case plan | Complete orders | Keeps orders covered by FEFO | Units at risk vs FEFO |
 | --- | ---: | ---: | ---: |
@@ -71,7 +71,18 @@ If Python reports `No module named scripts.verify_paired_units`, check that the 
 
 ### Replay five shipment scenarios
 
-**What changes if only 74 units arrive?** With the assumed January 13 expiry, 75 units of PART001 keep all 131 orders in the paired plan. At 74, one order drops out. FEFO covers 126 in both cases.
+**Which promise needs a call?** The paired plan uses 75 units of PART001 from the simulated shipment. If only 74 arrive, put order `cf31c678` on hold in this simulation. The Dec 22 order `50e1fd5c` stays covered.
+
+| Units received | Paired orders | FEFO orders | FEFO promises kept |
+| ---: | ---: | ---: | ---: |
+| 75 | 131 | 126 | 123 |
+| 74 | 130 | 126 | 123 |
+
+The three FEFO promises outside the plan are due Dec 17, Dec 18 and Dec 19 in both rows. The order that drops out at 74 is separate. Check the physical count and expiry before promising either result.
+
+**Assumptions** · Same stock and 389 orders. Strict requires more than 21 days at dispatch. The assumed Jan 13, 2027 expiry is unconfirmed in SCO. If that date changes, check eligibility again. For Dec 22, a Jan 12 lot has exactly 21 days left and fails Strict, even with 117 units.
+
+**Optional reproduction** · Use this version’s `tools/replay_shipment_stress.py` and `judge-demo/stress.json`.
 
 The one-click installation requires only Docker. This optional audit also needs Python 3.10+ on your computer. Run it from this checkout with `tools` and `judge-demo`. The running container supplies only the stock snapshot.
 
