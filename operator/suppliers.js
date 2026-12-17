@@ -577,12 +577,12 @@
   // pass. Any doubt hides the plan and the link, and the basket stays on hold. An ETA is never read as a delivery.
   const LEAD_IDS = ["shipment_id", "purchase_order_id", "supplier_id"];
   const LEAD_FIELDS = new Set([...LEAD_IDS, "supplier_name", "eta", "quantity", "shelf_life_verified"]);
-  const PLAN_SAME = "Confirm and simulate {supplier} · {shipment}. First by priority and earliest eligible ETA.";
+  const PLAN_SAME = "Contact the same shipment’s supplier first. It has the earliest eligible ETA.";
   const PLAN_CONFIRM_RATE =
     "Confirm {supplier} · {shipment} first. Best on-time rate ({rate}).";
   const PLAN_CONFIRM_ETA =
     "Confirm {supplier} · {shipment} first. Earliest eligible ETA.";
-  const PLAN_SIMULATE = "Simulate {supplier} · {shipment}. Earliest eligible ETA.";
+  const PLAN_SIMULATE = "Simulate the earliest eligible ETA.";
 
   // Verify, never select a substitute. A supplier ETA is not a receipt. Older
   // snapshots may carry only lead IDs and omit shipment status.
@@ -628,6 +628,7 @@
     const box = document.getElementById("supplier-plan");
     const confirm = document.getElementById("supplier-confirm-plan");
     const simulate = document.getElementById("supplier-simulate-plan");
+    if (els.recoveryLink) message(els.recoveryLink, "Simulate this shipment");
     if (box) box.hidden = true;
     if (confirm) message(confirm, "");
     if (simulate) {
@@ -642,8 +643,10 @@
     const simulate = document.getElementById("supplier-simulate-plan");
     if (!box || !confirm || !simulate || !plan) return;
     const names = (row) => ({supplier: row.supplier_name.trim(), shipment: plan.collision ? row.shipment_id : planShortId(row.shipment_id)});
+    // Contact priority can differ from the shipment the verified recovery deck uses.
+    message(els.recoveryLink, "Simulate {supplier} · {shipment}", names(plan.lead));
     if (plan.first === plan.lead) {
-      message(confirm, PLAN_SAME, names(plan.first));
+      message(confirm, PLAN_SAME);
       message(simulate, "");
       simulate.hidden = true;
     } else {
@@ -654,7 +657,7 @@
           {style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1}).format(plan.rate);
         message(confirm, PLAN_CONFIRM_RATE, {...names(plan.first), rate});
       }
-      message(simulate, PLAN_SIMULATE, names(plan.lead));
+      message(simulate, PLAN_SIMULATE);
       simulate.hidden = false;
     }
     box.hidden = false;
@@ -928,6 +931,7 @@
     els.content.classList.add("hidden");
     els.ctaRow.hidden = true;
     els.recoveryLink.removeAttribute("href");
+    lastCoverage = null;
     clearPlan();
     const params = new URLSearchParams(window.location.search);
     const orderIds = params.getAll("order_id");

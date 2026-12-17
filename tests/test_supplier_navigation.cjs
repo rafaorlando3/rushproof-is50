@@ -283,7 +283,9 @@ test("shipments are ranked by who to confirm first and record IDs are shortened"
   const rows = run.element("shipments-body").children;
   assert.equal(rows.length, 3);
   assert.match(run.element("supplier-confirm-plan").textContent, /More punctual.*313fe7b5/);
-  assert.match(run.element("supplier-simulate-plan").textContent, /Early but less punctual.*a91f55ee/);
+  assert.equal(run.element("supplier-recovery-link").textContent, "Simulate Early but less punctual · a91f55ee");
+  assert.match(run.element("supplier-simulate-plan").textContent, /earliest eligible ETA/i);
+  assert.doesNotMatch(run.element("supplier-simulate-plan").textContent, /a91f55ee/);
   assert.equal(run.element("supplier-plan").hidden, false);
   const names = rows.map((row) => texts(row).find((value) => /punctual|units/.test(value)));
   assert.deepEqual(names, ["More punctual", "Early but less punctual", "Too few units"]);
@@ -308,7 +310,9 @@ test("supplier action names a shared target once and hides unverified plans", as
   };
   const valid = await verify(() => {});
   assert.equal(valid("supplier-plan").hidden, false);
-  assert.match(valid("supplier-confirm-plan").textContent, /Northwind.*SHP-1/);
+  assert.match(valid("supplier-confirm-plan").textContent, /same shipment.*earliest eligible ETA/i);
+  assert.equal(valid("supplier-recovery-link").textContent, "Simulate Northwind · SHP-1");
+  assert.doesNotMatch(valid("supplier-confirm-plan").textContent, /SHP-1/);
   assert.equal(valid("supplier-simulate-plan").hidden, true);
   assert.equal(valid("supplier-cta-row").hidden, false);
   for (const change of [
@@ -322,6 +326,7 @@ test("supplier action names a shared target once and hides unverified plans", as
   ]) {
     const el = await verify(change);
     assert.equal(el("supplier-plan").hidden, true, String(change));
+    assert.doesNotMatch(el("supplier-recovery-link").textContent, /Northwind|SHP-/);
     assert.equal(el("supplier-cta-row").hidden, true, String(change));
     const texts = node => [node.textContent, ...node.children.flatMap(texts)];
     assert.doesNotMatch(texts(el("shipments-body")).join(" "), /Used in simulation/);
