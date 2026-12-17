@@ -517,10 +517,41 @@
     }
   }
 
+  // Decorative paths keep the receipt usable under default-src 'self'.
+  const iconPaths = {
+    "ve-decision": "M4 6h16M4 12h16M4 18h16M9 3v6M15 9v6M8 15v6",
+    "ve-exceptions-label": "M7 3v4m10-4v4M3 10h18M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM8 15h3",
+    "ve-gap-summary": "M3 7l9-5 9 5v10l-9 5-9-5ZM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5",
+    "ve-action": "M4 21V4c5-5 10 5 16 0v10c-6 5-11-5-16 0",
+    "ve-trace-title": "M3 6h14l-3-3m3 3-3 3M21 18H7l3 3m-3-3 3-3",
+    "ve-summary": "M6 2h8l5 5v15H6ZM14 2v6h5M9 12h7m-7 4h5",
+    "paired-check-exceptions": "M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-2 6 6 6M7 10l2 2 4-4"
+  };
+
+  function addIcon(node, key) {
+    if (!node.prepend || !document.createElementNS || !Object.hasOwn(iconPaths, key)) return;
+    const ns = "http://www.w3.org/2000/svg";
+    const icon = document.createElementNS(ns, "svg");
+    icon.setAttribute("class", "ve-icon");
+    icon.setAttribute("viewBox", "0 0 24 24");
+    icon.setAttribute("aria-hidden", "true");
+    icon.setAttribute("focusable", "false");
+    const path = document.createElementNS(ns, "path");
+    path.setAttribute("d", iconPaths[key]);
+    path.setAttribute("fill", "none");
+    path.setAttribute("stroke", "currentColor");
+    path.setAttribute("stroke-width", "1.8");
+    path.setAttribute("stroke-linecap", "round");
+    path.setAttribute("stroke-linejoin", "round");
+    icon.append(path);
+    node.prepend(icon);
+  }
+
   function el(tag, className, text) {
     const node = document.createElement(tag);
     if (className) node.className = className;
     if (text !== undefined) node.textContent = text;
+    addIcon(node, className);
     return node;
   }
 
@@ -589,6 +620,7 @@
       if (!shortcut) return;
       shortcut.hidden = !canShowPairedShortcut();
       shortcut.textContent = t("pairedCheckExceptions");
+      addIcon(shortcut, "paired-check-exceptions");
       if (running) shortcut.setAttribute("aria-disabled", "true");
       else shortcut.removeAttribute("aria-disabled");
       shortcut.setAttribute("aria-busy", running ? "true" : "false");

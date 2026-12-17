@@ -1729,7 +1729,17 @@
       kept: plan.kept_fefo,
       protected: pairedPlan.protected_count,
     });
-    $("paired-download").textContent = pairedDownloadLabel();
+    const download = $("paired-download");
+    download.textContent = pairedDownloadLabel();
+    if (download.prepend) {
+      const icon = svgEl("svg", {
+        class: "ve-icon", viewBox: "0 0 24 24", "aria-hidden": "true", focusable: "false",
+        fill: "none", stroke: "currentColor", "stroke-width": 1.8,
+        "stroke-linecap": "round", "stroke-linejoin": "round"
+      });
+      icon.append(svgEl("path", { d: "M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" }));
+      download.prepend(icon);
+    }
     renderPairedLanes();
     const stress = $("shipment-stress");
     renderReplayNotice();

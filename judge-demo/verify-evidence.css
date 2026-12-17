@@ -515,26 +515,7 @@
   .ve-panel summary::after, #paired-plan summary::after { transition: transform .16s ease; }
   @keyframes ve-arrive { from { transform: translateY(4px); } to { transform: none; } }
 }
-.ve-decision::before,
-.ve-exceptions-label::before,
-.ve-gap-summary::before,
-.ve-action::before,
-.ve-trace-title::before,
-.ve-summary::before,
-#paired-download::before,
-#paired-check-exceptions::before {
-  content: ""; width: 18px; height: 18px; flex: none;
-  background-color: currentColor; mask: var(--ve-icon) center / contain no-repeat;
-  -webkit-mask: var(--ve-icon) center / contain no-repeat;
-}
-.ve-decision::before { --ve-icon: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%221.8%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M4%206h16M4%2012h16M4%2018h16M9%203v6M15%209v6M8%2015v6%22/%3E%3C/svg%3E"); }
-.ve-exceptions-label::before { --ve-icon: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%221.8%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M7%203v4m10-4v4M3%2010h18M5%205h14q2%200%202%202v12q0%202-2%202H5q-2%200-2-2V7q0-2%202-2ZM8%2015h3%22/%3E%3C/svg%3E"); }
-.ve-gap-summary::before { --ve-icon: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%221.8%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M3%207l9-5%209%205v10l-9%205-9-5ZM3%207l9%205%209-5m-9%205v10M7.5%204.5l9%205%22/%3E%3C/svg%3E"); }
-.ve-action::before { --ve-icon: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%221.8%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M4%2021V4c5-5%2010%205%2016%200v10c-6%205-11-5-16%200%22/%3E%3C/svg%3E"); }
-.ve-trace-title::before { --ve-icon: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%221.8%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M3%206h14l-3-3m3%203-3%203M21%2018H7l3%203m-3-3%203-3%22/%3E%3C/svg%3E"); }
-.ve-summary::before { --ve-icon: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%221.8%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M6%202h8l5%205v15H6ZM14%202v6h5M9%2012h7m-7%204h5%22/%3E%3C/svg%3E"); }
-#paired-download::before { --ve-icon: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%221.8%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M12%203v12m-5-5%205%205%205-5M4%2015v5h16v-5%22/%3E%3C/svg%3E"); }
-#paired-check-exceptions::before { --ve-icon: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%221.8%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M18%2010a8%208%200%201%201-16%200%208%208%200%200%201%2016%200Zm-2%206%206%206M7%2010l2%202%204-4%22/%3E%3C/svg%3E"); }
+.ve-icon { width: 18px; height: 18px; flex: none; pointer-events: none; }
 
 #paired-plan .paired-changes > div {
   background: var(--bg); border: 1px solid var(--border);
@@ -552,5 +533,5 @@
 @container (max-width: 22rem) {
   .ve-stats span { font-size: .76rem; }
   .ve-decision { align-items: start; line-height: 1.35; }
-  .ve-decision::before { margin-top: 2px; }
+  .ve-decision > .ve-icon { margin-top: 2px; }
 }

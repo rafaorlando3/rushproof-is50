@@ -969,3 +969,12 @@ test("Decision hierarchy: the receipt address and hashes are opt-in, the quantit
     assert.equal(findNodes(env.panel, el=>el.className === "ve-action").length, 1);
   }
 });
+
+test("receipt icons require no data URLs under the public content security policy", () => {
+  const css = fs.readFileSync(path.join(demoDir, "verify-evidence.css"), "utf8");
+  assert.doesNotMatch(css, /data:image|--ve-icon/);
+  assert.match(css, /[.]ve-icon[^}]*pointer-events: none/);
+  assert.match(scriptSource, /addIcon[(]shortcut, "paired-check-exceptions"[)]/);
+  assert.match(scriptSource, /icon.setAttribute[(]"aria-hidden", "true"[)]/);
+  assert.match(fs.readFileSync(path.join(demoDir, "review.js"), "utf8"), /download.prepend[(]icon[)]/);
+});
