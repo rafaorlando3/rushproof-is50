@@ -96,6 +96,13 @@ class JudgeEntryPathsTests(unittest.TestCase):
         paired = json.loads(PAIRED_RECEIPT_PATH.read_text(encoding="utf-8"))
         cls.paired_orders = int(paired["alternative"]["orders"])
 
+    def test_opening_counts_the_protected_orders_inside_the_shared_total(self):
+        paired = json.loads(PAIRED_RECEIPT_PATH.read_bytes())
+        kept = paired["alternative"]["kept_fefo"]
+        protected = paired["protected_count"]
+        opening = self.readme_text.split("## Verify the result in three steps")[0]
+        self.assertIn(f"The {kept} include all {protected} orders protected in this simulation.", opening)
+
     def test_readme_three_steps_match_judge_demo_controls(self):
         assert_readme_controls_match_ui(
             self.readme_text,

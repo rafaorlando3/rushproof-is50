@@ -26,7 +26,7 @@
       pairedOutcome: "{pairedOrders} orders ({pairedBaskets} physical baskets) vs {fefoOrders} ({fefoBaskets}) in FEFO. {kept}/{fefo} FEFO promises kept ({before} in the original plan). {risk} fewer at-risk component units due by 31 Jan.",
       pairedRestored: "{count} restored vs original plan",
       pairedReplaced: "{count} original plan orders replaced",
-      pairedTarget: "The 22 Dec order stays covered.",
+      pairedTarget: "The 22 Dec order stays covered. The {kept} orders kept include all {protected} protected in this simulation.",
       lotQuestion: "PART004 · Why a different lot on {ship}?",
       lotReason: "Paired plan before adjustments. Lot {lot} has {days} days left on {ship}. Strict requires more than {min} at shipment. Inclusive would allow {min} for this lot.",
       lotExample: "{ship} · {state} · {days} days left\nOrder {order} · {qty} units\nLot {lot} · Expires {expiry}",
@@ -133,7 +133,7 @@
       pairedOutcome: "{pairedOrders} pedidos ({pairedBaskets} cestas físicas) vs {fefoOrders} ({fefoBaskets}) no FEFO. {kept}/{fefo} promessas FEFO mantidas ({before} no plano original). {risk} unidades de componentes a menos em risco até 31/01.",
       pairedRestored: "{count} recuperados frente ao plano original",
       pairedReplaced: "{count} pedidos do plano original trocados",
-      pairedTarget: "Mantém o pedido de 22/12.",
+      pairedTarget: "Mantém o pedido de 22/12. Os {kept} pedidos mantidos incluem os {protected} protegidos na simulação.",
       lotQuestion: "PART004 · Por que outro lote em {ship}?",
       lotReason: "Plano pareado antes dos ajustes. No envio de {ship} o lote {lot} teria {days} dias de validade. A regra estrita exige mais de {min} no envio. A inclusiva aceitaria {min} para esse lote.",
       lotExample: "{ship} · {state} · {days} dias no envio\nPedido {order} · {qty} unidades\nLote {lot} · Vence em {expiry}",
@@ -240,7 +240,7 @@
       pairedOutcome: "{pairedOrders} pedidos ({pairedBaskets} cestas físicas) vs {fefoOrders} ({fefoBaskets}) en FEFO. {kept}/{fefo} compromisos FEFO mantenidos ({before} en el plan original). {risk} unidades de componentes menos en riesgo hasta el 31/01.",
       pairedRestored: "{count} recuperados frente al plan original",
       pairedReplaced: "{count} pedidos del plan original sustituidos",
-      pairedTarget: "Se mantiene el pedido del 22/12.",
+      pairedTarget: "Se mantiene el pedido del 22/12. Los {kept} pedidos que se mantienen incluyen los {protected} protegidos en la simulación.",
       lotQuestion: "PART004 · ¿Por qué otro lote el {ship}?",
       lotReason: "Plan pareado antes de los ajustes. Al enviar el {ship} al lote {lot} le quedarían {days} días. La regla estricta exige más de {min} al enviar. La inclusiva admitiría {min} para este lote.",
       lotExample: "{ship} · {state} · {days} días al enviar\nPedido {order} · {qty} unidades\nLote {lot} · Vence el {expiry}",
@@ -347,7 +347,7 @@
       pairedOutcome: "{pairedOrders} 笔订单（{pairedBaskets} 个实体礼篮）对比 FEFO {fefoOrders} 笔（{fefoBaskets} 个）。保留 {kept}/{fefo} 项 FEFO 承诺（原方案 {before} 项），截至 1 月 31 日少 {risk} 件风险组件。",
       pairedRestored: "较原方案恢复 {count} 单",
       pairedReplaced: "原方案中 {count} 单被替换",
-      pairedTarget: "12 月 22 日的订单仍可齐套。",
+      pairedTarget: "12 月 22 日的订单仍可齐套。保留的 {kept} 笔订单包含模拟中受保护的全部 {protected} 笔订单。",
       lotQuestion: "PART004 · {ship}为何更换批次？",
       lotReason: "调整前的配对方案。{ship}批次 {lot} 仅剩 {days} 天。严格规则要求发货时剩余超过 {min} 天，按含边界规则，该批次剩余 {min} 天也符合要求。",
       lotExample: "{ship} · {state} · 发货时剩 {days} 天\n订单 {order} · {qty} 件\n批次 {lot} · {expiry}到期",
@@ -1510,7 +1510,10 @@
     $("paired-restored").replaceChildren(...pairedOrderNodes(plan.restored_fefo));
     $("paired-replaced-label").textContent = t("pairedReplaced", { count: plan.replaced_from_published.length });
     $("paired-replaced").replaceChildren(...pairedOrderNodes(plan.replaced_from_published));
-    $("paired-target").textContent = t("pairedTarget");
+    $("paired-target").textContent = t("pairedTarget", {
+      kept: plan.kept_fefo,
+      protected: pairedPlan.protected_count,
+    });
     $("paired-download").textContent = t("pairedDownload");
     renderPairedLanes();
     const stress = $("shipment-stress");
@@ -1828,8 +1831,12 @@
     // Keep the summary, download and condition together on short screens.
     // Move only on opening, never when the optional shipment response arrives.
     const outcome = $("paired-outcome").getBoundingClientRect?.();
-    if (outcome && outcome.bottom > window.innerHeight) {
-      $("paired-heading").scrollIntoView({ block: "start", behavior: "instant" });
+    // Tab or Shift+Tab may have moved focus before the queued toggle runs.
+    const active = document.activeElement;
+    const heading = $("paired-heading");
+    const atSummary = !active || active === heading || active === document.body;
+    if (atSummary && outcome && outcome.bottom > window.innerHeight) {
+      heading.scrollIntoView({ block: "start", behavior: "instant" });
     }
     void loadRecordedLead(caseData);
   });

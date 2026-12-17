@@ -9,7 +9,7 @@
 - [High outdoor humidity](https://github.com/rafaorlando3/rushproof-is50#warehouse-humidity) prompts an indoor sensor check. SCO records the alert.
 - [Warehouse dashboard](https://github.com/rafaorlando3/rushproof-is50/blob/main/docs/native-warehouse-dashboard.md) shows delays and humidity.
 
-**Replay · Strict (>21 days)** · Assuming PART001 expires **Jan 13, 2027** (unconfirmed in SCO), 131 orders vs 126 FEFO of 389 (**+5**). Three due Dec 17–19 drop out. **123/126 FEFO promises kept**, eight added.
+**Replay · Strict (>21 days)** · Assuming PART001 expires **Jan 13, 2027** (unconfirmed in SCO), 131 orders vs 126 FEFO of 389 (**+5**). Three due Dec 17–19 drop out. **123/126 FEFO promises kept**, eight added. The 123 include all 96 orders protected in this simulation.
 
 **Inclusive (≥21 days)** · 144 orders each. RushProof leaves five more component units at risk than FEFO under this rule.
 
@@ -33,7 +33,9 @@ Video captions in English and Simplified Chinese. Localized audio and screens in
 
 [Start RushProof](https://github.com/rafaorlando3/rushproof-is50#start-rushproof) with Docker. In the Monday panel, choose **Guided case** → **Start guided case**. Check incoming stock, test the receipt and choose **Inspect alternative** → **Download this scenario's proof**.
 
-The **v1.1.0 ZIP** shows the original plan. It also covers **131 complete orders**, keeps **121/126 FEFO promises** and leaves **22 fewer component units at risk** than FEFO. Both plans protect the same 96 existing reservations.
+The **v1.1.0 ZIP** shows the original plan. It also covers **131 complete orders**, keeps **121/126 FEFO promises** and leaves **22 fewer component units at risk** than FEFO. Both plans keep the same 96 orders fixed in the simulation. Nothing is reserved in SCO.
+
+**Why does Monday show 95?** With stock alone, Monday breaks same-day ties by order ID. The guided case prioritizes smaller PART001 requests on the same day. On Dec 17, the same two units cover two orders instead of one.
 
 For the **paired plan (123/126)**, [start this version with Docker](https://github.com/rafaorlando3/rushproof-is50#start-rushproof). Use that same folder to [check the downloaded receipt](docs/judge-online.md#check-the-file-you-downloaded).
 

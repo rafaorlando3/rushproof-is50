@@ -257,6 +257,18 @@ test("strict paired plan shows +5 orders / +10 physical baskets, 131/261 vs 126/
     assert.doesNotMatch(preview, /[{}]/);
     assert.match(outcome, exp.outcome);
     assert.match(target, exp.target);
+    // These are a subset of shared orders, not another quantity to add.
+    const { protected_count, alternative } = JSON.parse(pairedRaw);
+    const subset = {
+      en: "The 123 orders kept include all 96 protected in this simulation.",
+      "pt-BR": "Os 123 pedidos mantidos incluem os 96 protegidos na simulação.",
+      es: "Los 123 pedidos que se mantienen incluyen los 96 protegidos en la simulación.",
+      "zh-Hans": "保留的 123 笔订单包含模拟中受保护的全部 96 笔订单。",
+    };
+    assert.ok(target.includes(subset[loc]), loc + ": keep the protected orders in context");
+    assert.ok(target.includes(String(protected_count)));
+    assert.ok(target.includes(String(alternative.kept_fefo)));
+    assert.doesNotMatch(target, /[{}]|undefined/);
     assert.doesNotMatch(target, exp.noTitleBasket);
     assert.match(prov, exp.prov);
     assert.doesNotMatch(title + preview + outcome + target, /\u2014/);
@@ -501,4 +513,30 @@ test("a stale expiry or snapshot suppresses the illustration without hiding the 
     assert.equal(box.getAttribute("data-reason"), "trail-stale");
     assert.equal(doc.getElementById("lot-reason").textContent, "");
   }
+});
+
+test("a delayed open event preserves keyboard focus on the receipt, but still frames the summary on normal open", async () => {
+  const { ctx, doc } = await bootJudgeDemo();
+  const panel = doc.getElementById("paired-plan");
+  const heading = doc.getElementById("paired-heading");
+  const receipt = doc.getElementById("paired-download");
+  panel.append(heading, receipt);
+  panel.open = true;
+  ctx.innerHeight = 720;
+  doc.getElementById("paired-outcome").getBoundingClientRect = () => ({ bottom: 1300 });
+  let jumps = 0;
+  heading.scrollIntoView = () => { jumps++; };
+  doc.activeElement = heading;
+  panel.dispatch("toggle");
+  assert.equal(jumps, 1);
+  doc.activeElement = receipt;
+  panel.dispatch("toggle");
+  assert.equal(jumps, 1, "the browser has already scrolled the focused link into view");
+  doc.activeElement = doc.getElementById("verify-evidence-btn");
+  panel.dispatch("toggle");
+  assert.equal(jumps, 1, "Shift+Tab already moved focus above the panel");
+  doc.body = doc.createElement("body");
+  doc.activeElement = doc.body;
+  panel.dispatch("toggle");
+  assert.equal(jumps, 2, "an unfocused pointer opening still frames the summary");
 });
