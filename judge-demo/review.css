@@ -1029,8 +1029,29 @@ summary:focus-visible {
 
 /* Keep the current check distinct from the original one-click archive. */
 #native-proof { overflow-wrap: anywhere; }
-#native-proof ol { padding-inline-start: 1.5em; }
-#native-proof li + li { margin-block-start: .45rem; }
+#sco-read { min-height: 44px; max-width: 100%; white-space: normal; }
+#sco-message { color: var(--muted); font-size: .925rem; line-height: 1.5; }
+#sco-message:empty { display: none; }
+#sco-results { list-style: none; padding: 0; margin: .85rem 0; border: 1px solid var(--border); border-radius: var(--radius); }
+#sco-results li + li { border-top: 1px solid var(--border); }
+#sco-results summary {
+  list-style: none; cursor: pointer; display: grid; align-items: center;
+  grid-template-columns: 2rem minmax(0, 1fr) 1rem; gap: .75rem;
+  padding: .85rem; min-height: 48px; line-height: 1.4;
+}
+#sco-results summary::-webkit-details-marker { display: none; }
+#sco-results svg { padding: .35rem; width: 2rem; height: 2rem; box-sizing: border-box;
+  background: var(--accent-soft); color: var(--accent-strong); border-radius: .6rem; }
+#sco-results summary::after {
+  content: ""; width: .45rem; height: .45rem; border: solid var(--accent-strong);
+  border-width: 0 2px 2px 0; transform: rotate(45deg); justify-self: center;
+}
+#sco-results details[open] summary::after { transform: rotate(225deg); }
+#sco-results summary span span { font-size: .9rem; color: var(--muted); }
+#sco-results strong { display: block; font-size: 1rem; color: var(--text); }
+#sco-results p { margin: 0 .85rem 1rem; line-height: 1.55; }
+#sco-results summary:focus-visible { outline-offset: -3px; }
+#native-guide { margin-top: 1rem; }
 #native-proof-install { font-size: .925rem; }
 .native-check summary {
   min-block-size: 44px;

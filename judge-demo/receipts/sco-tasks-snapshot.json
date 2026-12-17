@@ -1,0 +1,63 @@
+{
+  "schema": "rushproof.sco-checks.v1",
+  "live": false,
+  "as_of": "2026-12-11",
+  "warehouse": "LOC-WARE-001",
+  "snapshot_sha256": "c8b3f84a8cdf0557f59820021637b744f62cf765127c6f146865b2700dacc734",
+  "supplier": {
+    "basis": "committed_civil_day",
+    "delivered": 1667,
+    "on_time": 994
+  },
+  "lot": {
+    "part": "PART004",
+    "strict_over_days": 21,
+    "switch": [
+      {
+        "ship": "2026-12-13",
+        "id": "7c6c1fec",
+        "expires": "2027-01-04",
+        "days_left": 22
+      },
+      {
+        "ship": "2026-12-14",
+        "id": "258f96f8",
+        "expires": "2027-01-14",
+        "days_left": 31
+      }
+    ]
+  },
+  "weather": {
+    "scope": "regional_outdoor",
+    "station": "KMDT",
+    "observed_utc": "2026-11-29T08:56:00+00:00",
+    "threshold_pct": 80,
+    "window_minutes": 60,
+    "stock_action": "none"
+  },
+  "dashboard": {
+    "sql": [
+      994,
+      1667
+    ],
+    "pivot": [
+      994,
+      1667
+    ],
+    "kpi": [
+      994,
+      1667
+    ],
+    "open_advisories": 1
+  },
+  "captured_utc": [
+    "2026-12-16T17:29:27+00:00",
+    "2026-12-16T17:29:28.600361+00:00"
+  ],
+  "excluded_at_switch": {
+    "id": "7c6c1fec",
+    "ship": "2026-12-14",
+    "days_left": 21,
+    "eligible": false
+  }
+}

@@ -1,6 +1,6 @@
 # Online reviewer case
 
-[Open the guided comparison](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=2990eb0436b1#paired-plan). The browser compares two simulated plans from a verified InterSystems SCO snapshot. It has two shelf-life policies and a download for the active receipt. The app keeps the 96 orders already covered by the initial plan in both comparisons. Their lot allocations can differ by policy.
+[Open the guided comparison](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=31803f3e2b0a#paired-plan). The browser compares two simulated plans from a verified InterSystems SCO snapshot. It has two shelf-life policies and a download for the active receipt. The app keeps the 96 orders already covered by the initial plan in both comparisons. Their lot allocations can differ by policy.
 
 | Eligibility measured at the promised ship date | Original RushProof plan (complete orders) | FEFO (complete orders) | Original plan minus FEFO component units at risk |
 | --- | ---: | ---: | ---: |
@@ -9,7 +9,7 @@
 
 With the published rule, five orders only FEFO covers are due before the first order covered only by RushProof. With equality allowed, both plans tie at 144 complete orders, and eight orders fall into that category despite the tie in volume. The demo lists both sets by promised ship date. Stock and the shipment stay in simulation, with no dispatch.
 
-The scorecards show the original RushProof plan. The **389 open orders** contain **787 physical baskets**. Orders and baskets are counted separately in this checkout. The [online replay](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=2990eb0436b1#paired-plan) may show older controls until the same build is online.
+The scorecards show the original RushProof plan. The **389 open orders** contain **787 physical baskets**. Orders and baskets are counted separately in this checkout. The [online replay](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=31803f3e2b0a#paired-plan) may show older controls until the same build is online.
 
 ## Check the three earlier promises before choosing 131 orders
 
@@ -200,6 +200,12 @@ The native SCO shipment line reports PART001 as shipped, with 117 units announce
 | 13 January 2027 | 126 | 8 |
 
 Each row holds the orders covered by that row's FEFO plan. The higher shelf life is the minimum across the ingredients assigned to each basket at its promised ship date. The [expiry evidence](../judge-demo/receipts/expiry-evidence.json) links the assumptions, evidence hashes and counts. Keep live decisions on hold until receiving verifies the physical lot.
+
+## Check the saved SCO results
+
+Choose **Four saved SCO checks** and **Show 4 results**. This build compares the saved file with a separate SHA-256 digest. The six planning files have their own check. Neither check connects to a live warehouse.
+
+The Dec 16 capture uses Dec 11 stock. The supplier KPI counts completed deliveries by committed calendar day across suppliers. The IRIS BI pivot, SQL and SCO KPI agree on 994 of 1,667. For PART004 the Dec 13 lot falls from 22 to exactly 21 days on Dec 14, so Strict selects a different lot with 31 days left. The regional humidity alert covers Nov 29, 07:56 to 08:56 UTC. Check indoors before acting. No inventory changed.
 
 ## Verify the published evidence
 

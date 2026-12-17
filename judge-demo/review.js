@@ -102,17 +102,31 @@
       provReceiptKept: "{kept}/{fefo} FEFO promises kept",
       provVerifyHint: "Compare the digest in the JSON with the rebuilt receipt.",
       verifyLink: "Check the paired receipt in this version’s guide",
-      nativeProofLink: "Local SCO checks for suppliers, lots and humidity",
-      nativeProofHeading: "Local SCO checks in Docker",
-      nativeProofScope: "Simulation only. Confirm the incoming lot expiry on arrival.",
-      nativeProofSupplier: "Supplier KPI · Check late deliveries.",
-      nativeProofLot: "Lot API · Compare Dec 13 with Dec 14.",
-      nativeProofHumidity: "Outdoor alert · Check the indoor sensor.",
+      nativeProofLink: "Four saved SCO checks",
+      nativeProofHeading: "What did SCO show?",
+      nativeProofScope: "Saved simulation. Confirm incoming expiry on arrival.",
+      scoShow: "Show 4 results",
+      scoWait: "Checking file…",
+      scoHide: "Hide results",
+      scoChecked: "Stock Dec 11, 2026 · File checked · Saved Dec 16",
+      scoError: "Cannot check file. Try again.",
+      scoMismatch: "File or stock snapshot differs. Reload this version.",
+      sco_supplier: "Suppliers",
+      sco_supplier_result: "{on} of {all} deliveries on time",
+      sco_supplier_why: "{rate} · All suppliers, by committed calendar day through Dec 11. Check late arrivals.",
+      sco_lot: "PART004 · Strict",
+      sco_lot_result: "Switch lots on Dec 14",
+      sco_lot_why: "Lot {first} has {days} days left on Dec 13 and only {cutoff} on Dec 14. Strict needs more than 21. Lot {next} has {left} days.",
+      sco_humidity: "Outdoor humidity",
+      sco_humidity_result: "Nov 29 · Check indoors",
+      sco_humidity_why: "KMDT · 07:56 to 08:56 UTC. Relative humidity ≥{pct}% for {minutes} minutes. Check the indoor sensor. Stock unchanged.",
+      sco_dashboard: "IRIS BI",
+      sco_dashboard_result: "{count} open weather alert",
+      sco_dashboard_why: "The IRIS BI pivot, SQL and the SCO KPI agree on delivery timing.",
       nativeProofGuide: "Check Strict in Docker · 123/126 FEFO promises kept",
       nativeRequire: "Use the source with scripts/verify_paired_units.py. Stop if it is missing. The v1.1.0 ZIP only runs the original plan.",
       nativeSteps: "Start RushProof with Docker from that folder. Once the Monday panel opens, save the Strict paired receipt beside compose.yaml. In that folder, run this in Terminal or Windows cmd.exe.",
       nativeResult: "Expect 123 orders in both plans, 8 added and 3 missed.",
-      nativeProofDashboard: "IRIS BI · Compare the dashboard with SCO.",
       nativeProofInstall: "v1.1.0 release: one-click install of the original plan, keeping 121/126 FEFO promises",
     }),
     "pt-BR": Object.freeze({
@@ -210,17 +224,31 @@
       provReceiptKept: "{kept}/{fefo} promessas FEFO mantidas",
       provVerifyHint: "Compare o hash no JSON com a do recibo reconstruído.",
       verifyLink: "Conferir o recibo pareado no guia desta versão",
-      nativeProofLink: "Verificações no SCO local: fornecedores, lotes e umidade",
-      nativeProofHeading: "Conferências no SCO local com Docker",
-      nativeProofScope: "Simulação. Confirme a validade do lote no recebimento.",
-      nativeProofSupplier: "Fornecedores · Confira atrasos no indicador.",
-      nativeProofLot: "API de lotes · Compare 13 e 14 de dezembro.",
-      nativeProofHumidity: "Alerta externo · Confira o sensor interno.",
+      nativeProofLink: "Quatro consultas salvas do SCO",
+      nativeProofHeading: "O que o SCO mostrou?",
+      nativeProofScope: "Resultados gravados. Confirme a validade da remessa na chegada.",
+      scoShow: "Ver 4 resultados",
+      scoWait: "Conferindo arquivo…",
+      scoHide: "Ocultar resultados",
+      scoChecked: "Estoque de 11/12/2026 · Arquivo conferido · Salvo em 16/12",
+      scoError: "Não foi possível conferir o arquivo. Tente de novo.",
+      scoMismatch: "Arquivo ou estoque de outra versão. Recarregue a página.",
+      sco_supplier: "Fornecedores",
+      sco_supplier_result: "{on} de {all} entregas no prazo",
+      sco_supplier_why: "{rate} · Todos os fornecedores, pelo dia prometido até 11/12. Confira os atrasos.",
+      sco_lot: "PART004 · Regra estrita",
+      sco_lot_result: "Troque de lote em 14/12",
+      sco_lot_why: "O lote {first} tem {days} dias restantes em 13/12 e só {cutoff} em 14/12. A regra exige mais de 21. O lote {next} tem {left} dias.",
+      sco_humidity: "Umidade externa",
+      sco_humidity_result: "29/11 · Confira o interior",
+      sco_humidity_why: "KMDT · 07:56 a 08:56 UTC. Umidade relativa ≥{pct}% por {minutes} minutos. Confira o sensor interno. Estoque inalterado.",
+      sco_dashboard: "IRIS BI",
+      sco_dashboard_result: "{count} alerta climático aberto",
+      sco_dashboard_why: "A tabela do IRIS BI, o SQL e o indicador do SCO coincidem nos prazos de entrega.",
       nativeProofGuide: "Conferir plano pareado · 123/126 promessas FEFO mantidas",
       nativeRequire: "Use a versão com scripts/verify_paired_units.py. Se faltar esse arquivo, pare. O ZIP v1.1.0 só roda o plano original.",
       nativeSteps: "Inicie o projeto com Docker nessa pasta. Quando o painel abrir, salve o recibo pareado da regra estrita ao lado de compose.yaml. Nessa pasta, execute no terminal ou no cmd.exe do Windows.",
       nativeResult: "Confira 123 pedidos em comum, 8 novos e 3 de fora.",
-      nativeProofDashboard: "IRIS BI · Compare o painel com o SCO.",
       nativeProofInstall: "Versão v1.1.0: instalação em um clique do plano original, que mantém 121/126 promessas FEFO",
     }),
     es: Object.freeze({
@@ -318,17 +346,31 @@
       provReceiptKept: "{kept}/{fefo} compromisos FEFO mantenidos",
       provVerifyHint: "Compare la huella del JSON con la del comprobante reconstruido.",
       verifyLink: "Verificar el recibo emparejado en la guía de esta versión",
-      nativeProofLink: "Comprobaciones en SCO local: proveedores, lotes y humedad",
-      nativeProofHeading: "Comprobaciones en SCO local con Docker",
-      nativeProofScope: "Simulación. Confirme la caducidad del lote al recibirlo.",
-      nativeProofSupplier: "Proveedores · Revise las entregas tardías.",
-      nativeProofLot: "API de lotes · Compare el 13 y el 14 de diciembre.",
-      nativeProofHumidity: "Alerta exterior · Consulte el sensor interior.",
+      nativeProofLink: "Cuatro consultas guardadas de SCO",
+      nativeProofHeading: "¿Qué mostró SCO?",
+      nativeProofScope: "Resultados guardados. Confirma la caducidad del envío al recibirlo.",
+      scoShow: "Ver 4 resultados",
+      scoWait: "Verificando archivo…",
+      scoHide: "Ocultar resultados",
+      scoChecked: "Inventario del 11/12/2026 · Archivo verificado · Guardado el 16/12",
+      scoError: "No se pudo verificar el archivo. Inténtalo de nuevo.",
+      scoMismatch: "El archivo o el inventario es de otra versión. Recarga la página.",
+      sco_supplier: "Proveedores",
+      sco_supplier_result: "{on} de {all} entregas a tiempo",
+      sco_supplier_why: "{rate} · Todos los proveedores, según el día prometido hasta el 11/12. Revisa los retrasos.",
+      sco_lot: "PART004 · Regla estricta",
+      sco_lot_result: "Cambia de lote el 14/12",
+      sco_lot_why: "Al lote {first} le quedan {days} días el 13/12 y solo {cutoff} el 14/12. Se exigen más de 21. Al lote {next} le quedan {left} días.",
+      sco_humidity: "Humedad exterior",
+      sco_humidity_result: "29/11 · Revisa el interior",
+      sco_humidity_why: "KMDT · 07:56 a 08:56 UTC. Humedad relativa ≥{pct}% durante {minutes} minutos. Revisa el sensor interior. Inventario sin cambios.",
+      sco_dashboard: "IRIS BI",
+      sco_dashboard_result: "{count} alerta meteorológica abierta",
+      sco_dashboard_why: "La tabla de IRIS BI, SQL y el indicador de SCO coinciden en los plazos de entrega.",
       nativeProofGuide: "Comprobar el plan emparejado · 123/126 promesas FEFO mantenidas",
       nativeRequire: "Use la versión con scripts/verify_paired_units.py. Si falta ese archivo, deténgase. El ZIP v1.1.0 solo ejecuta el plan original.",
       nativeSteps: "Inicie el proyecto con Docker en esa carpeta. Cuando se abra el panel, guarde el comprobante emparejado de la regla estricta junto a compose.yaml. Ejecute esto en esa carpeta en la terminal o en cmd.exe de Windows.",
       nativeResult: "Compruebe 123 pedidos en común, 8 nuevos y 3 excluidos.",
-      nativeProofDashboard: "IRIS BI · Compare el panel con SCO.",
       nativeProofInstall: "Versión v1.1.0: instalación en un clic del plan original, que mantiene 121/126 promesas FEFO",
     }),
     "zh-Hans": Object.freeze({
@@ -426,17 +468,31 @@
       provReceiptKept: "保留 {kept}/{fefo} 项 FEFO 承诺",
       provVerifyHint: "将 JSON 中的哈希与重新生成的凭证比对。",
       verifyLink: "在本版本指南中核对配对回执",
-      nativeProofLink: "本地 SCO 核查：供应商、批次和湿度",
-      nativeProofHeading: "使用 Docker 核查本地 SCO",
-      nativeProofScope: "仅为模拟。收货时请确认来货批次的有效期。",
-      nativeProofSupplier: "供应商指标 · 查看延迟交货记录。",
-      nativeProofLot: "批次 API · 对比 12 月 13 日与 14 日。",
-      nativeProofHumidity: "室外预警 · 核对室内传感器。",
+      nativeProofLink: "查看四项已保存的 SCO 核查结果",
+      nativeProofHeading: "SCO 核查结果",
+      nativeProofScope: "以下为历史记录。收货时请核实有效期。",
+      scoShow: "查看四项结果",
+      scoWait: "正在核对文件…",
+      scoHide: "收起结果",
+      scoChecked: "库存日期 2026 年 12 月 11 日 · 文件已核对 · 12 月 16 日保存",
+      scoError: "无法核对文件，请重试。",
+      scoMismatch: "文件或库存快照不匹配，请重新加载。",
+      sco_supplier: "供应商",
+      sco_supplier_result: "{all} 次送货中有 {on} 次准时",
+      sco_supplier_why: "{rate} · 截至 12 月 11 日，按承诺的自然日统计。联系供应商前请查看延迟记录。",
+      sco_lot: "PART004 · 严格规则",
+      sco_lot_result: "12 月 14 日更换批次",
+      sco_lot_why: "批次 {first} 在 12 月 13 日还剩 {days} 天，次日仅剩 {cutoff} 天。严格规则要求超过 21 天。批次 {next} 还剩 {left} 天。",
+      sco_humidity: "室外湿度",
+      sco_humidity_result: "11 月 29 日 · 检查室内湿度",
+      sco_humidity_why: "KMDT 站 · 07:56 至 08:56 UTC，相对湿度连续 {minutes} 分钟≥{pct}%。请检查室内传感器。库存未变。",
+      sco_dashboard: "IRIS BI",
+      sco_dashboard_result: "{count} 条天气预警尚未关闭",
+      sco_dashboard_why: "IRIS BI 透视表、SQL 和 SCO 指标的交付时效数据一致。",
       nativeProofGuide: "核对配对方案 · 保留 123/126 项 FEFO 承诺",
       nativeRequire: "请使用包含 scripts/verify_paired_units.py 的版本。缺少该文件时请停止。v1.1.0 压缩包仅运行原方案。",
       nativeSteps: "在该目录中用 Docker 启动项目。周一面板打开后，将严格规则下的配对回执保存到 compose.yaml 所在目录。在该目录中使用终端或 Windows cmd.exe 运行以下命令。",
       nativeResult: "应有 123 个共同订单，新增 8 个，未覆盖 3 个。",
-      nativeProofDashboard: "IRIS BI · 将仪表板与 SCO 对照。",
       nativeProofInstall: "v1.1.0 版本：一键安装原方案，保留 121/126 项 FEFO 承诺",
     }),
   });
@@ -780,6 +836,75 @@
     const dict = COPY[locale] || COPY.en;
     const tpl = dict[key] || COPY.en[key] || key;
     return vars ? String(tpl).replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)) : tpl;
+  }
+
+  // This saved query has its own digest, independent of the six plan files.
+  const SCO_CHECKS_SHA = "f8e5dab96b392bec6a9a63c7d91f17c01dc1ec76a01cea487d34432fd358cbd3";
+  let scoReading = null;
+  let scoState = "idle";
+
+  function renderSavedChecks() {
+    const button = $("sco-read");
+    if (!button) return;
+    const ready = scoState === "ready";
+    button.textContent = t(ready ? "scoHide" : "scoShow");
+    button.setAttribute("aria-expanded", String(ready));
+    button.setAttribute("aria-disabled", String(scoState === "pending"));
+    $("sco-message").textContent = scoState === "idle" ? "" :
+      t(ready ? "scoChecked" : scoState === "pending" ? "scoWait" : scoState === "mismatch" ? "scoMismatch" : "scoError");
+    $("sco-results").hidden = !ready;
+    for (const key of ["supplier", "lot", "humidity", "dashboard"]) {
+      $("native-proof-" + key).textContent = t("sco_" + key);
+    }
+    if (!ready) return;
+    const { supplier, lot, weather, dashboard } = scoReading;
+    const [first, next] = lot.switch;
+    const fields = {
+      on: supplier.on_time, all: supplier.delivered.toLocaleString(locale),
+      rate: (supplier.on_time / supplier.delivered).toLocaleString(locale, {style: "percent", minimumFractionDigits: 1}),
+      cutoff: scoReading.excluded_at_switch.days_left,
+      first: first.id, days: first.days_left, next: next.id, left: next.days_left,
+      pct: weather.threshold_pct, minutes: weather.window_minutes, count: dashboard.open_advisories,
+    };
+    for (const key of ["supplier", "lot", "humidity", "dashboard"]) {
+      $("sco-" + key + "-result").textContent = t("sco_" + key + "_result", fields);
+      $("sco-" + key + "-why").textContent = t("sco_" + key + "_why", fields);
+    }
+  }
+
+  async function toggleSavedChecks() {
+    if (scoState === "pending") return;
+    if (scoState === "ready") {
+      scoState = "idle";
+      scoReading = null;
+      for (const item of $("sco-results").querySelectorAll("details")) item.open = false;
+      renderSavedChecks();
+      return;
+    }
+    scoState = "pending";
+    renderSavedChecks();
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    try {
+      const response = await fetch("./receipts/sco-tasks-snapshot.json", {
+        cache: "no-store", credentials: "omit", redirect: "error", signal: controller.signal,
+      });
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      const bytes = await response.arrayBuffer();
+      if (await sha256Hex(bytes) !== SCO_CHECKS_SHA) throw new Error("SCO file mismatch");
+      const data = JSON.parse(new TextDecoder().decode(bytes));
+      if (!caseData || data.live !== false || data.as_of !== caseData.as_of ||
+          data.snapshot_sha256 !== caseData.snapshot_sha256) throw new Error("Different snapshot");
+      scoReading = data;
+      scoState = "ready";
+    } catch (error) {
+      scoReading = null;
+      scoState = ["SCO file mismatch", "Different snapshot"].includes(error.message) ? "mismatch" : "error";
+      console.warn("RushProof: saved SCO checks unavailable", error);
+    } finally {
+      clearTimeout(timer);
+      renderSavedChecks();
+    }
   }
 
   function formatSigned(n) {
@@ -1687,17 +1812,14 @@
     $("prov-jump").textContent = t("provJump");
     $("verify-link").textContent = t("verifyLink");
     $("native-proof-link").textContent = t("nativeProofLink");
+    renderSavedChecks();
     $("native-proof-heading").textContent = t("nativeProofHeading");
     $("native-proof-scope").textContent = t("nativeProofScope");
-    $("native-proof-supplier").textContent = t("nativeProofSupplier");
-    $("native-proof-lot").textContent = t("nativeProofLot");
-    $("native-proof-humidity").textContent = t("nativeProofHumidity");
     if ($("native-guide")) {
       $("native-recount").textContent = t("nativeProofGuide");
       $("native-require").textContent = t("nativeRequire");
       $("native-steps").textContent = t("nativeSteps");
       $("native-result").textContent = t("nativeResult");
-      $("native-proof-dashboard").textContent = t("nativeProofDashboard");
     }
     $("native-proof-install").textContent = t("nativeProofInstall");
     renderProvenance(caseData, active);
@@ -1926,6 +2048,8 @@
       else showState($("status-card").getAttribute("data-state") || "loading");
     }
   });
+
+  $("sco-read")?.addEventListener("click", toggleSavedChecks);
 
   $("retry-btn").addEventListener("click", () => {
     loadCase();
