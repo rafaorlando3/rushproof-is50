@@ -182,6 +182,7 @@ globalThis.HolidayRushMessages = Object.freeze({
   "Your values. Run the simulation to check them.": ["Seus valores. Execute a simulação para conferi-los.", "Tus valores. Ejecuta la simulación para comprobarlos.", "您输入的数值。运行模拟以进行核查。"],
   "Your simulated receipt · Qty {qty}": ["Seu recebimento simulado · Qtd. {qty}", "Tu recepción simulada · Cant. {qty}", "您的模拟收货 · 数量 {qty}"],
   "Simulation · {qty} of {expected} units planned. Confirm the remaining {gap} with the supplier. Stock unchanged.": ["Simulação · {qty} de {expected} un. previstas. Confirme o saldo ({gap}) com o fornecedor. Estoque inalterado.", "Simulación · {qty} de {expected} uds. previstas. Confirma el saldo ({gap}) con el proveedor. Sin cambios en el inventario.", "模拟 · 计划 {expected} 件，本次模拟 {qty} 件。请向供应商确认剩余 {gap} 件。库存未变。"],
+  "Simulation · {qty} of {expected} units planned. Confirm the remaining {gap} with {supplier}. Stock unchanged.": ["Simulação · {qty} de {expected} un. previstas. Confirme o saldo ({gap}) com {supplier}. Estoque inalterado.", "Simulación · {qty} de {expected} uds. previstas. Confirma el saldo ({gap}) con {supplier}. Inventario sin cambios.", "模拟 · 计划 {expected} 件，本次模拟 {qty} 件。请向 {supplier} 确认剩余 {gap} 件。库存未变。"],
   "First simulation · Qty {qty}": ["Primeira simulação · Qtd. {qty}", "Primera simulación · Cant. {qty}", "首次模拟 · 数量 {qty}"],
   "Download proof · Qty {qty}": ["Baixar comprovante · Qtd. {qty}", "Descargar comprobante · Cant. {qty}", "下载凭证 · 数量 {qty}"],
   "Status: Checking": ["Verificação em andamento", "Verificación en curso", "正在核查"],

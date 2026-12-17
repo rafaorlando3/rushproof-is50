@@ -557,6 +557,16 @@
       && (!Object.hasOwn(source, key) || sameData(source[key], data[key])));
   }
 
+  // Use the shipment in the verified context, never a ranked alternative.
+  // Keep the generic instruction for labels that cannot be shown unambiguously.
+  function shipmentSupplier(lead) {
+    const {supplier_id: id, supplier_name: name} = lead;
+    if (typeof id !== "string" || id.length > 40 || !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(id) ||
+        typeof name !== "string" || !name || name.length > 60 || name.trim() !== name ||
+        /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}<>{}]|\s{2}/u.test(name)) return null;
+    return `${name} (${id})`;
+  }
+
   function expectedProposal(request, source) {
     if (request.quantity === 0) return {kind: "reallocate"};
     const lead = source?.native_lead;
@@ -1104,8 +1114,15 @@
           Number.isSafeInteger(lead.quantity) && request.quantity > 0 && request.quantity < lead.quantity &&
           request.arrival === lead.eta && request.arrival >= source.as_of && request.arrival <= source.ship_by &&
           request.expiry > source.expiry_cutoff_exclusive && canonicalDate(source.expiry_cutoff_exclusive)) {
-        showCopy(receiptScope, "Simulation · {qty} of {expected} units planned. Confirm the remaining {gap} with the supplier. Stock unchanged.",
-          {qty: request.quantity, expected: lead.quantity, gap: lead.quantity - request.quantity});
+        const supplier = shipmentSupplier(lead);
+        const values = {qty: request.quantity, expected: lead.quantity, gap: lead.quantity - request.quantity};
+        if (supplier) {
+          showCopy(receiptScope, "Simulation · {qty} of {expected} units planned. Confirm the remaining {gap} with {supplier}. Stock unchanged.",
+            {...values, supplier});
+        } else {
+          showCopy(receiptScope, "Simulation · {qty} of {expected} units planned. Confirm the remaining {gap} with the supplier. Stock unchanged.",
+            values);
+        }
       }
       revealSummary(startY);
       if (complete && origin === "monday") void offerNext(checkRecord(receipt));

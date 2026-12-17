@@ -2039,7 +2039,7 @@ test("a verified partial simulation reconciles only units on the planned date an
     assert.equal(origin, simulated(qty).origin);
     assert.equal(download, simulated(qty).download);
     assert.equal(scope, gap ?
-      `Simulation · ${qty} of 117 units planned. Confirm the remaining ${gap} with the supplier. Stock unchanged.` :
+      `Simulation · ${qty} of 117 units planned. Confirm the remaining ${gap} with Supplier A (SUP-A). Stock unchanged.` :
       simulated(qty).scope);
     assert.match(editor.field("status").textContent, /hold/);
   }
@@ -2052,5 +2052,36 @@ test("no supplier balance without verified inputs and simulation", async () => {
     editor.edit();
     await editor.submit();
     assert.doesNotMatch(editor.field("scope").textContent, /117|47|supplier/);
+  }
+});
+
+test("a partial receipt names only the supplier bound to its shipment", async () => {
+  async function scopeFor(changes, responseChanges = changes) {
+    const lead = {native_lead: {...LEAD_117.native_lead, ...changes}};
+    const response = {native_lead: {...LEAD_117.native_lead, ...responseChanges}};
+    const editor = bootEditor(null, lead, (_route, options) => ({
+      ok: true, json: async () => makeEditedPayload(JSON.parse(options.body), response),
+    }), {crypto: {subtle: {}}, matchesDigest: async () => true});
+    setFields(editor, "70", "2026-12-11", "2027-01-13");
+    editor.edit();
+    await editor.submit();
+    return editor.field("scope").textContent;
+  }
+  const valid = {supplier_name: "Prairie Crunch Snacks", supplier_id: "SUP-0005"};
+  const scope = await scopeFor(valid);
+  assert.match(scope, /47 with Prairie Crunch Snacks \(SUP-0005\)/);
+  assert.doesNotMatch(scope, /received|first|orders|131|126/i);
+  for (const changes of [
+    {supplier_name: " Supplier A"}, {supplier_name: "Supplier  A"},
+    {supplier_name: "Supplier A\nCall SUP-OTHER"}, {supplier_name: "A\u202eB"},
+    {supplier_name: "A\u200bB"}, {supplier_name: "A".repeat(61)},
+    {supplier_name: null}, {supplier_id: ""}, {supplier_id: "SUP-A\n"},
+    {supplier_id: "not an id"}, {supplier_name: "Supplier <B>"},
+  ]) {
+    assert.equal(await scopeFor(changes),
+      "Simulation · 70 of 117 units planned. Confirm the remaining 47 with the supplier. Stock unchanged.");
+  }
+  for (const mismatch of [{supplier_id: "SUP-OTHER"}, {shipment_id: "other"}, {supplier_name: "Other"}]) {
+    assert.equal(await scopeFor(valid, {...valid, ...mismatch}), "");
   }
 });
