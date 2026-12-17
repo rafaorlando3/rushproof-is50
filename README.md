@@ -19,7 +19,7 @@
 
 ## Verify the result in three steps
 
-1. In **English**, keep **Strict** and the default 117 units. Open **Compare paired plan · 131**.
+1. In **English**, keep **Strict** and the default 117 units. If **Compare paired plan · 131** is closed, open it.
 2. Select **Check 3 FEFO promises left out**.
 3. Open **What is missing for the three orders?** Match each order to its ship date and PART004 shortage.
 

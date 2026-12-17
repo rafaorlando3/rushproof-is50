@@ -15,9 +15,11 @@ With the published rule, five orders only FEFO covers are due before the first o
 
 The scorecards show the original RushProof plan. The **389 open orders** contain **787 physical baskets**. Orders and baskets are counted separately in this checkout. The [online replay](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=c7d355eb59dd#paired-plan) may show older controls until the same build is online.
 
+This checkout shows saved lot checks for Dec 13 and 14 and the IRIS BI result. The [live lot explorer](http://127.0.0.1:8762/docs) needs Docker. Opening the IRIS BI portal requires an IRIS login.
+
 ## Check the three earlier promises before choosing 131 orders
 
-Choose **Strict (> 21 days)**, open **Compare paired plan · 131** and select **Check 3 FEFO promises left out**. Open **What is missing for the three orders?** to see the PART004 quantities. If any of the three dates is firm, stay with FEFO until you replan. The three plans use the same snapshot, the same 96 reserved orders and the same simulated receipt of 117 PART001 units. **The assumed 13 January 2027 expiry still needs confirmation in SCO.**
+Choose **Strict (> 21 days)**. If **Compare paired plan · 131** is closed, open it. Select **Check 3 FEFO promises left out**. Open **What is missing for the three orders?** to see the PART004 quantities. If any of the three dates is firm, stay with FEFO until you replan. The three plans use the same snapshot, the same 96 reserved orders and the same simulated receipt of 117 PART001 units. **The assumed 13 January 2027 expiry still needs confirmation in SCO.**
 
 | Strict-case plan | Complete orders | Keeps orders covered by FEFO | Units at risk vs FEFO |
 | --- | ---: | ---: | ---: |

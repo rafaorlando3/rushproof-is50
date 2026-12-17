@@ -22,9 +22,18 @@ At the exact shelf-life cutoff, the basket stays on hold and the previous alloca
 
 ## Paired tour
 
+The videos show the Dec 11 interface. In this checkout, follow the [replay guide](judge-online.md). Keep Strict and 117 units. The four checks and three exceptions appear automatically. Use either link below the exceptions. You can save the receipt without opening the plan.
+
+| Language | Inspect the orders | Save the receipt |
+| --- | --- | --- |
+| English | Inspect orders | Download plan receipt |
+| Português | Analisar os pedidos | Baixar recibo do plano |
+| Español | Analizar pedidos | Descargar comprobante |
+| 简体中文 | 分析订单 | 下载方案凭证 |
+
 **123 of 126 FEFO promises kept.** With the same 131 completed orders, two earlier promises replace two later ones. The paired plan leaves 48 fewer units at risk than FEFO.
 
-The recordings say “baskets” when counting orders. These SRT files clarify that unit and keep the original timing. The Spanish text also clarifies that Jan 31 counts toward expiry risk. The videos show the Dec 11 interface and use synthetic narration.
+The recordings say “baskets” when counting orders. These SRT files clarify that unit and keep the original timing. The Spanish text also clarifies that Jan 31 counts toward expiry risk. The videos use synthetic narration.
 
 | Language | Video | Timed captions |
 | --- | --- | --- |
