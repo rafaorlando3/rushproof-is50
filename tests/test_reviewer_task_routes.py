@@ -56,7 +56,33 @@ class ReviewerTaskRoutes(unittest.TestCase):
             self.assertTrue(row["target"])
             self.assertEqual(row["kept"], row["conditional"])
             self.assertEqual(len(row["missedDates"]), 3)
-            self.assertIn(f"| {quantity} | {row['kept']} | {row['fefo']} | {row['fefoKept']} |", decision)
+            self.assertIn(f"{row['fefoKept']} of {row['fefo']} FEFO promises", decision)
+        self.assertEqual(len(rows), 5)
+        observed = [line for line in decision.splitlines() if line.startswith("| ") and line[2].isdigit()]
+        expected = []
+        for row in rows:
+            self.assertTrue(row["expiry"].startswith("2027-01-"))
+            day = int(row["expiry"][-2:])
+            margin = row["kept"] - row["fefo"]
+            signed = f"{margin:+d}".replace("-", "−") if margin else "0"
+            expected.append(f"| {row['quantity']} | Jan {day} | {row['kept']} | "
+                            f"{row['conditional']} | {row['fefo']} | {signed} |")
+        self.assertEqual(observed, expected)
+        self.assertNotIn("Held", decision)
+        self.assertIn("Covered", decision)
+        # Equal totals are not equal promises. fefoKept counts the conditional plan.
+        stress = json.loads((DEMO / "stress.json").read_text(encoding="utf-8"))
+        pairs = [(row, ids) for row, ids in zip(rows, stress["identities"], strict=True)
+                 if row["kept"] == row["fefo"]]
+        self.assertEqual(len(pairs), 1)
+        tie, ids = pairs[0]
+        self.assertEqual((tie["quantity"], tie["expiry"]), (117, "2027-01-12"))
+        self.assertEqual((ids["quantity"], ids["expiry"]), (tie["quantity"], tie["expiry"]))
+        self.assertEqual([d for d, _ in ids["before"]], ["2026-12-17", "2026-12-18", "2026-12-19"])
+        shared = tie["fefo"] - len(ids["before"])
+        self.assertEqual(shared, 122)
+        self.assertNotEqual(shared, tie["fefoKept"])
+        self.assertIn(f"{shared} of the {tie['fefo']} orders are the same", decision)
         self.assertEqual(by_quantity[75]["removed"], [])
         self.assertEqual(by_quantity[74]["removed"], ["cf31c678"])
         receipt = json.loads((DEMO / "receipts/paired-promises.json").read_text(encoding="utf-8"))

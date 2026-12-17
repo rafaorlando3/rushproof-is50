@@ -108,11 +108,52 @@ class ShipmentReplayCliErrorTests(unittest.TestCase):
         self._assert_clean_failure(proc)
 
 
+class ShipmentReplaySummaryTests(unittest.TestCase):
+    def test_summary_uses_verified_receipt_fields_and_observed_margins(self):
+        from unittest.mock import patch
+        from tools import replay_shipment_stress as replay
+
+        strict = replay.load_receipt("strict.json")
+        paired = replay.load_receipt("paired-promises.json")
+        paired["receipt"].update(quantity=118, expires_on="2027-01-14")
+        cases = json.loads(STRESS_PATH.read_text(encoding="utf-8"))["cases"]
+        for case in cases:
+            case["fefo"] = case["kept"] - 1
+        with patch.object(replay, "load_receipt", side_effect=[strict, paired]):
+            report = replay.summary({"orders": []}, {"cases": cases})
+        self.assertNotIn("does not always beat FEFO", report)
+        self.assertIn("118 units", report)
+        self.assertIn("2027-01-14", report)
+
+
 class ShipmentReplayCliSnapshotTests(unittest.TestCase):
     def setUp(self):
         self.snap_src = load_snapshot_path_or_skip(self)
         self.snap_text = self.snap_src.read_text(encoding="utf-8")
         self.expected_json = json.dumps(json.loads(STRESS_PATH.read_text(encoding="utf-8")), indent=2) + "\n"
+
+    def test_changed_scenario_rejects_the_whole_summary(self):
+        import contextlib
+        import io
+        from unittest.mock import patch
+        from tools import replay_shipment_stress as replay
+
+        with tempfile.TemporaryDirectory(prefix="replay audit ") as tmp:
+            root = Path(tmp)
+            shutil.copytree(STRESS_PATH.parent / "receipts", root / "receipts")
+            data = json.loads(STRESS_PATH.read_text(encoding="utf-8"))
+            # Using conditional recovery here would reverse the Jan 11 result.
+            row = data["cases"][-1]
+            self.assertLess(row["kept"], row["fefo"])
+            self.assertGreater(row["conditional"], row["fefo"])
+            row["kept"] = row["conditional"]
+            (root / "stress.json").write_text(json.dumps(data), encoding="utf-8")
+            stdout, stderr = io.StringIO(), io.StringIO()
+            with patch.object(replay, "ROOT", root), contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+                code = replay.main([str(self.snap_src), "--summary"])
+            self.assertEqual(code, 1)
+            self.assertEqual(stdout.getvalue(), "")
+            self.assertIn("rebuilt scenarios differ", stderr.getvalue())
 
     def test_json_output_byte_for_byte_identical_for_path_with_spaces_and_stdin(self):
         with tempfile.TemporaryDirectory(prefix="is50 snapshot dir ") as tmp:
@@ -146,13 +187,24 @@ class ShipmentReplayCliSnapshotTests(unittest.TestCase):
             lines = [ln.strip() for ln in proc_stdin.stdout.splitlines() if ln.strip()]
             header_idx = None
             for i, ln in enumerate(lines):
-                if ln.split() == ["Quantity", "Expiry", "Held", "Conditional", "FEFO"]:
+                if ln.split() == ["Quantity", "Expiry", "Covered", "Conditional", "FEFO", "vs", "FEFO"]:
                     header_idx = i
                     break
             self.assertIsNotNone(header_idx, f"missing expected summary header in:\n{proc_stdin.stdout}")
 
             row_tokens = [ln.split() for ln in lines[header_idx + 1 : header_idx + 6]]
-            self.assertEqual(row_tokens, EXPECTED_ROWS, f"summary rows mismatch:\n{proc_stdin.stdout}")
+            self.assertEqual([row[:-1] for row in row_tokens], EXPECTED_ROWS)
+            self.assertEqual([row[-1] for row in row_tokens], ["+5", "+5", "+4", "0", "-1"])
+            for row in row_tokens:
+                self.assertEqual(int(row[-1]), int(row[2]) - int(row[4]))
+            self.assertTrue(all(len(line) <= 80 for line in proc_stdin.stdout.splitlines()))
+            self.assertIn("117 units", proc_stdin.stdout)
+            self.assertIn("2027-01-13", "\n".join(lines[:header_idx]))
+            self.assertNotRegex(proc_stdin.stdout.lower(), r"\b(held|hold)\b")
+            self.assertIn("Covered minus FEFO", proc_stdin.stdout)
+            self.assertIn("FEFO replans around the protected orders", proc_stdin.stdout)
+            self.assertIn("does not always beat FEFO", proc_stdin.stdout)
+            self.assertIn("match judge-demo/stress.json", proc_stdin.stdout)
 
             lower = proc_stdin.stdout.lower()
             self.assertIn("part001", lower)

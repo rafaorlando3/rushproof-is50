@@ -269,23 +269,29 @@ def summary(snapshot, data):
     """A short fixed report: context lines up to 80 columns, then one aligned row per scenario."""
     strict, published = load_receipt("strict.json"), load_receipt("paired-promises.json")
     alt = published["alternative"]
-    row = "{:>8}  {:<10}  {:>4}  {:>11}  {:>4}"
+    receipt = published["receipt"]
+    row = "{:>8}  {:<10}  {:>7}  {:>11}  {:>4}  {:>7}"
     lines = [
-        "RushProof shipment stress replay. Simulation only.",
-        f"Receipt {published['receipt']['sku']}, Strict > 21 days, hypothetical expiry, unconfirmed.",
-        "Results depend on availability. No release or dispatch promise.",
-        "Verified: snapshot digest, pinned receipts, judge-demo/stress.json.",
-        f"Orders {len(snapshot['orders'])}, protected {len(strict['protected_order_ids'])}. "
+        "RushProof shipment stress replay. Simulation only. No dispatch promise.",
+        f"{receipt['sku']} | Strict > 21 days at dispatch | All expiry dates unconfirmed.",
+        "Checked snapshot and pinned receipts. Rebuilt rows match judge-demo/stress.json.",
+        f"Orders {len(snapshot['orders'])}, protected {len(strict['protected_order_ids'])}.",
+        f"Base only: {receipt['quantity']} units, assumed expiry {receipt['expires_on']}.",
         f"Paired {alt['orders']} vs FEFO {published['fefo_orders']}: "
-        f"{alt['kept_fefo']} in both, {published['fefo_orders'] - alt['kept_fefo']} out.",
-        "Held: paired-plan orders kept.",
-        "Conditional: Held plus orders that need other items available.",
-        "FEFO: same-input FEFO reference with the same shipment as the row.",
+        f"{alt['kept_fefo']} in both, {published['fefo_orders'] - alt['kept_fefo']} FEFO orders left out.",
         "",
-        row.format("Quantity", "Expiry", "Held", "Conditional", "FEFO"),
+        "Covered: orders still covered by the paired plan before reassignment.",
+        "Conditional: total if other items are available for reassignment.",
+        "FEFO replans around the protected orders for each shipment and expiry.",
+        "vs FEFO: Covered minus FEFO before any conditional recovery.",
     ]
+    if any(case["kept"] <= case["fefo"] for case in data["cases"]):
+        lines.append("The paired plan does not always beat FEFO.")
+    lines.extend(["", row.format("Quantity", "Expiry", "Covered", "Conditional", "FEFO", "vs FEFO")])
     for case in data["cases"]:
-        lines.append(row.format(case["quantity"], case["expiry"], case["kept"], case["conditional"], case["fefo"]))
+        delta = case["kept"] - case["fefo"]
+        lines.append(row.format(case["quantity"], case["expiry"], case["kept"],
+                                case["conditional"], case["fefo"], f"{delta:+d}" if delta else "0"))
     return "\n".join(lines)
 
 

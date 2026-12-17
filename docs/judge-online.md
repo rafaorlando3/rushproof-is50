@@ -71,18 +71,27 @@ If Python reports `No module named scripts.verify_paired_units`, check that the 
 
 ### Replay five shipment scenarios
 
-**Which promise needs a call?** The paired plan uses 75 units of PART001 from the simulated shipment. If only 74 arrive, put order `cf31c678` on hold in this simulation. The Dec 22 order `50e1fd5c` stays covered.
+**Which promise needs a call?** With 74 instead of 75 units of PART001, order `cf31c678` drops out. The Dec 22 order `50e1fd5c` stays covered. This simulation changes no order in SCO.
 
-| Units received | Paired orders | FEFO orders | FEFO promises kept |
-| ---: | ---: | ---: | ---: |
-| 75 | 131 | 126 | 123 |
-| 74 | 130 | 126 | 123 |
+| Units | Assumed expiry | Covered | Conditional | FEFO | vs FEFO |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 117 | Jan 13 | 131 | 131 | 126 | +5 |
+| 75 | Jan 13 | 131 | 131 | 126 | +5 |
+| 74 | Jan 13 | 130 | 130 | 126 | +4 |
+| 117 | Jan 12 | 125 | 128 | 125 | 0 |
+| 117 | Jan 11 | 122 | 124 | 123 | −1 |
 
-The three FEFO promises outside the plan are due Dec 17, Dec 18 and Dec 19 in both rows. The order that drops out at 74 is separate. Check the physical count and expiry before promising either result.
+**Read Covered first.** It counts orders still covered before reassigning other items. **Conditional** is the total if those items are available. **vs FEFO** compares Covered to FEFO with the same shipment in each row.
 
-**Assumptions** · Same stock and 389 orders. Strict requires more than 21 days at dispatch. The assumed Jan 13, 2027 expiry is unconfirmed in SCO. If that date changes, check eligibility again. For Dec 22, a Jan 12 lot has exactly 21 days left and fails Strict, even with 117 units.
+**When does FEFO do better?** With 117 units, the paired plan ties FEFO for a Jan 12 expiry and trails by one for Jan 11. FEFO replans around the 96 protected orders. Covered keeps the original assignments that still work.
 
-**Which file covers my scenario?** The paired JSON always covers 117 units with an assumed Jan 13, 2027 expiry. Changing the selector does not change that file. Use the replay below to check all five scenarios.
+**Does a tie keep the same orders?** With a Jan 12 expiry, only 122 of the 125 orders are the same before reassignment. Three FEFO orders due Dec 17, Dec 18 and Dec 19 drop out. Three others take their place.
+
+**Check the expiry at receiving.** The January 2027 expiry dates are hypothetical and unconfirmed in SCO. The same 389 orders and stock apply throughout. Strict requires more than 21 days at dispatch. A Jan 12 lot has exactly 21 days left on Dec 22, so it fails that test.
+
+With a Jan 13 expiry, 75 units suffice for all 131 orders. At both 75 and 74 units, the plan keeps 123 of 126 FEFO promises. The three outside the plan are due Dec 17, Dec 18 and Dec 19. The order lost at 74 units is separate.
+
+**Which file covers my scenario?** The paired JSON covers only 117 units with a Jan 13 expiry. The browser checks six files for integrity. It checks `stress.json` separately before showing the selector. The following command rebuilds all five cases and compares them with that file.
 
 **Optional reproduction** · Use this version’s `tools/replay_shipment_stress.py` and `judge-demo/stress.json`.
 
@@ -104,7 +113,7 @@ docker compose exec -T rushproof cat /proof/runtime/snapshot.json | py -3 -m too
 
 The pipe reads the SCO export without saving a copy. For an existing local export, use `python3 -m tools.replay_shipment_stress "snapshot.json" --summary` (replace `python3` with `py -3` on Windows). Omit `--summary` for the full JSON.
 
-Read **Held** first. **Conditional** includes orders that require other items to be available for reassignment. Each **FEFO** result uses that row's shipment and the same strict rule. All expiry dates are hypothetical. If verification fails, check the local service and use the matching checkout and export.
+If verification fails, check the local service and use the matching checkout and export.
 
 ## Compare simple ordering rules
 
