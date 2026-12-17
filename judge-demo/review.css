@@ -153,7 +153,8 @@ html, body {
   padding: 16px;
 }
 
-.demo-stack {
+/* Respect hidden while loading, on failure and before a retry. */
+.demo-stack:not([hidden]) {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   overflow-wrap: anywhere;
