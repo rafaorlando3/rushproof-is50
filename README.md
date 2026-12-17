@@ -84,7 +84,7 @@ If your system blocks the shortcut, open a terminal in the extracted folder and 
 
 **After the Monday panel opens on this computer** (port 8762), try these checks in English.
 
-- [Supplier on-time KPI for the guided order](http://127.0.0.1:8762/suppliers.html?order_id=50e1fd5c-cc22-4c90-be89-cb95d2ae6820) → **Supplier performance and delivery history** → **Late delivery history**.
+- [Supplier on-time KPI for the guided order](http://127.0.0.1:8762/suppliers.html?order_id=50e1fd5c-cc22-4c90-be89-cb95d2ae6820) → **Supplier performance and delivery history** → **History** in the **Prairie Crunch Snacks** row (153 of 267 on time).
 - [Next eligible lot](http://127.0.0.1:8762/docs) → switch from Dec 13 to Dec 14. Nothing is reserved.
 - [Outdoor humidity](http://127.0.0.1:8762/humidity.html) → **Show evidence**. Setup recorded this historical advisory in local SCO.
 - [Dashboard receipt (JSON)](http://127.0.0.1:8762/api/warehouse-dashboard-proof) → look for `"verified": true` for supplier timing and weather alerts. [Opening the dashboard](docs/native-warehouse-dashboard.md#open-it) requires separate IRIS portal access.
@@ -228,7 +228,7 @@ If a scenario remains blocked, the final plan shown preserves the original cover
 
 ## Review inbound supplier evidence
 
-After setup, [open the guided order’s suppliers](http://127.0.0.1:8762/suppliers.html?order_id=50e1fd5c-cc22-4c90-be89-cb95d2ae6820). Expand **Supplier performance and delivery history** → **Late delivery history**. Compare the promised date with the delivery date before deciding whom to call. An overdue shipment still in transit is excluded from the completed-delivery rate.
+After setup, [open the guided order’s suppliers](http://127.0.0.1:8762/suppliers.html?order_id=50e1fd5c-cc22-4c90-be89-cb95d2ae6820). Expand **Supplier performance and delivery history**, then select **History** in the **Prairie Crunch Snacks** row (153 of 267 on time). Compare promised and actual delivery dates. These past deliveries cannot confirm the incoming shipment. An overdue shipment still in transit is excluded from the completed-delivery rate.
 
 The blocked order queue shows 24 results at a time. Search and cause filters cover the full queue. **Show more orders** adds the next set, and returning from an order restores the visible results and focus.
 
