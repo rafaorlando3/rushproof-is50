@@ -22,12 +22,14 @@ def sample_facts(store="Evergreen Grocers"):
     waiting = [{"order_id": f"o{i}", "store": store, "ship_by": f"2026-12-1{7 + i}", "baskets": 3} for i in range(3)]
     plan = {"name": "Pack 131 orders (RushProof)", "orders": 131, "baskets": 261, "revenue": 12972.39,
             "added": 8, "removed": 0, "days": 0,
-            "description": f"+5 orders this week. 3 earlier orders wait: {store} Dec 17, {store} Dec 18, "
-                           f"{store} Dec 19. Check the PART001 label (Jan 13) at receipt."}
+            "description": f"+5 orders by Jan 25. Due by Dec 20: 71 vs 72. Waiting: {store} Dec 17, "
+                           f"{store} Dec 18, {store} Dec 19. Check PART001 label (Jan 13)."}
     fefo = {"name": "Keep FEFO: 126 orders", "orders": 126, "baskets": 251, "revenue": 12487.49, "added": 0,
-            "removed": 3, "days": 0, "description": "Every earlier promise holds. 5 fewer orders ship this week."}
+            "removed": 3, "days": 0, "description": "Every earlier promise holds. 5 fewer orders by Jan 25. Due by Dec 20: 72 vs 71."}
     return {"format": nsi.FORMAT, "as_of": "2026-12-11", "open_orders": 389, "cause": "c", "recommendation": "r",
-            "plan": plan, "fefo": fefo, "waiting": waiting, "sources": {}}
+            "plan": plan, "fefo": fefo, "waiting": waiting, "sources": {},
+            "week": {"start": "2026-12-14", "end": "2026-12-20", "orders": 77, "plan": 71, "fefo": 72},
+            "horizon": {"start": "2026-12-11", "end": "2027-01-25"}}
 
 
 class PureTests(unittest.TestCase):
@@ -166,6 +168,22 @@ class RealInputTests(unittest.TestCase):
         self.assertEqual([w["ship_by"] for w in f["waiting"]], ["2026-12-17", "2026-12-18", "2026-12-19"])
         self.assertTrue(all(w["store"] for w in f["waiting"]))
         nsi.issue_body(f)
+
+    def test_periods_follow_committed_ship_dates(self):
+        """Sol 17/12 16h23: +5 holds by Jan 25, not in Monday's week, where the plan completes 71 of 77 and FEFO 72."""
+        f = self.facts
+        self.assertEqual(f["horizon"], {"start": "2026-12-11", "end": "2027-01-25"})
+        self.assertEqual(f["week"], {"start": "2026-12-14", "end": "2026-12-20", "orders": 77, "plan": 71, "fefo": 72})
+        for text in (f["plan"]["description"], f["fefo"]["description"], f["cause"], f["recommendation"],
+                     nsi.issue_body(f)["description"]):
+            with self.subTest(text=text):
+                self.assertNotIn("this week", text.lower())
+        self.assertIn("+5 orders by Jan 25. Due by Dec 20: 71 vs 72.", f["plan"]["description"])
+        self.assertIn("5 fewer orders by Jan 25. Due by Dec 20: 72 vs 71.", f["fefo"]["description"])
+        for option in (1, 2):
+            chosen = f["plan"] if option == 1 else f["fefo"]
+            note = f"Option {option}: {chosen['name']}. {chosen['description']}"
+            self.assertLessEqual(len(note), 512)
 
     def test_a_changed_receipt_is_refused(self):
         snapshot, dataset, paired = copy.deepcopy(self.inputs)

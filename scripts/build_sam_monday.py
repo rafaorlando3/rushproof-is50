@@ -42,6 +42,15 @@ def supplier_control(dataset=DATASET, as_of="2026-12-11"):
     return control_chart(rows, as_of)
 
 
+def current_periods():
+    """Week and horizon of the short-stock decision, computed by the same code that opens the SCO issue."""
+    from scripts import native_shortage_issue as nsi
+    try:
+        return nsi.shortage_facts(*nsi.load_inputs())
+    except nsi.ShortageRefused as error:
+        raise BuildRefused(f"short-stock facts: {error}") from None
+
+
 def shelf_lots(part, warehouse, on_day, dataset=DATASET):
     """Every lot of the part in the warehouse with its days left on the switch day, from the official CSV."""
     raw = (Path(dataset) / "productInventory.csv").read_bytes()
@@ -60,7 +69,7 @@ def shelf_lots(part, warehouse, on_day, dataset=DATASET):
     return {"lots": lots, "sha256": sha256(raw).hexdigest()}
 
 
-def build(tasks, context, workqueue, opened, decided, alternative=None, control=None, shelf=None):
+def build(tasks, context, workqueue, opened, decided, alternative=None, control=None, shelf=None, periods=None):
     lead_truck = context["native_lead"]
     _need(lead_truck["supplier_id"] == LEAD_SUPPLIER, "the guided receipt comes from another supplier")
     perf = workqueue["supplier_performance"]
@@ -101,9 +110,21 @@ def build(tasks, context, workqueue, opened, decided, alternative=None, control=
         _need(by_id[excluded["id"]]["days_left"] == excluded["days_left"] and
               by_id[switch[1]["id"]]["days_left"] == switch[1]["days_left"],
               "shelf days left differ from the saved next-lot check")
+    if periods is not None:
+        # Fresh facts from the same snapshot and CSVs: the counts the recorded runs decided on must be identical.
+        fresh = periods
+        for side in ("plan", "fefo"):
+            _need({k: fresh[side][k] for k in ("orders", "baskets", "revenue", "added", "removed")} ==
+                  {k: facts[side][k] for k in ("orders", "baskets", "revenue", "added", "removed")},
+                  f"{side} counts differ between the recorded run and the current inputs")
+        _need([w["order_id"] for w in fresh["waiting"]] == [w["order_id"] for w in facts["waiting"]],
+              "waiting orders differ between the recorded run and the current inputs")
+        week = fresh["week"]
+        _need(0 <= week["plan"] <= week["orders"] and 0 <= week["fefo"] <= week["orders"], "week counts out of range")
     as_of = date.fromisoformat(tasks["as_of"])
     monday = as_of + timedelta(days=(7 - as_of.weekday()) % 7 or 7)
     weather = tasks["weather"]
+    _need(periods is None or periods["week"]["start"] == monday.isoformat(), "the decision week does not start on Monday")
     return {
         "format": "rushproof_sam_monday_v1", "as_of": tasks["as_of"], "monday": monday.isoformat(), "warehouse": tasks["warehouse"],
         "snapshot_sha256": tasks["snapshot_sha256"], "live": False,
@@ -128,6 +149,7 @@ def build(tasks, context, workqueue, opened, decided, alternative=None, control=
             ],
             "waiting": [{"store": w["store"], "ship_by": w["ship_by"], "baskets": w["baskets"]} for w in facts["waiting"]],
             "expiry_assumed": True,
+            **({"week": periods["week"], "horizon": periods["horizon"]} if periods else {}),
             "recorded": [{"option": r["option"], "issue": {k: r["issue"][k] for k in
                           ("uid", "status", "resolutionUser", "resolutionNote", "processName")}} for r in recorded],
         },
@@ -147,7 +169,8 @@ def main(argv=None):
         alternative = json.loads(Path(args.alternative).read_text(encoding="utf-8")) if args.alternative else None
         out = build(tasks, context, read("workqueue-verified.json"), read("shortage-opened.json"),
                     read("shortage-decided.json"), alternative, supplier_control(as_of=tasks["as_of"]),
-                    shelf_lots(tasks["lot"]["part"], tasks["warehouse"], tasks["lot"]["switch"][1]["ship"]))
+                    shelf_lots(tasks["lot"]["part"], tasks["warehouse"], tasks["lot"]["switch"][1]["ship"]),
+                    current_periods())
     except (BuildRefused, OSError, ValueError, KeyError) as error:
         print(f"Sam's Monday not built: {error}", file=sys.stderr)
         return 1

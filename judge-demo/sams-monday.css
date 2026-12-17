@@ -183,6 +183,8 @@ html[data-rp-theme="night"] .rp-sam {
 .sm-tile__verb { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--rp-accent); }
 .sm-tile__num { font-size: 44px; line-height: 1; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .sm-tile__sub { font-size: 14px; line-height: 1.35; color: var(--rp-muted); text-wrap: pretty; }
+.sm-tile__week { margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--rp-border); align-self: stretch; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sm-tile__week.is-less { color: var(--rp-warn-fg); }
 .sm-tile__badge { margin-top: 8px; padding: 3px 8px; font-size: 12px; font-weight: 600; line-height: 1.35; color: var(--rp-accent); background: var(--rp-surface); border: 1px solid var(--rp-accent); border-radius: 8px; }
 .sm-tile__radio { position: absolute; top: 14px; right: 14px; width: 22px; height: 22px; border-radius: 999px; border: 2px solid var(--rp-border); display: grid; place-items: center; color: transparent; transition: background-color .15s, border-color .15s; }
 .sm-tile__radio svg { width: 12px; height: 12px; }

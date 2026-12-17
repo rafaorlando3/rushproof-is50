@@ -163,6 +163,10 @@
   },
   "decide": {
     "expiry_assumed": true,
+    "horizon": {
+      "end": "2027-01-25",
+      "start": "2026-12-11"
+    },
     "issue": "IS50-SHORTAGE-5c14d8c0675a2ffabe682c",
     "open_orders": 389,
     "options": [
@@ -219,7 +223,14 @@
         "ship_by": "2026-12-19",
         "store": "Main Street Market"
       }
-    ]
+    ],
+    "week": {
+      "end": "2026-12-20",
+      "fefo": 72,
+      "orders": 77,
+      "plan": 71,
+      "start": "2026-12-14"
+    }
   },
   "format": "rushproof_sam_monday_v1",
   "live": false,

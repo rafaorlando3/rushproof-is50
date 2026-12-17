@@ -14,7 +14,7 @@ class GuardTests(unittest.TestCase):
         self.allowed = rec.verified_numbers(DATA)
 
     def test_verified_numbers_cover_the_cards(self):
-        for n in (131, 126, 5, 3, 117, 153, 267, 21, 31, 80, 60, 389, 17, 18, 19, 14):
+        for n in (131, 126, 5, 3, 117, 153, 267, 21, 31, 80, 60, 389, 17, 18, 19, 14, 71, 72, 77, 20, 25):
             self.assertIn(n, self.allowed, n)
 
     def test_an_invented_number_is_refused_with_its_value(self):
@@ -47,13 +47,20 @@ class GuardTests(unittest.TestCase):
         self.assertEqual(texts["decide"]["source"], "rule")
 
     def test_a_good_model_answer_is_kept_with_its_checks(self):
-        good = {"decide": "RushProof packs 131 orders and FEFO 126, but 3 earlier orders would wait.",
+        good = {"decide": "By Jan 25 RushProof packs 131 orders and FEFO 126; due by Dec 20 it is 71 against 72.",
                 "call": "Hi, Sam here. Can you read me the label date on the 117 candy canes?",
                 "notice": "Hello, stock is short this week and your order may ship a little later."}
         with mock.patch.object(rec, "ask_model", return_value=good):
             texts, refusals = rec.checked_texts(DATA, "en", self.allowed, use_model=True)
         self.assertEqual(texts["decide"]["source"], "model")
-        self.assertEqual([c["value"] for c in texts["decide"]["checks"]], [131, 126, 3])
+        self.assertEqual([c["value"] for c in texts["decide"]["checks"]], [25, 131, 126, 20, 71, 72])
+
+    def test_a_model_that_calls_the_horizon_weekly_must_carry_the_week(self):
+        lazy = {"decide": "Pack 131 orders, not 126, this week.", "call": "Hi, 117 canes.", "notice": "Hello."}
+        with mock.patch.object(rec, "ask_model", return_value=lazy):
+            texts, refusals = rec.checked_texts(DATA, "en", self.allowed, use_model=True)
+        self.assertIn("missing", refusals[0])
+        self.assertEqual(texts["decide"]["source"], "rule")
 
 
 if __name__ == "__main__":

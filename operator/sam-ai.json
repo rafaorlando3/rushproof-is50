@@ -1,13 +1,13 @@
 {
   "format": "rushproof_sam_ai_v1",
-  "generated_utc": "2026-12-17T21:19:23+00:00",
+  "generated_utc": "2026-12-17T21:33:17+00:00",
   "text_model": null,
   "voice": null,
-  "facts_sha256": "d75622d605c046850de6016671f5af965159e27ca4002b7f8956eb35fd270751",
+  "facts_sha256": "e63690efd30b16c13bded1858306268f8ec026d9b363fe586f9b2a089e76c3d2",
   "locales": {
     "en": {
       "decide": {
-        "text": "Pack 131 orders if the 3 earlier dates can move; if any of them is firm, keep FEFO and its 126.",
+        "text": "Pack 131 orders by Jan 25 if the 3 earlier dates can move; due by Dec 20 that is 71 against 72. If any date is firm, keep FEFO and its 126.",
         "source": "rule",
         "checks": [
           {
@@ -15,8 +15,24 @@
             "source": "orders that ship complete with option 1 (SCO issue scenario)"
           },
           {
+            "value": 25,
+            "source": "last committed ship date 2027-01-25"
+          },
+          {
             "value": 3,
             "source": "earlier orders that would wait"
+          },
+          {
+            "value": 20,
+            "source": "week end 2026-12-20"
+          },
+          {
+            "value": 71,
+            "source": "orders due by 2026-12-20 that ship with the RushProof plan"
+          },
+          {
+            "value": 72,
+            "source": "orders due by 2026-12-20 that ship with FEFO"
           },
           {
             "value": 126,
@@ -25,7 +41,7 @@
         ]
       },
       "call": {
-        "text": "Hi, this is Sam from CrunchCo. Your 117 candy canes decide our week. Can you read me the expiry date on the label before the truck leaves?",
+        "text": "Hi, this is Sam from CrunchCo. Your 117 candy canes decide our shortage. Can you read me the expiry date on the label before the truck leaves?",
         "source": "rule",
         "checks": [
           {
@@ -41,12 +57,12 @@
       },
       "model_refusals": [],
       "narration": {
-        "text": "Sam's Monday. First, call Prairie Crunch Snacks: their 117 candy canes decide this week, so ask for the label date. Second, switch the gingerbread lot on December 14: the old one has exactly 21 days left and never ships. Third, outdoor humidity held at 80 percent for an hour: read the indoor sensor. And the decision: Pack 131 orders if the 3 earlier dates can move; if any of them is firm, keep FEFO and its 126."
+        "text": "Sam's Monday. First, call Prairie Crunch Snacks: their 117 candy canes decide the shortage, so ask for the label date. Second, switch the gingerbread lot on December 14: the old one has exactly 21 days left and never ships. Third, outdoor humidity held at 80 percent for an hour: read the indoor sensor. And the decision: Pack 131 orders by Jan 25 if the 3 earlier dates can move; due by Dec 20 that is 71 against 72. If any date is firm, keep FEFO and its 126."
       }
     },
     "pt-BR": {
       "decide": {
-        "text": "Separe 131 pedidos se as 3 datas anteriores puderem mudar; se alguma for firme, mantenha o FEFO e os seus 126.",
+        "text": "Separe 131 pedidos até 25 jan se as 3 datas anteriores puderem mudar; com prazo até 20 dez são 71 contra 72. Se alguma data for firme, mantenha o FEFO e os seus 126.",
         "source": "rule",
         "checks": [
           {
@@ -54,8 +70,24 @@
             "source": "orders that ship complete with option 1 (SCO issue scenario)"
           },
           {
+            "value": 25,
+            "source": "last committed ship date 2027-01-25"
+          },
+          {
             "value": 3,
             "source": "earlier orders that would wait"
+          },
+          {
+            "value": 20,
+            "source": "week end 2026-12-20"
+          },
+          {
+            "value": 71,
+            "source": "orders due by 2026-12-20 that ship with the RushProof plan"
+          },
+          {
+            "value": 72,
+            "source": "orders due by 2026-12-20 that ship with FEFO"
           },
           {
             "value": 126,
@@ -64,7 +96,7 @@
         ]
       },
       "call": {
-        "text": "Olá, aqui é o Sam da CrunchCo. As suas 117 bengalas de doce decidem a nossa semana. Pode me dizer a validade da etiqueta antes de o caminhão sair?",
+        "text": "Olá, aqui é o Sam da CrunchCo. As suas 117 bengalas de doce decidem a nossa falta de estoque. Pode me dizer a validade da etiqueta antes de o caminhão sair?",
         "source": "rule",
         "checks": [
           {
@@ -80,12 +112,12 @@
       },
       "model_refusals": [],
       "narration": {
-        "text": "A segunda do Sam. Primeiro, ligue para a Prairie Crunch Snacks: as 117 bengalas de doce decidem esta semana, então peça a validade da etiqueta. Segundo, troque o lote de gengibre em 14 de dezembro: o antigo tem exatamente 21 dias e nunca sai. Terceiro, a umidade lá fora ficou em 80 por cento por uma hora: leia o sensor interno. E a decisão: Separe 131 pedidos se as 3 datas anteriores puderem mudar; se alguma for firme, mantenha o FEFO e os seus 126."
+        "text": "A segunda do Sam. Primeiro, ligue para a Prairie Crunch Snacks: as 117 bengalas de doce decidem a falta, então peça a validade da etiqueta. Segundo, troque o lote de gengibre em 14 de dezembro: o antigo tem exatamente 21 dias e nunca sai. Terceiro, a umidade lá fora ficou em 80 por cento por uma hora: leia o sensor interno. E a decisão: Separe 131 pedidos até 25 jan se as 3 datas anteriores puderem mudar; com prazo até 20 dez são 71 contra 72. Se alguma data for firme, mantenha o FEFO e os seus 126."
       }
     },
     "es": {
       "decide": {
-        "text": "Prepare 131 pedidos si las 3 fechas anteriores pueden moverse; si alguna es firme, mantenga FEFO y sus 126.",
+        "text": "Prepare 131 pedidos hasta el 25 ene si las 3 fechas anteriores pueden moverse; con plazo hasta el 20 dic son 71 contra 72. Si alguna fecha es firme, mantenga FEFO y sus 126.",
         "source": "rule",
         "checks": [
           {
@@ -93,8 +125,24 @@
             "source": "orders that ship complete with option 1 (SCO issue scenario)"
           },
           {
+            "value": 25,
+            "source": "last committed ship date 2027-01-25"
+          },
+          {
             "value": 3,
             "source": "earlier orders that would wait"
+          },
+          {
+            "value": 20,
+            "source": "week end 2026-12-20"
+          },
+          {
+            "value": 71,
+            "source": "orders due by 2026-12-20 that ship with the RushProof plan"
+          },
+          {
+            "value": 72,
+            "source": "orders due by 2026-12-20 that ship with FEFO"
           },
           {
             "value": 126,
@@ -103,7 +151,7 @@
         ]
       },
       "call": {
-        "text": "Hola, soy Sam de CrunchCo. Sus 117 bastones de caramelo deciden nuestra semana. ¿Me puede leer la fecha de vencimiento de la etiqueta antes de que salga el camión?",
+        "text": "Hola, soy Sam de CrunchCo. Sus 117 bastones de caramelo deciden nuestra falta de stock. ¿Me puede leer la fecha de vencimiento de la etiqueta antes de que salga el camión?",
         "source": "rule",
         "checks": [
           {
@@ -119,12 +167,12 @@
       },
       "model_refusals": [],
       "narration": {
-        "text": "El lunes de Sam. Primero, llame a Prairie Crunch Snacks: sus 117 bastones de caramelo deciden esta semana, así que pida la fecha de la etiqueta. Segundo, cambie el lote de jengibre el 14 de diciembre: el antiguo tiene exactamente 21 días y nunca sale. Tercero, la humedad exterior se mantuvo en 80 por ciento durante una hora: lea el sensor interior. Y la decisión: Prepare 131 pedidos si las 3 fechas anteriores pueden moverse; si alguna es firme, mantenga FEFO y sus 126."
+        "text": "El lunes de Sam. Primero, llame a Prairie Crunch Snacks: sus 117 bastones de caramelo deciden la falta, así que pida la fecha de la etiqueta. Segundo, cambie el lote de jengibre el 14 de diciembre: el antiguo tiene exactamente 21 días y nunca sale. Tercero, la humedad exterior se mantuvo en 80 por ciento durante una hora: lea el sensor interior. Y la decisión: Prepare 131 pedidos hasta el 25 ene si las 3 fechas anteriores pueden moverse; con plazo hasta el 20 dic son 71 contra 72. Si alguna fecha es firme, mantenga FEFO y sus 126."
       }
     },
     "zh-Hans": {
       "decide": {
-        "text": "如果这 3 个更早的日期可以调整，就打包 131 单；只要有一个日期不能改，就保持 FEFO 的 126 单。",
+        "text": "如果这 3 个更早的日期可以调整，截至 1月25日 打包 131 单；截至 12月20日 到期的是 71 对 72。只要有一个日期不能改，就保持 FEFO 的 126 单。",
         "source": "rule",
         "checks": [
           {
@@ -132,8 +180,32 @@
             "source": "earlier orders that would wait"
           },
           {
+            "value": 1,
+            "source": "month of 2027-01-25"
+          },
+          {
+            "value": 25,
+            "source": "last committed ship date 2027-01-25"
+          },
+          {
             "value": 131,
             "source": "orders that ship complete with option 1 (SCO issue scenario)"
+          },
+          {
+            "value": 12,
+            "source": "month (December)"
+          },
+          {
+            "value": 20,
+            "source": "week end 2026-12-20"
+          },
+          {
+            "value": 71,
+            "source": "orders due by 2026-12-20 that ship with the RushProof plan"
+          },
+          {
+            "value": 72,
+            "source": "orders due by 2026-12-20 that ship with FEFO"
           },
           {
             "value": 126,
@@ -142,7 +214,7 @@
         ]
       },
       "call": {
-        "text": "您好，我是 CrunchCo 的 Sam。您这 117 支拐杖糖决定了我们这一周。卡车出发前，能告诉我标签上的到期日期吗？",
+        "text": "您好，我是 CrunchCo 的 Sam。您这 117 支拐杖糖决定了我们这次的缺货。卡车出发前，能告诉我标签上的到期日期吗？",
         "source": "rule",
         "checks": [
           {
@@ -158,7 +230,7 @@
       },
       "model_refusals": [],
       "narration": {
-        "text": "Sam 的周一。第一，致电 Prairie Crunch Snacks：他们的 117 支拐杖糖决定本周，请询问标签上的日期。第二，12 月 14 日 更换姜饼批次：旧批次正好剩 21 天，一律不发。第三，室外湿度在 80% 持续了一小时：请读取室内传感器。最后是决策：如果这 3 个更早的日期可以调整，就打包 131 单；只要有一个日期不能改，就保持 FEFO 的 126 单。"
+        "text": "Sam 的周一。第一，致电 Prairie Crunch Snacks：他们的 117 支拐杖糖决定这次缺货，请询问标签上的日期。第二，12 月 14 日 更换姜饼批次：旧批次正好剩 21 天，一律不发。第三，室外湿度在 80% 持续了一小时：请读取室内传感器。最后是决策：如果这 3 个更早的日期可以调整，截至 1月25日 打包 131 单；截至 12月20日 到期的是 71 对 72。只要有一个日期不能改，就保持 FEFO 的 126 单。"
       }
     }
   }

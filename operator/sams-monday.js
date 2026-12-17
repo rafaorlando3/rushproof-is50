@@ -22,8 +22,8 @@
               daysLeft: "days left", from: "Current lot", to: "Switch to" },
       check: { verb: "Check", title: "Read the indoor sensor", line: "Damp air outside for {minutes} min. Stock not moved.",
                gauge: "Humidity outside" },
-      decide: { verb: "Decide", title: "Short stock this week", group: "Choose a plan",
-                pack: "Pack", keep: "Keep", subPlan: "RushProof plan · +{gain} orders", subFefo: "FEFO · every earlier promise holds",
+      decide: { verb: "Decide", title: "Short stock: which orders first?", group: "Choose a plan",
+                pack: "Pack", keep: "Keep", subPlan: "RushProof plan · +{gain} orders by {end}", subFefo: "FEFO · every earlier promise holds", week: "Due by {day}: {n} of {total}",
                 badge: "Recommended if dates can move", wait: "Would wait if you pack {n}",
                 button: "Decide in SCO", pending: "Sending to SCO", closed: "Closed in SCO by {by} · Option {option}",
                 replay: "Recorded on a clean SCO install", live: "Saved in SCO just now", see: "See it in SCO", hide: "Hide",
@@ -50,8 +50,8 @@
               daysLeft: "dias restantes", from: "Lote atual", to: "Trocar para" },
       check: { verb: "Conferir", title: "Ler o sensor interno", line: "Ar úmido lá fora por {minutes} min. Estoque não mexido.",
                gauge: "Umidade lá fora" },
-      decide: { verb: "Decidir", title: "Estoque curto nesta semana", group: "Escolha um plano",
-                pack: "Separar", keep: "Manter", subPlan: "Plano RushProof · +{gain} pedidos", subFefo: "FEFO · toda promessa anterior se mantém",
+      decide: { verb: "Decidir", title: "Estoque curto: quais pedidos primeiro?", group: "Escolha um plano",
+                pack: "Separar", keep: "Manter", subPlan: "Plano RushProof · +{gain} pedidos até {end}", subFefo: "FEFO · toda promessa anterior se mantém", week: "Prazo até {day}: {n} de {total}",
                 badge: "Recomendado se as datas puderem mudar", wait: "Esperariam se você separar {n}",
                 button: "Decidir no SCO", pending: "Enviando ao SCO", closed: "Fechada no SCO por {by} · Opção {option}",
                 replay: "Gravado numa instalação limpa do SCO", live: "Gravado no SCO agora", see: "Ver no SCO", hide: "Ocultar",
@@ -78,8 +78,8 @@
               daysLeft: "días restantes", from: "Lote actual", to: "Cambiar a" },
       check: { verb: "Revisar", title: "Leer el sensor interior", line: "Aire húmedo afuera durante {minutes} min. Stock sin mover.",
                gauge: "Humedad exterior" },
-      decide: { verb: "Decidir", title: "Stock corto esta semana", group: "Elija un plan",
-                pack: "Preparar", keep: "Mantener", subPlan: "Plan RushProof · +{gain} pedidos", subFefo: "FEFO · toda promesa anterior se mantiene",
+      decide: { verb: "Decidir", title: "Stock corto: ¿qué pedidos primero?", group: "Elija un plan",
+                pack: "Preparar", keep: "Mantener", subPlan: "Plan RushProof · +{gain} pedidos hasta el {end}", subFefo: "FEFO · toda promesa anterior se mantiene", week: "Plazo hasta el {day}: {n} de {total}",
                 badge: "Recomendado si las fechas pueden moverse", wait: "Esperarían si prepara {n}",
                 button: "Decidir en SCO", pending: "Enviando a SCO", closed: "Cerrado en SCO por {by} · Opción {option}",
                 replay: "Grabado en una instalación limpia de SCO", live: "Guardado en SCO ahora", see: "Verlo en SCO", hide: "Ocultar",
@@ -106,8 +106,8 @@
               daysLeft: "天剩余", from: "当前批次", to: "更换为" },
       check: { verb: "检查", title: "读取室内传感器", line: "室外潮湿持续 {minutes} 分钟。库存未移动。",
                gauge: "室外湿度" },
-      decide: { verb: "决策", title: "本周库存不足", group: "选择方案",
-                pack: "打包", keep: "保持", subPlan: "RushProof 方案 · 多 {gain} 单", subFefo: "FEFO · 所有更早的承诺不变",
+      decide: { verb: "决策", title: "库存不足：先发哪些订单？", group: "选择方案",
+                pack: "打包", keep: "保持", subPlan: "RushProof 方案 · 截至 {end} 多 {gain} 单", subFefo: "FEFO · 所有更早的承诺不变", week: "截至 {day} 到期：{n}/{total}",
                 badge: "如日期可调整则推荐", wait: "打包 {n} 单时需等待", button: "在 SCO 中决策", pending: "正在发送到 SCO",
                 closed: "{by} 已在 SCO 中关闭 · 选项 {option}", replay: "记录自一次全新的 SCO 安装", live: "刚刚已保存到 SCO",
                 see: "在 SCO 中查看", hide: "隐藏", error: "SCO 未记录：{reason}", rIssue: "问题单", rStatus: "状态",
@@ -566,13 +566,16 @@
     var c = shell("decide", 3, t.verb, t.title, "scale", "sm-card--hero");
     var plan = d.options[0], fefo = d.options[1], selected = null, pending = false;
     var opts = [
-      { id: 1, verb: t.pack, value: plan.orders, sub: fill(t.subPlan, { gain: plan.gain }), badge: t.badge },
-      { id: 2, verb: t.keep, value: fefo.orders, sub: t.subFefo }
+      { id: 1, verb: t.pack, value: plan.orders, sub: fill(t.subPlan, { gain: plan.gain, end: d.horizon ? day(d.horizon.end) : "" }),
+        badge: t.badge, week: d.week && d.week.plan },
+      { id: 2, verb: t.keep, value: fefo.orders, sub: t.subFefo, week: d.week && d.week.fefo }
     ];
     var tiles = opts.map(function (o) {
       return h("button", { type: "button", class: "sm-tile", "aria-pressed": "false", "data-opt": o.id }, [
         h("span", { class: "sm-tile__radio", html: svg("check", 3.2) }), h("span", { class: "sm-tile__verb", text: o.verb }),
         h("span", { class: "sm-tile__num", text: num(o.value) }), h("span", { class: "sm-tile__sub", text: o.sub }),
+        d.week ? h("span", { class: "sm-tile__week" + (o.week < Math.max(d.week.plan, d.week.fefo) ? " is-less" : "") },
+          [fill(t.week, { day: day(d.week.end), n: num(o.week), total: num(d.week.orders) })]) : null,
         o.badge ? h("span", { class: "sm-tile__badge", text: o.badge }) : null
       ]);
     });

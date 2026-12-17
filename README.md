@@ -6,11 +6,11 @@ Sam runs CrunchCo's gift-basket warehouse. On a December Monday he has five minu
 
 | Sam asks | RushProof answers | In SCO |
 | --- | --- | --- |
-| Who do I call first? | **Prairie Crunch Snacks.** 153 of 267 deliveries on time, and their 117 candy canes decide this week. Ask for the label date. | Business KPI on a supplier cube |
+| Who do I call first? | **Prairie Crunch Snacks.** 153 of 267 deliveries on time, and their 117 candy canes decide the shortage. Ask for the label date. | Business KPI on a supplier cube |
 | Which lot do I pack? | **Switch gingerbread to lot 258f96f8 on Dec 14.** Lots with 21 days left or less never ship. | REST API on SCO inventory |
 | Will damp air hurt the cookies? | **Read the indoor sensor.** Outdoor humidity held at 80% or more for an hour. | Issue from a weather feed |
 | How is the warehouse doing? | **One screen:** 994 of 1,667 deliveries on time, one open weather alert. | IRIS BI dashboard |
-| Stock is short. What ships? | **Pack 131 orders instead of 126.** Three earlier orders wait: Evergreen Grocers (Dec 17), Snowcap Outfitters (Dec 18), Main Street Market (Dec 19). Sam picks one option and SCO closes the issue in his name. | Issue analysis with two action scenarios |
+| Stock is short. What ships? | **Pack 131 orders instead of 126 by Jan 25.** Due by Dec 20 that is 71 against 72, because three earlier orders wait: Evergreen Grocers (Dec 17), Snowcap Outfitters (Dec 18), Main Street Market (Dec 19). Sam picks one option and SCO closes the issue in his name. | Issue analysis with two action scenarios |
 
 **What is technically interesting**
 

@@ -77,6 +77,16 @@ def verified_numbers(d):
         day = date.fromisoformat(w["ship_by"])
         table.setdefault(day.day, f"{w['store']} ship-by day ({w['ship_by']})")
         table.setdefault(w["baskets"], f"baskets in the {w['store']} order")
+    week, horizon = dec.get("week"), dec.get("horizon")
+    if week:
+        table.setdefault(week["plan"], f"orders due by {week['end']} that ship with the RushProof plan")
+        table.setdefault(week["fefo"], f"orders due by {week['end']} that ship with FEFO")
+        table.setdefault(week["orders"], f"orders due {week['start']} to {week['end']}")
+        table.setdefault(date.fromisoformat(week["end"]).day, f"week end {week['end']}")
+    if horizon:
+        end = date.fromisoformat(horizon["end"])
+        table.setdefault(end.day, f"last committed ship date {horizon['end']}")
+        table.setdefault(end.month, f"month of {horizon['end']}")
     monday = date.fromisoformat(d["monday"])
     table.setdefault(monday.day, f"Monday {d['monday']}")
     table.setdefault(date.fromisoformat(p["day"]).day, f"lot switch day {p['day']}")
@@ -116,24 +126,38 @@ def check_text(text, allowed, required=()):
 # ---------------------------------------------------------------- texts
 
 RULE = {
-    "en": {"decide": "Pack {plan} orders if the {wait} earlier dates can move; if any of them is firm, keep FEFO and its {fefo}.",
-           "call": "Hi, this is Sam from CrunchCo. Your {units} candy canes decide our week. Can you read me the expiry date on the label before the truck leaves?",
+    "en": {"decide": "Pack {plan} orders by {end} if the {wait} earlier dates can move; due by {wend} that is {pw} against {fw}. If any date is firm, keep FEFO and its {fefo}.",
+           "call": "Hi, this is Sam from CrunchCo. Your {units} candy canes decide our shortage. Can you read me the expiry date on the label before the truck leaves?",
            "notice": "Hello, this is Sam at CrunchCo. Stock is short this week, so your order may ship a few days later than planned. I will confirm the new date today."},
-    "pt-BR": {"decide": "Separe {plan} pedidos se as {wait} datas anteriores puderem mudar; se alguma for firme, mantenha o FEFO e os seus {fefo}.",
-              "call": "Olá, aqui é o Sam da CrunchCo. As suas {units} bengalas de doce decidem a nossa semana. Pode me dizer a validade da etiqueta antes de o caminhão sair?",
+    "pt-BR": {"decide": "Separe {plan} pedidos até {end} se as {wait} datas anteriores puderem mudar; com prazo até {wend} são {pw} contra {fw}. Se alguma data for firme, mantenha o FEFO e os seus {fefo}.",
+              "call": "Olá, aqui é o Sam da CrunchCo. As suas {units} bengalas de doce decidem a nossa falta de estoque. Pode me dizer a validade da etiqueta antes de o caminhão sair?",
               "notice": "Olá, aqui é o Sam da CrunchCo. O estoque está curto nesta semana, então o seu pedido pode sair alguns dias depois do previsto. Confirmo a nova data hoje."},
-    "es": {"decide": "Prepare {plan} pedidos si las {wait} fechas anteriores pueden moverse; si alguna es firme, mantenga FEFO y sus {fefo}.",
-           "call": "Hola, soy Sam de CrunchCo. Sus {units} bastones de caramelo deciden nuestra semana. ¿Me puede leer la fecha de vencimiento de la etiqueta antes de que salga el camión?",
+    "es": {"decide": "Prepare {plan} pedidos hasta el {end} si las {wait} fechas anteriores pueden moverse; con plazo hasta el {wend} son {pw} contra {fw}. Si alguna fecha es firme, mantenga FEFO y sus {fefo}.",
+           "call": "Hola, soy Sam de CrunchCo. Sus {units} bastones de caramelo deciden nuestra falta de stock. ¿Me puede leer la fecha de vencimiento de la etiqueta antes de que salga el camión?",
            "notice": "Hola, soy Sam de CrunchCo. El stock está corto esta semana, así que su pedido puede salir unos días más tarde de lo previsto. Hoy le confirmo la nueva fecha."},
-    "zh-Hans": {"decide": "如果这 {wait} 个更早的日期可以调整，就打包 {plan} 单；只要有一个日期不能改，就保持 FEFO 的 {fefo} 单。",
-                "call": "您好，我是 CrunchCo 的 Sam。您这 {units} 支拐杖糖决定了我们这一周。卡车出发前，能告诉我标签上的到期日期吗？",
+    "zh-Hans": {"decide": "如果这 {wait} 个更早的日期可以调整，截至 {end} 打包 {plan} 单；截至 {wend} 到期的是 {pw} 对 {fw}。只要有一个日期不能改，就保持 FEFO 的 {fefo} 单。",
+                "call": "您好，我是 CrunchCo 的 Sam。您这 {units} 支拐杖糖决定了我们这次的缺货。卡车出发前，能告诉我标签上的到期日期吗？",
                 "notice": "您好，我是 CrunchCo 的 Sam。本周库存不足，您的订单可能比计划晚几天发出。我今天会确认新的日期。"},
 }
 
 
+MONTHS = {"pt-BR": "jan fev mar abr mai jun jul ago set out nov dez", "es": "ene feb mar abr may jun jul ago sep oct nov dic"}
+
+
+def local_day(day, locale):
+    if locale == "en":
+        return f"{day.strftime('%b')} {day.day}"
+    if locale == "zh-Hans":
+        return f"{day.month}月{day.day}日"
+    return f"{day.day} {MONTHS[locale].split()[day.month - 1]}"
+
+
 def rule_texts(d, locale):
     plan, fefo = d["decide"]["options"]
+    week, end = d["decide"]["week"], date.fromisoformat(d["decide"]["horizon"]["end"])
+    wend = date.fromisoformat(week["end"])
     vars_ = {"plan": plan["orders"], "fefo": fefo["orders"], "gain": plan["gain"], "wait": len(d["decide"]["waiting"]),
+             "pw": week["plan"], "fw": week["fefo"], "end": local_day(end, locale), "wend": local_day(wend, locale),
              "units": d["call"]["truck"]["units"]}
     return {k: v.format(**vars_) for k, v in RULE[locale].items()}
 
@@ -142,14 +166,17 @@ def ask_model(d, locale, feedback=None):
     key = os.environ.get(TEXT_KEY, "").strip()
     if not key:
         raise Refused(f"{TEXT_KEY} is not set")
-    facts = {"call": d["call"], "pack": {k: v for k, v in d["pack"].items()}, "check": d["check"],
-             "decide": {k: d["decide"][k] for k in ("question", "open_orders", "options", "waiting")}}
+    facts = {"call": {k: v for k, v in d["call"].items() if k != "control"},
+             "pack": {k: v for k, v in d["pack"].items() if k not in ("lots", "lots_sha256")}, "check": d["check"],
+             "decide": {k: d["decide"][k] for k in ("open_orders", "options", "waiting", "week", "horizon")}}
     instructions = (
         f"Write in {LOCALE_NAMES[locale]} for Sam, a warehouse manager on a Monday morning in December. "
         "Use only facts and numbers from the data, and write every number with digits. Never add a number that is "
         "not in the data. Plain, warm, short sentences. No em dashes. Return JSON: "
-        "decide (one sentence, at most 28 words, explaining the trade-off between the RushProof plan and FEFO, "
-        "it must contain both order counts); call (what Sam says on the phone to the supplier of the truck, at most "
+        "decide (at most 2 sentences, 40 words: the option counts hold by horizon.end; the orders due by week.end are "
+        "week.plan with RushProof against week.fefo with FEFO, because the waiting orders are due that week; never "
+        "call the option counts weekly; it must contain the four numbers options[0].orders, options[1].orders, "
+        "week.plan and week.fefo); call (what Sam says on the phone to the supplier of the truck, at most "
         "45 words, ask for the label expiry date); notice (message Sam sends to the stores whose orders would wait, "
         "at most 50 words, no promise of a specific new date).")
     if feedback:
@@ -172,7 +199,9 @@ def ask_model(d, locale, feedback=None):
 
 def checked_texts(d, locale, allowed, use_model):
     plan, fefo = d["decide"]["options"]
-    required = {"decide": (plan["orders"], fefo["orders"]), "call": (d["call"]["truck"]["units"],), "notice": ()}
+    week = d["decide"]["week"]
+    required = {"decide": (plan["orders"], fefo["orders"], week["plan"], week["fefo"]), "call": (d["call"]["truck"]["units"],),
+                "notice": ()}
     rule = rule_texts(d, locale)
     result, feedback, attempts = {}, None, []
     model = None
@@ -197,19 +226,19 @@ def checked_texts(d, locale, allowed, use_model):
 # ---------------------------------------------------------------- narration
 
 NARRATION = {
-    "en": "Sam's Monday. First, call {supplier}: their {units} candy canes decide this week, so ask for the label date. "
+    "en": "Sam's Monday. First, call {supplier}: their {units} candy canes decide the shortage, so ask for the label date. "
           "Second, switch the gingerbread lot on {switch}: the old one has exactly {old} days left and never ships. "
           "Third, outdoor humidity held at {hum} percent for an hour: read the indoor sensor. "
           "And the decision: {decide}",
-    "pt-BR": "A segunda do Sam. Primeiro, ligue para a {supplier}: as {units} bengalas de doce decidem esta semana, então peça a validade da etiqueta. "
+    "pt-BR": "A segunda do Sam. Primeiro, ligue para a {supplier}: as {units} bengalas de doce decidem a falta, então peça a validade da etiqueta. "
              "Segundo, troque o lote de gengibre em {switch}: o antigo tem exatamente {old} dias e nunca sai. "
              "Terceiro, a umidade lá fora ficou em {hum} por cento por uma hora: leia o sensor interno. "
              "E a decisão: {decide}",
-    "es": "El lunes de Sam. Primero, llame a {supplier}: sus {units} bastones de caramelo deciden esta semana, así que pida la fecha de la etiqueta. "
+    "es": "El lunes de Sam. Primero, llame a {supplier}: sus {units} bastones de caramelo deciden la falta, así que pida la fecha de la etiqueta. "
           "Segundo, cambie el lote de jengibre el {switch}: el antiguo tiene exactamente {old} días y nunca sale. "
           "Tercero, la humedad exterior se mantuvo en {hum} por ciento durante una hora: lea el sensor interior. "
           "Y la decisión: {decide}",
-    "zh-Hans": "Sam 的周一。第一，致电 {supplier}：他们的 {units} 支拐杖糖决定本周，请询问标签上的日期。"
+    "zh-Hans": "Sam 的周一。第一，致电 {supplier}：他们的 {units} 支拐杖糖决定这次缺货，请询问标签上的日期。"
                "第二，{switch} 更换姜饼批次：旧批次正好剩 {old} 天，一律不发。"
                "第三，室外湿度在 {hum}% 持续了一小时：请读取室内传感器。"
                "最后是决策：{decide}",

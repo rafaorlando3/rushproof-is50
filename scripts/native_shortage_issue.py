@@ -23,7 +23,7 @@ from __future__ import annotations
 import argparse
 from contextlib import contextmanager
 import csv
-from datetime import date
+from datetime import date, timedelta
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -102,31 +102,45 @@ def shortage_facts(snapshot, dataset, paired):
                        "baskets": baskets[i]} for i in waiting_ids), key=lambda w: (w["ship_by"], w["order_id"]))
     open_orders = units["snapshot"]["orders"]
     gain = len(plan_ids) - len(fefo_ids)
+    # Periods by committed ship date (a deadline, not a shipping date). The +gain holds over the whole horizon;
+    # in Monday's week the plan completes fewer orders, because the three earlier orders wait. Both are stated.
+    as_of = date.fromisoformat(snapshot["as_of"])
+    monday = as_of + timedelta(days=(7 - as_of.weekday()) % 7 or 7)
+    sunday = monday + timedelta(days=6)
+    end = max(ship_by[o["id"]] for o in snapshot["orders"])
+    in_week = {i for i, d in ship_by.items() if monday.isoformat() <= d <= sunday.isoformat()}
+    week = {"start": monday.isoformat(), "end": sunday.isoformat(), "orders": len(in_week),
+            "plan": len(plan_ids & in_week), "fefo": len(fefo_ids & in_week)}
+    horizon = {"start": snapshot["as_of"], "end": end}
     when = ", ".join(f"{w['store']} {_short_date(w['ship_by'])}" for w in waiting)
     expiry = _short_date(paired["receipt"]["expires_on"])
     plan = {
         "name": f"Pack {len(plan_ids)} orders (RushProof)",
-        "description": (f"+{gain} orders this week. {len(waiting)} earlier orders wait: {when}. "
-                        f"Check the {paired['receipt']['sku']} label ({expiry}) at receipt."),
+        "description": (f"+{gain} orders by {_short_date(end)}. Due by {_short_date(week['end'])}: {week['plan']} vs "
+                        f"{week['fefo']}. Waiting: {when}. Check {paired['receipt']['sku']} label ({expiry})."),
         "orders": len(plan_ids), "baskets": units["paired"]["units"], "revenue": revenue(plan_ids),
         "added": len(added_ids), "removed": 0, "days": 0,
     }
     fefo = {
         "name": f"Keep FEFO: {len(fefo_ids)} orders",
-        "description": f"Every earlier promise holds. {gain} fewer orders ship this week.",
+        "description": (f"Every earlier promise holds. {gain} fewer orders by {_short_date(end)}. "
+                        f"Due by {_short_date(week['end'])}: {week['fefo']} vs {week['plan']}."),
         "orders": len(fefo_ids), "baskets": units["fefo"]["units"], "revenue": revenue(fefo_ids),
         "added": 0, "removed": len(waiting), "days": 0,
     }
     facts = {
         "format": FORMAT, "as_of": snapshot["as_of"], "open_orders": open_orders,
-        "cause": (f"This week's stock cannot complete all {open_orders} open orders. "
+        "cause": (f"Current stock cannot complete all {open_orders} open orders by {_short_date(end)}. "
                   "The two plans differ in which orders ship first."),
-        "recommendation": (f"Pack {plan['orders']} orders if the {len(waiting)} earlier dates can move. "
-                           "If any of them is firm, keep FEFO."),
+        "recommendation": (f"Pack {plan['orders']} orders if the {len(waiting)} earlier dates can move: +{gain} by "
+                           f"{_short_date(end)}, {week['fefo'] - week['plan']} fewer due by {_short_date(week['end'])}. "
+                           "If any is firm, keep FEFO."),
+        "week": week, "horizon": horizon,
         "plan": plan, "fefo": fefo, "waiting": waiting,
         "sources": {**units["sources"], "units_format": units["format"]},
     }
     _need(plan["orders"] - fefo["orders"] == plan["added"] - fefo["removed"], "order arithmetic does not reconcile")
+    _need(len(facts["recommendation"]) <= 128, f"recommendation needs {len(facts['recommendation'])} characters, SCO keeps 128")
     return facts
 
 
@@ -153,7 +167,8 @@ def issue_body(facts):
     return {
         "uid": facts_uid(facts), "status": "open", "triggerType": "API", "processName": PROCESS,
         "impactedObjectType": "Location", "impactedObjectId": "LOC-WARE-001",
-        "description": f"Short stock this week: pack {facts['plan']['orders']} or {facts['fefo']['orders']} orders?",
+        "description": (f"Short stock: pack {facts['plan']['orders']} or {facts['fefo']['orders']} orders by "
+                        f"{_short_date(facts['horizon']['end'])}?"),
         "issueCategory": "Shortage", "severity": 2, "urgency": 2,
         "issueData": issue_data(facts),
     }
