@@ -91,6 +91,7 @@ class PureTests(unittest.TestCase):
         self.assertIn("SC.Core.BP.IssueContext", bpl)
         self.assertIn("RushProof.ShortageDecision).Fill(context, request)", bpl)
 
+    @unittest.skipUnless((ROOT / "judge-demo").is_dir(), "the image ships only the pinned copy")
     def test_pinned_receipt_copy_is_identical(self):
         self.assertEqual((ROOT / "sco" / "receipts" / "paired-promises.json").read_bytes(),
                          (ROOT / "judge-demo" / "receipts" / "paired-promises.json").read_bytes())
