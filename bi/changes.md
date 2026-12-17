@@ -93,6 +93,14 @@ Check the three earlier dates before promising these baskets.
 
 ## Check the full window
 
+**The paired plan first pulls ahead on Dec 22.** The three earlier orders remain out of the plan. The table shows cumulative differences through each date, paired minus FEFO.
+
+| Ship by | Orders | Baskets |
+| --- | ---: | ---: |
+| 19 Dec | -3 | -9 |
+| 21 Dec | 0 | -4 |
+| 22 Dec | +5 | +10 |
+
 The same orders are covered on the other 40 ship dates. Across all 389 orders, the paired plan fills 131 and FEFO fills 126. They share 123 orders. The physical totals are 261 and 251 baskets out of 787.
 
 These are saved results. [Inspect the 17 Dec screen](proof-dec17.jpg) or [open the interactive Power BI report](README.md) and filter **Ship date**. To check the earlier orders, compare the plan with [the paired allocation](../judge-demo/receipts/paired-promises.json) using the [verification guide](../docs/judge-online.md).

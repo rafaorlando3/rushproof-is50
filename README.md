@@ -325,7 +325,7 @@ Match the order and lot prefixes in this folder’s [paired simulation](judge-de
 - **Dec 13** · Order `d83a06f7` uses **3 units** from lot `7c6c1fec` (22 days left, 93 in stock on Dec 11).
 - **Dec 14** · Order `917afa56` uses **3 units** from lot `258f96f8` (31 days left, 50 in stock on Dec 11).
 
-Through Dec 13 the plan uses 16 of 93 units from the first lot. On Dec 14, 6 orders use 14 units from the second lot. The lookup and the plan agree on these examples. Earlier orders can exhaust a lot in the plan.
+Through Dec 13 the plan uses 16 of 93 units from the first lot. On Dec 14, 6 orders use 14 units from the second lot. A different lot (`d205327a`, 70 units) already had just 21 days left on Dec 11. Strict excludes it from the start.
 
 For [Community Idea DPI-I-767](https://ideas.intersystems.com/ideas/DPI-I-767), RushProof generates [OpenAPI](http://127.0.0.1:8762/docs/openapi.json) at startup from the [REST class](sco/iris/RushProof.LotREST.cls) and its annotated GET route. The local UI builds its choices from that document. The automatic explorer runs within the RushProof Compose application. Only two read-only examples can reach the private service through this explorer. The hosted replay has no access to it.
 
