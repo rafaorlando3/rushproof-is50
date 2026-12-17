@@ -28,11 +28,23 @@
   font: inherit;
   font-size: 0.86rem;
   font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 2px;
+  gap: 9px;
+  background: var(--accent-soft);
+  border-color: var(--border);
+  text-decoration: none;
   cursor: pointer;
   max-inline-size: 100%;
   overflow-wrap: anywhere;
+}
+
+.ve-return::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 0 0 2px 2px;
+  transform: rotate(45deg);
 }
 
 .ve-return:hover {

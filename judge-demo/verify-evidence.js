@@ -664,7 +664,24 @@
         days.append(li);
       }
       const breakdown = el("div", "ve-breakdown");
-      details.append(el("summary", "ve-gap-summary", t("gapSummary")), breakdown);
+      const summary = el("summary", "ve-gap-summary", t("gapSummary"));
+      details.append(summary, breakdown);
+      // Only an explicit opening may bring the advice into view. Keep the
+      // disclosure and its keyboard focus visible, including at large zoom.
+      summary.addEventListener("click", (event) => {
+        if (details.open || !event.isTrusted) return;
+        const origin = window.scrollY;
+        window.requestAnimationFrame(() => {
+          if (!details.open || !details.isConnected || window.scrollY !== origin ||
+              (document.activeElement !== summary && document.activeElement !== document.body)) return;
+          const height = window.visualViewport?.height ?? window.innerHeight;
+          const top = summary.getBoundingClientRect().top;
+          const bottom = breakdown.getBoundingClientRect().bottom;
+          if (bottom <= height - 8 || top < 8) return;
+          const dy = Math.min(top - 8, bottom - height + 8);
+          window.scrollBy({ top: dy, behavior: "instant" });
+        });
+      });
       const next = el("div", "ve-next");
       next.append(
         el("p", "ve-action", t("gapNext")),
