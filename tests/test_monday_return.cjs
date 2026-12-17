@@ -259,13 +259,54 @@ async function launchChrome() {
   }
   await send("Page.enable");
   await send("Runtime.enable");
+  await send("Page.setLifecycleEventsEnabled", { enabled: true });
+
+  // The old page can also have rpShell=ready. Arm before the action and
+  // wait for the new main document, including the exact query and fragment.
+  async function navigate(url, action = () => send("Page.navigate", { url })) {
+    const { frameTree: { frame: before } } = await send("Page.getFrameTree");
+    let timer, onMessage;
+    const timeout = new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error(`Navigation timeout for ${url}`)), 10000);
+    });
+    const loaded = new Promise((resolve, reject) => {
+      let loaderId;
+      onMessage = ({ data }) => {
+        const { method, params } = JSON.parse(String(data));
+        if (method === "Page.frameNavigated" && !params.frame.parentId) {
+          const frame = params.frame;
+          const actual = frame.url + (frame.urlFragment || "");
+          if (actual !== url || frame.id !== before.id || !frame.loaderId || frame.loaderId === before.loaderId) {
+            reject(new Error(`Expected a new main document at ${url}, got ${actual}`));
+            return;
+          }
+          loaderId = frame.loaderId;
+        }
+        if (method === "Page.lifecycleEvent" && loaderId && params.name === "DOMContentLoaded" &&
+            params.frameId === before.id && params.loaderId === loaderId) resolve(loaderId);
+      };
+      ws.addEventListener("message", onMessage);
+    });
+    try {
+      const triggered = action().then((result) => {
+        if (result?.errorText) throw new Error(`Navigation to ${url} failed: ${result.errorText}`);
+        return result;
+      });
+      const [loader, result] = await Promise.race([Promise.all([loaded, triggered]), timeout]);
+      if (result?.loaderId) assert.equal(result.loaderId, loader);
+    } finally {
+      clearTimeout(timer);
+      ws.removeEventListener("message", onMessage);
+    }
+  }
+
   async function close() {
     try { ws.close(); } catch {}
     try { proc.kill("SIGTERM"); } catch {}
     await new Promise((r) => setTimeout(r, 120));
     try { fs.rmSync(userDataDir, { recursive: true, force: true }); } catch {}
   }
-  return { send, evaluate, waitFor, close };
+  return { send, evaluate, waitFor, navigate, close };
 }
 
 test("monday -> guided case -> keyboard return roundtrip at 320px in 4 locales with strict fixed /monday.html href", async (t) => {
@@ -285,53 +326,6 @@ test("monday -> guided case -> keyboard return roundtrip at 320px in 4 locales w
       mobile: true,
     });
 
-    // 1. Open the panel through the mobile menu, then follow the primary action.
-    await chrome.send("Page.navigate", { url: `${server.baseUrl}/` });
-    await chrome.waitFor(`() => document.querySelector('.rp-tabbar a[href="/monday.html"]')`, 10000, "panel menu ready");
-    assert.equal(await chrome.evaluate(`(() => {
-      const link = document.querySelector('.rp-tabbar a[href="/monday.html"]');
-      link.closest('details').querySelector('summary').click();
-      return link.getClientRects().length;
-    })()`), 1);
-    await chrome.evaluate(`document.querySelector('.rp-tabbar a[href="/monday.html"]').click()`);
-    await chrome.waitFor(`() => document.getElementById('monday-content')?.hidden === false`, 10000, "monday ready");
-    assert.equal(await chrome.evaluate(`document.querySelector('[data-rp-return="monday"]')`), null);
-
-    await chrome.evaluate(`document.querySelector('#monday-primary-action a').click()`);
-    await chrome.waitFor(
-      `() => window.location.pathname === '/' && Boolean(document.querySelector('[data-rp-return="monday"]'))`,
-      10000,
-      "guided case opened with return link"
-    );
-
-    // 2. Reproduce the deep-link scroll and check that the return stays clear of the sticky header.
-    await chrome.waitFor(`() => document.getElementById('guided-receiving')?.hidden === false`, 10000,
-      "receiving step ready");
-    await chrome.evaluate(`document.getElementById('guided-receiving').scrollIntoView({block: 'start', behavior: 'instant'})`);
-    const state = await chrome.evaluate(`(() => {
-      const link = document.querySelector('[data-rp-return="monday"]');
-      const header = document.querySelector('header.topbar');
-      const linkRect = link.getBoundingClientRect();
-      const headRect = header.getBoundingClientRect();
-      return {
-        href: link.getAttribute('href'),
-        target: link.getAttribute('target'),
-        height: Math.round(linkRect.height),
-        below_header: linkRect.top >= headRect.bottom - 1,
-        placement: { linkTop: linkRect.top, headerBottom: headRect.bottom, scrollY: window.scrollY, hash: location.hash },
-        within_320: linkRect.right <= 320 && document.documentElement.scrollWidth <= 320,
-        sections_count: document.querySelectorAll('.rp-nav-top .rp-nav-link').length,
-      };
-    })()`);
-
-    assert.equal(state.href, "/monday.html");
-    assert.equal(state.target, null);
-    assert.ok(state.height >= 44, `Return link touch target too small: ${state.height}`);
-    assert.equal(state.below_header, true, `Return link overlaps header: ${JSON.stringify(state.placement)}`);
-    assert.equal(state.within_320, true, "Horizontal overflow at 320px");
-    assert.equal(state.sections_count, 5, "Default shell navigation must remain unchanged (4 sections + More)");
-
-    // 3. Check 4 locales on the return label
     const expectedLabels = {
       en: "Back to Monday panel",
       "pt-BR": "Voltar ao painel da segunda-feira",
@@ -339,26 +333,88 @@ test("monday -> guided case -> keyboard return roundtrip at 320px in 4 locales w
       "zh-Hans": "返回周一面板",
     };
     for (const [loc, expected] of Object.entries(expectedLabels)) {
-      const text = await chrome.evaluate(`(() => {
-        globalThis.HolidayRushLanguage.setLanguage(${JSON.stringify(loc)});
-        return document.querySelector('[data-rp-return="monday"] .rp-back-label').textContent.trim();
+      // 1. Open the panel through the mobile menu, then follow the primary action.
+      await chrome.navigate(`${server.baseUrl}/`);
+      await chrome.waitFor(`() => document.querySelector('.rp-tabbar a[href="/monday.html"]')`, 10000, "panel menu ready");
+      const currentLanguage = () => chrome.evaluate(`document.querySelector('.rp-language-choice[aria-current="true"]')?.value`);
+      await chrome.evaluate(`(() => {
+        document.querySelector('.rp-language-menu summary').click();
+        document.querySelector('.rp-language-choice[value="${loc}"]').click();
       })()`);
-      assert.equal(text, expected);
+      assert.equal(await currentLanguage(), loc);
+      assert.equal(await chrome.evaluate(`(() => {
+        const link = document.querySelector('.rp-tabbar a[href="/monday.html"]');
+        link.closest('details').querySelector('summary').click();
+        return link.getClientRects().length;
+      })()`), 1);
+      await chrome.navigate(`${server.baseUrl}/monday.html`, () =>
+        chrome.evaluate(`document.querySelector('.rp-tabbar a[href="/monday.html"]').click()`));
+      await chrome.waitFor(`() => document.getElementById('monday-content')?.hidden === false`, 10000, "monday ready");
+      assert.equal(await currentLanguage(), loc);
+      assert.equal(await chrome.evaluate(`document.querySelector('[data-rp-return="monday"]')`), null);
+
+      await chrome.navigate(`${server.baseUrl}/?case=${REAL_ORDER_ID}&from=monday#guided-receiving`, () =>
+        chrome.evaluate(`document.querySelector('#monday-primary-action a').click()`));
+      await chrome.waitFor(
+        `() => window.location.pathname === '/' && Boolean(document.querySelector('[data-rp-return="monday"]'))`,
+        10000,
+        "guided case opened with return link"
+      );
+
+      // 2. Reproduce the deep-link scroll and check that the return stays clear of the sticky header.
+      await chrome.waitFor(`() => document.getElementById('guided-receiving')?.hidden === false`, 10000,
+        "receiving step ready");
+      await chrome.evaluate(`document.getElementById('guided-receiving').scrollIntoView({block: 'start', behavior: 'instant'})`);
+      const state = await chrome.evaluate(`(() => {
+        const link = document.querySelector('[data-rp-return="monday"]');
+        const header = document.querySelector('header.topbar');
+        const linkRect = link.getBoundingClientRect();
+        const headRect = header.getBoundingClientRect();
+        return {
+          href: link.getAttribute('href'),
+          target: link.getAttribute('target'),
+          height: Math.round(linkRect.height),
+          below_header: linkRect.top >= headRect.bottom - 1 && linkRect.bottom <= window.innerHeight,
+          placement: { linkTop: linkRect.top, headerBottom: headRect.bottom, scrollY: window.scrollY, hash: location.hash },
+          within_320: linkRect.left >= 0 && linkRect.right <= 320 && document.documentElement.scrollWidth <= 320,
+          sections_count: document.querySelectorAll('.rp-nav-top .rp-nav-link').length,
+        };
+      })()`);
+
+      assert.equal(state.href, "/monday.html");
+      assert.equal(state.target, null);
+      assert.ok(state.height >= 44, `Return link touch target too small: ${state.height}`);
+      assert.equal(state.below_header, true, `Return link obscured or outside viewport: ${JSON.stringify(state.placement)}`);
+      assert.equal(state.within_320, true, "Horizontal overflow at 320px");
+      assert.equal(state.sections_count, 5, "Default shell navigation must remain unchanged (4 sections + More)");
+
+      // 3. Check the persisted locale, then change the label in place and restore it.
+      assert.equal(await currentLanguage(), loc);
+      const returnLabel = () => chrome.evaluate(`document.querySelector('[data-rp-return="monday"] .rp-back-label').textContent.trim()`);
+      assert.equal(await returnLabel(), expected);
+      const other = loc === "en" ? "es" : "en";
+      for (const language of [other, loc]) {
+        await chrome.evaluate(`globalThis.HolidayRushLanguage.setLanguage(${JSON.stringify(language)})`);
+        assert.equal(await returnLabel(), expectedLabels[language]);
+      }
+
+      // 4. Keyboard focus & Enter returns to /monday.html in same tab
+      await chrome.evaluate(`document.querySelector('[data-rp-return="monday"]').focus()`);
+      const focused = await chrome.evaluate(`document.activeElement === document.querySelector('[data-rp-return="monday"]')`);
+      assert.equal(focused, true);
+
+      await chrome.navigate(`${server.baseUrl}/monday.html`, async () => {
+        await chrome.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", text: "\r", windowsVirtualKeyCode: 13 });
+        await chrome.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
+      });
+
+      await chrome.waitFor(
+        `() => window.location.pathname === '/monday.html' && document.getElementById('monday-content')?.hidden === false`,
+        10000,
+        "returned to monday.html via Enter"
+      );
+      assert.equal(await currentLanguage(), loc);
     }
-
-    // 4. Keyboard focus & Enter returns to /monday.html in same tab
-    await chrome.evaluate(`document.querySelector('[data-rp-return="monday"]').focus()`);
-    const focused = await chrome.evaluate(`document.activeElement === document.querySelector('[data-rp-return="monday"]')`);
-    assert.equal(focused, true);
-
-    await chrome.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", text: "\r", windowsVirtualKeyCode: 13 });
-    await chrome.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
-
-    await chrome.waitFor(
-      `() => window.location.pathname === '/monday.html' && document.getElementById('monday-content')?.hidden === false`,
-      10000,
-      "returned to monday.html via Enter"
-    );
 
     // 5. The context requires a guided case and the fixed panel origin.
     for (const negUrl of [
@@ -369,7 +425,7 @@ test("monday -> guided case -> keyboard return roundtrip at 320px in 4 locales w
       `${server.baseUrl}/queue.html?case=${REAL_ORDER_ID}&from=monday`,
       `${server.baseUrl}/monday.html?from=monday`,
     ]) {
-      await chrome.send("Page.navigate", { url: negUrl });
+      await chrome.navigate(negUrl);
       await chrome.waitFor(`() => document.body?.dataset?.rpShell === 'ready'`, 10000, `shell ready on ${negUrl}`);
       const hasReturn = await chrome.evaluate(`Boolean(document.querySelector('[data-rp-return="monday"]'))`);
       assert.equal(hasReturn, false, `Return link must not appear on ${negUrl}`);
