@@ -86,6 +86,9 @@ ORDER_DELTA_QUEUE_HELD = frozenset({"2d98041d-b803-43e1-8d59-f73a29ee86b4"})
 ORDER_DELTA_PANEL_HELD = frozenset({"4ffd0ee1-e22d-4116-8f83-a7521281b0ac", "b27fa38f-be41-49e0-99cf-03bb66071a39"})
 
 ASSETS = {
+    "/sams-monday.js": ("sams-monday.js", "text/javascript; charset=utf-8"),
+    "/sams-monday.css": ("sams-monday.css", "text/css; charset=utf-8"),
+    "/sam-monday.json": ("sam-monday.json", "application/json"),
     "/docs": ("lot-docs.html", "text/html; charset=utf-8"),
     "/lot-docs.js": ("lot-docs.js", "text/javascript; charset=utf-8"),
     "/lot-docs.css": ("lot-docs.css", "text/css; charset=utf-8"),

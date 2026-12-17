@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="/monday.css" />
   <link rel="stylesheet" href="/monday-page.css" />
   <link rel="stylesheet" href="/groups.css" />
+  <link rel="stylesheet" href="/sams-monday.css" />
 </head>
 <body class="rushproof">
   <a class="skip-link" href="#monday-main" id="monday-skip-link">Skip to Monday panel</a>
@@ -38,6 +39,7 @@
   </header>
 
   <main class="container mp-main" id="monday-main" tabindex="-1">
+    <section id="sams-monday" aria-label="Sam's Monday" tabindex="-1"><div id="rp-sam" class="rp-sam" data-source="/sam-monday.json" data-live="true"></div></section>
     <div class="mp-intro">
       <div class="mp-intro-copy">
         <p id="monday-meta" class="mp-meta">Read-only SCO snapshot.</p>
@@ -213,5 +215,6 @@
   <script src="/monday-impact.js"></script>
   <script src="/monday.js"></script>
   <script src="/groups.js"></script>
+  <script src="/sams-monday.js" defer></script>
 </body>
 </html>

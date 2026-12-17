@@ -41,12 +41,28 @@
       }
     ],
     "question": "Pack 131 or 126 orders?",
-    "recorded": {
-      "by": "Sam",
-      "note": "Option 1: Pack 131 orders (RushProof). +5 orders this week. 3 earlier orders wait: Evergreen Grocers Dec 17, Snowcap Outfitters Dec 18, Main Street Market Dec 19. Check the PART001 label (Jan 13) at receipt.",
-      "option": 1,
-      "status": "closed"
-    },
+    "recorded": [
+      {
+        "issue": {
+          "processName": "RushProof.BP.ShortageAnalysis",
+          "resolutionNote": "Option 1: Pack 131 orders (RushProof). +5 orders this week. 3 earlier orders wait: Evergreen Grocers Dec 17, Snowcap Outfitters Dec 18, Main Street Market Dec 19. Check the PART001 label (Jan 13) at receipt.",
+          "resolutionUser": "Sam",
+          "status": "closed",
+          "uid": "IS50-SHORTAGE-5c14d8c0675a2ffabe682c"
+        },
+        "option": 1
+      },
+      {
+        "issue": {
+          "processName": "RushProof.BP.ShortageAnalysis",
+          "resolutionNote": "Option 2: Keep FEFO: 126 orders. Every earlier promise holds. 5 fewer orders ship this week.",
+          "resolutionUser": "Sam",
+          "status": "closed",
+          "uid": "IS50-SHORTAGE-5c14d8c0675a2ffabe682c"
+        },
+        "option": 2
+      }
+    ],
     "waiting": [
       {
         "baskets": 3,
@@ -67,6 +83,7 @@
   },
   "format": "rushproof_sam_monday_v1",
   "live": false,
+  "monday": "2026-12-14",
   "pack": {
     "day": "2026-12-14",
     "from": {

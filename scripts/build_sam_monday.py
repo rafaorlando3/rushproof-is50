@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from datetime import date, timedelta
 from pathlib import Path
 import sys
 
@@ -28,7 +29,7 @@ def _need(condition, message):
         raise BuildRefused(message)
 
 
-def build(tasks, context, workqueue, opened, decided):
+def build(tasks, context, workqueue, opened, decided, alternative=None):
     lead_truck = context["native_lead"]
     _need(lead_truck["supplier_id"] == LEAD_SUPPLIER, "the guided receipt comes from another supplier")
     perf = workqueue["supplier_performance"]
@@ -50,9 +51,18 @@ def build(tasks, context, workqueue, opened, decided):
     facts = decided["facts"]
     _need([s["name"] for s in decided["scenarios"]] == [facts["plan"]["name"], facts["fefo"]["name"]],
           "saved scenarios differ from the verified facts")
+    recorded = [decided] + ([alternative] if alternative else [])
+    for r in recorded:
+        _need(r["step"] == "decided" and r["issue"]["status"] == "closed" and r["issue"]["resolutionUser"] == "Sam",
+              f"option {r.get('option')} was not closed by Sam in SCO")
+        _need(r["issue"]["uid"] == issue["uid"] and r["facts"] == facts, "recorded runs disagree on the facts")
+        _need((r["issue"]["resolutionNote"] or "").startswith(f"Option {r['option']}:"), "resolution note names another option")
+    _need(len({r["option"] for r in recorded}) == len(recorded), "the same option was recorded twice")
+    as_of = date.fromisoformat(tasks["as_of"])
+    monday = as_of + timedelta(days=(7 - as_of.weekday()) % 7 or 7)
     weather = tasks["weather"]
     return {
-        "format": "rushproof_sam_monday_v1", "as_of": tasks["as_of"], "warehouse": tasks["warehouse"],
+        "format": "rushproof_sam_monday_v1", "as_of": tasks["as_of"], "monday": monday.isoformat(), "warehouse": tasks["warehouse"],
         "snapshot_sha256": tasks["snapshot_sha256"], "live": False,
         "call": {"supplier": lead["supplier_name"], "on_time": lead["on_time"], "delivered": lead["eligible"],
                  "all_on_time": overall["on_time"], "all_delivered": overall["eligible"],
@@ -73,8 +83,8 @@ def build(tasks, context, workqueue, opened, decided):
             ],
             "waiting": [{"store": w["store"], "ship_by": w["ship_by"], "baskets": w["baskets"]} for w in facts["waiting"]],
             "expiry_assumed": True,
-            "recorded": {"option": decided["option"], "by": issue["resolutionUser"], "note": issue["resolutionNote"],
-                         "status": issue["status"]},
+            "recorded": [{"option": r["option"], "issue": {k: r["issue"][k] for k in
+                          ("uid", "status", "resolutionUser", "resolutionNote", "processName")}} for r in recorded],
         },
     }
 
@@ -83,12 +93,15 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--tasks", required=True, help="sco-tasks-snapshot.json path, or - for stdin")
     parser.add_argument("--context", required=True, help="judge-demo/context.json path")
+    parser.add_argument("--alternative", help="shortage-decided.json of a second clean run that recorded the other option")
     args = parser.parse_args(argv)
     try:
         tasks = json.load(sys.stdin if args.tasks == "-" else open(args.tasks, encoding="utf-8"))
         read = lambda name: json.loads((RUNTIME / name).read_text(encoding="utf-8"))
         context = json.loads(Path(args.context).read_text(encoding="utf-8"))
-        out = build(tasks, context, read("workqueue-verified.json"), read("shortage-opened.json"), read("shortage-decided.json"))
+        alternative = json.loads(Path(args.alternative).read_text(encoding="utf-8")) if args.alternative else None
+        out = build(tasks, context, read("workqueue-verified.json"), read("shortage-opened.json"),
+                    read("shortage-decided.json"), alternative)
     except (BuildRefused, OSError, ValueError, KeyError) as error:
         print(f"Sam's Monday not built: {error}", file=sys.stderr)
         return 1

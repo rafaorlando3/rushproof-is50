@@ -357,7 +357,7 @@ The model receives a small set of aggregate findings and selects two finding IDs
 - [Warehouse dashboard](#dashboard-receipt) checks supplier timing and weather alerts.
 
 
-### Verify the result in three steps
+## Verify the result in three steps
 
 1. In **English**, keep **Strict** and the default 117 units. If **Compare paired plan · 131** is closed, open it.
 2. Select **Check 3 FEFO promises left out**.

@@ -311,12 +311,19 @@ def decide(option):
     analysis, scenarios = read_analysis(uid)
     check_scenarios(facts, scenarios)
     chosen = facts["plan"] if option == 1 else facts["fefo"]
+    warnings = []
     if issue["status"] != "closed" or not issue["resolutionUser"]:
         comment = f"Option {option}: {chosen['name']}. {chosen['description']}"
         with sco_user(SAM, "Warehouse manager decision") as sam:
             if issue["status"] != "closed":
                 status, answer = post(sam, f"/scbi/v1/closeissue/{uid}", {"comment": comment})
-                _need(status in (200, 201, 204), f"SCO did not close the issue (HTTP {status}): {str(answer)[:300]}")
+                if status not in (200, 201, 204):
+                    # SCO 1.7.3 can answer 500 (<UNDEFINED> statusCode in CloseIssue) after closing the issue.
+                    # Trust only what SCO kept: accept when the issue is closed with this exact note, else stop.
+                    after = read_issue(uid)
+                    _need(after and after["status"] == "closed" and after["resolutionNote"] == comment,
+                          f"SCO did not close the issue (HTTP {status}): {str(answer)[:300]}")
+                    warnings.append(f"closeissue answered HTTP {status} but SCO kept the issue closed: {str(answer)[:200]}")
             # SCO 1.7.3 closeissue leaves resolutionUser empty: Sam's own session records his name on the issue.
             status, answer = post(sam, f"/scdata/v1/issues/{uid}", {"resolutionUser": SAM}, method="PATCH")
             _need(status in (200, 201, 204), f"SCO did not record Sam on the issue (HTTP {status}): {str(answer)[:300]}")
@@ -326,7 +333,7 @@ def decide(option):
           f"SCO recorded {issue['resolutionUser']!r} instead of {SAM!r} as the resolution user")
     _need((issue["resolutionNote"] or "").startswith(f"Option {option}:"),
           f"SCO kept a different decision: {issue['resolutionNote']!r}")
-    return _receipt("decided", facts, issue, analysis, scenarios, option=option)
+    return _receipt("decided", facts, issue, analysis, scenarios, option=option, warnings=warnings)
 
 
 def status():
@@ -337,14 +344,14 @@ def status():
     return _receipt("status", facts, issue, analysis, scenarios)
 
 
-def _receipt(step, facts, issue, analysis, scenarios, option=None):
+def _receipt(step, facts, issue, analysis, scenarios, option=None, warnings=()):
     receipt = {
         "format": "rushproof_shortage_receipt_v1", "step": step, "option": option,
         "issue": issue,
         "analysis": {"status": analysis[1], "recommendation": analysis[3]} if analysis else None,
         "scenarios": [{"option": str(r[0]), "name": r[1], "recommended": int(r[2]), "revenue": float(r[3])}
                       for r in sorted(scenarios)],
-        "facts": facts, "shipped": False, "reserved": False,
+        "facts": facts, "shipped": False, "reserved": False, "sco_warnings": list(warnings),
     }
     try:
         path = RECEIPT_DIR / f"shortage-{step}.json"

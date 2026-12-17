@@ -119,6 +119,36 @@ class PureTests(unittest.TestCase):
         self.assertEqual((code, body["status"]), (503, "shortage_open_failed"))
         self.assertIn("boom", body["reason"])
 
+    def _decide_with(self, close_status, kept_note):
+        facts = sample_facts()
+        comment = f"Option 1: {facts['plan']['name']}. {facts['plan']['description']}"
+        open_issue = {k: None for k in nsi.ISSUE_KEYS} | {"uid": "u", "status": "open", "resolutionUser": ""}
+        closed = open_issue | {"status": "closed", "resolutionNote": comment if kept_note else "other"}
+        done = closed | {"resolutionUser": "Sam"}
+        reads = iter([open_issue, closed, done])
+        scen = [["1", facts["plan"]["name"], 1, facts["plan"]["revenue"]], ["2", facts["fefo"]["name"], 0, facts["fefo"]["revenue"]]]
+        calls = []
+
+        def fake_post(cred, path, body, method="POST"):
+            calls.append((method, path))
+            return (close_status, {"errors": "x"}) if "closeissue" in path else (200, {})
+        from contextlib import nullcontext
+        with mock.patch.object(nsi, "shortage_facts", return_value=facts), mock.patch.object(nsi, "load_inputs", return_value=(1, 2, 3)), \
+                mock.patch.object(nsi, "read_issue", side_effect=lambda uid: next(reads)), \
+                mock.patch.object(nsi, "read_analysis", return_value=((None, "completed", "", "r"), scen)), \
+                mock.patch.object(nsi, "sco_user", return_value=nullcontext(("Sam", "x"))), \
+                mock.patch.object(nsi, "post", side_effect=fake_post), mock.patch.object(nsi, "_receipt", side_effect=lambda *a, **k: k):
+            return nsi.decide(1), calls
+
+    def test_sco_500_after_closing_is_accepted_and_reported(self):
+        receipt, calls = self._decide_with(500, kept_note=True)
+        self.assertIn("HTTP 500", receipt["warnings"][0])
+        self.assertEqual([c[0] for c in calls], ["POST", "PATCH"])
+
+    def test_sco_500_without_closing_stops(self):
+        with self.assertRaisesRegex(nsi.ShortageRefused, "did not close the issue .HTTP 500"):
+            self._decide_with(500, kept_note=False)
+
 
 @unittest.skipUnless(SNAPSHOT and DATASET, "set IS50_DOCK_SNAPSHOT and IS50_DOCK_DATASET")
 class RealInputTests(unittest.TestCase):
