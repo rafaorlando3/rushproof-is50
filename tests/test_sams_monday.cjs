@@ -52,3 +52,20 @@ assert.ok(judge.indexOf('id="sams-monday"') < judge.indexOf('id="status-card"'),
 assert.ok(!/style="/.test(source) && !/\.style\s*=/.test(source), "no inline style attributes under the CSP");
 assert.ok(!/<script|javascript:|on[a-z]+="/i.test(source.replace(/scripts\/build_sam_monday\.py/, "")), "no inline script or handler");
 console.log("sams-monday ok");
+
+// Shelf and AI layer
+assert.equal(data.pack.lots.length, 9, "the shelf shows every PART004 lot");
+const ai = JSON.parse(read("judge-demo/receipts/sam-ai.json"));
+assert.equal(ai.format, "rushproof_sam_ai_v1");
+assert.equal(read("operator/sam-ai.json"), read("judge-demo/receipts/sam-ai.json"), "operator AI file is the same file");
+for (const loc of ["en", "pt-BR", "es", "zh-Hans"]) {
+  for (const key of ["decide", "call", "notice"]) {
+    const x = ai.locales[loc][key];
+    const found = (x.text.match(/\d[\d,.]*/g) || []).map((r) => Number(r.replace(/[.,]$/, "").replace(/,(?=\d{3}\b)/g, "")));
+    assert.deepEqual(found, x.checks.map((c) => c.value), `${loc} ${key}: every number is checked`);
+    assert.ok(!/\u2014/.test(x.text), `${loc} ${key}: no em dash`);
+  }
+  const src = ai.locales[loc].narration.src;
+  if (src) for (const base of ["judge-demo", "operator"]) assert.ok(fs.existsSync(path.join(root, base, src)), `${loc} narration file exists in ${base}`);
+}
+console.log("sams-monday shelf and ai ok");

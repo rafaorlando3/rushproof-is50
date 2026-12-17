@@ -1,0 +1,287 @@
+"""Record the AI layer of Sam's Monday once: checked AI text, ready messages and the Cedar narration.
+
+For every language (en, pt-BR, es, zh-Hans) this writes into judge-demo/:
+  receipts/sam-ai.json          the AI texts, the number check of each text, and the audio manifest
+  audio/sam-monday-<lang>.m4a   the Cedar narration of the four cards and the decision (AAC, or WAV without ffmpeg)
+
+Numbers guard: every number in an AI text must be one of the numbers verified in receipts/sam-monday.json. A text
+with any other number is regenerated once with the reason, and then replaced by the fixed text (source "rule").
+Nothing is invented silently: each text says whether it came from the model or the rule, and each number names its
+source. The demo and the Docker install only play these files, so visitors never need a key.
+
+  SCO_TRIAGE_OPENAI_API_KEY=… SCO_SUMMARY_OPENAI_API_KEY=… python3 -m scripts.record_sam_ai
+  python3 -m scripts.record_sam_ai --dry-run      # no network: rule texts, narration scripts and checks only
+"""
+from __future__ import annotations
+
+import argparse
+from datetime import date, datetime, timezone
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from urllib.request import Request, urlopen
+
+ROOT = Path(__file__).resolve().parents[1]
+DATA = ROOT / "judge-demo" / "receipts" / "sam-monday.json"
+OUT = ROOT / "judge-demo" / "receipts" / "sam-ai.json"
+AUDIO = ROOT / "judge-demo" / "audio"
+OPERATOR = ROOT / "operator"  # the Docker install serves the same files (scripts/serve_triage.py)
+LOCALES = ("en", "pt-BR", "es", "zh-Hans")
+LOCALE_NAMES = {"en": "English", "pt-BR": "Brazilian Portuguese", "es": "Spanish", "zh-Hans": "Simplified Chinese"}
+TEXT_KEY = "SCO_TRIAGE_OPENAI_API_KEY"
+TEXT_MODEL = "gpt-4.1-mini"
+VOICE = "cedar"
+NUMBER = re.compile(r"\d[\d,.]*")
+
+
+class Refused(ValueError):
+    pass
+
+
+# ---------------------------------------------------------------- verified numbers
+
+def verified_numbers(d):
+    """Every number a text may use, each with the place it comes from."""
+    c, p, k, dec = d["call"], d["pack"], d["check"], d["decide"]
+    pct = lambda a, b: round(100 * a / b)
+    table = {
+        c["on_time"]: f"{c['supplier']} deliveries on time (SCO supplier KPI)",
+        c["delivered"]: f"{c['supplier']} deliveries counted (SCO supplier KPI)",
+        pct(c["on_time"], c["delivered"]): f"{c['supplier']} on-time percent",
+        c["all_on_time"]: "all deliveries on time (SCO supplier KPI)",
+        c["all_delivered"]: "all deliveries counted (SCO supplier KPI)",
+        pct(c["all_on_time"], c["all_delivered"]): "all suppliers on-time percent",
+        c["truck"]["units"]: f"{c['truck']['sku']} units on the {c['supplier']} truck (SCO shipment)",
+        p["from"]["days_left"]: f"days left on lot {p['from']['id']} (SCO lot API)",
+        p["to"]["days_left"]: f"days left on lot {p['to']['id']} (SCO lot API)",
+        p["rule_days"]: "minimum days left to ship (contest rule)",
+        k["threshold_pct"]: "outdoor humidity threshold, percent (SCO weather issue)",
+        k["window_minutes"]: "minutes above the threshold (SCO weather issue)",
+        dec["open_orders"]: "open orders in the SCO snapshot",
+        len(dec["waiting"]): "earlier orders that would wait",
+    }
+    if c.get("backup"):
+        b = c["backup"]
+        table.setdefault(pct(b["on_time"], b["delivered"]), f"{b['supplier']} on-time percent")
+    for o in dec["options"]:
+        table.setdefault(o["orders"], f"orders that ship complete with option {o['option']} (SCO issue scenario)")
+        if o.get("gain"):
+            table.setdefault(o["gain"], "more orders with the RushProof plan")
+    for w in dec["waiting"]:
+        day = date.fromisoformat(w["ship_by"])
+        table.setdefault(day.day, f"{w['store']} ship-by day ({w['ship_by']})")
+        table.setdefault(w["baskets"], f"baskets in the {w['store']} order")
+    monday = date.fromisoformat(d["monday"])
+    table.setdefault(monday.day, f"Monday {d['monday']}")
+    table.setdefault(date.fromisoformat(p["day"]).day, f"lot switch day {p['day']}")
+    table.setdefault(monday.month, "month (December)")
+    for year in (2026, 2027):
+        table.setdefault(year, "calendar year")
+    return table
+
+
+def numbers_in(text):
+    out = []
+    for raw in NUMBER.findall(text):
+        clean = raw.rstrip(".,")
+        if re.fullmatch(r"\d{1,3}(,\d{3})+", clean):
+            clean = clean.replace(",", "")
+        clean = clean.replace(",", ".")
+        try:
+            value = float(clean)
+        except ValueError:
+            continue
+        out.append(int(value) if value.is_integer() else value)
+    return out
+
+
+def check_text(text, allowed, required=()):
+    """[{value, source}] for every number, or Refused naming the number that is not verified."""
+    found = numbers_in(text)
+    unknown = [n for n in found if n not in allowed]
+    if unknown:
+        raise Refused(f"numbers not in the SCO facts: {unknown}")
+    missing = [n for n in required if n not in found]
+    if missing:
+        raise Refused(f"required numbers missing: {missing}")
+    return [{"value": n, "source": allowed[n]} for n in found]
+
+
+# ---------------------------------------------------------------- texts
+
+RULE = {
+    "en": {"decide": "Pack {plan} orders if the {wait} earlier dates can move; if any of them is firm, keep FEFO and its {fefo}.",
+           "call": "Hi, this is Sam from CrunchCo. Your {units} candy canes decide our week. Can you read me the expiry date on the label before the truck leaves?",
+           "notice": "Hello, this is Sam at CrunchCo. Stock is short this week, so your order may ship a few days later than planned. I will confirm the new date today."},
+    "pt-BR": {"decide": "Separe {plan} pedidos se as {wait} datas anteriores puderem mudar; se alguma for firme, mantenha o FEFO e os seus {fefo}.",
+              "call": "Olá, aqui é o Sam da CrunchCo. As suas {units} bengalas de doce decidem a nossa semana. Pode me dizer a validade da etiqueta antes de o caminhão sair?",
+              "notice": "Olá, aqui é o Sam da CrunchCo. O estoque está curto nesta semana, então o seu pedido pode sair alguns dias depois do previsto. Confirmo a nova data hoje."},
+    "es": {"decide": "Prepare {plan} pedidos si las {wait} fechas anteriores pueden moverse; si alguna es firme, mantenga FEFO y sus {fefo}.",
+           "call": "Hola, soy Sam de CrunchCo. Sus {units} bastones de caramelo deciden nuestra semana. ¿Me puede leer la fecha de vencimiento de la etiqueta antes de que salga el camión?",
+           "notice": "Hola, soy Sam de CrunchCo. El stock está corto esta semana, así que su pedido puede salir unos días más tarde de lo previsto. Hoy le confirmo la nueva fecha."},
+    "zh-Hans": {"decide": "如果这 {wait} 个更早的日期可以调整，就打包 {plan} 单；只要有一个日期不能改，就保持 FEFO 的 {fefo} 单。",
+                "call": "您好，我是 CrunchCo 的 Sam。您这 {units} 支拐杖糖决定了我们这一周。卡车出发前，能告诉我标签上的到期日期吗？",
+                "notice": "您好，我是 CrunchCo 的 Sam。本周库存不足，您的订单可能比计划晚几天发出。我今天会确认新的日期。"},
+}
+
+
+def rule_texts(d, locale):
+    plan, fefo = d["decide"]["options"]
+    vars_ = {"plan": plan["orders"], "fefo": fefo["orders"], "gain": plan["gain"], "wait": len(d["decide"]["waiting"]),
+             "units": d["call"]["truck"]["units"]}
+    return {k: v.format(**vars_) for k, v in RULE[locale].items()}
+
+
+def ask_model(d, locale, feedback=None):
+    key = os.environ.get(TEXT_KEY, "").strip()
+    if not key:
+        raise Refused(f"{TEXT_KEY} is not set")
+    facts = {"call": d["call"], "pack": {k: v for k, v in d["pack"].items()}, "check": d["check"],
+             "decide": {k: d["decide"][k] for k in ("question", "open_orders", "options", "waiting")}}
+    instructions = (
+        f"Write in {LOCALE_NAMES[locale]} for Sam, a warehouse manager on a Monday morning in December. "
+        "Use only facts and numbers from the data, and write every number with digits. Never add a number that is "
+        "not in the data. Plain, warm, short sentences. No em dashes. Return JSON: "
+        "decide (one sentence, at most 28 words, explaining the trade-off between the RushProof plan and FEFO, "
+        "it must contain both order counts); call (what Sam says on the phone to the supplier of the truck, at most "
+        "45 words, ask for the label expiry date); notice (message Sam sends to the stores whose orders would wait, "
+        "at most 50 words, no promise of a specific new date).")
+    if feedback:
+        instructions += f" Your previous answer was refused: {feedback}. Fix that."
+    body = {"model": TEXT_MODEL, "store": False, "max_output_tokens": 600, "instructions": instructions,
+            "input": json.dumps(facts, ensure_ascii=False),
+            "text": {"format": {"type": "json_schema", "name": "sam_texts", "strict": True, "schema": {
+                "type": "object", "additionalProperties": False, "required": ["decide", "call", "notice"],
+                "properties": {k: {"type": "string"} for k in ("decide", "call", "notice")}}}}}
+    request = Request("https://api.openai.com/v1/responses", data=json.dumps(body).encode(),
+                      headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"})
+    with urlopen(request, timeout=30) as response:
+        raw = json.loads(response.read(200_000))
+    if raw.get("status") != "completed":
+        raise Refused(f"model answer incomplete: {raw.get('status')}")
+    text = "".join(part.get("text", "") for item in raw.get("output", []) for part in item.get("content", [])
+                   if part.get("type") == "output_text")
+    return json.loads(text)
+
+
+def checked_texts(d, locale, allowed, use_model):
+    plan, fefo = d["decide"]["options"]
+    required = {"decide": (plan["orders"], fefo["orders"]), "call": (d["call"]["truck"]["units"],), "notice": ()}
+    rule = rule_texts(d, locale)
+    result, feedback, attempts = {}, None, []
+    model = None
+    if use_model:
+        for _ in range(2):
+            try:
+                model = ask_model(d, locale, feedback)
+                for k in required:
+                    check_text(model[k], allowed, required[k])
+                    if "\u2014" in model[k]:
+                        raise Refused("em dash in the text")
+                break
+            except Refused as error:
+                attempts.append(str(error))
+                feedback, model = str(error), None
+    for k in required:
+        text, source = (model[k], "model") if model else (rule[k], "rule")
+        result[k] = {"text": text, "source": source, "checks": check_text(text, allowed, required[k])}
+    return result, attempts
+
+
+# ---------------------------------------------------------------- narration
+
+NARRATION = {
+    "en": "Sam's Monday. First, call {supplier}: their {units} candy canes decide this week, so ask for the label date. "
+          "Second, switch the gingerbread lot on {switch}: the old one has exactly {old} days left and never ships. "
+          "Third, outdoor humidity held at {hum} percent for an hour: read the indoor sensor. "
+          "And the decision: {decide}",
+    "pt-BR": "A segunda do Sam. Primeiro, ligue para a {supplier}: as {units} bengalas de doce decidem esta semana, então peça a validade da etiqueta. "
+             "Segundo, troque o lote de gengibre em {switch}: o antigo tem exatamente {old} dias e nunca sai. "
+             "Terceiro, a umidade lá fora ficou em {hum} por cento por uma hora: leia o sensor interno. "
+             "E a decisão: {decide}",
+    "es": "El lunes de Sam. Primero, llame a {supplier}: sus {units} bastones de caramelo deciden esta semana, así que pida la fecha de la etiqueta. "
+          "Segundo, cambie el lote de jengibre el {switch}: el antiguo tiene exactamente {old} días y nunca sale. "
+          "Tercero, la humedad exterior se mantuvo en {hum} por ciento durante una hora: lea el sensor interior. "
+          "Y la decisión: {decide}",
+    "zh-Hans": "Sam 的周一。第一，致电 {supplier}：他们的 {units} 支拐杖糖决定本周，请询问标签上的日期。"
+               "第二，{switch} 更换姜饼批次：旧批次正好剩 {old} 天，一律不发。"
+               "第三，室外湿度在 {hum}% 持续了一小时：请读取室内传感器。"
+               "最后是决策：{decide}",
+}
+
+
+def narration_text(d, locale, decide_text):
+    switch = date.fromisoformat(d["pack"]["day"])
+    names = {"en": switch.strftime("%B %-d"), "pt-BR": f"{switch.day} de dezembro", "es": f"{switch.day} de diciembre",
+             "zh-Hans": f"12 月 {switch.day} 日"}
+    return NARRATION[locale].format(supplier=d["call"]["supplier"], units=d["call"]["truck"]["units"],
+                                    switch=names[locale], old=d["pack"]["from"]["days_left"],
+                                    hum=d["check"]["threshold_pct"], decide=decide_text)
+
+
+def record_audio(locale, text):
+    sys.path.insert(0, str(ROOT))
+    from scripts.gpt_summary_audio import synthesize_gpt_summary
+    wave_bytes = synthesize_gpt_summary(locale, text, VOICE)
+    AUDIO.mkdir(parents=True, exist_ok=True)
+    ffmpeg = shutil.which("ffmpeg")
+    if ffmpeg:
+        target = AUDIO / f"sam-monday-{locale}.m4a"
+        with tempfile.NamedTemporaryFile(suffix=".wav") as source:
+            source.write(wave_bytes)
+            source.flush()
+            subprocess.run([ffmpeg, "-y", "-loglevel", "error", "-i", source.name, "-c:a", "aac", "-b:a", "64k",
+                            str(target)], check=True, timeout=60)
+    else:
+        target = AUDIO / f"sam-monday-{locale}.wav"
+        target.write_bytes(wave_bytes)
+    data = target.read_bytes()
+    return {"src": f"./audio/{target.name}", "bytes": len(data), "sha256": sha256(data).hexdigest(), "voice": VOICE}
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--dry-run", action="store_true", help="no network: rule texts and narration scripts only")
+    args = parser.parse_args(argv)
+    d = json.loads(DATA.read_text(encoding="utf-8"))
+    allowed = verified_numbers(d)
+    out = {"format": "rushproof_sam_ai_v1", "generated_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+           "text_model": None if args.dry_run else TEXT_MODEL, "voice": None if args.dry_run else VOICE,
+           "facts_sha256": sha256(DATA.read_bytes()).hexdigest(), "locales": {}}
+    problems = []
+    for locale in LOCALES:
+        texts, attempts = checked_texts(d, locale, allowed, use_model=not args.dry_run)
+        entry = {**texts, "model_refusals": attempts,
+                 "narration": {"text": narration_text(d, locale, texts["decide"]["text"])}}
+        check_text(entry["narration"]["text"], allowed)
+        if not args.dry_run:
+            try:
+                entry["narration"].update(record_audio(locale, entry["narration"]["text"]))
+            except (RuntimeError, ValueError, OSError, subprocess.SubprocessError) as error:
+                problems.append(f"{locale} audio: {error}")
+        out["locales"][locale] = entry
+        print(f"{locale}: decide={texts['decide']['source']} call={texts['call']['source']} "
+              f"notice={texts['notice']['source']} audio={'src' in entry['narration']}"
+              + (f" refusals={attempts}" if attempts else ""), file=sys.stderr)
+    text = json.dumps(out, ensure_ascii=False, indent=2) + "\n"
+    OUT.write_text(text, encoding="utf-8")
+    (OPERATOR / "sam-ai.json").write_text(text, encoding="utf-8")
+    if AUDIO.is_dir():
+        (OPERATOR / "audio").mkdir(exist_ok=True)
+        for entry in out["locales"].values():
+            name = entry["narration"].get("src", "").rsplit("/", 1)[-1]
+            if name:
+                shutil.copyfile(AUDIO / name, OPERATOR / "audio" / name)
+    for p in problems:
+        print("PROBLEM:", p, file=sys.stderr)
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -42,7 +42,25 @@ def supplier_control(dataset=DATASET, as_of="2026-12-11"):
     return control_chart(rows, as_of)
 
 
-def build(tasks, context, workqueue, opened, decided, alternative=None, control=None):
+def shelf_lots(part, warehouse, on_day, dataset=DATASET):
+    """Every lot of the part in the warehouse with its days left on the switch day, from the official CSV."""
+    raw = (Path(dataset) / "productInventory.csv").read_bytes()
+    rows = [r for r in csv.DictReader(raw.decode("utf-8-sig").splitlines())
+            if r["ProductId"] == part and r["LocationId"] == warehouse]
+    _need(rows, f"no {part} lots in {warehouse}")
+    day = date.fromisoformat(on_day)
+    lots = []
+    for r in rows:
+        expires = date.fromisoformat(r["ExpirationDate"][:10])
+        qty = float(r["Quantity"])
+        _need(qty > 0 and qty.is_integer(), f"lot {r['id'][:8]} has quantity {r['Quantity']}")
+        lots.append({"id": r["id"][:8], "units": int(qty), "expires": expires.isoformat(), "days_left": (expires - day).days})
+    _need(len({l["id"] for l in lots}) == len(lots), "two lots share the same short id")
+    lots.sort(key=lambda l: (l["expires"], l["id"]))
+    return {"lots": lots, "sha256": sha256(raw).hexdigest()}
+
+
+def build(tasks, context, workqueue, opened, decided, alternative=None, control=None, shelf=None):
     lead_truck = context["native_lead"]
     _need(lead_truck["supplier_id"] == LEAD_SUPPLIER, "the guided receipt comes from another supplier")
     perf = workqueue["supplier_performance"]
@@ -76,6 +94,13 @@ def build(tasks, context, workqueue, opened, decided, alternative=None, control=
         _need(r["issue"]["uid"] == issue["uid"] and r["facts"] == facts, "recorded runs disagree on the facts")
         _need((r["issue"]["resolutionNote"] or "").startswith(f"Option {r['option']}:"), "resolution note names another option")
     _need(len({r["option"] for r in recorded}) == len(recorded), "the same option was recorded twice")
+    if shelf is not None:
+        by_id = {l["id"]: l for l in shelf["lots"]}
+        for side in (excluded, switch[1]):
+            _need(side["id"] in by_id, f"lot {side['id']} is missing from productInventory.csv")
+        _need(by_id[excluded["id"]]["days_left"] == excluded["days_left"] and
+              by_id[switch[1]["id"]]["days_left"] == switch[1]["days_left"],
+              "shelf days left differ from the saved next-lot check")
     as_of = date.fromisoformat(tasks["as_of"])
     monday = as_of + timedelta(days=(7 - as_of.weekday()) % 7 or 7)
     weather = tasks["weather"]
@@ -88,7 +113,8 @@ def build(tasks, context, workqueue, opened, decided, alternative=None, control=
                  "backup": backup, "control": control},
         "pack": {"part": tasks["lot"]["part"], "day": switch[1]["ship"], "from": {"id": excluded["id"],
                  "days_left": excluded["days_left"]}, "to": {"id": switch[1]["id"], "days_left": switch[1]["days_left"]},
-                 "rule_days": tasks["lot"]["strict_over_days"]},
+                 "rule_days": tasks["lot"]["strict_over_days"],
+                 **({"lots": shelf["lots"], "lots_sha256": shelf["sha256"]} if shelf else {})},
         "check": {"threshold_pct": weather["threshold_pct"], "window_minutes": weather["window_minutes"],
                   "scope": weather["scope"], "stock_action": weather["stock_action"]},
         "dashboard": {"open_alerts": tasks["dashboard"]["open_advisories"]},
@@ -120,7 +146,8 @@ def main(argv=None):
         context = json.loads(Path(args.context).read_text(encoding="utf-8"))
         alternative = json.loads(Path(args.alternative).read_text(encoding="utf-8")) if args.alternative else None
         out = build(tasks, context, read("workqueue-verified.json"), read("shortage-opened.json"),
-                    read("shortage-decided.json"), alternative, supplier_control(as_of=tasks["as_of"]))
+                    read("shortage-decided.json"), alternative, supplier_control(as_of=tasks["as_of"]),
+                    shelf_lots(tasks["lot"]["part"], tasks["warehouse"], tasks["lot"]["switch"][1]["ship"]))
     except (BuildRefused, OSError, ValueError, KeyError) as error:
         print(f"Sam's Monday not built: {error}", file=sys.stderr)
         return 1

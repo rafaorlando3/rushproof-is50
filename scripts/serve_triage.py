@@ -89,6 +89,11 @@ ASSETS = {
     "/sams-monday.js": ("sams-monday.js", "text/javascript; charset=utf-8"),
     "/sams-monday.css": ("sams-monday.css", "text/css; charset=utf-8"),
     "/sam-monday.json": ("sam-monday.json", "application/json"),
+    "/sam-ai.json": ("sam-ai.json", "application/json"),
+    # Recorded narration (scripts/record_sam_ai.py): served only when the file was recorded and shipped.
+    **{f"/audio/sam-monday-{loc}.{ext}": (f"audio/sam-monday-{loc}.{ext}", mime)
+       for loc in ("en", "pt-BR", "es", "zh-Hans") for ext, mime in (("m4a", "audio/mp4"), ("wav", "audio/wav"))
+       if (Path(__file__).resolve().parents[1] / "operator" / "audio" / f"sam-monday-{loc}.{ext}").is_file()},
     "/docs": ("lot-docs.html", "text/html; charset=utf-8"),
     "/lot-docs.js": ("lot-docs.js", "text/javascript; charset=utf-8"),
     "/lot-docs.css": ("lot-docs.css", "text/css; charset=utf-8"),

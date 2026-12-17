@@ -29,7 +29,13 @@
                 replay: "Recorded on a clean SCO install", live: "Saved in SCO just now", see: "See it in SCO", hide: "Hide",
                 error: "SCO did not record it: {reason}", rIssue: "Issue", rStatus: "Status", rBy: "Closed by",
                 rNote: "Resolution note", rScen: "Action scenarios", rScenVal: "2, written by {process}",
-                rReplay: "Replay of a recorded run. Install with Docker to decide live." }
+                rReplay: "Replay of a recorded run. Install with Docker to decide live." },
+      shelf: { label: "Gingerbread shelf, {n} lots by expiry. Lot {from} has {fromDays} days and stops shipping. Lot {to} has {toDays} days and ships next.",
+               tip: "{id} · {units} units · {days}", days: "{n} d", expired: "expired", expiredShort: "exp.", cliff: "{n} d" },
+      ai: { listen: "Listen", pause: "Pause", listenLabel: "Listen to Sam's Monday", note: "AI note", ruleNote: "Note",
+            checked: "{n} of {total} numbers checked against SCO", show: "Show the numbers", hide: "Hide the numbers",
+            model: "Written by AI", rule: "Fixed text", stores: "Message for the stores", call: "Call script",
+            copy: "Copy", copied: "Copied", copyFailed: "Copy failed. Select the text." }
     },
     "pt-BR": {
       eyebrow: "Segunda · {day} · {warehouse}", title: "A segunda do Sam", doneTitle: "Segunda resolvida às {time}",
@@ -51,7 +57,13 @@
                 replay: "Gravado numa instalação limpa do SCO", live: "Gravado no SCO agora", see: "Ver no SCO", hide: "Ocultar",
                 error: "O SCO não gravou: {reason}", rIssue: "Issue", rStatus: "Status", rBy: "Fechada por",
                 rNote: "Nota de resolução", rScen: "Cenários de ação", rScenVal: "2, gravados por {process}",
-                rReplay: "Reprodução de uma execução gravada. Instale com Docker para decidir ao vivo." }
+                rReplay: "Reprodução de uma execução gravada. Instale com Docker para decidir ao vivo." },
+      shelf: { label: "Prateleira de gengibre, {n} lotes por validade. O lote {from} tem {fromDays} dias e para de sair. O lote {to} tem {toDays} dias e sai em seguida.",
+               tip: "{id} · {units} unidades · {days}", days: "{n} d", expired: "vencido", expiredShort: "venc.", cliff: "{n} d" },
+      ai: { listen: "Ouvir", pause: "Pausar", listenLabel: "Ouvir a segunda do Sam", note: "Nota da IA", ruleNote: "Nota",
+            checked: "{n} de {total} números conferidos no SCO", show: "Ver os números", hide: "Ocultar os números",
+            model: "Escrito pela IA", rule: "Texto fixo", stores: "Mensagem para as lojas", call: "Roteiro da ligação",
+            copy: "Copiar", copied: "Copiado", copyFailed: "Não copiou. Selecione o texto." }
     },
     es: {
       eyebrow: "Lunes · {day} · {warehouse}", title: "El lunes de Sam", doneTitle: "Lunes resuelto a las {time}",
@@ -73,7 +85,13 @@
                 replay: "Grabado en una instalación limpia de SCO", live: "Guardado en SCO ahora", see: "Verlo en SCO", hide: "Ocultar",
                 error: "SCO no lo guardó: {reason}", rIssue: "Issue", rStatus: "Estado", rBy: "Cerrado por",
                 rNote: "Nota de resolución", rScen: "Escenarios de acción", rScenVal: "2, escritos por {process}",
-                rReplay: "Repetición de una ejecución grabada. Instale con Docker para decidir en vivo." }
+                rReplay: "Repetición de una ejecución grabada. Instale con Docker para decidir en vivo." },
+      shelf: { label: "Estante de jengibre, {n} lotes por vencimiento. El lote {from} tiene {fromDays} días y deja de salir. El lote {to} tiene {toDays} días y sale a continuación.",
+               tip: "{id} · {units} unidades · {days}", days: "{n} d", expired: "vencido", expiredShort: "venc.", cliff: "{n} d" },
+      ai: { listen: "Escuchar", pause: "Pausar", listenLabel: "Escuchar el lunes de Sam", note: "Nota de la IA", ruleNote: "Nota",
+            checked: "{n} de {total} números verificados en SCO", show: "Ver los números", hide: "Ocultar los números",
+            model: "Escrito por la IA", rule: "Texto fijo", stores: "Mensaje para las tiendas", call: "Guion de la llamada",
+            copy: "Copiar", copied: "Copiado", copyFailed: "No se copió. Seleccione el texto." }
     },
     "zh-Hans": {
       eyebrow: "周一 · {day} · {warehouse}", title: "Sam 的周一", doneTitle: "周一事项于 {time} 完成",
@@ -94,7 +112,13 @@
                 closed: "{by} 已在 SCO 中关闭 · 选项 {option}", replay: "记录自一次全新的 SCO 安装", live: "刚刚已保存到 SCO",
                 see: "在 SCO 中查看", hide: "隐藏", error: "SCO 未记录：{reason}", rIssue: "问题单", rStatus: "状态",
                 rBy: "关闭人", rNote: "处理说明", rScen: "行动方案", rScenVal: "2 个，由 {process} 写入",
-                rReplay: "这是已记录运行的回放。使用 Docker 安装即可实时决策。" }
+                rReplay: "这是已记录运行的回放。使用 Docker 安装即可实时决策。" },
+      shelf: { label: "姜饼货架，按到期排列的 {n} 个批次。批次 {from} 剩 {fromDays} 天，停止发货。批次 {to} 剩 {toDays} 天，接着发货。",
+               tip: "{id} · {units} 件 · {days}", days: "{n} 天", expired: "已过期", expiredShort: "过期", cliff: "{n} 天" },
+      ai: { listen: "收听", pause: "暂停", listenLabel: "收听 Sam 的周一", note: "AI 说明", ruleNote: "说明",
+            checked: "{n}/{total} 个数字已与 SCO 核对", show: "查看数字", hide: "隐藏数字",
+            model: "AI 撰写", rule: "固定文本", stores: "给门店的消息", call: "通话脚本",
+            copy: "复制", copied: "已复制", copyFailed: "复制失败，请手动选择文本。" }
     }
   };
 
@@ -105,7 +129,9 @@
 
   var state = { call: false, pack: false, check: false, decide: false, decided: null };
   var ORDER = ["call", "pack", "check", "decide"];
-  var data = null, locale = "en", cards = {}, title, ring, progN, progL, progSr;
+  var AI_SOURCE = root.getAttribute("data-ai") || SOURCE.replace(/sam-monday\.json(\?.*)?$/, "sam-ai.json");
+  var data = null, ai = null, locale = "en", cards = {}, title, ring, progN, progL, progSr;
+  var audio = null, listenBtn = null, listenBar = null;
 
   function T() { return COPY[locale] || COPY.en; }
   function h(tag, attrs, kids) {
@@ -152,6 +178,10 @@
     check: '<path d="M5 12.5l4.5 4.5L19 7.5" pathLength="1"/>',
     arrow: '<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>',
     truck: '<path d="M2 6h11v10H2z"/><path d="M13 9h4.5l3.5 3.5V16h-8z"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>',
+    speaker: '<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/>',
+    spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 2.3L22 19l-2.3.7L19 22l-.7-2.3L16 19l2.3-.7z"/>',
+    copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>',
+    chevron: '<path d="m6 9 6 6 6-6"/>',
     sco: '<circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="5.5" r="2.5"/><circle cx="19" cy="18.5" r="2.5"/><path d="M7.3 11l9.4-4.4M7.3 13l9.4 4.4"/>'
   };
   function svg(name, sw) {
@@ -172,10 +202,13 @@
     progL = h("span", { class: "sm-progress__l" });
     progSr = h("span", { class: "sm-sr" });
     var eyebrow = fill(T().eyebrow, { day: day(data.monday), warehouse: data.warehouse });
-    return h("header", { class: "sm-head" }, [
-      h("div", null, [h("p", { class: "sm-eyebrow", text: eyebrow }), title]),
+    var head = h("header", { class: "sm-head" }, [
+      h("div", { class: "sm-head__main" }, [h("p", { class: "sm-eyebrow", text: eyebrow }), title]),
+      listenButton(),
       h("div", { class: "sm-progress" }, [h("p", { class: "sm-progress__text", "aria-live": "polite", "aria-atomic": "true" }, [progN, progL, progSr]), ring])
     ]);
+    listenBar = h("div", { class: "sm-listenbar", hidden: true, "aria-hidden": "true" }, [h("span")]);
+    return h("div", { class: "sm-headwrap" }, [head, listenBar]);
   }
   function update(announce) {
     var total = ORDER.length, n = ORDER.filter(function (k) { return state[k]; }).length;
@@ -196,6 +229,129 @@
       title.classList.remove("is-sorted");
       progSr.textContent = "";
     }
+  }
+
+  /* ---------- AI layer: recorded once by scripts/record_sam_ai.py, every number checked against the SCO facts ---------- */
+  function aiFor() { return ai && ai.locales && (ai.locales[locale] || ai.locales.en) || null; }
+  function aiText(key) {
+    var a = aiFor(), x = a && a[key];
+    if (!x || typeof x.text !== "string" || !Array.isArray(x.checks)) return null;
+    /* Refuse a text whose numbers are not all listed in its checks (an edited file, a stale recording). */
+    var found = (x.text.match(/\d[\d,.]*/g) || []).map(function (r) { return Number(r.replace(/[.,]$/, "").replace(/,(?=\d{3}\b)/g, "")); });
+    var listed = x.checks.map(function (c) { return Number(c.value); });
+    var ok = found.length === listed.length && found.every(function (n, i) { return n === listed[i]; });
+    if (!ok) { if (window.console) console.warn("Sam's Monday: AI text '" + key + "' does not match its number checks; hidden"); return null; }
+    return x;
+  }
+  function listenButton() {
+    var a = aiFor(), src = a && a.narration && a.narration.src;
+    if (audio) { audio.pause(); audio = null; }
+    listenBtn = null;
+    if (!src) return null;
+    var t = T().ai;
+    var label = h("span", { class: "sm-listen__l", text: t.listen });
+    listenBtn = h("button", { type: "button", class: "sm-listen", "aria-pressed": "false", "aria-label": t.listenLabel }, [
+      h("span", { class: "sm-listen__icon", html: svg("speaker", 1.9) }),
+      h("span", { class: "sm-eq", "aria-hidden": "true" }, [h("i"), h("i"), h("i")]), label
+    ]);
+    function set(playing) {
+      listenBtn.classList.toggle("is-playing", playing);
+      listenBtn.setAttribute("aria-pressed", String(playing));
+      label.textContent = playing ? t.pause : t.listen;
+      if (listenBar) listenBar.hidden = !playing && !(audio && audio.currentTime > 0 && !audio.ended);
+    }
+    listenBtn.addEventListener("click", function () {
+      if (!audio) {
+        audio = new Audio(src);
+        audio.preload = "auto";
+        audio.addEventListener("play", function () { set(true); });
+        audio.addEventListener("pause", function () { set(false); });
+        audio.addEventListener("ended", function () { audio.currentTime = 0; set(false); if (listenBar) listenBar.hidden = true; });
+        audio.addEventListener("timeupdate", function () {
+          if (listenBar && audio.duration) listenBar.style.setProperty("--rp-p", String(audio.currentTime / audio.duration));
+        });
+        audio.addEventListener("error", function () {
+          set(false);
+          label.textContent = t.listen;
+          listenBtn.hidden = true;
+          if (window.console) console.warn("Sam's Monday: narration did not load (" + src + ")");
+        });
+      }
+      if (audio.paused) {
+        var p = audio.play();
+        if (p && p.catch) p.catch(function (e) { set(false); if (window.console) console.warn("Sam's Monday: narration blocked: " + (e && e.message)); });
+      } else audio.pause();
+    });
+    return listenBtn;
+  }
+  function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+    return new Promise(function (resolve, reject) {
+      var ta = h("textarea", { class: "sm-sr", readonly: true });
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+      ta.remove();
+      if (ok) resolve(); else reject(new Error("copy refused"));
+    });
+  }
+  /* A ghost button that opens a ready text with a Copy button. */
+  function aiPanel(key, label, idBase) {
+    var x = aiText(key);
+    if (!x) return null;
+    var t = T().ai, pid = "rp-ai-" + idBase;
+    var toggle = h("button", { type: "button", class: "sm-ghost", "aria-expanded": "false", "aria-controls": pid }, [
+      h("span", { class: "sm-ghost__i", html: svg("spark", 1.8) }), label, h("span", { class: "sm-ghost__chev", html: svg("chevron", 2) })
+    ]);
+    var copied = h("span", { class: "sm-copy__l", text: t.copy });
+    var copy = h("button", { type: "button", class: "sm-copy" }, [h("span", { class: "sm-copy__i", html: svg("copy", 1.9) }), copied]);
+    var msg = h("p", { class: "sm-sr", role: "status", "aria-live": "polite" });
+    var panel = h("div", { class: "sm-aipanel", id: pid, hidden: true }, [
+      h("p", { class: "sm-aipanel__text", text: x.text }),
+      h("div", { class: "sm-aipanel__foot" }, [h("span", { class: "sm-aipanel__src", text: x.source === "model" ? t.model : t.rule }), copy]), msg
+    ]);
+    toggle.addEventListener("click", function () {
+      var open = panel.hidden;
+      panel.hidden = !open;
+      toggle.setAttribute("aria-expanded", String(open));
+    });
+    copy.addEventListener("click", function () {
+      copyText(x.text).then(function () {
+        copy.classList.add("is-copied");
+        copied.textContent = t.copied;
+        msg.textContent = t.copied;
+        setTimeout(function () { copy.classList.remove("is-copied"); copied.textContent = t.copy; }, 1800);
+      }).catch(function () { msg.textContent = t.copyFailed; copied.textContent = t.copyFailed; });
+    });
+    return h("div", { class: "sm-aiwrap" }, [toggle, panel]);
+  }
+  /* One sentence from the AI with a badge: how many of its numbers were checked against the SCO facts. */
+  function aiNote() {
+    var x = aiText("decide");
+    if (!x) return null;
+    var t = T().ai, n = x.checks.length;
+    var list = h("ul", { class: "sm-ainote__list", id: "rp-ai-nums", hidden: true }, x.checks.map(function (c) {
+      return h("li", null, [h("b", { text: num(c.value) }), h("span", { lang: "en", text: c.source })]);
+    }));
+    var more = h("button", { type: "button", class: "sm-link sm-link--small", "aria-expanded": "false", "aria-controls": "rp-ai-nums", text: t.show });
+    more.addEventListener("click", function () {
+      var open = list.hidden;
+      list.hidden = !open;
+      more.setAttribute("aria-expanded", String(open));
+      more.textContent = open ? t.hide : t.show;
+    });
+    return h("div", { class: "sm-ainote" }, [
+      h("p", { class: "sm-ainote__head" }, [h("span", { class: "sm-ainote__i", html: svg(x.source === "model" ? "spark" : "check", 1.8) }),
+        h("span", { class: "sm-ainote__k", text: x.source === "model" ? t.note : t.ruleNote })]),
+      h("p", { class: "sm-ainote__text", text: x.text }),
+      h("div", { class: "sm-ainote__foot" }, [
+        h("span", { class: "sm-badge" }, [h("span", { class: "sm-badge__i", html: svg("check", 2.6) }), fill(t.checked, { n: num(n), total: num(n) })]),
+        more
+      ]),
+      list
+    ]);
   }
 
   /* ---------- cards ---------- */
@@ -283,6 +439,8 @@
     c.sec.style.setProperty("--rp-v", String(v));
     c.sec.style.setProperty("--rp-m", String(all));
     c.onIn.push(function () { countUp(big, d.on_time, num, 1100); });
+    var script = aiPanel("call", T().ai.call, "call");
+    if (script) c.inner.insertBefore(script, c.inner.querySelector(".sm-btn"));
   }
   /* Supplier p-chart by committed day: band = normal range (3 sigma), dot = that day's on-time share. */
   function controlStrip(ctl, t) {
@@ -312,8 +470,81 @@
   }
   function buildPack() {
     var d = data.pack, t = T().pack;
+    var lots = h("div", { class: "sm-lots" }, [lot(d.from, "is-old", t.from), h("span", { class: "sm-lots__arrow", html: svg("arrow") }), lot(d.to, "is-new", t.to)]);
+    var shelfEl = d.lots && d.lots.length ? shelf(d) : null;
     simpleCard("pack", 1, t.verb, fill(t.title, { day: day(d.day) }), fill(t.line, { rule: d.rule_days }), "box",
-      h("div", { class: "sm-lots" }, [lot(d.from, "is-old", t.from), h("span", { class: "sm-lots__arrow", html: svg("arrow") }), lot(d.to, "is-new", t.to)]));
+      shelfEl ? h("div", { class: "sm-vstack" }, [shelfEl, lots]) : lots);
+  }
+  /* 2.5D shelf: one pallet per real lot of the part in the warehouse, height by units, colour by days left on the
+     switch day. The dashed line is the shipping rule; pallets left of it never ship. Arrow keys walk the lots. */
+  function shelf(d) {
+    var t = T().shelf, lots = d.lots, W = 300, H = 128, floor = 98, fw = 21, dx = 8, dy = -5, gap = 31, cliffGap = 10;
+    var max = Math.max.apply(null, lots.map(function (l) { return l.units; }));
+    var cut = -1;
+    lots.forEach(function (l, i) { if (l.days_left <= d.rule_days) cut = i; });
+    var start = (W - (lots.length * gap - (gap - fw - dx) + (cut >= 0 && cut < lots.length - 1 ? cliffGap : 0))) / 2;
+    function xAt(i) { return start + i * gap + (cut >= 0 && i > cut ? cliffGap : 0); }
+    function daysText(l) { return l.days_left < 0 ? t.expiredShort : fill(t.days, { n: num(l.days_left) }); }
+    function daysLong(l) { return l.days_left < 0 ? t.expired : fill(t.days, { n: num(l.days_left) }); }
+    function tip(l) { return fill(t.tip, { id: l.id, units: num(l.units), days: daysLong(l) }); }
+    function pt(x, y) { return x.toFixed(1) + "," + y.toFixed(1); }
+    var parts = ['<svg viewBox="0 0 ' + W + " " + H + '" aria-hidden="true" focusable="false"><defs>' +
+      '<pattern id="sm-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">' +
+      '<line class="sm-shelf__hatch" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>' +
+      '<polygon class="sm-shelf__board" points="' + [pt(6, floor), pt(6 + dx, floor + dy), pt(W - 6, floor + dy), pt(W - 6 - dx, floor),
+        pt(W - 6 - dx, floor + 6), pt(6, floor + 6)].join(" ") + '"/>'];
+    lots.forEach(function (l, i) {
+      var x = xAt(i), ph = Math.round(16 + 62 * Math.sqrt(l.units / max)), top = floor - ph;
+      var kind = l.days_left < 0 ? "is-expired" : l.days_left <= d.rule_days ? "is-warn" : "is-ok";
+      if (l.id === d.from.id) kind += " is-from";
+      if (l.id === d.to.id) kind += " is-to";
+      var g = '<g class="sm-pal ' + kind + '" data-i="' + i + '">' +
+        '<polygon class="sm-pal__side" points="' + [pt(x + fw, top), pt(x + fw + dx, top + dy), pt(x + fw + dx, floor + dy), pt(x + fw, floor)].join(" ") + '"/>' +
+        '<polygon class="sm-pal__shade" points="' + [pt(x + fw, top), pt(x + fw + dx, top + dy), pt(x + fw + dx, floor + dy), pt(x + fw, floor)].join(" ") + '"/>' +
+        '<polygon class="sm-pal__top" points="' + [pt(x, top), pt(x + dx, top + dy), pt(x + fw + dx, top + dy), pt(x + fw, top)].join(" ") + '"/>' +
+        '<rect class="sm-pal__front" x="' + x.toFixed(1) + '" y="' + top + '" width="' + fw + '" height="' + ph + '" rx="1.5"/>' +
+        (l.days_left < 0 ? '<rect class="sm-pal__hatch" x="' + x.toFixed(1) + '" y="' + top + '" width="' + fw + '" height="' + ph + '" rx="1.5"/>' : "") +
+        (l.id === d.from.id ? '<line class="sm-pal__strike" x1="' + (x + 3).toFixed(1) + '" y1="' + (floor - 3) + '" x2="' + (x + fw - 3).toFixed(1) + '" y2="' + (top + 3) + '" pathLength="1"/>' : "") +
+        (l.id === d.to.id ? '<path class="sm-pal__pick" d="M' + pt(x + fw / 2 + dx / 2 - 5, top - 22) + " l5 6 l5 -6" + '"/>' : "") +
+        '<text class="sm-pal__days" x="' + (x + fw / 2).toFixed(1) + '" y="' + (floor + 22) + '" text-anchor="middle">' + daysText(l) + "</text>" +
+        '<rect class="sm-pal__hit" x="' + (x - 4).toFixed(1) + '" y="8" width="' + (fw + dx + 8) + '" height="' + (H - 8) + '"/></g>';
+      parts.push(g);
+    });
+    if (cut >= 0 && cut < lots.length - 1) {
+      var cx = (xAt(cut) + fw + dx + xAt(cut + 1)) / 2;
+      parts.push('<line class="sm-shelf__cliff" x1="' + cx.toFixed(1) + '" y1="14" x2="' + cx.toFixed(1) + '" y2="' + (floor + 8) + '"/>' +
+        '<text class="sm-shelf__cliffl" x="' + cx.toFixed(1) + '" y="11" text-anchor="middle">' + fill(t.cliff, { n: num(d.rule_days) }) + "</text>");
+    }
+    parts.push("</svg>");
+    var pic = h("div", { class: "sm-shelf__pic", html: parts.join("") });
+    var cap = h("p", { class: "sm-shelf__cap", "aria-live": "polite" });
+    var toIndex = Math.max(0, lots.map(function (l) { return l.id; }).indexOf(d.to.id));
+    var active = toIndex;
+    var box = h("div", { class: "sm-shelf", role: "group", tabindex: "0",
+      "aria-label": fill(t.label, { n: num(lots.length), from: d.from.id, fromDays: num(d.from.days_left), to: d.to.id, toDays: num(d.to.days_left) }) }, [pic, cap]);
+    var pals = pic.querySelectorAll(".sm-pal");
+    Array.prototype.forEach.call(pals, function (g, i) { g.style.setProperty("--rp-k", String(i)); });
+    function show(i, mark) {
+      active = Math.max(0, Math.min(lots.length - 1, i));
+      cap.textContent = tip(lots[active]);
+      Array.prototype.forEach.call(pals, function (g, k) { g.classList.toggle("is-active", mark && k === active); });
+    }
+    show(active, false);
+    pic.addEventListener("mouseover", function (e) {
+      var g = e.target.closest && e.target.closest(".sm-pal");
+      if (g) show(Number(g.getAttribute("data-i")), true);
+    });
+    box.addEventListener("mouseleave", function () { if (document.activeElement !== box) show(toIndex, false); });
+    box.addEventListener("focus", function () { show(active, true); });
+    box.addEventListener("blur", function () { show(toIndex, false); });
+    box.addEventListener("keydown", function (e) {
+      var k = e.key, next = k === "ArrowRight" || k === "ArrowDown" ? active + 1 : k === "ArrowLeft" || k === "ArrowUp" ? active - 1 :
+        k === "Home" ? 0 : k === "End" ? lots.length - 1 : null;
+      if (next === null) return;
+      e.preventDefault();
+      show(next, true);
+    });
+    return box;
   }
   function buildCheck() {
     var d = data.check, t = T().check;
@@ -352,6 +583,8 @@
         return h("li", { class: "sm-pill" }, [h("span", { text: w.store }), h("span", { "aria-hidden": "true", text: "·" }), h("b", { text: day(w.ship_by) })]);
       }))
     ]));
+    var note = aiNote(), stores = aiPanel("notice", T().ai.stores, "stores");
+    if (note || stores) c.inner.appendChild(h("div", { class: "sm-airow" }, [note, stores]));
     var btn = h("button", { type: "button", class: "sm-btn", text: t.button });
     var err = h("p", { class: "sm-error", hidden: true });
     var action = h("div", { class: "sm-action", hidden: true }, [btn, err]);
@@ -510,7 +743,15 @@
     .then(function (json) {
       if (json.format !== "rushproof_sam_monday_v1") throw new Error("unexpected format " + json.format);
       data = json;
-      return LIVE ? syncLive() : null;
+      var aiLoad = fetch(AI_SOURCE, { cache: "no-cache" }).then(function (res) {
+        if (res.status === 404) return null;
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return res.json();
+      }).then(function (j) {
+        if (j && j.format !== "rushproof_sam_ai_v1") throw new Error("unexpected format " + j.format);
+        ai = j;
+      }).catch(function (e) { ai = null; if (window.console) console.warn("Sam's Monday: AI layer off: " + ((e && e.message) || "unknown")); });
+      return Promise.all([aiLoad, LIVE ? syncLive() : null]);
     })
     .then(function () {
       locale = pickLocale();
