@@ -774,10 +774,10 @@ const CORRUPT = /corrupt|corromp|damag|danific|dañad|tamper|adulter|损坏|篡�
 const DECISION_COUNTS = /(^|\D)(121|123|126|131|136|144)(\D|$)/;
 // collectText of the normal strict verified panel with order, ship date and shortage shown together, per language.
 const NORMAL_PANEL = {
-  en: "2e726c581c29996ddcc9a536c5e18e73f149915e27b13f04e5feb9332d49366b",
-  "pt-BR": "10ccf8a31d52fdbbd1a7251dc5d988a92f251266c5640d721dd48f281c805d35",
-  es: "2d2eefb30f245144a3964a04b8b1010fccc498d86d1a9def8069101ccd677b07",
-  "zh-Hans": "71c43167aa15d0dd2d1db59fdf16999fbf4194cb34540e1e34dd97eeb7953e9a",
+  en: "a6069588fb13bafe1bbbd5e6d60e9416b7180229df87ff6b0c8179f717fa67e5",
+  "pt-BR": "5621759b1ea6a79650ab07d2fae2116c30b347b1e37fc7a7a7118978ed4a4e9b",
+  es: "4fa91b14dec3b414e05e09de4efb4101aaa95be2afb8195cf48910b5a919b808",
+  "zh-Hans": "0a42d4ccac77cc039f857863ec161f2fecdb01a95b8a15c802b3f069eb2cf9c3",
 };
 const sha = (text) => require("node:crypto").createHash("sha256").update(text).digest("hex");
 const textLines = (env) => findNodes(env.panel, (n) => typeof n === "object" && String(n.textContent || "").trim())
@@ -932,7 +932,7 @@ test("an expiry comparison that finishes while the manifest is pending can verif
 
 test("Strict connects each affected order to its own PART004 deadline and quantity, with a firm-promise safeguard", async () => {
   const rows = [["5dd8951b","2026-12-17",3],["b6e91426","2026-12-18",4],["f43b0052","2026-12-19",2]];
-  for (const [lang,action] of [["en","keep FEFO"],["pt-BR","mantenha o FEFO"],["es","mantenga FEFO"],["zh-Hans","保留 FEFO"]]) {
+  for (const [lang,action] of [["en","Keep FEFO"],["pt-BR","Mantenha o FEFO"],["es","Mantenga FEFO"],["zh-Hans","保留 FEFO"]]) {
     const env = bootVerifyEvidence(readLocalAsset, lang, {
       withControls: true, strictSelected: "true", stressValue: "0",
     });
@@ -947,5 +947,23 @@ test("Strict connects each affected order to its own PART004 deadline and quanti
       assert.equal(row.children[1].getAttribute("datetime"), day);
       assert.match(collectText(row.children[2]).trim(), new RegExp("^"+units+" (units|un[.]|uds[.]|件)$"));
     });
+  }
+});
+
+test("Decision hierarchy: the receipt address and hashes are opt-in, the quantities are available first", async () => {
+  for (const lang of TRACE_LANGS) {
+    const env = await verifiedTrace(lang);
+    const [trace] = tracesOf(env);
+    const [title] = findNodes(env.panel, el => el.className === "ve-decision");
+    assert.match(title.textContent, /131.*126/);
+    assert.equal(trace.tagName, "DETAILS");
+    assert.equal(trace.open, false);
+    assert.equal(trace.children[0].tagName, "SUMMARY");
+    const [stats] = findNodes(env.panel, el => el.className === "ve-stats");
+    assert.deepEqual(stats.children.map(el=>el.children[0].textContent), ["123", "8", "3"]);
+    const [audit] = findNodes(env.panel, el => el.className === "ve-details");
+    assert.equal(audit.open, false);
+    assert.ok(findNodes(audit, el=>el.className === "ve-scope").length);
+    assert.equal(findNodes(env.panel, el=>el.className === "ve-action").length, 1);
   }
 });

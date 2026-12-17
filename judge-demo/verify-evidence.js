@@ -49,6 +49,15 @@
   const COPY = Object.freeze({
     en: Object.freeze({
       btnIdle: "Verify published evidence",
+      fileProof: "{count}/{count} files verified",
+      decision: "Strict · {plan} orders vs {base} FEFO",
+      kept: "Kept",
+      added: "Added",
+      removed: "Left out",
+      pendingOrders: "Orders left out",
+      gapTotal: "{total} units short",
+      conditions: "Check PART001 on arrival. Each PART004 lot needs over 21 days left at dispatch.",
+      detailGuide: "Precomputed shortage, not recalculated here.",
       btnBusy: "Checking {count} files…",
       pairedCheckExceptions: "Check 3 FEFO promises left out",
       pairedReturn: "Back to paired plan",
@@ -57,7 +66,7 @@
       mismatchTitle: "Verification failed (inconclusive): file digest mismatch.",
       inconclusiveTitle: "Verification inconclusive: could not confirm all {count} files.",
       scopeNote: "Checks file hashes and compares order IDs locally. No signature, live SCO run, physical confirmation or recalculation of allocations. No orders change.",
-      detailsSummary: "Inspect checked files and SHA-256 digests",
+      detailsSummary: "Files and verification limits",
       reasonTimeout: "Timed out waiting for a published file.",
       reasonCrypto: "Browser Web Crypto SHA-256 is unavailable in this context.",
       reasonManifest: "Manifest verify-manifest.json is missing, unreadable, or invalid.",
@@ -72,18 +81,27 @@
       reconcileOk: "Strict paired plan vs FEFO · {kept} orders in both, {added} only in the paired plan, {removed} only in FEFO.",
       reconcileInconclusive: "Orders not verified",
       reconcileFilesMatch: "All {count} files match the manifest. To retry the Strict comparison, select “{button}”.",
-      exceptionsLabel: "To review: FEFO promises outside the paired plan, with a hypothetical expiry of {expiry}, not confirmed.",
+      exceptionsLabel: "Unconfirmed expiry · {expiry}",
       gapSummary: "What is missing for the three orders?",
-      gapBody: "Original queue: PART001 was missing. The simulation covers 131 orders. The three excluded orders still lack {total} PART004 units:",
+      gapBody: "Simulated PART001 covers 131 orders. The three excluded orders lack {total} PART004 units.",
       gapUnits: "{count} units",
-      gapNext: "Firm deadline? Then keep FEFO until you replan. Confirm PART001 expiry ({expiry}). Each PART004 lot must have over 21 days left on its ship date.",
-      gapNote: "Pre-computed analysis, separate from the file check.",
-      traceTitle: "Paired plan · {day}",
+      gapNext: "Firm deadline? Keep FEFO and replan.",
+      gapNote: "Simulation · Fixed allocations",
+      traceTitle: "Why two outcomes on {day}?",
       traceRestored: "{code} · Restored. {qty} units of {sku} from the simulated shipment. {days} days left (> {minDays}). Receipt",
       traceExcluded: "{code} · Still out. Short by {units} units of {missing} in the separate calculation.",
     }),
     "pt-BR": Object.freeze({
       btnIdle: "Verificar evidência publicada",
+      fileProof: "{count}/{count} arquivos conferidos",
+      decision: "Regra estrita · {plan} pedidos vs. {base} no FEFO",
+      kept: "Mantidos",
+      added: "Novos",
+      removed: "De fora",
+      pendingOrders: "Pedidos de fora",
+      gapTotal: "Faltam {total} unidades",
+      conditions: "Confira PART001 na chegada. No envio, PART004 precisa ter mais de 21 dias de validade.",
+      detailGuide: "Falta pré-calculada, sem recálculo nesta tela.",
       btnBusy: "Verificando {count} arquivos…",
       pairedCheckExceptions: "Ver 3 promessas FEFO de fora",
       pairedReturn: "Voltar ao plano pareado",
@@ -92,7 +110,7 @@
       mismatchTitle: "Verificação falhou (inconclusiva): divergência de SHA-256.",
       inconclusiveTitle: "Verificação inconclusiva: não foi possível confirmar todos os {count} arquivos.",
       scopeNote: "Confere os hashes dos arquivos e compara IDs de pedidos localmente. Sem assinatura, execução no SCO, confirmação física ou recálculo da alocação. Nenhum pedido é alterado.",
-      detailsSummary: "Inspecionar arquivos conferidos e digests SHA-256",
+      detailsSummary: "Arquivos e limites da conferência",
       reasonTimeout: "Tempo esgotado ao aguardar um arquivo publicado.",
       reasonCrypto: "Web Crypto SHA-256 indisponível neste contexto do navegador.",
       reasonManifest: "O manifesto verify-manifest.json está ausente, ilegível ou inválido.",
@@ -107,18 +125,27 @@
       reconcileOk: "Pareado e FEFO na regra estrita · {kept} pedidos em comum, {added} só no pareado, {removed} só no FEFO.",
       reconcileInconclusive: "Pedidos não conferidos",
       reconcileFilesMatch: "Os {count} arquivos conferem com o manifesto. Para repetir a comparação estrita, use “{button}”.",
-      exceptionsLabel: "Para revisar: promessas FEFO fora do plano pareado, com validade hipotética de {expiry}, não confirmada.",
+      exceptionsLabel: "Validade a confirmar · {expiry}",
       gapSummary: "O que falta para os três pedidos?",
-      gapBody: "Fila original: faltava PART001. A simulação cobre 131 pedidos. Os três pedidos excluídos ainda precisam de {total} unidades de PART004:",
+      gapBody: "Com PART001, a simulação cobre 131 pedidos. Para os três de fora, faltam {total} unidades de PART004.",
       gapUnits: "{count} un.",
-      gapNext: "Prazo fixo? Então mantenha o FEFO até replanejar. Confirme a validade de PART001 ({expiry}). Cada lote de PART004 precisa ter mais de 21 dias de validade no envio.",
-      gapNote: "Análise pré-calculada, separada da conferência dos arquivos.",
-      traceTitle: "Plano pareado · {day}",
+      gapNext: "Prazo fixo? Mantenha o FEFO e refaça o plano.",
+      gapNote: "Simulação · Alocações fixas",
+      traceTitle: "O que mudou em {day}?",
       traceRestored: "{code} · Recuperado. {qty} un. de {sku} da remessa simulada. Restam {days} dias (> {minDays}). Recibo",
       traceExcluded: "{code} · Fora. Faltam {units} un. de {missing} (cálculo separado).",
     }),
     es: Object.freeze({
       btnIdle: "Verificar evidencia publicada",
+      fileProof: "{count}/{count} archivos verificados",
+      decision: "Regla estricta · {plan} pedidos frente a {base} con FEFO",
+      kept: "Mantenidos",
+      added: "Nuevos",
+      removed: "Fuera",
+      pendingOrders: "Pedidos fuera del plan",
+      gapTotal: "Faltan {total} unidades",
+      conditions: "Revise PART001 al recibirlo. PART004 debe tener más de 21 días de vida útil al enviar.",
+      detailGuide: "Déficit precalculado, sin recálculo en esta pantalla.",
       btnBusy: "Verificando {count} archivos…",
       pairedCheckExceptions: "Ver 3 promesas FEFO fuera del plan",
       pairedReturn: "Volver al plan pareado",
@@ -127,7 +154,7 @@
       mismatchTitle: "Verificación fallida (no concluyente): divergencia de SHA-256.",
       inconclusiveTitle: "Verificación no concluyente: no se pudieron confirmar los {count} archivos.",
       scopeNote: "Comprueba los hashes y compara los ID de pedidos localmente. Sin firma, ejecución en SCO, confirmación física ni recálculo de asignaciones. Ningún pedido cambia.",
-      detailsSummary: "Inspeccionar archivos verificados y resúmenes SHA-256",
+      detailsSummary: "Archivos y límites de verificación",
       reasonTimeout: "Tiempo agotado al esperar un archivo publicado.",
       reasonCrypto: "Web Crypto SHA-256 no está disponible en este contexto del navegador.",
       reasonManifest: "El manifiesto verify-manifest.json falta, no se puede leer o no es válido.",
@@ -142,18 +169,27 @@
       reconcileOk: "Plan emparejado y FEFO con regla estricta · {kept} pedidos en común, {added} solo en el emparejado, {removed} solo en FEFO.",
       reconcileInconclusive: "Pedidos sin verificar",
       reconcileFilesMatch: "Los {count} archivos coinciden con el manifiesto. Para repetir la comparación estricta, seleccione «{button}».",
-      exceptionsLabel: "Para revisar: promesas FEFO fuera del plan emparejado, con vencimiento hipotético del {expiry}, sin confirmar.",
+      exceptionsLabel: "Caducidad sin confirmar · {expiry}",
       gapSummary: "¿Qué falta para los tres pedidos?",
-      gapBody: "Cola original: faltaba PART001. La simulación cubre 131 pedidos. A los tres pedidos excluidos todavía les faltan {total} unidades de PART004:",
+      gapBody: "Con PART001, la simulación cubre 131 pedidos. A los tres excluidos les faltan {total} unidades de PART004.",
       gapUnits: "{count} uds.",
-      gapNext: "¿Fecha fija? Entonces mantenga FEFO hasta replanificar. Confirme la caducidad de PART001 ({expiry}). Cada lote de PART004 debe tener más de 21 días de vida útil al enviarse.",
-      gapNote: "Análisis precalculado, separado de la comprobación de archivos.",
-      traceTitle: "Plan pareado · {day}",
+      gapNext: "¿Fecha fija? Mantenga FEFO y vuelva a planificar.",
+      gapNote: "Simulación · Asignaciones fijas",
+      traceTitle: "¿Qué cambió el {day}?",
       traceRestored: "{code} · Recuperado. {qty} uds. de {sku} del envío simulado. Quedan {days} días (> {minDays}). Recibo",
       traceExcluded: "{code} · Fuera. Faltan {units} uds. de {missing} (cálculo aparte).",
     }),
     "zh-Hans": Object.freeze({
       btnIdle: "核验已发布证据",
+      fileProof: "已核验 {count}/{count} 个文件",
+      decision: "严格规则 · {plan} 单，FEFO 为 {base} 单",
+      kept: "保留",
+      added: "新增",
+      removed: "未覆盖",
+      pendingOrders: "未覆盖的订单",
+      gapTotal: "缺少 {total} 件",
+      conditions: "收货时请核对 PART001。发货时，PART004 的剩余保质期须超过 21 天。",
+      detailGuide: "此处展示预先计算的缺口，不重新计算。",
       btnBusy: "正在核验 {count} 个文件…",
       pairedCheckExceptions: "核对未覆盖的 3 项 FEFO 承诺",
       pairedReturn: "返回配对方案",
@@ -162,7 +198,7 @@
       mismatchTitle: "核验未通过（结果不确定）：文件 SHA-256 不一致。",
       inconclusiveTitle: "核验结果不确定：无法确认全部 {count} 个文件。",
       scopeNote: "在本地校验文件哈希并比对订单编号。无数字签名，不运行 SCO、不确认实物或重算分配，不会更改订单。",
-      detailsSummary: "查看已核验文件与 SHA-256 摘要",
+      detailsSummary: "文件与核验范围",
       reasonTimeout: "等待已发布文件响应超时。",
       reasonCrypto: "当前浏览器环境不可用 Web Crypto SHA-256。",
       reasonManifest: "清单 verify-manifest.json 缺失、无法读取或格式无效。",
@@ -177,13 +213,13 @@
       reconcileOk: "严格规则 · 两个方案共同满足 {kept} 个订单，仅配对方案满足 {added} 个，仅 FEFO 满足 {removed} 个。",
       reconcileInconclusive: "订单未核实",
       reconcileFilesMatch: "{count} 个文件均与清单一致。点击“{button}”可按严格规则重新核对订单。",
-      exceptionsLabel: "待复核：配对方案未满足的 FEFO 承诺，到期日 {expiry} 为假设，未经确认。",
+      exceptionsLabel: "假设到期日 · {expiry} · 待确认",
       gapSummary: "这三个订单还缺什么？",
-      gapBody: "原始队列：缺少 PART001。模拟已覆盖 131 个订单。被排除的这三个订单仍缺 {total} 件 PART004：",
+      gapBody: "模拟补入 PART001 后覆盖 131 个订单。三个未满足的订单仍缺 {total} 件 PART004。",
       gapUnits: "{count} 件",
-      gapNext: "如有任一交期不可更改，请保留 FEFO 方案，直至重新排程。请确认 PART001 的到期日（{expiry}）。发货时每批 PART004 的剩余保质期须超过 21 天。",
-      gapNote: "预先计算的分析，与文件核验分开。",
-      traceTitle: "最迟发货日 {day}",
+      gapNext: "交期固定？请保留 FEFO 并重新排程。",
+      gapNote: "模拟 · 固定分配",
+      traceTitle: "{day}为何有两种结果？",
       traceRestored: "{code} · 配对方案恢复了该订单。模拟到货分配了 {qty} 件 {sku}，剩余保质期为 {days} 天（> {minDays}）。回执",
       traceExcluded: "{code} · 仍未纳入。单独预先计算的结果显示还缺 {units} 件 {missing}。",
     }),
@@ -595,6 +631,7 @@
       if (state.kind !== "verified" || !state.reconcile || !ex || !viewAllowsExceptions()) return null;
       const label = el("p", "ve-exceptions-label", t("exceptionsLabel", { expiry: formatDay(ex.expiry, true) }));
       const ul = el("ul", "ve-exceptions");
+      ul.setAttribute("aria-label", t("pendingOrders"));
       for (const item of ex.items) {
         const li = el("li", "ve-exception");
         const code = el("code", "", item.code);
@@ -621,16 +658,22 @@
           el("strong", "", t("gapUnits", { count: item.units })));
         days.append(li);
       }
-      details.append(
-        el("summary", "ve-gap-summary", t("gapSummary")),
-        el("p", "ve-gap-text", t("gapBody", { total })),
-        days,
-        el("p", "ve-gap-text", t("gapNext", { expiry: formatDay(GAP.receipt.expires_on, true) })),
+      const breakdown = el("div", "ve-breakdown");
+      details.append(el("summary", "ve-gap-summary", t("gapSummary")), breakdown);
+      const next = el("div", "ve-next");
+      next.append(
+        el("p", "ve-action", t("gapNext")),
+        el("p", "ve-conditions", t("conditions")),
         el("p", "ve-gap-note", t("gapNote")),
       );
+      const short = el("div", "ve-short");
+      const totalLabel = el("p", "ve-shortage", t("gapTotal", { total }) + " · " + GAP.missingSku);
+      totalLabel.setAttribute("aria-hidden", "true");
+      short.append(el("p", "ve-gap-text", t("gapBody", { total })), totalLabel, days);
+      breakdown.append(short, next);
       if (state.trace) {
         const dayText = formatDay(state.trace.day, false);
-        const trace = el("div", "ve-trace");
+        const trace = el("details", "ve-trace");
         const list = el("ul", "ve-trace-list");
         const restored = el("li", "", t("traceRestored", {
           code: state.trace.restoredCode,
@@ -645,7 +688,7 @@
           units: state.trace.excludedUnits,
           missing: GAP.missingSku,
         })));
-        trace.append(el("p", "ve-trace-title", t("traceTitle", { day: dayText })), list);
+        trace.append(el("summary", "ve-trace-title", t("traceTitle", { day: dayText })), list, el("p", "ve-conditions", t("detailGuide")));
         details.append(trace);
       }
       return details;
@@ -749,7 +792,14 @@
           ? "reconcileInconclusive"
           : (state.kind === "verified" ? "verifiedTitle" : (state.kind === "mismatch" ? "mismatchTitle" : "inconclusiveTitle")));
       const head = el("div", "ve-head");
-      head.append(el("p", "ve-status", t(titleKey)));
+      const matched = state.kind === "verified" && Boolean(state.reconcile);
+      if (matched) {
+        const { kept, added, removed } = state.reconcile;
+        head.append(el("strong", "ve-decision", t("decision", {
+          plan: kept + added, base: kept + removed,
+        })));
+      }
+      head.append(el("p", "ve-status", t(matched ? "fileProof" : titleKey)));
       panel.append(head);
 
       if (state.reasonKey) {
@@ -760,6 +810,18 @@
           ? el("p", "ve-reconcile", t("reconcileOk", state.reconcile))
           : el("p", "ve-reconcile", t("reconcileFilesMatch", { button: t("btnIdle") }));
         recEl.setAttribute("data-reconcile", state.reconcile ? "ok" : "inconclusive");
+
+        if (matched) {
+          // The full localized sentence is announced once, without a second reading of the tiles.
+          const stats = el("div", "ve-stats");
+          stats.setAttribute("aria-hidden", "true");
+          for (const key of ["kept", "added", "removed"]) {
+            const metric = el("div", "ve-" + key);
+            metric.append(el("strong", "", String(state.reconcile[key])), el("span", "", t(key)));
+            stats.append(metric);
+          }
+          panel.append(stats);
+        }
         panel.append(recEl);
         recNode = recEl;
         exNodes = buildExceptions();
@@ -770,13 +832,15 @@
           panel.append(gapNode);
         }
       }
-      panel.append(el("p", "ve-scope", t("scopeNote")));
+      const scope = el("p", "ve-scope", t("scopeNote"));
+      if (!matched) panel.append(scope);
 
       if (state.items.length > 0) {
         const details = el("details", "ve-details");
         if (wasOpen !== null) details.open = wasOpen;
         else if (state.kind === "mismatch" || state.kind === "inconclusive") details.open = true;
         details.append(el("summary", "ve-summary", t("detailsSummary")));
+        if (matched) details.append(scope);
         const ul = el("ul", "ve-list");
         for (const item of state.items) {
           const li = el("li", "ve-item");
