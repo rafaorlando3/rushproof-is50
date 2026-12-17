@@ -2018,3 +2018,39 @@ test("IS50-PERCURSO-1459: #editable-joint-receipt-expiry-use applies validated e
   assert.equal(legacy.el("editable-joint-receipt-result").hidden, false);
   assert.equal(legacy.el("editable-joint-receipt-download").hidden, false);
 });
+
+test("a verified partial simulation reconciles only units on the planned date and clears on edit", async () => {
+  const crypto = {subtle: {}};
+  const verified = {crypto, matchesDigest: async () => true};
+  const editor = bootEditor(null, LEAD_117, receipt117, verified);
+  for (const [qty, arrival, expiry, gap] of [
+    ["70", "2026-12-11", "2027-01-13", 47],
+    ["116", "2026-12-11", "2027-01-13", 1],
+    ["117", "2026-12-11", "2027-01-13"],
+    ["0", "2026-12-11", "2027-01-13"],
+    ["70", "2026-12-12", "2027-01-13"],
+    ["70", "2026-12-11", "2027-01-12"],
+  ]) {
+    setFields(editor, qty, arrival, expiry);
+    editor.edit();
+    assert.equal(editor.field("scope").textContent, "");
+    await editor.submit();
+    const {scope, origin, download} = receiptCopy(editor);
+    assert.equal(origin, simulated(qty).origin);
+    assert.equal(download, simulated(qty).download);
+    assert.equal(scope, gap ?
+      `Simulation · ${qty} of 117 units planned. Confirm the remaining ${gap} with the supplier. Stock unchanged.` :
+      simulated(qty).scope);
+    assert.match(editor.field("status").textContent, /hold/);
+  }
+});
+
+test("no supplier balance without verified inputs and simulation", async () => {
+  for (const extras of [{}, {crypto: {subtle: {}}, matchesDigest: async () => false}]) {
+    const editor = bootEditor(null, LEAD_117, receipt117, extras);
+    setFields(editor, "70", "2026-12-11", "2027-01-13");
+    editor.edit();
+    await editor.submit();
+    assert.doesNotMatch(editor.field("scope").textContent, /117|47|supplier/);
+  }
+});

@@ -1097,6 +1097,16 @@
           expiry.value === request.expiry && palletEligible(sim, request, source, verified)) {
         showPallet(request.quantity);
       }
+      // inspect already bound the SKU and shipment to this request. Only compare
+      // the planned delivery with an eligible lot on that same date.
+      const lead = source.native_lead;
+      if (receiptScope && verified && lead?.shelf_life_verified === false &&
+          Number.isSafeInteger(lead.quantity) && request.quantity > 0 && request.quantity < lead.quantity &&
+          request.arrival === lead.eta && request.arrival >= source.as_of && request.arrival <= source.ship_by &&
+          request.expiry > source.expiry_cutoff_exclusive && canonicalDate(source.expiry_cutoff_exclusive)) {
+        showCopy(receiptScope, "Simulation · {qty} of {expected} units planned. Confirm the remaining {gap} with the supplier. Stock unchanged.",
+          {qty: request.quantity, expected: lead.quantity, gap: lead.quantity - request.quantity});
+      }
       revealSummary(startY);
       if (complete && origin === "monday") void offerNext(checkRecord(receipt));
     } catch (error) {
