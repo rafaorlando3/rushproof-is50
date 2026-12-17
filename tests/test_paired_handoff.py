@@ -24,7 +24,9 @@ WRONG_RECEIPTS = (
 REQUIRED_STDERR_TOKENS = (
     "Strict",
     "Download the paired-plan receipt (JSON)",
-    "paired-promises.json",
+    "rushproof-paired-promises.json",
+    "123 of 126 FEFO promises",
+    "expiry unconfirmed",
 )
 SENTINEL = "SENTINEL_DO_NOT_ECHO_1644"
 
@@ -96,6 +98,36 @@ class PairedHandoffRefusalTests(unittest.TestCase):
                 spaced_path.write_bytes(payload)
                 proc = _run_cli(["--paired", str(spaced_path)])
                 self._assert_guided_refusal(proc, "tampered:spaced-path")
+
+
+    def test_same_totals_changed_lot_split_is_refused(self):
+        paired = json.loads((RECEIPTS_DIR / "paired-promises.json").read_bytes())
+        alt = paired["alternative"]
+        rows = [r for r in alt["allocations"] if r["lot_id"] == paired["receipt"]["id"]]
+        donor = next(r for r in rows if r["quantity"] >= 2)
+        receiver = next(r for r in rows if r["order_id"] != donor["order_id"])
+        before = sum(r["quantity"] for r in rows)
+        donor["quantity"] -= 1
+        receiver["quantity"] += 1
+        self.assertEqual(sum(r["quantity"] for r in rows), before)
+        self.assertEqual((alt["orders"], alt["kept_fefo"]), (131, 123))
+        self._assert_guided_refusal(_run_cli(["--paired", "-"], stdin_bytes=json.dumps(paired).encode()),
+                                    "reassigned unit")
+
+    def test_invalid_download_has_static_recovery(self):
+        for payload in (b"", b'{"private":', b'{"a":1,"a":2}', b"x" * (524288 + 1), b"null", bytes([255])):
+            with self.subTest(length=len(payload)):
+                result = _run_cli(["--paired", "-"], stdin_bytes=payload)
+                self._assert_guided_refusal(result, "invalid input")
+                if not payload:
+                    self.assertIn(b"bundled example", result.stderr)
+                    self.assertIn(b"your download", result.stderr)
+
+    def test_recovery_filename_matches_the_judge_download_and_guide(self):
+        ui = (ROOT / "judge-demo/index.html").read_text(encoding="utf-8")
+        guide = (ROOT / "docs/judge-online.md").read_text(encoding="utf-8")
+        self.assertIn('download="rushproof-paired-promises.json"', ui)
+        self.assertIn('--paired - < rushproof-paired-promises.json', guide)
 
 
 if __name__ == "__main__":

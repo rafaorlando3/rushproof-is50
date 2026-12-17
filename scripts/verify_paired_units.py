@@ -139,9 +139,14 @@ def _text(r, hypothesis, protected_count=None):
 
 # Readable JSON with another canonical hash: say which control produces the right file. Static text only, nothing
 # from the input is echoed and nothing else is tried.
-WRONG_RECEIPT = ("paired receipt does not match the pinned receipt. In Strict, use Download the paired-plan receipt "
-                 "(JSON) and pass the saved paired-promises.json unchanged")
-RECEIPT_HINT = ("From the checkout root, pipe the published receipt with --paired -, for example: docker compose exec -T "
+WRONG_RECEIPT = "paired receipt does not match the pinned receipt"
+DOWNLOAD_HINT = (
+    "In Strict, use Download the paired-plan receipt (JSON).\n"
+    "Save it as rushproof-paired-promises.json beside compose.yaml and retry.\n"
+    "Expected plan: 131 orders, 123 of 126 FEFO promises kept, expiry unconfirmed."
+)
+RECEIPT_HINT = ("To test the bundled example instead of your download, run from the checkout root:\n"
+                "docker compose exec -T "
                 "-w /opt/rushproof rushproof python3 -m scripts.verify_paired_units --paired - "
                 "< judge-demo/receipts/paired-promises.json")
 
@@ -168,6 +173,11 @@ def main(argv=None):
     parser.add_argument("--paired", default=str(DEFAULT_PAIRED), help="paired-promises.json path, or '-' for stdin")
     parser.add_argument("--json", action="store_true", help="emit only canonical JSON")
     args = parser.parse_args(argv)
+
+    def reject(message):
+        hint = ("\n" + DOWNLOAD_HINT) if phase == "paired receipt" else ""
+        parser.exit(1, f"Paired units rejected: {message}.{hint}\n")
+
     phase = "paired receipt"
     try:
         paired = _read_paired(args.paired)
@@ -181,11 +191,11 @@ def main(argv=None):
         phase = "units verification"
         result = verify(snapshot, args.dataset, paired)
     except (UnitsRefused, PacketRefused) as error:
-        parser.exit(1, f"Paired units rejected: {error}. Nothing is confirmed or shipped.\n")
+        reject(f"{error}. Nothing is confirmed or shipped")
     except OSError as error:
-        parser.exit(1, f"Paired units rejected: cannot read the {phase} ({error.strerror or type(error).__name__}).\n")
+        reject(f"cannot read the {phase} ({error.strerror or type(error).__name__})")
     except (ValueError, KeyError, IndexError, TypeError, AttributeError, OverflowError, RecursionError) as error:
-        parser.exit(1, f"Paired units rejected in the {phase}: {type(error).__name__}: {error}.\n")
+        reject(f"invalid {phase} ({type(error).__name__}): {error}")
     if args.json:
         print(json.dumps(result, sort_keys=True, separators=(",", ":")))
     else:

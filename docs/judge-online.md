@@ -42,7 +42,7 @@ In the online Strict panel, select **Download the paired-plan receipt (JSON)**. 
 docker compose exec -T -w /opt/rushproof rushproof python3 -m scripts.verify_paired_units --paired - < rushproof-paired-promises.json
 ```
 
-Look for **123 orders in both plans, 8 added and 3 lost**. The verifier checks the receipt content against the pinned plan and recounts orders and baskets using the local SCO snapshot and CSVs. The assumed expiry still needs confirmation in SCO.
+Look for **123 orders in both plans, 8 added and 3 lost**. The original also covers 131 orders but keeps only 121 FEFO promises. If the check fails, download the paired plan again. Renaming the original file will not work. The verifier recounts orders and baskets from the local SCO snapshot and CSVs. The assumed expiry still needs confirmation in SCO.
 
 #### Optional allocation audit with Python
 
