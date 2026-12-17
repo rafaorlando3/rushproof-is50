@@ -15,7 +15,7 @@ Whole day · 25 vs 28 physical baskets.
 
 **FEFO only**
 
-- `5dd8951b` · 3 baskets
+- `5dd8951b` · 3 baskets · short **3 eligible PART004 units** with the 131 allocations held fixed. The latest remaining PART004 lot expires Jan 4 (18 days left, more than 21 required).
 
 Verify this earlier promise before switching plans.
 
@@ -28,7 +28,7 @@ Whole day · 19 vs 22 physical baskets.
 
 **FEFO only**
 
-- `b6e91426` · 3 baskets
+- `b6e91426` · 3 baskets · short **4 eligible PART004 units** with the 131 allocations held fixed. The latest remaining PART004 lot expires Jan 4 (17 days left, more than 21 required).
 
 Verify this earlier promise before switching plans.
 
@@ -41,7 +41,7 @@ Whole day · 32 vs 35 physical baskets.
 
 **FEFO only**
 
-- `f43b0052` · 3 baskets
+- `f43b0052` · 3 baskets · short **2 eligible PART004 units** with the 131 allocations held fixed. The latest remaining PART004 lot expires Jan 4 (16 days left, more than 21 required).
 
 Verify this earlier promise before switching plans.
 
