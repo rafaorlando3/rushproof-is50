@@ -162,12 +162,19 @@
     "open_alerts": 1
   },
   "decide": {
+    "assumption": {
+      "confirmed": false,
+      "expires_on": "2027-01-13",
+      "rule_days": 21,
+      "sku": "PART001",
+      "units": 117
+    },
     "expiry_assumed": true,
     "horizon": {
       "end": "2027-01-25",
       "start": "2026-12-11"
     },
-    "issue": "IS50-SHORTAGE-5c14d8c0675a2ffabe682c",
+    "issue": "IS50-SHORTAGE-36ac7ee812655138c0472e",
     "open_orders": 389,
     "options": [
       {
@@ -189,20 +196,20 @@
       {
         "issue": {
           "processName": "RushProof.BP.ShortageAnalysis",
-          "resolutionNote": "Option 1: Pack 131 orders (RushProof). +5 orders this week. 3 earlier orders wait: Evergreen Grocers Dec 17, Snowcap Outfitters Dec 18, Main Street Market Dec 19. Check the PART001 label (Jan 13) at receipt.",
+          "resolutionNote": "Option 1: Pack 131 orders (RushProof). +5 orders by Jan 25. Due by Dec 20: 71 vs 72. Waiting: Evergreen Grocers Dec 17, Snowcap Outfitters Dec 18, Main Street Market Dec 19. Check PART001 label (Jan 13).",
           "resolutionUser": "Sam",
           "status": "closed",
-          "uid": "IS50-SHORTAGE-5c14d8c0675a2ffabe682c"
+          "uid": "IS50-SHORTAGE-36ac7ee812655138c0472e"
         },
         "option": 1
       },
       {
         "issue": {
           "processName": "RushProof.BP.ShortageAnalysis",
-          "resolutionNote": "Option 2: Keep FEFO: 126 orders. Every earlier promise holds. 5 fewer orders ship this week.",
+          "resolutionNote": "Option 2: Keep FEFO: 126 orders. Every earlier promise holds. 5 fewer orders by Jan 25. Due by Dec 20: 72 vs 71.",
           "resolutionUser": "Sam",
           "status": "closed",
-          "uid": "IS50-SHORTAGE-5c14d8c0675a2ffabe682c"
+          "uid": "IS50-SHORTAGE-36ac7ee812655138c0472e"
         },
         "option": 2
       }

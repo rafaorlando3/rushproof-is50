@@ -47,52 +47,56 @@ class Refused(ValueError):
 # ---------------------------------------------------------------- verified numbers
 
 def verified_numbers(d):
-    """Every number a text may use, each with the place it comes from."""
+    """Every number a text may use: value -> {"key", "source"}. key names the kind of fact (the screen labels it in
+    its language; dates carry kind "date"), source says where it comes from. The first meaning of a value wins."""
     c, p, k, dec = d["call"], d["pack"], d["check"], d["decide"]
     pct = lambda a, b: round(100 * a / b)
-    table = {
-        c["on_time"]: f"{c['supplier']} deliveries on time (SCO supplier KPI)",
-        c["delivered"]: f"{c['supplier']} deliveries counted (SCO supplier KPI)",
-        pct(c["on_time"], c["delivered"]): f"{c['supplier']} on-time percent",
-        c["all_on_time"]: "all deliveries on time (SCO supplier KPI)",
-        c["all_delivered"]: "all deliveries counted (SCO supplier KPI)",
-        pct(c["all_on_time"], c["all_delivered"]): "all suppliers on-time percent",
-        c["truck"]["units"]: f"{c['truck']['sku']} units on the {c['supplier']} truck (SCO shipment)",
-        p["from"]["days_left"]: f"days left on lot {p['from']['id']} (SCO lot API)",
-        p["to"]["days_left"]: f"days left on lot {p['to']['id']} (SCO lot API)",
-        p["rule_days"]: "minimum days left to ship (contest rule)",
-        k["threshold_pct"]: "outdoor humidity threshold, percent (SCO weather issue)",
-        k["window_minutes"]: "minutes above the threshold (SCO weather issue)",
-        dec["open_orders"]: "open orders in the SCO snapshot",
-        len(dec["waiting"]): "earlier orders that would wait",
-    }
+    table = {}
+
+    def put(value, key, source):
+        table.setdefault(value, {"key": key, "source": source})
+
+    put(c["on_time"], "supplier_on_time", f"{c['supplier']} deliveries on time (SCO supplier KPI)")
+    put(c["delivered"], "supplier_delivered", f"{c['supplier']} deliveries counted (SCO supplier KPI)")
+    put(pct(c["on_time"], c["delivered"]), "supplier_pct", f"{c['supplier']} on-time percent")
+    put(c["all_on_time"], "all_on_time", "all deliveries on time (SCO supplier KPI)")
+    put(c["all_delivered"], "all_delivered", "all deliveries counted (SCO supplier KPI)")
+    put(pct(c["all_on_time"], c["all_delivered"]), "all_pct", "all suppliers on-time percent")
+    put(c["truck"]["units"], "truck_units", f"{c['truck']['sku']} units on the {c['supplier']} truck (SCO shipment)")
+    put(p["from"]["days_left"], "lot_days", f"days left on lot {p['from']['id']} (SCO lot API)")
+    put(p["to"]["days_left"], "lot_days", f"days left on lot {p['to']['id']} (SCO lot API)")
+    put(p["rule_days"], "rule_days", "minimum days left to ship (contest rule)")
+    put(k["threshold_pct"], "humidity_pct", "outdoor humidity threshold, percent (SCO weather issue)")
+    put(k["window_minutes"], "humidity_minutes", "minutes above the threshold (SCO weather issue)")
+    put(dec["open_orders"], "open_orders", "open orders in the SCO snapshot")
+    put(len(dec["waiting"]), "waiting", "earlier orders that would wait")
     if c.get("backup"):
         b = c["backup"]
-        table.setdefault(pct(b["on_time"], b["delivered"]), f"{b['supplier']} on-time percent")
+        put(pct(b["on_time"], b["delivered"]), "backup_pct", f"{b['supplier']} on-time percent")
     for o in dec["options"]:
-        table.setdefault(o["orders"], f"orders that ship complete with option {o['option']} (SCO issue scenario)")
+        put(o["orders"], f"option{o['option']}", f"orders that ship complete with option {o['option']} (SCO issue scenario)")
         if o.get("gain"):
-            table.setdefault(o["gain"], "more orders with the RushProof plan")
-    for w in dec["waiting"]:
-        day = date.fromisoformat(w["ship_by"])
-        table.setdefault(day.day, f"{w['store']} ship-by day ({w['ship_by']})")
-        table.setdefault(w["baskets"], f"baskets in the {w['store']} order")
+            put(o["gain"], "gain", "more orders with the RushProof plan")
     week, horizon = dec.get("week"), dec.get("horizon")
     if week:
-        table.setdefault(week["plan"], f"orders due by {week['end']} that ship with the RushProof plan")
-        table.setdefault(week["fefo"], f"orders due by {week['end']} that ship with FEFO")
-        table.setdefault(week["orders"], f"orders due {week['start']} to {week['end']}")
-        table.setdefault(date.fromisoformat(week["end"]).day, f"week end {week['end']}")
+        put(week["plan"], "week_plan", f"orders due by {week['end']} that ship with the RushProof plan")
+        put(week["fefo"], "week_fefo", f"orders due by {week['end']} that ship with FEFO")
+        put(week["orders"], "week_orders", f"orders due {week['start']} to {week['end']}")
+    for w in dec["waiting"]:
+        put(date.fromisoformat(w["ship_by"]).day, "date", f"{w['store']} ship-by day ({w['ship_by']})")
+        put(w["baskets"], "baskets", f"baskets in the {w['store']} order")
+    if week:
+        put(date.fromisoformat(week["end"]).day, "date", f"week end {week['end']}")
     if horizon:
         end = date.fromisoformat(horizon["end"])
-        table.setdefault(end.day, f"last committed ship date {horizon['end']}")
-        table.setdefault(end.month, f"month of {horizon['end']}")
+        put(end.day, "date", f"last committed ship date {horizon['end']}")
+        put(end.month, "date", f"month of {horizon['end']}")
     monday = date.fromisoformat(d["monday"])
-    table.setdefault(monday.day, f"Monday {d['monday']}")
-    table.setdefault(date.fromisoformat(p["day"]).day, f"lot switch day {p['day']}")
-    table.setdefault(monday.month, "month (December)")
+    put(monday.day, "date", f"Monday {d['monday']}")
+    put(date.fromisoformat(p["day"]).day, "date", f"lot switch day {p['day']}")
+    put(monday.month, "date", "month (December)")
     for year in (2026, 2027):
-        table.setdefault(year, "calendar year")
+        put(year, "date", "calendar year")
     return table
 
 
@@ -120,7 +124,7 @@ def check_text(text, allowed, required=()):
     missing = [n for n in required if n not in found]
     if missing:
         raise Refused(f"required numbers missing: {missing}")
-    return [{"value": n, "source": allowed[n]} for n in found]
+    return [{"value": n, **allowed[n]} for n in found]
 
 
 # ---------------------------------------------------------------- texts

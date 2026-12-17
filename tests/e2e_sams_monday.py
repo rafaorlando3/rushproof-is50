@@ -19,8 +19,9 @@ async def main():
                 await pg.click(f'section[data-card="{key}"] .sm-btn')
             await pg.click('.sm-tile[data-opt="1"]')
             await pg.click('section[data-card="decide"] .sm-action .sm-btn')
-            await pg.wait_for_selector(".sm-closed:not([hidden])", timeout=5000)
-            await pg.click(".sm-closed .sm-link")
+            await pg.wait_for_selector(".sm-closedwrap:not([hidden])", timeout=5000)
+            assert await pg.is_visible(".sm-record"), "the SCO record shows without a click"
+            assert await pg.locator(".sm-after .sm-aiblock").count() == 1, "option 1 shows the message for the waiting stores"
             await pg.wait_for_timeout(1500)
             title = await pg.text_content("#rp-sam-title")
             prog = await pg.text_content(".sm-progress__text")
@@ -37,8 +38,58 @@ async def main():
         sw = await pg.evaluate("document.documentElement.scrollWidth")
         await pg.click('section[data-card="call"] .sm-btn'); await pg.click('section[data-card="call"] .sm-done .sm-link')
         await pg.click('.sm-tile[data-opt="2"]'); await pg.click('section[data-card="decide"] .sm-action .sm-btn')
-        await pg.wait_for_selector(".sm-closed:not([hidden])")
+        await pg.wait_for_selector(".sm-closedwrap:not([hidden])")
+        assert await pg.locator(".sm-after .sm-aiblock").count() == 0, "option 2: no store waits, no message"
         print("320px scrollWidth", sw, "| after undo progress:", (await pg.text_content(".sm-progress__n")), "|", await pg.text_content(".sm-closed__title"))
-        await pg.close(); await b.close()
+        await pg.close()
+        await live_cases(b, errs)
+        await b.close()
         print("\n".join(errs) or "no errors")
+
+
+async def live_cases(b, errs):
+    """Sol 17/12 15h53: in live mode the page showed any closed issue as Sam's decision and offered a decision while
+    SCO was opening or failed. Each case is served as /api/sam/shortage to the judge page switched to live mode."""
+    import json, copy
+    from pathlib import Path
+    run = json.loads((Path(__file__).parent / "fixtures" / "sam" / "decided-1.json").read_text())
+    def body(kind):
+        issue = copy.deepcopy(run["issue"])
+        if kind == "wrong-uid": issue["uid"] = "SYNTHETIC-OTHER-ISSUE"
+        if kind == "wrong-note": issue["resolutionNote"] = "Option 1: UNVERIFIED"
+        if kind == "wrong-author": issue["resolutionUser"] = "SYNTHETIC"
+        if kind == "open": issue.update(status="open", resolutionUser="", resolutionNote="")
+        if kind == "opening": return 202, {"status": "shortage_opening"}
+        if kind == "failed": return 503, {"status": "shortage_open_failed", "reason": "SCO analysis failed: boom"}
+        return 200, {"status": "ok", "issue": issue, "facts": run["facts"], "scenarios": run["scenarios"]}
+    expect = {"previous": "closed", "wrong-uid": "warn", "wrong-note": "warn", "wrong-author": "warn",
+              "opening": "wait", "failed": "warn", "open": "offer"}
+    for kind, want in expect.items():
+        pg = await b.new_page(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
+        pg.on("pageerror", lambda e: errs.append(f"pageerror: {e}"))
+        code, payload = body(kind)
+        async def index(route):
+            r = await route.fetch()
+            html = (await r.text()).replace('data-source="./receipts/sam-monday.json"', 'data-source="./receipts/sam-monday.json" data-live="true"')
+            await route.fulfill(response=r, body=html)
+        await pg.route("**/index.html*", index)
+        await pg.route("**/api/sam/shortage", lambda route: route.fulfill(status=code, content_type="application/json", body=json.dumps(payload)))
+        posts = []
+        await pg.route("**/api/sam/shortage/decide", lambda route: posts.append(1) or route.abort())
+        await pg.goto("http://127.0.0.1:8811/index.html#sams-monday")
+        await pg.wait_for_selector(".sm-card--hero")
+        closed = await pg.is_visible(".sm-closedwrap")
+        gate = await pg.get_attribute(".sm-gate", "class") if await pg.is_visible(".sm-gate") else ""
+        offered = False
+        if not closed:
+            await pg.click('.sm-tile[data-opt="1"]')
+            offered = await pg.is_visible('section[data-card="decide"] .sm-action .sm-btn')
+        got = "closed" if closed else "offer" if offered else "wait" if "is-wait" in gate else "warn" if "is-warn" in gate else "none"
+        meta = await pg.text_content(".sm-closed__meta") if closed else ""
+        print("live", kind, "->", got, "|", meta.strip()[:60])
+        assert got == want, (kind, got, want)
+        assert not posts, "no decision was sent"
+        if kind == "previous":
+            assert "before this visit" in meta, meta
+        await pg.close()
 asyncio.run(main())

@@ -1,9 +1,9 @@
 {
   "format": "rushproof_sam_ai_v1",
-  "generated_utc": "2026-12-17T21:33:17+00:00",
+  "generated_utc": "2026-12-17T22:34:28+00:00",
   "text_model": null,
   "voice": null,
-  "facts_sha256": "e63690efd30b16c13bded1858306268f8ec026d9b363fe586f9b2a089e76c3d2",
+  "facts_sha256": "0f9b56294a9f8157ab4ff46344bfda7cf55c69c03e0718625101fd7ee2b8f225",
   "locales": {
     "en": {
       "decide": {
@@ -12,30 +12,37 @@
         "checks": [
           {
             "value": 131,
+            "key": "option1",
             "source": "orders that ship complete with option 1 (SCO issue scenario)"
           },
           {
             "value": 25,
+            "key": "date",
             "source": "last committed ship date 2027-01-25"
           },
           {
             "value": 3,
+            "key": "waiting",
             "source": "earlier orders that would wait"
           },
           {
             "value": 20,
+            "key": "date",
             "source": "week end 2026-12-20"
           },
           {
             "value": 71,
+            "key": "week_plan",
             "source": "orders due by 2026-12-20 that ship with the RushProof plan"
           },
           {
             "value": 72,
+            "key": "week_fefo",
             "source": "orders due by 2026-12-20 that ship with FEFO"
           },
           {
             "value": 126,
+            "key": "option2",
             "source": "orders that ship complete with option 2 (SCO issue scenario)"
           }
         ]
@@ -46,6 +53,7 @@
         "checks": [
           {
             "value": 117,
+            "key": "truck_units",
             "source": "PART001 units on the Prairie Crunch Snacks truck (SCO shipment)"
           }
         ]
@@ -67,30 +75,37 @@
         "checks": [
           {
             "value": 131,
+            "key": "option1",
             "source": "orders that ship complete with option 1 (SCO issue scenario)"
           },
           {
             "value": 25,
+            "key": "date",
             "source": "last committed ship date 2027-01-25"
           },
           {
             "value": 3,
+            "key": "waiting",
             "source": "earlier orders that would wait"
           },
           {
             "value": 20,
+            "key": "date",
             "source": "week end 2026-12-20"
           },
           {
             "value": 71,
+            "key": "week_plan",
             "source": "orders due by 2026-12-20 that ship with the RushProof plan"
           },
           {
             "value": 72,
+            "key": "week_fefo",
             "source": "orders due by 2026-12-20 that ship with FEFO"
           },
           {
             "value": 126,
+            "key": "option2",
             "source": "orders that ship complete with option 2 (SCO issue scenario)"
           }
         ]
@@ -101,6 +116,7 @@
         "checks": [
           {
             "value": 117,
+            "key": "truck_units",
             "source": "PART001 units on the Prairie Crunch Snacks truck (SCO shipment)"
           }
         ]
@@ -122,30 +138,37 @@
         "checks": [
           {
             "value": 131,
+            "key": "option1",
             "source": "orders that ship complete with option 1 (SCO issue scenario)"
           },
           {
             "value": 25,
+            "key": "date",
             "source": "last committed ship date 2027-01-25"
           },
           {
             "value": 3,
+            "key": "waiting",
             "source": "earlier orders that would wait"
           },
           {
             "value": 20,
+            "key": "date",
             "source": "week end 2026-12-20"
           },
           {
             "value": 71,
+            "key": "week_plan",
             "source": "orders due by 2026-12-20 that ship with the RushProof plan"
           },
           {
             "value": 72,
+            "key": "week_fefo",
             "source": "orders due by 2026-12-20 that ship with FEFO"
           },
           {
             "value": 126,
+            "key": "option2",
             "source": "orders that ship complete with option 2 (SCO issue scenario)"
           }
         ]
@@ -156,6 +179,7 @@
         "checks": [
           {
             "value": 117,
+            "key": "truck_units",
             "source": "PART001 units on the Prairie Crunch Snacks truck (SCO shipment)"
           }
         ]
@@ -177,38 +201,47 @@
         "checks": [
           {
             "value": 3,
+            "key": "waiting",
             "source": "earlier orders that would wait"
           },
           {
             "value": 1,
+            "key": "date",
             "source": "month of 2027-01-25"
           },
           {
             "value": 25,
+            "key": "date",
             "source": "last committed ship date 2027-01-25"
           },
           {
             "value": 131,
+            "key": "option1",
             "source": "orders that ship complete with option 1 (SCO issue scenario)"
           },
           {
             "value": 12,
+            "key": "date",
             "source": "month (December)"
           },
           {
             "value": 20,
+            "key": "date",
             "source": "week end 2026-12-20"
           },
           {
             "value": 71,
+            "key": "week_plan",
             "source": "orders due by 2026-12-20 that ship with the RushProof plan"
           },
           {
             "value": 72,
+            "key": "week_fefo",
             "source": "orders due by 2026-12-20 that ship with FEFO"
           },
           {
             "value": 126,
+            "key": "option2",
             "source": "orders that ship complete with option 2 (SCO issue scenario)"
           }
         ]
@@ -219,6 +252,7 @@
         "checks": [
           {
             "value": 117,
+            "key": "truck_units",
             "source": "PART001 units on the Prairie Crunch Snacks truck (SCO shipment)"
           }
         ]

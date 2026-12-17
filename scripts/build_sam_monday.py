@@ -69,7 +69,49 @@ def shelf_lots(part, warehouse, on_day, dataset=DATASET):
     return {"lots": lots, "sha256": sha256(raw).hexdigest()}
 
 
-def build(tasks, context, workqueue, opened, decided, alternative=None, control=None, shelf=None, periods=None):
+def _digest(value):
+    return sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def check_recorded(tasks, context, paired, opened, run):
+    """Every field the screen shows from a recorded SCO run, bound to the inputs (Sol 17/12 15h36: the old checks let
+    30 of 33 edited runs through). Raises BuildRefused naming the first field that does not hold."""
+    _need(opened["step"] == "opened" and opened["option"] is None and opened["issue"]["status"] == "open",
+          "the opened receipt is not an open issue without a choice")
+    _need(run["step"] == "decided" and run["issue"]["status"] == "closed", "the run is not a closed decision")
+    _need(type(run["option"]) is int and run["option"] in (1, 2), f"option {run['option']!r} is not the integer 1 or 2")
+    _need(run["facts"] == opened["facts"] and run["scenarios"] == opened["scenarios"],
+          "facts or scenarios changed between opening and deciding")
+    _need(run["analysis"] == opened["analysis"] and (run["analysis"] or {}).get("status") == "completed",
+          "the SCO analysis differs or did not complete")
+    facts = run["facts"]
+    uid = "IS50-SHORTAGE-" + _digest(facts)[:22]
+    _need(run["issue"]["uid"] == uid == opened["issue"]["uid"], "the issue uid does not match its facts")
+    _need(_digest(paired) == facts["sources"]["paired_receipt_sha256"], "the paired receipt differs from the one decided on")
+    _need(tasks["snapshot_sha256"] == paired["snapshot_sha256"], "the SCO checks come from another snapshot")
+    _need(facts["as_of"] == tasks["as_of"] and tasks["live"] is False, "the run is from another day or a live snapshot")
+    _need(all(r["reserved"] is False and r["shipped"] is False for r in (opened, run)), "a run reserved or shipped stock")
+    policy = paired["policy"]
+    _need(tasks["lot"]["strict_over_days"] == policy["minimum_days"] and policy["id"] == "strict"
+          and paired["physical_expiry_confirmed"] is False, "the lot rule differs from the strict rule decided on")
+    _need(context["native_lead"]["quantity"] == paired["receipt"]["quantity"] and context["sku"] == paired["receipt"]["sku"],
+          "the guided receipt differs from the paired receipt")
+    _need(facts["plan"]["orders"] == len({a["order_id"] for a in paired["alternative"]["allocations"]})
+          and facts["fefo"]["orders"] == paired["fefo_orders"], "order counts differ from the paired receipt")
+    _need(len(facts["waiting"]) == paired["fefo_orders"] - paired["alternative"]["kept_fefo"],
+          "the waiting orders differ from the paired receipt")
+    for n, key in enumerate(("plan", "fefo"), 1):
+        row, f = run["scenarios"][n - 1], facts[key]
+        _need(row == {"option": str(n), "name": f["name"], "recommended": int(n == 1), "revenue": f["revenue"]},
+              f"SCO scenario {n} differs from the facts")
+    chosen = facts["plan" if run["option"] == 1 else "fefo"]
+    _need(run["issue"]["resolutionNote"] == f"Option {run['option']}: {chosen['name']}. {chosen['description']}",
+          "the resolution note is not the chosen option's note")
+    _need(run["issue"]["resolutionUser"] == "Sam", "the decision is not recorded as Sam's")
+
+
+def build(tasks, context, workqueue, opened, decided, alternative=None, control=None, shelf=None, periods=None,
+          paired=None):
     lead_truck = context["native_lead"]
     _need(lead_truck["supplier_id"] == LEAD_SUPPLIER, "the guided receipt comes from another supplier")
     perf = workqueue["supplier_performance"]
@@ -97,7 +139,9 @@ def build(tasks, context, workqueue, opened, decided, alternative=None, control=
     _need([s["name"] for s in decided["scenarios"]] == [facts["plan"]["name"], facts["fefo"]["name"]],
           "saved scenarios differ from the verified facts")
     recorded = [decided] + ([alternative] if alternative else [])
+    _need(paired is not None, "the paired receipt is required to check the recorded runs")
     for r in recorded:
+        check_recorded(tasks, context, paired, opened, r)
         _need(r["step"] == "decided" and r["issue"]["status"] == "closed" and r["issue"]["resolutionUser"] == "Sam",
               f"option {r.get('option')} was not closed by Sam in SCO")
         _need(r["issue"]["uid"] == issue["uid"] and r["facts"] == facts, "recorded runs disagree on the facts")
@@ -149,6 +193,9 @@ def build(tasks, context, workqueue, opened, decided, alternative=None, control=
             ],
             "waiting": [{"store": w["store"], "ship_by": w["ship_by"], "baskets": w["baskets"]} for w in facts["waiting"]],
             "expiry_assumed": True,
+            "assumption": {"sku": paired["receipt"]["sku"], "units": paired["receipt"]["quantity"],
+                           "expires_on": paired["receipt"]["expires_on"], "confirmed": paired["physical_expiry_confirmed"],
+                           "rule_days": paired["policy"]["minimum_days"]},
             **({"week": periods["week"], "horizon": periods["horizon"]} if periods else {}),
             "recorded": [{"option": r["option"], "issue": {k: r["issue"][k] for k in
                           ("uid", "status", "resolutionUser", "resolutionNote", "processName")}} for r in recorded],
@@ -161,16 +208,20 @@ def main(argv=None):
     parser.add_argument("--tasks", required=True, help="sco-tasks-snapshot.json path, or - for stdin")
     parser.add_argument("--context", required=True, help="judge-demo/context.json path")
     parser.add_argument("--alternative", help="shortage-decided.json of a second clean run that recorded the other option")
+    parser.add_argument("--opened", help="shortage-opened.json to use instead of the runtime one")
+    parser.add_argument("--decided", help="shortage-decided.json to use instead of the runtime one")
     args = parser.parse_args(argv)
     try:
         tasks = json.load(sys.stdin if args.tasks == "-" else open(args.tasks, encoding="utf-8"))
         read = lambda name: json.loads((RUNTIME / name).read_text(encoding="utf-8"))
         context = json.loads(Path(args.context).read_text(encoding="utf-8"))
         alternative = json.loads(Path(args.alternative).read_text(encoding="utf-8")) if args.alternative else None
-        out = build(tasks, context, read("workqueue-verified.json"), read("shortage-opened.json"),
-                    read("shortage-decided.json"), alternative, supplier_control(as_of=tasks["as_of"]),
+        path_or = lambda given, name: json.loads(Path(given).read_text(encoding="utf-8")) if given else read(name)
+        paired = json.loads((Path(__file__).resolve().parents[1] / "sco" / "receipts" / "paired-promises.json").read_text())
+        out = build(tasks, context, read("workqueue-verified.json"), path_or(args.opened, "shortage-opened.json"),
+                    path_or(args.decided, "shortage-decided.json"), alternative, supplier_control(as_of=tasks["as_of"]),
                     shelf_lots(tasks["lot"]["part"], tasks["warehouse"], tasks["lot"]["switch"][1]["ship"]),
-                    current_periods())
+                    current_periods(), paired)
     except (BuildRefused, OSError, ValueError, KeyError) as error:
         print(f"Sam's Monday not built: {error}", file=sys.stderr)
         return 1

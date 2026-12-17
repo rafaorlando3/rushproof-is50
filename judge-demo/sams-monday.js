@@ -26,14 +26,16 @@
                 pack: "Pack", keep: "Keep", subPlan: "RushProof plan · +{gain} orders by {end}", subFefo: "FEFO · every earlier promise holds", week: "Due by {day}: {n} of {total}",
                 badge: "Recommended if dates can move", wait: "Would wait if you pack {n}",
                 button: "Decide in SCO", pending: "Sending to SCO", closed: "Closed in SCO by {by} · Option {option}",
-                replay: "Recorded on a clean SCO install", live: "Saved in SCO just now", see: "See it in SCO", hide: "Hide",
-                error: "SCO did not record it: {reason}", rIssue: "Issue", rStatus: "Status", rBy: "Closed by",
-                rNote: "Resolution note", rScen: "Action scenarios", rScenVal: "2, written by {process}",
-                rReplay: "Replay of a recorded run. Install with Docker to decide live." },
+                replay: "Replay of a run recorded on a clean SCO install", live: "Saved in SCO just now", before: "Already decided in SCO before this visit",
+                error: "SCO did not record it: {reason}", rIssue: "Issue", rNote: "Resolution note", rScen: "Action scenarios", rScenVal: "2, written by {process}",
+                buttonReplay: "Show the recorded SCO run", modeLive: "Live SCO", modeReplay: "Replay · recorded on a clean SCO install",
+                assume: "Assumes the {units} {sku} units arrive with label date {date}, not confirmed yet. A lot ships only with more than {rule} days left.",
+                opening: "SCO is preparing the issue analysis", failed: "SCO is not ready: {reason}", mismatch: "SCO holds a different decision: {note}", retry: "Try again" },
       shelf: { label: "Gingerbread shelf, {n} lots by expiry. Lot {from} has {fromDays} days and stops shipping. Lot {to} has {toDays} days and ships next.",
                tip: "{id} · {units} units · {days}", days: "{n} d", expired: "expired", expiredShort: "exp.", cliff: "{n} d" },
       ai: { listen: "Listen", pause: "Pause", listenLabel: "Listen to Sam's Monday", note: "AI note", ruleNote: "Note",
-            checked: "{n} of {total} numbers checked against SCO", show: "Show the numbers", hide: "Hide the numbers",
+            checked: "{n} of {total} numbers checked against SCO",
+            src: { option1: "orders, SCO scenario 1", option2: "orders, SCO scenario 2", week_plan: "due by the week end, RushProof", week_fefo: "due by the week end, FEFO", week_orders: "orders due this week", waiting: "earlier orders wait", gain: "more orders", truck_units: "units on the truck", open_orders: "open orders", rule_days: "days, shipping rule", lot_days: "days left on the lot", baskets: "baskets", supplier_on_time: "on time", supplier_delivered: "deliveries", supplier_pct: "% on time", all_on_time: "on time, all suppliers", all_delivered: "deliveries, all suppliers", all_pct: "% on time, all", backup_pct: "% on time, backup", humidity_pct: "% humidity", humidity_minutes: "minutes" },
             model: "Written by AI", rule: "Fixed text", stores: "Message for the stores", call: "Call script",
             copy: "Copy", copied: "Copied", copyFailed: "Copy failed. Select the text." }
     },
@@ -54,14 +56,16 @@
                 pack: "Separar", keep: "Manter", subPlan: "Plano RushProof · +{gain} pedidos até {end}", subFefo: "FEFO · toda promessa anterior se mantém", week: "Prazo até {day}: {n} de {total}",
                 badge: "Recomendado se as datas puderem mudar", wait: "Esperariam se você separar {n}",
                 button: "Decidir no SCO", pending: "Enviando ao SCO", closed: "Fechada no SCO por {by} · Opção {option}",
-                replay: "Gravado numa instalação limpa do SCO", live: "Gravado no SCO agora", see: "Ver no SCO", hide: "Ocultar",
-                error: "O SCO não gravou: {reason}", rIssue: "Issue", rStatus: "Status", rBy: "Fechada por",
-                rNote: "Nota de resolução", rScen: "Cenários de ação", rScenVal: "2, gravados por {process}",
-                rReplay: "Reprodução de uma execução gravada. Instale com Docker para decidir ao vivo." },
+                replay: "Reprodução de uma execução gravada numa instalação limpa do SCO", live: "Gravado no SCO agora", before: "Já decidido no SCO antes desta visita",
+                error: "O SCO não gravou: {reason}", rIssue: "Issue", rNote: "Nota de resolução", rScen: "Cenários de ação", rScenVal: "2, gravados por {process}",
+                buttonReplay: "Mostrar a execução gravada no SCO", modeLive: "SCO ao vivo", modeReplay: "Reprodução · gravada numa instalação limpa do SCO",
+                assume: "Supõe que as {units} unidades de {sku} chegam com validade {date} na etiqueta, ainda não confirmada. Um lote só sai com mais de {rule} dias.",
+                opening: "O SCO está preparando a análise da issue", failed: "O SCO não está pronto: {reason}", mismatch: "O SCO guarda outra decisão: {note}", retry: "Tentar de novo" },
       shelf: { label: "Prateleira de gengibre, {n} lotes por validade. O lote {from} tem {fromDays} dias e para de sair. O lote {to} tem {toDays} dias e sai em seguida.",
                tip: "{id} · {units} unidades · {days}", days: "{n} d", expired: "vencido", expiredShort: "venc.", cliff: "{n} d" },
       ai: { listen: "Ouvir", pause: "Pausar", listenLabel: "Ouvir a segunda do Sam", note: "Nota da IA", ruleNote: "Nota",
-            checked: "{n} de {total} números conferidos no SCO", show: "Ver os números", hide: "Ocultar os números",
+            checked: "{n} de {total} números conferidos no SCO",
+            src: { option1: "pedidos, cenário 1 do SCO", option2: "pedidos, cenário 2 do SCO", week_plan: "no prazo da semana, RushProof", week_fefo: "no prazo da semana, FEFO", week_orders: "pedidos com prazo na semana", waiting: "pedidos anteriores esperam", gain: "pedidos a mais", truck_units: "unidades no caminhão", open_orders: "pedidos abertos", rule_days: "dias, regra de envio", lot_days: "dias restantes no lote", baskets: "cestas", supplier_on_time: "no prazo", supplier_delivered: "entregas", supplier_pct: "% no prazo", all_on_time: "no prazo, todos", all_delivered: "entregas, todos", all_pct: "% no prazo, todos", backup_pct: "% no prazo, reserva", humidity_pct: "% de umidade", humidity_minutes: "minutos" },
             model: "Escrito pela IA", rule: "Texto fixo", stores: "Mensagem para as lojas", call: "Roteiro da ligação",
             copy: "Copiar", copied: "Copiado", copyFailed: "Não copiou. Selecione o texto." }
     },
@@ -82,14 +86,16 @@
                 pack: "Preparar", keep: "Mantener", subPlan: "Plan RushProof · +{gain} pedidos hasta el {end}", subFefo: "FEFO · toda promesa anterior se mantiene", week: "Plazo hasta el {day}: {n} de {total}",
                 badge: "Recomendado si las fechas pueden moverse", wait: "Esperarían si prepara {n}",
                 button: "Decidir en SCO", pending: "Enviando a SCO", closed: "Cerrado en SCO por {by} · Opción {option}",
-                replay: "Grabado en una instalación limpia de SCO", live: "Guardado en SCO ahora", see: "Verlo en SCO", hide: "Ocultar",
-                error: "SCO no lo guardó: {reason}", rIssue: "Issue", rStatus: "Estado", rBy: "Cerrado por",
-                rNote: "Nota de resolución", rScen: "Escenarios de acción", rScenVal: "2, escritos por {process}",
-                rReplay: "Repetición de una ejecución grabada. Instale con Docker para decidir en vivo." },
+                replay: "Repetición de una ejecución grabada en una instalación limpia de SCO", live: "Guardado en SCO ahora", before: "Ya decidido en SCO antes de esta visita",
+                error: "SCO no lo guardó: {reason}", rIssue: "Issue", rNote: "Nota de resolución", rScen: "Escenarios de acción", rScenVal: "2, escritos por {process}",
+                buttonReplay: "Mostrar la ejecución grabada en SCO", modeLive: "SCO en vivo", modeReplay: "Repetición · grabada en una instalación limpia de SCO",
+                assume: "Supone que las {units} unidades de {sku} llegan con fecha {date} en la etiqueta, aún sin confirmar. Un lote sale solo con más de {rule} días.",
+                opening: "SCO está preparando el análisis del issue", failed: "SCO no está listo: {reason}", mismatch: "SCO guarda otra decisión: {note}", retry: "Reintentar" },
       shelf: { label: "Estante de jengibre, {n} lotes por vencimiento. El lote {from} tiene {fromDays} días y deja de salir. El lote {to} tiene {toDays} días y sale a continuación.",
                tip: "{id} · {units} unidades · {days}", days: "{n} d", expired: "vencido", expiredShort: "venc.", cliff: "{n} d" },
       ai: { listen: "Escuchar", pause: "Pausar", listenLabel: "Escuchar el lunes de Sam", note: "Nota de la IA", ruleNote: "Nota",
-            checked: "{n} de {total} números verificados en SCO", show: "Ver los números", hide: "Ocultar los números",
+            checked: "{n} de {total} números verificados en SCO",
+            src: { option1: "pedidos, escenario 1 de SCO", option2: "pedidos, escenario 2 de SCO", week_plan: "con plazo en la semana, RushProof", week_fefo: "con plazo en la semana, FEFO", week_orders: "pedidos con plazo en la semana", waiting: "pedidos anteriores esperan", gain: "pedidos más", truck_units: "unidades en el camión", open_orders: "pedidos abiertos", rule_days: "días, regla de envío", lot_days: "días restantes del lote", baskets: "cestas", supplier_on_time: "a tiempo", supplier_delivered: "entregas", supplier_pct: "% a tiempo", all_on_time: "a tiempo, todos", all_delivered: "entregas, todos", all_pct: "% a tiempo, todos", backup_pct: "% a tiempo, respaldo", humidity_pct: "% de humedad", humidity_minutes: "minutos" },
             model: "Escrito por la IA", rule: "Texto fijo", stores: "Mensaje para las tiendas", call: "Guion de la llamada",
             copy: "Copiar", copied: "Copiado", copyFailed: "No se copió. Seleccione el texto." }
     },
@@ -109,14 +115,17 @@
       decide: { verb: "决策", title: "库存不足：先发哪些订单？", group: "选择方案",
                 pack: "打包", keep: "保持", subPlan: "RushProof 方案 · 截至 {end} 多 {gain} 单", subFefo: "FEFO · 所有更早的承诺不变", week: "截至 {day} 到期：{n}/{total}",
                 badge: "如日期可调整则推荐", wait: "打包 {n} 单时需等待", button: "在 SCO 中决策", pending: "正在发送到 SCO",
-                closed: "{by} 已在 SCO 中关闭 · 选项 {option}", replay: "记录自一次全新的 SCO 安装", live: "刚刚已保存到 SCO",
-                see: "在 SCO 中查看", hide: "隐藏", error: "SCO 未记录：{reason}", rIssue: "问题单", rStatus: "状态",
-                rBy: "关闭人", rNote: "处理说明", rScen: "行动方案", rScenVal: "2 个，由 {process} 写入",
-                rReplay: "这是已记录运行的回放。使用 Docker 安装即可实时决策。" },
+                closed: "{by} 已在 SCO 中关闭 · 选项 {option}", replay: "回放一次全新 SCO 安装中记录的运行", live: "刚刚已保存到 SCO",
+                before: "本次访问前已在 SCO 中决定", error: "SCO 未记录：{reason}", rIssue: "问题单",
+                rNote: "处理说明", rScen: "行动方案", rScenVal: "2 个，由 {process} 写入",
+                buttonReplay: "显示 SCO 中记录的运行", modeLive: "实时 SCO", modeReplay: "回放 · 记录自一次全新的 SCO 安装",
+                assume: "假设 {units} 件 {sku} 到货时标签日期为 {date}，尚未确认。批次剩余天数须多于 {rule} 天才能发货。",
+                opening: "SCO 正在准备问题单分析", failed: "SCO 尚未就绪：{reason}", mismatch: "SCO 中是另一个决定：{note}", retry: "重试" },
       shelf: { label: "姜饼货架，按到期排列的 {n} 个批次。批次 {from} 剩 {fromDays} 天，停止发货。批次 {to} 剩 {toDays} 天，接着发货。",
                tip: "{id} · {units} 件 · {days}", days: "{n} 天", expired: "已过期", expiredShort: "过期", cliff: "{n} 天" },
       ai: { listen: "收听", pause: "暂停", listenLabel: "收听 Sam 的周一", note: "AI 说明", ruleNote: "说明",
-            checked: "{n}/{total} 个数字已与 SCO 核对", show: "查看数字", hide: "隐藏数字",
+            checked: "{n}/{total} 个数字已与 SCO 核对",
+            src: { option1: "单，SCO 方案 1", option2: "单，SCO 方案 2", week_plan: "本周到期，RushProof", week_fefo: "本周到期，FEFO", week_orders: "本周到期订单", waiting: "更早的订单需等待", gain: "单（多出）", truck_units: "件在途", open_orders: "未结订单", rule_days: "天，发货规则", lot_days: "天（批次剩余）", baskets: "篮", supplier_on_time: "次按时", supplier_delivered: "次交付", supplier_pct: "% 按时", all_on_time: "次按时（全部）", all_delivered: "次交付（全部）", all_pct: "% 按时（全部）", backup_pct: "% 按时（备选）", humidity_pct: "% 湿度", humidity_minutes: "分钟" },
             model: "AI 撰写", rule: "固定文本", stores: "给门店的消息", call: "通话脚本",
             copy: "复制", copied: "已复制", copyFailed: "复制失败，请手动选择文本。" }
     }
@@ -297,26 +306,14 @@
       if (ok) resolve(); else reject(new Error("copy refused"));
     });
   }
-  /* A ghost button that opens a ready text with a Copy button. */
-  function aiPanel(key, label, idBase) {
+  /* A ready text, shown open, with a Copy button: Sam reads it or copies it, nothing to unfold. */
+  function aiBlock(key, label, idBase) {
     var x = aiText(key);
     if (!x) return null;
-    var t = T().ai, pid = "rp-ai-" + idBase;
-    var toggle = h("button", { type: "button", class: "sm-ghost", "aria-expanded": "false", "aria-controls": pid }, [
-      h("span", { class: "sm-ghost__i", html: svg("spark", 1.8) }), label, h("span", { class: "sm-ghost__chev", html: svg("chevron", 2) })
-    ]);
+    var t = T().ai, hid = "rp-ai-" + idBase;
     var copied = h("span", { class: "sm-copy__l", text: t.copy });
-    var copy = h("button", { type: "button", class: "sm-copy" }, [h("span", { class: "sm-copy__i", html: svg("copy", 1.9) }), copied]);
+    var copy = h("button", { type: "button", class: "sm-copy", "aria-describedby": hid }, [h("span", { class: "sm-copy__i", html: svg("copy", 1.9) }), copied]);
     var msg = h("p", { class: "sm-sr", role: "status", "aria-live": "polite" });
-    var panel = h("div", { class: "sm-aipanel", id: pid, hidden: true }, [
-      h("p", { class: "sm-aipanel__text", text: x.text }),
-      h("div", { class: "sm-aipanel__foot" }, [h("span", { class: "sm-aipanel__src", text: x.source === "model" ? t.model : t.rule }), copy]), msg
-    ]);
-    toggle.addEventListener("click", function () {
-      var open = panel.hidden;
-      panel.hidden = !open;
-      toggle.setAttribute("aria-expanded", String(open));
-    });
     copy.addEventListener("click", function () {
       copyText(x.text).then(function () {
         copy.classList.add("is-copied");
@@ -325,32 +322,29 @@
         setTimeout(function () { copy.classList.remove("is-copied"); copied.textContent = t.copy; }, 1800);
       }).catch(function () { msg.textContent = t.copyFailed; copied.textContent = t.copyFailed; });
     });
-    return h("div", { class: "sm-aiwrap" }, [toggle, panel]);
+    return h("figure", { class: "sm-aiblock" }, [
+      h("figcaption", { class: "sm-aiblock__head" }, [
+        h("span", { class: "sm-ainote__i", html: svg(x.source === "model" ? "spark" : "check", 1.8) }),
+        h("span", { class: "sm-ainote__k", id: hid, text: label }),
+        h("span", { class: "sm-aiblock__src", text: x.source === "model" ? t.model : t.rule })
+      ]),
+      h("blockquote", { class: "sm-aiblock__text", text: x.text }), h("div", { class: "sm-aiblock__foot" }, [copy]), msg
+    ]);
   }
-  /* One sentence from the AI with a badge: how many of its numbers were checked against the SCO facts. */
+  /* The AI sentence for the decision, with what was checked shown inline: each quantity and what it is. */
   function aiNote() {
     var x = aiText("decide");
     if (!x) return null;
     var t = T().ai, n = x.checks.length;
-    var list = h("ul", { class: "sm-ainote__list", id: "rp-ai-nums", hidden: true }, x.checks.map(function (c) {
-      return h("li", null, [h("b", { text: num(c.value) }), h("span", { lang: "en", text: c.source })]);
-    }));
-    var more = h("button", { type: "button", class: "sm-link sm-link--small", "aria-expanded": "false", "aria-controls": "rp-ai-nums", text: t.show });
-    more.addEventListener("click", function () {
-      var open = list.hidden;
-      list.hidden = !open;
-      more.setAttribute("aria-expanded", String(open));
-      more.textContent = open ? t.hide : t.show;
+    var chips = x.checks.filter(function (k) { return k.key && k.key !== "date"; }).map(function (k) {
+      return h("li", { class: "sm-numchip", title: k.source }, [h("b", { text: num(k.value) }), (t.src && t.src[k.key]) || k.key]);
     });
     return h("div", { class: "sm-ainote" }, [
       h("p", { class: "sm-ainote__head" }, [h("span", { class: "sm-ainote__i", html: svg(x.source === "model" ? "spark" : "check", 1.8) }),
-        h("span", { class: "sm-ainote__k", text: x.source === "model" ? t.note : t.ruleNote })]),
+        h("span", { class: "sm-ainote__k", text: x.source === "model" ? t.note : t.ruleNote }),
+        h("span", { class: "sm-badge" }, [h("span", { class: "sm-badge__i", html: svg("check", 2.6) }), fill(t.checked, { n: num(n), total: num(n) })])]),
       h("p", { class: "sm-ainote__text", text: x.text }),
-      h("div", { class: "sm-ainote__foot" }, [
-        h("span", { class: "sm-badge" }, [h("span", { class: "sm-badge__i", html: svg("check", 2.6) }), fill(t.checked, { n: num(n), total: num(n) })]),
-        more
-      ]),
-      list
+      chips.length ? h("ul", { class: "sm-numchips", "aria-label": fill(t.checked, { n: num(n), total: num(n) }) }, chips) : null
     ]);
   }
 
@@ -439,7 +433,7 @@
     c.sec.style.setProperty("--rp-v", String(v));
     c.sec.style.setProperty("--rp-m", String(all));
     c.onIn.push(function () { countUp(big, d.on_time, num, 1100); });
-    var script = aiPanel("call", T().ai.call, "call");
+    var script = aiBlock("call", T().ai.call, "call");
     if (script) c.inner.insertBefore(script, c.inner.querySelector(".sm-btn"));
   }
   /* Supplier p-chart by committed day: band = normal range (3 sigma), dot = that day's on-time share. */
@@ -561,6 +555,21 @@
     c.onIn.push(function () { countUp(big, d.threshold_pct, function (n) { return n + "%"; }, 1100); });
   }
 
+  /* Expected SCO resolution note for an option, from the facts the server decided on (live) or the build (replay). */
+  function expectedNote(facts, option) {
+    var f = facts && (option === 1 ? facts.plan : facts.fefo);
+    return f ? "Option " + option + ": " + f.name + ". " + f.description : null;
+  }
+  /* What SCO holds for this issue, checked before anything is shown as a decision. */
+  function judgeIssue(issue, facts) {
+    if (!issue || issue.status !== "closed") return null;
+    var m = /^Option ([12]):/.exec(issue.resolutionNote || "");
+    var option = m ? Number(m[1]) : null;
+    var ok = !!option && /^IS50-SHORTAGE-[0-9a-f]{22}$/.test(issue.uid || "") && issue.resolutionUser === "Sam" &&
+      issue.resolutionNote === expectedNote(facts, option);
+    return ok ? { option: option, issue: issue } : { mismatch: true, issue: issue };
+  }
+
   function buildDecide() {
     var d = data.decide, t = T().decide;
     var c = shell("decide", 3, t.verb, t.title, "scale", "sm-card--hero");
@@ -570,6 +579,15 @@
         badge: t.badge, week: d.week && d.week.plan },
       { id: 2, verb: t.keep, value: fefo.orders, sub: t.subFefo, week: d.week && d.week.fefo }
     ];
+
+    /* Mode and assumption, read before choosing: replay or live SCO, the unconfirmed label date, the strict rule. */
+    var a = d.assumption;
+    var modeText = LIVE ? t.modeLive : t.modeReplay;
+    c.inner.appendChild(h("div", { class: "sm-context" }, [
+      h("span", { class: "sm-mode" + (LIVE ? " is-live" : ""), text: modeText }),
+      a ? h("p", { class: "sm-assume", text: fill(t.assume, { units: num(a.units), sku: a.sku, date: day(a.expires_on), rule: num(a.rule_days) }) }) : null
+    ]));
+
     var tiles = opts.map(function (o) {
       return h("button", { type: "button", class: "sm-tile", "aria-pressed": "false", "data-opt": o.id }, [
         h("span", { class: "sm-tile__radio", html: svg("check", 3.2) }), h("span", { class: "sm-tile__verb", text: o.verb }),
@@ -586,23 +604,28 @@
         return h("li", { class: "sm-pill" }, [h("span", { text: w.store }), h("span", { "aria-hidden": "true", text: "·" }), h("b", { text: day(w.ship_by) })]);
       }))
     ]));
-    var note = aiNote(), stores = aiPanel("notice", T().ai.stores, "stores");
-    if (note || stores) c.inner.appendChild(h("div", { class: "sm-airow" }, [note, stores]));
-    var btn = h("button", { type: "button", class: "sm-btn", text: t.button });
+    var note = aiNote();
+    if (note) c.inner.appendChild(note);
+
+    var gate = h("p", { class: "sm-gate", role: "status", hidden: true });
+    var retry = h("button", { type: "button", class: "sm-link sm-link--small", hidden: true, text: t.retry });
+    c.inner.appendChild(h("div", { class: "sm-gatewrap" }, [gate, retry]));
+    var btn = h("button", { type: "button", class: "sm-btn", text: LIVE ? t.button : t.buttonReplay });
     var err = h("p", { class: "sm-error", hidden: true });
     var action = h("div", { class: "sm-action", hidden: true }, [btn, err]);
     c.inner.appendChild(action);
 
+    /* Closed: the SCO record shown in full, compact, no extra click. */
     var closedTitle = h("p", { class: "sm-closed__title" }), closedMeta = h("p", { class: "sm-closed__meta" });
-    var see = h("button", { type: "button", class: "sm-link", "aria-expanded": "false", text: t.see });
-    var closed = h("div", { class: "sm-closed", hidden: true }, [
-      h("span", { class: "sm-check", html: svg("check", 2.6) }), h("div", { class: "sm-closed__body" }, [closedTitle, closedMeta]), see
+    var record = h("dl", { class: "sm-record" });
+    var closed = h("div", { class: "sm-closedwrap", hidden: true }, [
+      h("div", { class: "sm-closed" }, [h("span", { class: "sm-check", html: svg("check", 2.6) }), h("div", { class: "sm-closed__body" }, [closedTitle, closedMeta])]),
+      record
     ]);
-    var record = h("div", { class: "sm-record", hidden: true, id: "rp-sam-record" });
-    see.setAttribute("aria-controls", "rp-sam-record");
+    var after = h("div", { class: "sm-after" });
     var status = h("p", { class: "sm-sr", role: "status", "aria-live": "polite", "aria-atomic": "true" });
     c.sec.appendChild(closed);
-    c.sec.appendChild(record);
+    c.sec.appendChild(after);
     c.sec.appendChild(status);
     chip(c, "decide");
 
@@ -610,8 +633,9 @@
       selected = id;
       tiles.forEach(function (x) { x.setAttribute("aria-pressed", String(Number(x.getAttribute("data-opt")) === id)); });
       err.hidden = true;
-      action.hidden = false;
+      action.hidden = !canDecide();
     }
+    function canDecide() { return !LIVE || live.kind === "open"; }
     tiles.forEach(function (x) { x.addEventListener("click", function () { if (!pending) select(Number(x.getAttribute("data-opt"))); }); });
     function setPending(on) {
       pending = on;
@@ -621,27 +645,42 @@
       if (on) {
         btn.appendChild(h("span", { class: "sm-dots", "aria-hidden": "true" }, [h("i"), h("i"), h("i")]));
         btn.appendChild(h("span", { class: "sm-sr", text: t.pending }));
-      } else btn.textContent = t.button;
+      } else btn.textContent = LIVE ? t.button : t.buttonReplay;
     }
+    function showGate() {
+      if (!LIVE) return;
+      var k = live.kind;
+      gate.hidden = k === "open";
+      gate.className = "sm-gate" + (k === "opening" ? " is-wait" : " is-warn");
+      gate.replaceChildren();
+      if (k === "opening") { gate.appendChild(h("span", { class: "sm-dots", "aria-hidden": "true" }, [h("i"), h("i"), h("i")])); gate.appendChild(document.createTextNode(" " + t.opening)); }
+      else if (k === "failed") gate.textContent = fill(t.failed, { reason: live.reason || "unknown" });
+      else if (k === "mismatch") gate.textContent = fill(t.mismatch, { note: (live.issue && live.issue.resolutionNote) || "?" });
+      retry.hidden = k !== "failed";
+      if (!canDecide()) action.hidden = true;
+      else if (selected != null) action.hidden = false;
+    }
+    retry.addEventListener("click", function () { retry.hidden = true; syncLive().then(function () { showGate(); }); });
     function showClosed(r, instant) {
       var o = opts.filter(function (x) { return x.id === r.option; })[0];
       closedTitle.textContent = fill(t.closed, { by: r.issue.resolutionUser, option: r.option });
-      closedMeta.textContent = o.verb + " " + num(o.value) + " · " + (r.live ? t.live : t.replay);
-      record.replaceChildren(h("dl", null, [
+      closedMeta.textContent = o.verb + " " + num(o.value) + " · " + (r.when === "now" ? t.live : r.when === "before" ? t.before : t.replay);
+      record.replaceChildren(
         h("dt", { text: t.rIssue }), h("dd", null, [h("code", { text: r.issue.uid })]),
-        h("dt", { text: t.rStatus }), h("dd", { text: r.issue.status }),
-        h("dt", { text: t.rBy }), h("dd", { text: r.issue.resolutionUser }),
-        h("dt", { text: t.rNote }), h("dd", { text: r.issue.resolutionNote }),
+        h("dt", { text: t.rNote }), h("dd", { lang: "en", text: r.issue.resolutionNote }),
         h("dt", { text: t.rScen }), h("dd", { text: fill(t.rScenVal, { process: r.issue.processName }) })
-      ]));
-      if (!r.live) record.appendChild(h("p", { class: "sm-record__note", text: t.rReplay }));
+      );
+      after.replaceChildren();
+      if (r.option === 1) { var msg = aiBlock("notice", T().ai.stores, "stores"); if (msg) after.appendChild(msg); }
       closed.hidden = false;
       collapseBody(c, instant);
     }
     if (state.decided) showClosed(state.decided, true);
+    else showGate();
+    c.refresh = function () { if (!state.decided) showGate(); };
 
     btn.addEventListener("click", function () {
-      if (pending || selected == null) return;
+      if (pending || selected == null || !canDecide()) return;
       var option = selected;
       err.hidden = true;
       setPending(true);
@@ -653,8 +692,7 @@
         showClosed(r);
         status.textContent = closedTitle.textContent;
         update(true);
-        see.focus({ preventScroll: true });
-        emit("rushproof:sam-decided", { option: r.option, live: r.live, issue: r.issue.uid });
+        emit("rushproof:sam-decided", { option: r.option, live: LIVE, issue: r.issue.uid });
       }).catch(function (e) {
         setPending(false);
         err.textContent = fill(t.error, { reason: (e && e.message) || "unknown" });
@@ -663,15 +701,10 @@
         btn.focus({ preventScroll: true });
       });
     });
-    see.addEventListener("click", function () {
-      var open = record.hidden;
-      record.hidden = !open;
-      see.setAttribute("aria-expanded", String(open));
-      see.textContent = open ? t.hide : t.see;
-    });
   }
 
-  /* Live: the local RushProof server records the choice in SCO. Replay: the run recorded on a clean SCO install. */
+  /* Live: the local RushProof server records the choice in SCO, and the page shows it only after checking what SCO
+     kept (closed, by Sam, this option's exact note). Replay: the run recorded on a clean SCO install. */
   function decide(option) {
     if (LIVE) {
       return fetch("/api/sam/shortage/decide", { method: "POST", headers: { "Content-Type": "application/json" },
@@ -679,7 +712,9 @@
         .then(function (res) {
           return res.json().catch(function () { return {}; }).then(function (body) {
             if (!res.ok || body.status !== "ok") throw new Error(body.reason || ("HTTP " + res.status));
-            return { option: option, live: true, issue: body.issue };
+            var j = judgeIssue(body.issue, body.facts);
+            if (!j || j.mismatch || j.option !== option) throw new Error("SCO kept " + ((body.issue && body.issue.resolutionNote) || "no decision"));
+            return { option: option, when: "now", issue: body.issue };
           });
         });
     }
@@ -687,23 +722,38 @@
     return new Promise(function (resolve, reject) {
       setTimeout(function () {
         if (!rec) reject(new Error("no recorded run for option " + option));
-        else resolve({ option: option, live: false, issue: rec.issue });
+        else resolve({ option: option, when: "replay", issue: rec.issue });
       }, reduced ? 0 : 900);
     });
   }
 
-  /* Live mode: start from what SCO holds now (a reload after deciding shows the closed issue). */
+  /* Live mode: read what SCO holds before offering a decision. opening (202): wait and read again; failed (503):
+     say why, offer a retry; closed by Sam with this issue's note: show it; anything else closed: warn, no decision. */
+  var live = { kind: "unknown" }, livePoll = null;
   function syncLive() {
     return fetch("/api/sam/shortage", { cache: "no-store" })
       .then(function (res) { return res.json().catch(function () { return {}; }).then(function (b) { return [res.status, b]; }); })
       .then(function (pair) {
-        var code = pair[0], body = pair[1], issue = body && body.issue;
-        if (code === 200 && issue && issue.status === "closed") {
-          var m = /^Option (\d):/.exec(issue.resolutionNote || "");
-          if (m) { state.decided = { option: Number(m[1]), live: true, issue: issue }; state.decide = true; }
+        var code = pair[0], body = pair[1] || {};
+        if (code === 202) live = { kind: "opening" };
+        else if (code !== 200 || body.status !== "ok") live = { kind: "failed", reason: body.reason || body.status || ("HTTP " + code) };
+        else {
+          var j = judgeIssue(body.issue, body.facts);
+          if (!j) live = { kind: body.issue && body.issue.status === "open" ? "open" : "failed", reason: "issue " + (body.issue && body.issue.status) };
+          else if (j.mismatch) live = { kind: "mismatch", issue: body.issue };
+          else { live = { kind: "closed" }; state.decided = { option: j.option, when: "before", issue: j.issue }; state.decide = true; }
         }
       })
-      .catch(function () { /* the decision call reports SCO problems with their reason */ });
+      .catch(function (e) { live = { kind: "failed", reason: (e && e.message) || "network" }; })
+      .then(function () {
+        clearTimeout(livePoll);
+        if (live.kind === "opening") livePoll = setTimeout(function () {
+          syncLive().then(function () {
+            if (state.decided && cards.decide) { render(); return; }
+            if (cards.decide && cards.decide.refresh) cards.decide.refresh();
+          });
+        }, 5000);
+      });
   }
 
   /* ---------- mount, re-render on language change ---------- */

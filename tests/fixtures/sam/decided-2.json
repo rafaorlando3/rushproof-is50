@@ -1,0 +1,101 @@
+{
+  "analysis": {
+    "recommendation": "Pack 131 if the 3 earlier dates can move. Else keep FEFO.",
+    "status": "completed"
+  },
+  "facts": {
+    "as_of": "2026-12-11",
+    "cause": "Current stock cannot complete all 389 open orders by Jan 25. The two plans differ in which orders ship first.",
+    "fefo": {
+      "added": 0,
+      "baskets": 251,
+      "days": 0,
+      "description": "Every earlier promise holds. 5 fewer orders by Jan 25. Due by Dec 20: 72 vs 71.",
+      "name": "Keep FEFO: 126 orders",
+      "orders": 126,
+      "removed": 3,
+      "revenue": 12487.49
+    },
+    "format": "rushproof_shortage_issue_v1",
+    "horizon": {
+      "end": "2027-01-25",
+      "start": "2026-12-11"
+    },
+    "open_orders": 389,
+    "plan": {
+      "added": 8,
+      "baskets": 261,
+      "days": 0,
+      "description": "+5 orders by Jan 25. Due by Dec 20: 71 vs 72. Waiting: Evergreen Grocers Dec 17, Snowcap Outfitters Dec 18, Main Street Market Dec 19. Check PART001 label (Jan 13).",
+      "name": "Pack 131 orders (RushProof)",
+      "orders": 131,
+      "removed": 0,
+      "revenue": 12972.39
+    },
+    "recommendation": "Pack 131 orders if the 3 earlier dates can move: +5 by Jan 25, 1 fewer due by Dec 20. If any is firm, keep FEFO.",
+    "sources": {
+      "counted_lines": 787,
+      "packet_sha256": "0ac537961a8732176603d207bd43d01bba42c704e9f34bf6cc5cbc343c830e90",
+      "paired_receipt_sha256": "593bb7708a8d5b6491ae9be5c02e9a60098df38474b307f17c3be7ad290da514",
+      "products_csv_sha256": "f94d761d56e7a3d0efee4edc5bdb36565413592c5e1f941d370077978b98de52",
+      "sales_order_lines_csv_sha256": "3f3366b587f2eb19a53517fe208662f3e0b62023d812f618ec6ce438ece23496",
+      "units_format": "rushproof_paired_units_v1"
+    },
+    "waiting": [
+      {
+        "baskets": 3,
+        "order_id": "5dd8951b-60b0-4d25-847c-741a3a5fadbe",
+        "ship_by": "2026-12-17",
+        "store": "Evergreen Grocers"
+      },
+      {
+        "baskets": 3,
+        "order_id": "b6e91426-7a31-403d-a68d-487e4df18dd3",
+        "ship_by": "2026-12-18",
+        "store": "Snowcap Outfitters"
+      },
+      {
+        "baskets": 3,
+        "order_id": "f43b0052-bf32-4527-8fd3-e762343e0610",
+        "ship_by": "2026-12-19",
+        "store": "Main Street Market"
+      }
+    ],
+    "week": {
+      "end": "2026-12-20",
+      "fefo": 72,
+      "orders": 77,
+      "plan": 71,
+      "start": "2026-12-14"
+    }
+  },
+  "format": "rushproof_shortage_receipt_v1",
+  "issue": {
+    "closeTime": "",
+    "processName": "RushProof.BP.ShortageAnalysis",
+    "resolutionNote": "Option 2: Keep FEFO: 126 orders. Every earlier promise holds. 5 fewer orders by Jan 25. Due by Dec 20: 72 vs 71.",
+    "resolutionType": "manual",
+    "resolutionUser": "Sam",
+    "status": "closed",
+    "uid": "IS50-SHORTAGE-36ac7ee812655138c0472e"
+  },
+  "option": 2,
+  "reserved": false,
+  "scenarios": [
+    {
+      "name": "Pack 131 orders (RushProof)",
+      "option": "1",
+      "recommended": 1,
+      "revenue": 12972.39
+    },
+    {
+      "name": "Keep FEFO: 126 orders",
+      "option": "2",
+      "recommended": 0,
+      "revenue": 12487.49
+    }
+  ],
+  "sco_warnings": [],
+  "shipped": false,
+  "step": "decided"
+}

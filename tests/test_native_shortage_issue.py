@@ -105,6 +105,58 @@ class PureTests(unittest.TestCase):
                     code, body = nsi.api_decide(raw)
                     self.assertEqual((code, body["status"]), (400, "invalid_decision"))
 
+    def test_api_decide_refuses_values_that_only_look_like_1_or_2(self):
+        """Sol 17/12 15h24: true, 1.0 and 2.0 reached the decision. Only the JSON integers 1 and 2 may."""
+        decided = []
+        with mock.patch.object(nsi, "decide", side_effect=lambda o: decided.append(o) or {}):
+            for raw in (b'{"option": true}', b'{"option": 1.0}', b'{"option": 2.0}', b'{"option": "1"}',
+                        b'{"option": null}', b'{"option": 7}', b'{"option": false}'):
+                with self.subTest(raw=raw):
+                    self.assertEqual(nsi.api_decide(raw)[0], 400)
+            self.assertEqual(decided, [])
+            self.assertEqual([nsi.api_decide(b'{"option": 1}')[0], nsi.api_decide(b'{"option": 2}')[0]], [200, 200])
+        self.assertEqual(decided, [1, 2])
+        for bad in (True, 1.0, 2.0, "1"):
+            with self.subTest(bad=bad), self.assertRaisesRegex(nsi.ShortageRefused, "option must be"):
+                nsi.decide(bad)
+
+    def test_transient_user_never_touches_an_existing_account(self):
+        """Sol 17/12 15h24: the old code deleted an existing Sam or RushProofPlanner before creating its own."""
+        for name in ("Sam", "RushProofPlanner"):
+            scripts = []
+            with mock.patch.object(nsi, "iris", side_effect=lambda src, *a, **k: scripts.append(src)):
+                with nsi.sco_user(name, "test") as (login, secret):
+                    self.assertRegex(login, "^" + name + "[0-9a-f]{8}$")
+                    self.assertNotEqual(login, name)
+            create, cleanup = scripts
+            self.assertNotIn(f'"{name}"', create + cleanup, "the plain account name is never addressed")
+            self.assertLess(create.index(f'Exists("{login}")'), create.index("halt"))
+            self.assertNotIn("Delete", create, "creation never deletes")
+            self.assertIn(f'u.FullName="RushProof transient: test"', cleanup, "cleanup removes only its own account")
+
+    def test_two_concurrent_users_get_different_logins_and_cleanup_runs_on_failure(self):
+        scripts = []
+        with mock.patch.object(nsi, "iris", side_effect=lambda src, *a, **k: scripts.append(src)):
+            with nsi.sco_user("Sam", "a") as (one, _), nsi.sco_user("Sam", "b") as (two, _):
+                self.assertNotEqual(one, two)
+            with self.assertRaises(RuntimeError):
+                with nsi.sco_user("Sam", "c"):
+                    raise RuntimeError("step failed")
+        self.assertEqual(sum("IS50_SHORTAGE_USER_REMOVED" in x for x in scripts), 3)
+
+    def test_repeated_open_on_a_decided_issue_keeps_the_opened_receipt(self):
+        facts = sample_facts()
+        closed = {k: None for k in nsi.ISSUE_KEYS} | {"uid": "u", "status": "closed", "resolutionUser": "Sam"}
+        scen = [["1", facts["plan"]["name"], 1, facts["plan"]["revenue"]], ["2", facts["fefo"]["name"], 0, facts["fefo"]["revenue"]]]
+        steps = []
+        with mock.patch.object(nsi, "shortage_facts", return_value=facts), mock.patch.object(nsi, "load_inputs", return_value=(1, 2, 3)), \
+                mock.patch.object(nsi, "install"), mock.patch.object(nsi, "read_issue", return_value=closed), \
+                mock.patch.object(nsi, "read_analysis", return_value=((None, "completed", "", "r"), scen)), \
+                mock.patch.object(nsi, "sco_user", side_effect=AssertionError("no account for a decided issue")), \
+                mock.patch.object(nsi, "_receipt", side_effect=lambda step, *a, **k: steps.append(step) or {}):
+            nsi.open_issue()
+        self.assertEqual(steps, ["status"])
+
     def test_api_decide_reports_sco_refusal(self):
         with mock.patch.object(nsi, "decide", side_effect=nsi.ShortageRefused("SCO did not close the issue (HTTP 500)")):
             code, body = nsi.api_decide(b'{"option": 1}')
@@ -121,6 +173,47 @@ class PureTests(unittest.TestCase):
             code, body = nsi.api_status()
         self.assertEqual((code, body["status"]), (503, "shortage_open_failed"))
         self.assertIn("boom", body["reason"])
+
+    def test_status_waits_for_a_completed_analysis_before_offering_the_decision(self):
+        facts = sample_facts()
+        issue = {k: None for k in nsi.ISSUE_KEYS} | {"uid": "u", "status": "open"}
+        scen = [{"option": "1"}, {"option": "2"}]
+        for state, code in (("running custom bp", 202), ("completed", 200)):
+            receipt = {"issue": issue, "scenarios": scen, "facts": facts, "analysis": {"status": state}}
+            with self.subTest(state=state), mock.patch.object(nsi, "status", return_value=receipt):
+                self.assertEqual(nsi.api_status()[0], code)
+
+    def test_decide_refuses_while_sco_runs_the_analysis(self):
+        facts = sample_facts()
+        issue = {k: None for k in nsi.ISSUE_KEYS} | {"uid": "u", "status": "open"}
+        scen = [["1", facts["plan"]["name"], 1, facts["plan"]["revenue"]], ["2", facts["fefo"]["name"], 0, facts["fefo"]["revenue"]]]
+        with mock.patch.object(nsi, "shortage_facts", return_value=facts), mock.patch.object(nsi, "load_inputs", return_value=(1, 2, 3)), \
+                mock.patch.object(nsi, "read_issue", return_value=issue), \
+                mock.patch.object(nsi, "read_analysis", return_value=((None, "running custom bp", "", "r"), scen)), \
+                mock.patch.object(nsi, "sco_user", side_effect=AssertionError("no account while running")):
+            with self.assertRaisesRegex(nsi.ShortageRefused, "still running the analysis"):
+                nsi.decide(1)
+
+    def test_sco_500_on_an_open_issue_is_retried_then_closes(self):
+        """Clean install 17/12 19h27: deciding right after opening got 500 with the issue left open; 20 s later it worked."""
+        facts = sample_facts()
+        comment = f"Option 1: {facts['plan']['name']}. {facts['plan']['description']}"
+        base = {k: None for k in nsi.ISSUE_KEYS} | {"uid": "u", "resolutionUser": ""}
+        reads = iter([base | {"status": "open"}, base | {"status": "open"},
+                      base | {"status": "closed", "resolutionNote": comment, "resolutionUser": "Sam"}])
+        answers = iter([500, 200])
+        scen = [["1", facts["plan"]["name"], 1, facts["plan"]["revenue"]], ["2", facts["fefo"]["name"], 0, facts["fefo"]["revenue"]]]
+        from contextlib import nullcontext
+        slept = []
+        with mock.patch.object(nsi, "shortage_facts", return_value=facts), mock.patch.object(nsi, "load_inputs", return_value=(1, 2, 3)), \
+                mock.patch.object(nsi, "read_issue", side_effect=lambda uid: next(reads)), \
+                mock.patch.object(nsi, "read_analysis", return_value=((None, "completed", "", "r"), scen)), \
+                mock.patch.object(nsi, "sco_user", return_value=nullcontext(("Sam1234abcd", "x"))), \
+                mock.patch.object(nsi, "post", side_effect=lambda c, path, b, method="POST": (next(answers) if "closeissue" in path else 200, {})), \
+                mock.patch.object(nsi, "_receipt", side_effect=lambda *a, **k: k):
+            receipt = nsi.decide(1, sleep=slept.append)
+        self.assertEqual(slept, [nsi.CLOSE_RETRY_SECONDS])
+        self.assertIn("attempt 1", receipt["warnings"][0])
 
     def _decide_with(self, close_status, kept_note):
         facts = sample_facts()

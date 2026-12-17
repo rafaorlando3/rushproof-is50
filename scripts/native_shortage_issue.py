@@ -27,6 +27,7 @@ from datetime import date, timedelta
 from hashlib import sha256
 import json
 from pathlib import Path
+import re
 import secrets
 import subprocess
 import sys
@@ -48,6 +49,8 @@ PREFIX = "IS50-SHORTAGE-"
 BASE = "http://127.0.0.1:52773/api/SC"
 CLASSES = ("RushProof.ShortageDecision.cls", "RushProof.BP.ShortageAnalysis.cls")
 ANALYSIS_TIMEOUT = 150
+CLOSE_ATTEMPTS = 8          # closeissue tries while SCO still answers 500 on an open issue
+CLOSE_RETRY_SECONDS = 6
 SAM = "Sam"
 ISSUE_KEYS = ("uid", "status", "resolutionType", "resolutionUser", "resolutionNote", "closeTime", "processName")
 
@@ -229,19 +232,29 @@ write "IS50_SHORTAGE_INSTALLED",!''', "IS50_SHORTAGE_INSTALLED")
 ROLES = "SC_SC_API_CRUD,SC_SC_API_Analytics"
 
 
+def transient_login(name):
+    """A login name no one else uses: the role name plus 8 random hex digits (Sam3fa2c1d0)."""
+    return f"{name}{secrets.token_hex(4)}"
+
+
 @contextmanager
 def sco_user(name, purpose):
-    """A transient SCO API user with SCO's own API roles. Removed afterwards even when the step fails."""
+    """A transient SCO API user with SCO's own API roles, under a fresh unique login. Removed afterwards even when the
+    step fails. Never touches an existing account: if the login exists, creation stops (no delete, no overwrite),
+    and cleanup removes only the account this call created (same login and the RushProof marker it was given)."""
+    login = transient_login(name)
+    _need(re.fullmatch(r"[A-Za-z]{2,24}[0-9a-f]{8}", login), f"unexpected transient login {login!r}")
     secret = "Q!1" + secrets.token_hex(24)
+    marker = f"RushProof transient: {purpose}"
     iris(f'''
-if ##class(Security.Users).Exists("{name}") set sc=##class(Security.Users).Delete("{name}")
-set sc=##class(Security.Users).Create("{name}","{ROLES}","{secret}","{purpose}","SC","","",0,1) if $system.Status.IsError(sc) write "ERROR ",$system.Status.GetErrorText(sc),! halt
+if ##class(Security.Users).Exists("{login}") write "ERROR login already exists",! halt
+set sc=##class(Security.Users).Create("{login}","{ROLES}","{secret}","{marker}","SC","","",0,1) if $system.Status.IsError(sc) write "ERROR ",$system.Status.GetErrorText(sc),! halt
 write "IS50_SHORTAGE_USER_READY",!''', "IS50_SHORTAGE_USER_READY", "%SYS")
     try:
-        yield name, secret
+        yield login, secret
     finally:
         iris(f'''
-if ##class(Security.Users).Exists("{name}") set sc=##class(Security.Users).Delete("{name}")
+if ##class(Security.Users).Exists("{login}",.u) if u.FullName="{marker}" set sc=##class(Security.Users).Delete("{login}")
 write "IS50_SHORTAGE_USER_REMOVED",!''', "IS50_SHORTAGE_USER_REMOVED", "%SYS")
 
 
@@ -296,6 +309,12 @@ def open_issue(clock=time.monotonic, sleep=time.sleep):
     uid = body["uid"]
     install()
     existing = read_issue(uid)
+    if existing is not None and existing["status"] == "closed":
+        # Repeated open (every container start): the issue is already decided. Report it without rewriting the
+        # opened receipt, which keeps the state SCO had when the issue was opened.
+        analysis, scenarios = read_analysis(uid)
+        check_scenarios(facts, scenarios)
+        return _receipt("status", facts, existing, analysis, scenarios)
     with sco_user("RushProofPlanner", "RushProof shortage issue") as writer:
         if existing is None:
             status, answer = post(writer, "/scdata/v1/issues", body)
@@ -309,36 +328,53 @@ def open_issue(clock=time.monotonic, sleep=time.sleep):
         analysis, scenarios = read_analysis(uid)
         state = (analysis[1] or "").lower() if analysis else ""
         _need(state not in ("failed", "error"), f"SCO analysis failed: {analysis and analysis[2]}")
-        if len(scenarios) == 2:
+        # Scenarios are saved while SCO still reports "running custom bp"; closing the issue in that window
+        # answers 500 and leaves it open (sco-bug-reports #100). The issue is ready only once SCO says completed.
+        if len(scenarios) == 2 and state == "completed":
             break
-        _need(clock() < deadline, f"SCO analysis not saved within {ANALYSIS_TIMEOUT} s (state {state or 'none'})")
+        _need(clock() < deadline, f"SCO analysis not completed within {ANALYSIS_TIMEOUT} s (state {state or 'none'}, "
+                                  f"{len(scenarios)} scenarios)")
         sleep(3)
     check_scenarios(facts, scenarios)
     return _receipt("opened", facts, read_issue(uid), analysis, scenarios)
 
 
-def decide(option):
-    _need(option in (1, 2), "option must be 1 (RushProof plan) or 2 (FEFO)")
+def valid_option(option):
+    """1 or 2 as a JSON integer. true, 1.0, "1" and 2.0 are refused: they compare equal to 1 or 2 in Python."""
+    return type(option) is int and option in (1, 2)
+
+
+def decide(option, sleep=time.sleep):
+    _need(valid_option(option), "option must be 1 (RushProof plan) or 2 (FEFO)")
     facts = shortage_facts(*load_inputs())
     uid = facts_uid(facts)
     issue = read_issue(uid)
     _need(issue is not None, "open the issue first (python3 -m scripts.native_shortage_issue open)")
     analysis, scenarios = read_analysis(uid)
     check_scenarios(facts, scenarios)
+    _need(issue["status"] == "closed" or (analysis and (analysis[1] or "").lower() == "completed"),
+          f"SCO is still running the analysis ({analysis and analysis[1]}); decide when it is completed")
     chosen = facts["plan"] if option == 1 else facts["fefo"]
     warnings = []
     if issue["status"] != "closed" or not issue["resolutionUser"]:
         comment = f"Option {option}: {chosen['name']}. {chosen['description']}"
         with sco_user(SAM, "Warehouse manager decision") as sam:
             if issue["status"] != "closed":
-                status, answer = post(sam, f"/scbi/v1/closeissue/{uid}", {"comment": comment})
-                if status not in (200, 201, 204):
-                    # SCO 1.7.3 can answer 500 (<UNDEFINED> statusCode in CloseIssue) after closing the issue.
-                    # Trust only what SCO kept: accept when the issue is closed with this exact note, else stop.
+                for attempt in range(1, CLOSE_ATTEMPTS + 1):
+                    status, answer = post(sam, f"/scbi/v1/closeissue/{uid}", {"comment": comment})
+                    if status in (200, 201, 204):
+                        break
+                    # SCO 1.7.3 answers 500 (<UNDEFINED> statusCode in CloseIssue, sco-bug-reports #100). Sometimes it
+                    # closed the issue anyway; right after the analysis it often did not. Trust only what SCO kept:
+                    # closed with this exact note is accepted; still open is retried; anything else stops.
                     after = read_issue(uid)
-                    _need(after and after["status"] == "closed" and after["resolutionNote"] == comment,
-                          f"SCO did not close the issue (HTTP {status}): {str(answer)[:300]}")
-                    warnings.append(f"closeissue answered HTTP {status} but SCO kept the issue closed: {str(answer)[:200]}")
+                    if after and after["status"] == "closed" and after["resolutionNote"] == comment:
+                        warnings.append(f"closeissue answered HTTP {status} but SCO kept the issue closed: {str(answer)[:200]}")
+                        break
+                    _need(after and after["status"] == "open" and status == 500 and attempt < CLOSE_ATTEMPTS,
+                          f"SCO did not close the issue (HTTP {status}, attempt {attempt}): {str(answer)[:300]}")
+                    warnings.append(f"closeissue attempt {attempt} answered HTTP {status}, issue still open; retried")
+                    sleep(CLOSE_RETRY_SECONDS)
             # SCO 1.7.3 closeissue leaves resolutionUser empty: Sam's own session records his name on the issue.
             status, answer = post(sam, f"/scdata/v1/issues/{uid}", {"resolutionUser": SAM}, method="PATCH")
             _need(status in (200, 201, 204), f"SCO did not record Sam on the issue (HTTP {status}): {str(answer)[:300]}")
@@ -389,7 +425,8 @@ def api_status():
         receipt = status()
     except (ShortageRefused, OSError, ValueError, KeyError, RuntimeError) as error:
         return 503, {"status": "shortage_unavailable", "reason": str(error)[:400]}
-    if receipt["issue"] is None or len(receipt["scenarios"]) != 2:
+    ready = ((receipt.get("analysis") or {}).get("status") or "").lower() == "completed"
+    if receipt["issue"] is None or len(receipt["scenarios"]) != 2 or (receipt["issue"]["status"] == "open" and not ready):
         if OPEN_ERROR.is_file():
             return 503, {"status": "shortage_open_failed", "reason": OPEN_ERROR.read_text(encoding="utf-8")[:400]}
         return 202, {"status": "shortage_opening", "facts": receipt["facts"]}
@@ -401,7 +438,7 @@ def api_decide(raw):
     try:
         body = json.loads(raw)
         option = body["option"] if isinstance(body, dict) and set(body) == {"option"} else None
-        _need(option in (1, 2), "send {\"option\": 1} or {\"option\": 2}")
+        _need(valid_option(option), "send {\"option\": 1} or {\"option\": 2}")
     except (ValueError, ShortageRefused) as error:
         return 400, {"status": "invalid_decision", "reason": str(error)[:200]}
     try:
