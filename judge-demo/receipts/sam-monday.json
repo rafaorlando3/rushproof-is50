@@ -1,0 +1,85 @@
+{
+  "as_of": "2026-12-11",
+  "call": {
+    "all_delivered": 1667,
+    "all_on_time": 994,
+    "delivered": 267,
+    "on_time": 153,
+    "supplier": "Prairie Crunch Snacks",
+    "truck": {
+      "eta": "2026-12-11",
+      "sku": "PART001",
+      "units": 117
+    }
+  },
+  "check": {
+    "scope": "regional_outdoor",
+    "stock_action": "none",
+    "threshold_pct": 80,
+    "window_minutes": 60
+  },
+  "dashboard": {
+    "open_alerts": 1
+  },
+  "decide": {
+    "expiry_assumed": true,
+    "issue": "IS50-SHORTAGE-5c14d8c0675a2ffabe682c",
+    "open_orders": 389,
+    "options": [
+      {
+        "gain": 5,
+        "name": "Pack 131 orders (RushProof)",
+        "option": 1,
+        "orders": 131,
+        "recommended": true
+      },
+      {
+        "name": "Keep FEFO: 126 orders",
+        "option": 2,
+        "orders": 126,
+        "recommended": false
+      }
+    ],
+    "question": "Pack 131 or 126 orders?",
+    "recorded": {
+      "by": "Sam",
+      "note": "Option 1: Pack 131 orders (RushProof). +5 orders this week. 3 earlier orders wait: Evergreen Grocers Dec 17, Snowcap Outfitters Dec 18, Main Street Market Dec 19. Check the PART001 label (Jan 13) at receipt.",
+      "option": 1,
+      "status": "closed"
+    },
+    "waiting": [
+      {
+        "baskets": 3,
+        "ship_by": "2026-12-17",
+        "store": "Evergreen Grocers"
+      },
+      {
+        "baskets": 3,
+        "ship_by": "2026-12-18",
+        "store": "Snowcap Outfitters"
+      },
+      {
+        "baskets": 3,
+        "ship_by": "2026-12-19",
+        "store": "Main Street Market"
+      }
+    ]
+  },
+  "format": "rushproof_sam_monday_v1",
+  "live": false,
+  "pack": {
+    "day": "2026-12-14",
+    "from": {
+      "days_left": 21,
+      "id": "7c6c1fec"
+    },
+    "part": "PART004",
+    "rule_days": 21,
+    "to": {
+      "days_left": 31,
+      "id": "258f96f8"
+    }
+  },
+  "snapshot_sha256": "c8b3f84a8cdf0557f59820021637b744f62cf765127c6f146865b2700dacc734",
+  "warehouse": "LOC-WARE-001"
+}

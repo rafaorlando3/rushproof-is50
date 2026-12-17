@@ -1,65 +1,29 @@
-# RushProof · What can Sam ship?
+# RushProof · Sam's Monday in SCO
 
-**Sam’s Monday in SCO** · Suppliers delivered 994 of 1,667 shipments on time. Switch PART004 lots on Dec 14. Check indoor humidity after the outdoor alert. The dashboard shows one open alert.
+Sam runs CrunchCo's gift-basket warehouse. On a December Monday he has five minutes at the morning huddle, a phone in his hand, and no time to read. RushProof gives him four things to do and one decision to make, and each one lives in InterSystems Supply Chain Orchestrator (SCO).
 
-[Open the saved SCO run without signing in](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=b0b6a5e30106#native-proof). The four checks open automatically. Scroll to **Three promises left out** for the shortfall by date. Choose **Inspect orders** to audit the plan.
+**[Try it, no login](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=b0b6a5e30106#sams-monday)** · [Video](https://youtu.be/sN6hGfBTZEA) · [Install with Docker](#start-rushproof)
 
-[Compare orders when stock runs short](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=b0b6a5e30106#paired-plan) · [Paired plan · 66 s](https://youtu.be/5Daqf0q-K04) · [Install with Docker](#start-rushproof)
+| Sam asks | RushProof answers | In SCO |
+| --- | --- | --- |
+| Who do I call first? | **Prairie Crunch Snacks.** 153 of 267 deliveries on time, and their 117 candy canes decide this week. Ask for the label date. | Business KPI on a supplier cube |
+| Which lot do I pack? | **Switch gingerbread to lot 258f96f8 on Dec 14.** Lots with 21 days left or less never ship. | REST API on SCO inventory |
+| Will damp air hurt the cookies? | **Read the indoor sensor.** Outdoor humidity held at 80% or more for an hour. | Issue from a weather feed |
+| How is the warehouse doing? | **One screen:** 994 of 1,667 deliveries on time, one open weather alert. | IRIS BI dashboard |
+| Stock is short. What ships? | **Pack 131 orders instead of 126.** Three earlier orders wait: Evergreen Grocers (Dec 17), Snowcap Outfitters (Dec 18), Main Street Market (Dec 19). Sam picks one option and SCO closes the issue in his name. | Issue analysis with two action scenarios |
 
-**Would you switch plans if three early orders had to wait?** With the same stock and shipment, Strict (>21 days) fills **131 orders vs 126 FEFO** out of 389. Five more orders, but **three FEFO promises due Dec 17–19 drop out**. PART001 expiry on Jan 13, 2027 is assumed and unconfirmed. Keep FEFO and replan if those dates are firm. The paired plan keeps 123 of 126 FEFO orders. The 123 include all 96 orders protected in this simulation. Eight other orders enter. Check the label on arrival.
+**What is technically interesting**
 
-**Inclusive (≥21 days)** · 144 orders each. RushProof leaves five more component units at risk than FEFO under this rule.
+- The short-stock choice is a real SCO issue. A custom issue-analysis process writes two action scenarios, and Sam's choice closes the issue with his name and the option he picked.
+- Every number above is recounted from the SCO snapshot and the official CSVs by an independent check. If anything differs, RushProof stops and says why.
+- One-click install: a setup page shows each step and its real state, and the issue opens by itself when setup finishes.
 
-**Sam’s shift · After Docker setup**
+Nothing is shipped or reserved. The candy-cane expiry (Jan 13) is a simulation input until Sam reads the label.
 
-- [Supplier KPI](#review-inbound-supplier-evidence) tracks punctuality.
-- [Next lot API](#reviewer-demo-with-native-lot-lookup) skips ≤21 days at dispatch (defaults to as-of).
-- [High outdoor humidity](#warehouse-humidity) prompts an indoor sensor check. SCO records the alert.
-- [Warehouse dashboard](#dashboard-receipt) checks supplier timing and weather alerts.
-
-## Verify the result in three steps
-
-1. In **English**, keep **Strict** and the default 117 units. If **Compare paired plan · 131** is closed, open it.
-2. Select **Check 3 FEFO promises left out**.
-3. Open **What is missing for the three orders?** Match each order to its ship date and PART004 shortage.
-
-**Can Sam switch plans?** If any of those dates is firm, keep FEFO until you replan. Keeping allocations fixed for all 131 orders leaves the three earlier orders short of **9 PART004 units** (3, 4 and 2 on Dec 17, 18 and 19). [Compare by ship date](bi/changes.md).
-
-**One unit short?** [Check which order to hold with 74 instead of 75 units](docs/judge-online.md#replay-five-shipment-scenarios). See the shipment guide.
-
-**Optional audit** · **Download the paired-plan receipt (JSON)** saves `rushproof-paired-promises.json`. **Verify published evidence** checks six file hashes (**6 of 6**). [Recount orders in Docker](docs/judge-online.md#recount-orders-and-physical-baskets-in-docker-this-source-version).
-
-**RushProof vs FEFO under Strict** · Of the same 389 open orders, eight are covered only by the paired plan and three only by FEFO. The paired plan leaves 48 fewer component units at risk than FEFO.
-
-The replay counts orders. In **physical baskets**, that’s **261 vs 251** with FEFO (**+10**) out of **787**. Nothing is dispatched. Confirm expiry in SCO before acting.
-
-[Two earlier promises return](docs/judge-online.md#check-the-three-earlier-promises-before-choosing-131-orders) · Compared with the original plan, Dec 18 and 19 replace Dec 20 and 21. [Separate risk alternative](docs/judge-online.md#alternative-with-74-fewer-units-at-risk) · [Technical article](https://community.intersystems.com/post/same-131-baskets-two-more-fefo-promises-kept)
-
-[Paired tour and captions](docs/project-gallery.md#paired-tour) · English, [Português](https://youtu.be/ZroGp7ZUj3A), [Español](https://youtu.be/fDvHow36a7E) and 简体中文. The recordings call orders “baskets”.
-
-### Local guided case · Original plan
-
-[Start RushProof](#start-rushproof) with Docker. In the Monday panel, choose **Guided case** (**Guided** on mobile) → **Start guided case**. Check incoming stock, test the receipt and choose **Inspect alternative** → **Download this scenario's proof**.
-
-The **v1.1.0 ZIP** shows the original plan. It also covers **131 complete orders**, keeps **121/126 FEFO promises** and leaves **22 fewer component units at risk** than FEFO. Both plans keep the same 96 orders fixed in the simulation. Nothing is reserved in SCO.
-
-**Why does Monday show 95?** With stock alone, Monday breaks same-day ties by order ID. The guided case prioritizes smaller PART001 requests on the same day. On Dec 17, the same two units cover two orders instead of one.
-
-For the **paired plan (123/126)**, [start this version with Docker](#start-rushproof). Use that same folder to [check the downloaded receipt](docs/judge-online.md#check-the-file-you-downloaded).
-
-**Recount the paired plan in Docker.** Use a running image built from a checkout that contains `scripts/verify_paired_units.py`. The v1.1.0 ZIP predates these optional proofs. From the project root, run this in a POSIX shell or Windows Command Prompt (`cmd.exe`). In PowerShell, open `cmd.exe` first for input redirection.
-
-```sh
-docker compose exec -T -w /opt/rushproof rushproof python3 -m scripts.verify_paired_units --paired - < judge-demo/receipts/paired-promises.json
-```
-
-The command reads the local SCO snapshot and official CSVs. Only the paired receipt enters through standard input. Expect **131 complete orders (261 baskets)** versus **126 (251)** with FEFO. The January 13 expiry is hypothetical. Confirm it in SCO before acting.
-
-See [the expected checksum and troubleshooting](docs/judge-online.md#recount-orders-and-physical-baskets-in-docker-this-source-version).
 
 ## Start RushProof
 
-[**Open demo (no login)**](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=b0b6a5e30106#paired-plan)
+[**Open demo (no login)**](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=b0b6a5e30106#sams-monday)
 
 [See the three steps](#verify-the-result-in-three-steps).
 
@@ -369,6 +333,70 @@ python3 -m rushproof.brief report.json --focus dispatch \
 ```
 
 The model receives a small set of aggregate findings and selects two finding IDs. The operator sees evidence and actions generated from the validated comparison. Invalid model output falls back to a rules-based brief. The solver does not depend on the provider.
+
+## Check the numbers yourself
+
+### The full comparison
+
+
+**Sam’s Monday in SCO** · Suppliers delivered 994 of 1,667 shipments on time. Switch PART004 lots on Dec 14. Check indoor humidity after the outdoor alert. The dashboard shows one open alert.
+
+[Open the saved SCO run without signing in](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=b0b6a5e30106#native-proof). The four checks open automatically. Scroll to **Three promises left out** for the shortfall by date. Choose **Inspect orders** to audit the plan.
+
+[Compare orders when stock runs short](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=b0b6a5e30106#paired-plan) · [Paired plan · 66 s](https://youtu.be/5Daqf0q-K04) · [Install with Docker](#start-rushproof)
+
+**Would you switch plans if three early orders had to wait?** With the same stock and shipment, Strict (>21 days) fills **131 orders vs 126 FEFO** out of 389. Five more orders, but **three FEFO promises due Dec 17–19 drop out**. PART001 expiry on Jan 13, 2027 is assumed and unconfirmed. Keep FEFO and replan if those dates are firm. The paired plan keeps 123 of 126 FEFO orders. The 123 include all 96 orders protected in this simulation. Eight other orders enter. Check the label on arrival.
+
+**Inclusive (≥21 days)** · 144 orders each. RushProof leaves five more component units at risk than FEFO under this rule.
+
+**Sam’s shift · After Docker setup**
+
+- [Supplier KPI](#review-inbound-supplier-evidence) tracks punctuality.
+- [Next lot API](#reviewer-demo-with-native-lot-lookup) skips ≤21 days at dispatch (defaults to as-of).
+- [High outdoor humidity](#warehouse-humidity) prompts an indoor sensor check. SCO records the alert.
+- [Warehouse dashboard](#dashboard-receipt) checks supplier timing and weather alerts.
+
+
+### Verify the result in three steps
+
+1. In **English**, keep **Strict** and the default 117 units. If **Compare paired plan · 131** is closed, open it.
+2. Select **Check 3 FEFO promises left out**.
+3. Open **What is missing for the three orders?** Match each order to its ship date and PART004 shortage.
+
+**Can Sam switch plans?** If any of those dates is firm, keep FEFO until you replan. Keeping allocations fixed for all 131 orders leaves the three earlier orders short of **9 PART004 units** (3, 4 and 2 on Dec 17, 18 and 19). [Compare by ship date](bi/changes.md).
+
+**One unit short?** [Check which order to hold with 74 instead of 75 units](docs/judge-online.md#replay-five-shipment-scenarios). See the shipment guide.
+
+**Optional audit** · **Download the paired-plan receipt (JSON)** saves `rushproof-paired-promises.json`. **Verify published evidence** checks six file hashes (**6 of 6**). [Recount orders in Docker](docs/judge-online.md#recount-orders-and-physical-baskets-in-docker-this-source-version).
+
+**RushProof vs FEFO under Strict** · Of the same 389 open orders, eight are covered only by the paired plan and three only by FEFO. The paired plan leaves 48 fewer component units at risk than FEFO.
+
+The replay counts orders. In **physical baskets**, that’s **261 vs 251** with FEFO (**+10**) out of **787**. Nothing is dispatched. Confirm expiry in SCO before acting.
+
+[Two earlier promises return](docs/judge-online.md#check-the-three-earlier-promises-before-choosing-131-orders) · Compared with the original plan, Dec 18 and 19 replace Dec 20 and 21. [Separate risk alternative](docs/judge-online.md#alternative-with-74-fewer-units-at-risk) · [Technical article](https://community.intersystems.com/post/same-131-baskets-two-more-fefo-promises-kept)
+
+[Paired tour and captions](docs/project-gallery.md#paired-tour) · English, [Português](https://youtu.be/ZroGp7ZUj3A), [Español](https://youtu.be/fDvHow36a7E) and 简体中文. The recordings call orders “baskets”.
+
+### Local guided case · Original plan
+
+[Start RushProof](#start-rushproof) with Docker. In the Monday panel, choose **Guided case** (**Guided** on mobile) → **Start guided case**. Check incoming stock, test the receipt and choose **Inspect alternative** → **Download this scenario's proof**.
+
+The **v1.1.0 ZIP** shows the original plan. It also covers **131 complete orders**, keeps **121/126 FEFO promises** and leaves **22 fewer component units at risk** than FEFO. Both plans keep the same 96 orders fixed in the simulation. Nothing is reserved in SCO.
+
+**Why does Monday show 95?** With stock alone, Monday breaks same-day ties by order ID. The guided case prioritizes smaller PART001 requests on the same day. On Dec 17, the same two units cover two orders instead of one.
+
+For the **paired plan (123/126)**, [start this version with Docker](#start-rushproof). Use that same folder to [check the downloaded receipt](docs/judge-online.md#check-the-file-you-downloaded).
+
+**Recount the paired plan in Docker.** Use a running image built from a checkout that contains `scripts/verify_paired_units.py`. The v1.1.0 ZIP predates these optional proofs. From the project root, run this in a POSIX shell or Windows Command Prompt (`cmd.exe`). In PowerShell, open `cmd.exe` first for input redirection.
+
+```sh
+docker compose exec -T -w /opt/rushproof rushproof python3 -m scripts.verify_paired_units --paired - < judge-demo/receipts/paired-promises.json
+```
+
+The command reads the local SCO snapshot and official CSVs. Only the paired receipt enters through standard input. Expect **131 complete orders (261 baskets)** versus **126 (251)** with FEFO. The January 13 expiry is hypothetical. Confirm it in SCO before acting.
+
+See [the expected checksum and troubleshooting](docs/judge-online.md#recount-orders-and-physical-baskets-in-docker-this-source-version).
+
 
 ## Proof scope
 
