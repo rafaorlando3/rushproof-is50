@@ -717,6 +717,32 @@
     if (signal.aborted) throw signal.reason ?? new Error("Supplier request aborted");
   }
 
+  function labelSpan(source) {
+    const span = document.createElement("span");
+    span.className = "rp-late-label";
+    span.setAttribute("aria-hidden", "true");
+    message(span, source);
+    return span;
+  }
+
+  function putShortDetails(cell, ids, label) {
+    const full = ids.join(", ");
+    cell.setAttribute("title", full);
+    const details = document.createElement("details");
+    details.className = "rp-late-id";
+    const summary = document.createElement("summary");
+    const short = document.createElement("span");
+    short.textContent = ids.map(id => id.length > 12 ? id.slice(0, 8) : id).join(", ");
+    // Keep the column name in the table header, use a short caption on phones.
+    const caption = label === "Shipment ID" ? "Shipment" : ids.length === 1 ? "Purchase Order" : label;
+    summary.append(labelSpan(caption), short);
+    const complete = document.createElement("span");
+    complete.className = "rp-late-full";
+    complete.textContent = full;
+    details.append(summary, complete);
+    cell.append(details);
+  }
+
   function resetDeliveryEvidence() {
     evidenceRequest?.abort();
     evidenceRequest = null;
@@ -742,7 +768,9 @@
     evidenceTrigger = triggerButton;
     evidenceTrigger.setAttribute("aria-pressed", "true");
     els.evidencePanel.classList.remove("hidden");
-    els.evidencePanel.scrollIntoView({block: "nearest"});
+    // Start at the supplier context. Do not pull focus back when the request finishes.
+    document.getElementById("delivery-evidence-heading").focus?.({preventScroll: true});
+    els.evidencePanel.scrollIntoView({block: "start"});
     setBadge(els.evidenceBadge, "Loading…", "neutral");
     message(els.evidenceStatus, "Loading late deliveries for {supplier}…", {supplier: label});
 
@@ -783,17 +811,28 @@
 
       const rows = shipments.map(item => {
         const row = document.createElement("tr");
-        const cells = [item.shipment_id, item.purchase_order_ids.join(", "),
-          displayDay(item.committed_on), displayDay(item.delivered_on), item.days_late];
-        for (const [index, value] of cells.entries()) {
+        row.setAttribute("role", "row");
+        for (const [index, label] of ["Shipment ID", "Verified Purchase Orders", "Committed", "Delivered", "Days Late"].entries()) {
           const cell = document.createElement("td");
-          if (index === 0) shortCode(cell, value);
-          else if (index === 1) {
-            cell.textContent = item.purchase_order_ids.map((id) => String(id).slice(0, 8)).join(", ");
-            cell.setAttribute("title", String(value));
-          } else cell.textContent = String(value);
-          if (index < 2) cell.className = "mono";
-          if (index === 4) cell.className = "num";
+          cell.setAttribute("role", "cell");
+          if (index < 2) {
+            cell.className = "mono";
+            putShortDetails(cell, index === 0 ? [item.shipment_id] : item.purchase_order_ids, label);
+          } else if (index < 4) {
+            const day = document.createElement("time");
+            day.dateTime = index === 2 ? item.committed_on : item.delivered_on;
+            day.textContent = displayDay(day.dateTime);
+            cell.append(labelSpan(label), day);
+          } else {
+            cell.className = "num";
+            cell.textContent = String(item.days_late);
+            // The mobile label must not become part of the numeric cell value.
+            const caption = document.createElement("span");
+            caption.className = "rp-late-unit";
+            caption.setAttribute("aria-hidden", "true");
+            caption.dataset.label = text(label);
+            cell.appendChild(caption);
+          }
           row.appendChild(cell);
         }
         return row;
@@ -1330,6 +1369,13 @@
         lastCoverage.payload.performance, lastCoverage.payload.as_of);
       renderDispatchCheck(lastCoverage.payload);
       if (lastCoverage.plan) renderPlan(lastCoverage.plan);
+    }
+    // Update the currently verified rows in place, preserving open references and focus.
+    for (const day of els.evidenceBody.querySelectorAll("time")) {
+      day.textContent = displayDay(day.dateTime);
+    }
+    for (const unit of els.evidenceBody.querySelectorAll(".rp-late-unit")) {
+      unit.dataset.label = text("Days Late");
     }
     for (const button of els.suppliersPerfBody.querySelectorAll("button[data-supplier-id]")) {
       const supplier = historyLabels.get(button);

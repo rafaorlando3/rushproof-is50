@@ -178,7 +178,7 @@
 
         <div id="delivery-evidence-panel" class="evidence-drilldown hidden" aria-labelledby="delivery-evidence-heading">
           <div class="panel-header">
-            <h3 id="delivery-evidence-heading" class="exclusions-heading" data-i18n>Warehouse Delivery History</h3>
+            <h3 id="delivery-evidence-heading" tabindex="-1" class="exclusions-heading" data-i18n>Warehouse Delivery History</h3>
             <span id="delivery-evidence-badge" class="badge badge-neutral">Not selected</span>
           </div>
           <p id="delivery-evidence-status" class="helper-text" role="status" aria-live="polite"></p>
@@ -186,17 +186,17 @@
             <strong data-i18n>Historical sample only:</strong> <span data-i18n>Shows up to five recent late deliveries for the selected supplier across the warehouse. Keep the basket on hold until the arriving lot and its shelf life are confirmed.</span>
           </p>
           <div id="delivery-evidence-table-wrap" class="table-wrap hidden" tabindex="0" role="region" aria-label="Late delivered shipments sample" data-i18n-aria-label>
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th data-i18n>Shipment ID</th>
-                  <th data-i18n>Verified Purchase Orders</th>
-                  <th data-i18n>Committed</th>
-                  <th data-i18n>Delivered</th>
-                  <th class="num" data-i18n>Days Late</th>
+            <table role="table" class="data-table">
+              <thead role="rowgroup">
+                <tr role="row">
+                  <th scope="col" role="columnheader" data-i18n>Shipment ID</th>
+                  <th scope="col" role="columnheader" data-i18n>Verified Purchase Orders</th>
+                  <th scope="col" role="columnheader" data-i18n>Committed</th>
+                  <th scope="col" role="columnheader" data-i18n>Delivered</th>
+                  <th scope="col" role="columnheader" class="num" data-i18n>Days Late</th>
                 </tr>
               </thead>
-              <tbody id="delivery-evidence-body"></tbody>
+              <tbody role="rowgroup" id="delivery-evidence-body"></tbody>
             </table>
           </div>
         </div>

@@ -517,3 +517,36 @@ test("supplier history handles a deadline during JSON without relying on throwIf
   assert.match(element("delivery-evidence-status").textContent, /No late deliveries.*Acme/);
   assert.equal(deadline, null);
 });
+
+test("late delivery references are keyboard disclosures and keep IDs, UTC days and delay aligned", async () => {
+  const payload = makeVerifiedPayload("basket");
+  const counts = {eligible: 3, on_time: 2, late: 1};
+  payload.performance = {as_of: payload.as_of, suppliers: [
+    {supplier_id: "A", supplier_name: "Acme", ...counts},
+  ]};
+  const shipment = {shipment_id: "12345678-1234-1234-1234-123456789abc",
+    purchase_order_ids: ["98765432-0000-1111-1111-222222222222", "98765432-0000-2222-2222-333333333333"],
+    committed_on: "2026-11-30", delivered_on: "2026-12-02", days_late: 2};
+  let calls = 0;
+  const {element} = boot("?order_id=basket", async () => ++calls === 1
+    ? {ok: true, text: async () => JSON.stringify(payload)}
+    : {ok: true, json: async () => ({status: "ready", supplier_id: "A", as_of: payload.as_of,
+      counts, shipments: [shipment]})});
+  await new Promise(setImmediate);
+  element("suppliers-perf-body").children[0].children[0].children[0].click();
+  await new Promise(setImmediate);
+  const body = element("delivery-evidence-body");
+  assert.equal(body.children.length, 1);
+  const cells = body.children[0].children;
+  assert.equal(cells.length, 5);
+  for (const [index, value] of [shipment.shipment_id, shipment.purchase_order_ids.join(", ")].entries()) {
+    assert.equal(cells[index].getAttribute("title"), value);
+    const disclosure = cells[index].children.find(e => e.className === "rp-late-id");
+    assert.ok(disclosure, "full value available without hover");
+    assert.equal(disclosure.children[1].textContent, value);
+  }
+  assert.equal(cells[2].children.at(-1).dateTime, shipment.committed_on);
+  assert.equal(cells[3].children.at(-1).dateTime, shipment.delivered_on);
+  assert.equal(Number(cells[4].textContent), 2);
+  assert.equal(calls, 2);
+});

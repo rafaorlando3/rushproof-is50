@@ -847,3 +847,139 @@ html[data-rp-theme="night"] #supplier-simulate-plan {
 @container (min-width: 38rem) {
   .rp-forecast-panel:not([hidden]) { grid-template-columns: minmax(0, 1fr) minmax(12rem, 18rem); }
 }
+
+#delivery-evidence-panel {
+  scroll-margin-block-start: calc(var(--rp-topbar-space, 4.5rem) + 10px);
+}
+
+#delivery-evidence-heading:focus-visible {
+  outline: 2px solid var(--rp-accent);
+  outline-offset: 3px;
+}
+
+/* One source row per receipt. Narrow panels group the decision above the references. */
+#delivery-evidence-table-wrap {
+  container-type: inline-size;
+  max-height: none;
+}
+
+#delivery-evidence-table-wrap :is(th, td) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.rp-late-label, .rp-late-unit {
+  display: none;
+}
+
+.rp-late-id summary {
+  cursor: pointer;
+  min-height: 2rem;
+  align-content: center;
+  color: var(--rp-accent);
+  font-weight: 600;
+}
+
+.rp-late-id summary:focus-visible {
+  outline-offset: 0;
+}
+
+.rp-late-full {
+  display: block;
+  margin-top: .25rem;
+  padding: .5rem;
+  background: var(--rp-surface-2);
+  border-radius: .5rem;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+@container (max-width: 48rem) {
+  #delivery-evidence-table-wrap thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  #delivery-evidence-table-wrap :is(table, tbody) {
+    display: block;
+  }
+
+  #delivery-evidence-body tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .5rem .75rem;
+    padding: .75rem;
+  }
+
+  #delivery-evidence-body tr + tr {
+    border-top: 1px solid var(--rp-line);
+  }
+
+  #delivery-evidence-body td {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    line-height: 1.4;
+    font-variant-numeric: tabular-nums;
+  }
+
+  #delivery-evidence-body .num {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    font-size: 1.15rem;
+    font-weight: 700;
+    text-align: left;
+    color: var(--warn-fg);
+  }
+
+  #delivery-evidence-body td:has(time) {
+    grid-row: 2;
+  }
+
+  .rp-late-unit {
+    order: -1;
+    display: inline;
+    font-size: .875rem;
+    font-weight: 600;
+  }
+
+  .rp-late-unit::before {
+    content: attr(data-label);
+  }
+
+  .rp-late-label {
+    display: block;
+    font: 600 .8125rem/1.35 system-ui, sans-serif;
+    color: var(--rp-ink-soft);
+    word-break: normal;
+  }
+
+  .rp-late-id:not([open]), .rp-late-id:not([open]) summary {
+    height: 100%;
+  }
+
+  .rp-late-id summary {
+    list-style-position: inside;
+    min-height: 44px;
+    align-content: start;
+    word-break: normal;
+    padding: .25rem;
+    background: var(--rp-surface-2);
+    border-radius: .5rem;
+  }
+
+  .rp-late-id summary .rp-late-label {
+    display: inline;
+  }
+
+  .rp-late-id summary span + span {
+    display: block;
+    margin-top: .25rem;
+  }
+}
