@@ -257,7 +257,7 @@
     const expected = Object.create(null);
     for (const rel of FIXED_PATHS) {
       const val = data.files[rel];
-      if (!Object.hasOwn(data.files, rel) || typeof val !== "string" || !HEX64_RE.test(val)) return null;
+      if (!Object.prototype.hasOwnProperty.call(data.files, rel) || typeof val !== "string" || !HEX64_RE.test(val)) return null;
       expected[rel] = val;
     }
     return expected;
@@ -528,8 +528,10 @@
     "paired-check-exceptions": "M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-2 6 6 6M7 10l2 2 4-4"
   };
 
-  function addIcon(node, key) {
-    if (!node.prepend || !document.createElementNS || !Object.hasOwn(iconPaths, key)) return;
+  function addIcon(node, classes) {
+    if (!classes || !node.prepend || !document.createElementNS) return;
+    const key = classes.split(/\s+/).find(name => Object.prototype.hasOwnProperty.call(iconPaths, name));
+    if (!key) return;
     const ns = "http://www.w3.org/2000/svg";
     const icon = document.createElementNS(ns, "svg");
     icon.setAttribute("class", "ve-icon");
@@ -583,7 +585,7 @@
       const dict = COPY[locale] || COPY.en;
       const tpl = dict[key] || COPY.en[key] || key;
       const values = { count: FIXED_PATHS.length, ...vars };
-      return tpl.replace(/\{(\w+)\}/g, (match, name) => Object.hasOwn(values, name) ? String(values[name]) : match);
+      return tpl.replace(/\{(\w+)\}/g, (match, name) => Object.prototype.hasOwnProperty.call(values, name) ? String(values[name]) : match);
     }
 
     // Exceptions belong to the strict rule and the default shipment scenario only.
@@ -1223,10 +1225,10 @@
   if (!summary) return;
   let request = 0;
   const labels = {
-    'pt-BR':['Comparação dos planos','pedidos a mais','promessas mantidas','entram','ficam de fora','Estas três promessas ficam de fora','Faltam','Se os prazos forem firmes, mantenha o FEFO e replaneje.','Regra estrita, mais de 21 dias. Validade de PART001 em 13/01/2027 é hipótese.','Com as alocações fixas, faltam 9 unidades de PART004.','Baixar recibo do plano','Falha ao conferir os recibos.','Analisar os pedidos','Enviar até'],
-    'es':['Comparación de planes','pedidos más','promesas mantenidas','entran','quedan fuera','Estas tres promesas quedan fuera','Faltan','Si los plazos son firmes, conserve FEFO y vuelva a planificar.','Regla estricta, más de 21 días. El vencimiento de PART001 el 13/01/2027 es hipotético.','Con las asignaciones fijas faltan 9 unidades de PART004.','Descargar comprobante','No se pudieron verificar los comprobantes.','Analizar pedidos','Enviar hasta'],
-    'zh-Hans':['方案比较','个额外订单','个承诺保留','个新增','个未覆盖','这三项承诺未覆盖','缺少','如果交期不可调整，请保留 FEFO 并重新规划。','严格规则要求剩余保质期超过 21 天。PART001 的到期日假设为 2027 年 1 月 13 日。','分配固定时，PART004 还缺 9 件。','下载方案凭证','无法验证凭证。','分析订单','最迟发货'],
-    'en':['Compare plans','more orders','promises kept','added','left out','Three promises left out','Short by','If deadlines are firm, keep FEFO and replan.','Strict requires more than 21 days. PART001 expiry on 13 Jan 2027 is hypothetical.','With allocations fixed, PART004 is short by 9 units.','Download plan receipt','Could not verify receipts.','Inspect orders','Ship by']
+    'pt-BR':['Comparação dos planos','pedidos a mais','promessas mantidas','entram','ficam de fora','Estas três promessas ficam de fora','Faltam','Se os prazos forem firmes, mantenha o FEFO e replaneje.','Estrita · Mais de 21 dias. {qty} un. de PART001 previstas. Validade de 13/01/2027 é hipótese.','Com as alocações fixas, faltam 9 unidades de PART004.','Baixar recibo do plano','Falha ao conferir os recibos.','Analisar os pedidos','Enviar até'],
+    'es':['Comparación de planes','pedidos más','promesas mantenidas','entran','quedan fuera','Estas tres promesas quedan fuera','Faltan','Si los plazos son firmes, conserve FEFO y vuelva a planificar.','Estricta · Más de 21 días. {qty} uds. de PART001 previstas. Caducidad hipotética del 13/01/2027.','Con las asignaciones fijas faltan 9 unidades de PART004.','Descargar comprobante','No se pudieron verificar los comprobantes.','Analizar pedidos','Enviar hasta'],
+    'zh-Hans':['方案比较','个额外订单','个承诺保留','个新增','个未覆盖','这三项承诺未覆盖','缺少','如果交期不可调整，请保留 FEFO 并重新规划。','严格规则要求剩余保质期超过 21 天。预计到货 {qty} 件 PART001，假设有效期至 2027 年 1 月 13 日。','分配固定时，PART004 还缺 9 件。','下载方案凭证','无法验证凭证。','分析订单','最迟发货'],
+    'en':['Compare plans','more orders','promises kept','added','left out','Three promises left out','Short by','If deadlines are firm, keep FEFO and replan.','Strict · Over 21 days. {qty} PART001 units expected. Assumed expiry 13 Jan 2027.','With allocations fixed, PART004 is short by 9 units.','Download plan receipt','Could not verify receipts.','Inspect orders','Ship by']
   };
   const observed=new WeakSet();
   const once=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
@@ -1291,7 +1293,7 @@
         const node=document.createElement(tag);node.className=cls;node.textContent=text;parent.append(node);return node;
       };
       element(summary,'h3',t[0]);
-      element(summary,'p',t[8],'hypothesis');
+      element(summary,'p',t[8].replace('{qty}', String(p.receipt.quantity)),'hypothesis');
       const row=element(summary,'div','','score-pair');
       for(const [label,value] of [['FEFO',p.fefo_orders],['RushProof',p.alternative.orders],[t[1],'+'+(added-removed)]]){
         const cell=element(row,'div','');element(cell,'strong',value);element(cell,'span',label);

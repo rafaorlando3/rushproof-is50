@@ -88,6 +88,7 @@ function bootVerifyEvidence(fetchImpl, lang = "en", opts = {}) {
           children.push(item);
         }
       },
+      prepend(item) { item.parentNode = el; children.unshift(item); },
       append(...items) {
         for (const item of items) {
           if (item && typeof item === "object") item.parentNode = el;
@@ -195,7 +196,13 @@ function bootVerifyEvidence(fetchImpl, lang = "en", opts = {}) {
     Intl,
   };
 
-  vm.runInNewContext(scriptSource, sandbox);
+  // Isolate compatibility checks from Node's own Object and from the other tests.
+  if (opts.noHasOwn) delete sandbox.Object;
+  if (opts.svg) doc.createElementNS = (_, tag) => makeElement(tag);
+  const source = opts.compound
+    ? scriptSource.replace('el("p", "ve-action"', 'el("p", "highlight ve-action"')
+    : scriptSource;
+  vm.runInNewContext((opts.noHasOwn ? "Object.hasOwn = undefined;\n" : "") + source, sandbox);
   return { sandbox, doc, body, btn, panel, provJump, langSelect, tablist, tabStrict, tabInclusive, stressChoice };
 }
 
@@ -978,3 +985,19 @@ test("receipt icons require no data URLs under the public content security polic
   assert.match(scriptSource, /icon.setAttribute[(]"aria-hidden", "true"[)]/);
   assert.match(fs.readFileSync(path.join(demoDir, "review.js"), "utf8"), /download.prepend[(]icon[)]/);
 });
+
+for (const options of [{ noHasOwn: true }, { compound: true }]) {
+  test("receipt verification preserves decorative icons " + JSON.stringify(options), async () => {
+    const env = bootVerifyEvidence(readLocalAsset, "en", { ...STRICT_DEFAULT, svg: true, ...options });
+    await env.btn.click();
+    assert.equal(env.panel.getAttribute("data-state"), "verified");
+    for (const name of ["ve-action", "ve-decision", "ve-summary", "ve-gap-summary", "ve-exceptions-label", "ve-trace-title"]) {
+      const [target] = findNodes(env.panel, node => hasClass(node, name));
+      const icons = target.children.filter(node => node.tagName === "SVG");
+      assert.equal(icons.length, 1, name);
+      assert.equal(icons[0].getAttribute("aria-hidden"), "true");
+      assert.equal(icons[0].getAttribute("focusable"), "false");
+      assert.ok(icons[0].children[0].getAttribute("d"));
+    }
+  });
+}

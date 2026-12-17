@@ -241,13 +241,13 @@ const OTHER_SUPPLIER = "Northwind Provisions";
 const REVEALING = [SHIP, PURCHASE, REAL_SUPPLIER, OTHER_SHIP.slice(0, 8), OTHER_PURCHASE.slice(0, 8), OTHER_SUPPLIER, "SUP-0005", "SUP-0009"];
 
 const FACTS = {
-  en: { shipped: /ship/i, arrival: /arriv|receiv|dock/i, verify: /verif|check|confirm/i,
+  en: { shipped: /shipped/i, arrival: /arriv|receiv|dock/i, verify: /verif|check|confirm/i,
     claims: /\bdelivered\b|\bin stock\b|\bon hand\b|\blive\b|real[- ]time/i },
-  "pt-BR": { shipped: /envi|expedi|remess|embarc/i, arrival: /cheg|receb/i, verify: /verifi|confer|confir|cheq|checa/i,
+  "pt-BR": { shipped: /expedid|enviad/i, arrival: /cheg|receb/i, verify: /verifi|confer|confir|cheq|checa/i,
     claims: /\bentregue|\bem estoque\b|ao vivo|tempo real/i },
-  es: { shipped: /env[ií]|despach|remesa|embarc/i, arrival: /lleg|recep|recib/i, verify: /verifi|compr[ou]eb|confirm|revis|cheque/i,
+  es: { shipped: /despachad|enviad/i, arrival: /lleg|recep|recib/i, verify: /verifi|compr[ou]eb|confirm|revis|cheque/i,
     claims: /\bentregad|\ben (stock|almac[eé]n)\b|en vivo|tiempo real/i },
-  "zh-Hans": { shipped: /发货|发运|已发|运单|装运|发出/, arrival: /到货|收货|抵达|到达|入库时/, verify: /核|确认|检查|查验/,
+  "zh-Hans": { shipped: /已发货/, arrival: /到货|收货|抵达|到达|入库时/, verify: /核|确认|检查|查验/,
     claims: /已交付|已送达|已签收|已入库|实时|在库/ },
 };
 
@@ -1003,4 +1003,36 @@ test("receipt only: keyboard focus follows the result only if retry still owns i
   release();
   await until(() => demo.el("paired-jump").getAttribute("href") === "#paired-plan", "ready");
   assert.equal(focusState.active, demo.el("lang-select"));
+});
+
+const physicalClaim = /\b(arrived|received|in stock|in transit|chegou|em estoque|a caminho|en camino|en stock)\b|llegó|recibid|recebid|em trânsito|en tránsito|已到货|在途|已收货|\{\w+\}/i;
+
+test("the dock guard catches physical claims including accented endings", () => {
+  for (const claim of ["El envío llegó.", "recibido", "en tránsito", "em estoque", "received", "已到货"]) {
+    assert.match(claim, physicalClaim);
+  }
+});
+
+test("the dock distinguishes expected quantities, assumed expiry and physical checks without context", async () => {
+  const demo = await bootJudgeDemo("en");
+  const safe = await safeConditions(demo);
+  const checks = {
+    en: [/expected/i, /assum/i, /arrival unverified/i, /quantity/i, /expiry/i, /saved|replay/i],
+    "pt-BR": [/previst/i, /hipótese|hipotética/i, /chegada a confirmar/i, /quantidade/i, /validade/i, /gravado|salv/i],
+    es: [/previst/i, /hipótesis|hipotética/i, /llegada por confirmar/i, /cantidad/i, /caducidad/i, /guardad/i],
+    "zh-Hans": [/预计/, /假设/, /到货待确认/, /数量/, /有效期/, /已保存|回放/],
+  };
+  for (const [code, [expected, assumption, arrival, quantity, expiry, saved]] of Object.entries(checks)) {
+    demo.setLanguage(code);
+    const main = demo.el("sim-notice").textContent;
+    const scope = demo.el("native-proof-scope").textContent;
+    for (const fact of [expected, assumption, /117/, /PART001/, /13/]) assert.match(main, fact);
+    for (const fact of [arrival, assumption, /13/]) assert.match(safe[code], fact);
+    for (const fact of [quantity, expiry, saved, /SCO/]) assert.match(scope, fact);
+    assert.doesNotMatch(scope, /117|2027|a91f55ee/);
+    for (const line of [main, safe[code], scope]) {
+      assert.doesNotMatch(line, physicalClaim);
+    }
+  }
+  assert.equal(contextFetches(demo).length, 0);
 });

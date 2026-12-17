@@ -9,7 +9,7 @@ const assert = require("node:assert/strict");
 const root = path.resolve(__dirname, "../judge-demo");
 const raw = fs.readFileSync(path.join(root, "receipts/expiry-evidence.json"));
 
-async function boot(badFirst = false) {
+async function boot(badFirst = false, legacy = false) {
   const clicks = [];
   const calls = [];
   const handlers = new Map();
@@ -35,7 +35,7 @@ async function boot(badFirst = false) {
     createElement: element,
   };
   const sandbox = {
-    document: doc, crypto: webcrypto, TextDecoder, AbortSignal, Blob,
+    document: doc, crypto: webcrypto, TextDecoder, AbortSignal: legacy ? {} : AbortSignal, Blob, AbortController, setTimeout, clearTimeout,
     URL: { createObjectURL(blob) { urls.push(blob); return "blob:proof"; }, revokeObjectURL() {} },
     console: { warn() {} },
     fetch: async name => {
@@ -72,5 +72,14 @@ test("a changed expiry receipt cannot be downloaded, retry can succeed", async (
   await t.click(t.button);
   assert.equal(t.calls.length, 2);
   assert.equal(t.clicks.length, 1);
+  assert.deepEqual(Buffer.from(await t.urls[0].arrayBuffer()), raw);
+});
+
+test("expiry verification and retry work without AbortSignal.timeout", async () => {
+  const t = await boot(true, true);
+  await t.click(t.button);
+  assert.equal(t.clicks.length, 0);
+  await t.click(t.button);
+  assert.equal(t.calls.length, 2);
   assert.deepEqual(Buffer.from(await t.urls[0].arrayBuffer()), raw);
 });

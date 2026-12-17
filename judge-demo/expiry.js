@@ -186,11 +186,18 @@
 
     async function loadGains(data) {
       if (!state.evidence) throw new Error("Unverified expiry inputs");
-      const response = await fetch(data.receipt, {
-        cache: "no-store", signal: AbortSignal.timeout(10000),
-      });
-      if (!response.ok) throw new Error("HTTP " + response.status);
-      const bytes = await response.arrayBuffer();
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 10000);
+      let bytes;
+      try {
+        const response = await fetch(data.receipt, {
+          cache: "no-store", signal: controller.signal,
+        });
+        if (!response.ok) throw new Error("HTTP " + response.status);
+        bytes = await response.arrayBuffer();
+      } finally {
+        clearTimeout(timeout);
+      }
       const digest = await crypto.subtle.digest("SHA-256", bytes);
       const sha = Array.from(new Uint8Array(digest), n => n.toString(16).padStart(2, "0")).join("");
       if (sha !== receiptSHA) throw new Error("Receipt digest mismatch");
