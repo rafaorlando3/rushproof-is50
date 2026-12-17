@@ -774,10 +774,10 @@ const CORRUPT = /corrupt|corromp|damag|danific|dañad|tamper|adulter|损坏|篡�
 const DECISION_COUNTS = /(^|\D)(121|123|126|131|136|144)(\D|$)/;
 // collectText of the normal strict verified panel with order, ship date and shortage shown together, per language.
 const NORMAL_PANEL = {
-  en: "a6069588fb13bafe1bbbd5e6d60e9416b7180229df87ff6b0c8179f717fa67e5",
-  "pt-BR": "5621759b1ea6a79650ab07d2fae2116c30b347b1e37fc7a7a7118978ed4a4e9b",
-  es: "4fa91b14dec3b414e05e09de4efb4101aaa95be2afb8195cf48910b5a919b808",
-  "zh-Hans": "0a42d4ccac77cc039f857863ec161f2fecdb01a95b8a15c802b3f069eb2cf9c3",
+  en: "ece64aa404f45b983f020e9bac4e7cdea5c0129851eefb3ac0d16e49d3432e55",
+  "pt-BR": "cf97e863f4838cbe450be1e26895990e2bc1d3613df575de4cc05ae388c17606",
+  es: "c869d17554dde5fa31df2a1b915dc04a5b0b697b535a73669d775c8d6b7010bf",
+  "zh-Hans": "bf2f0fcb3f9c560d2acff6d5d309ee66161c5acfbfa63d7b7ca15d69acc0a2cb",
 };
 const sha = (text) => require("node:crypto").createHash("sha256").update(text).digest("hex");
 const textLines = (env) => findNodes(env.panel, (n) => typeof n === "object" && String(n.textContent || "").trim())
@@ -956,6 +956,8 @@ test("Decision hierarchy: the receipt address and hashes are opt-in, the quantit
     const [trace] = tracesOf(env);
     const [title] = findNodes(env.panel, el => el.className === "ve-decision");
     assert.match(title.textContent, /131.*126/);
+    const [expiry] = findNodes(env.panel, el => el.className === "ve-exceptions-label");
+    assert.match(expiry.textContent, /PART001/);
     assert.equal(trace.tagName, "DETAILS");
     assert.equal(trace.open, false);
     assert.equal(trace.children[0].tagName, "SUMMARY");

@@ -50,7 +50,7 @@
     en: Object.freeze({
       btnIdle: "Verify published evidence",
       fileProof: "{count}/{count} files verified",
-      decision: "Strict · {plan} orders vs {base} FEFO",
+      decision: "Paired · Strict · {plan} orders vs {base} FEFO",
       kept: "Kept",
       added: "Added",
       removed: "Left out",
@@ -81,7 +81,7 @@
       reconcileOk: "Strict paired plan vs FEFO · {kept} orders in both, {added} only in the paired plan, {removed} only in FEFO.",
       reconcileInconclusive: "Orders not verified",
       reconcileFilesMatch: "All {count} files match the manifest. To retry the Strict comparison, select “{button}”.",
-      exceptionsLabel: "Unconfirmed expiry · {expiry}",
+      exceptionsLabel: "PART001 · Unconfirmed expiry · {expiry}",
       gapSummary: "What is missing for the three orders?",
       gapBody: "Simulated PART001 covers 131 orders. The three excluded orders lack {total} PART004 units.",
       gapUnits: "{count} units",
@@ -94,7 +94,7 @@
     "pt-BR": Object.freeze({
       btnIdle: "Verificar evidência publicada",
       fileProof: "{count}/{count} arquivos conferidos",
-      decision: "Regra estrita · {plan} pedidos vs. {base} no FEFO",
+      decision: "Pareado · Regra estrita · {plan} pedidos vs. {base} no FEFO",
       kept: "Mantidos",
       added: "Novos",
       removed: "De fora",
@@ -125,7 +125,7 @@
       reconcileOk: "Pareado e FEFO na regra estrita · {kept} pedidos em comum, {added} só no pareado, {removed} só no FEFO.",
       reconcileInconclusive: "Pedidos não conferidos",
       reconcileFilesMatch: "Os {count} arquivos conferem com o manifesto. Para repetir a comparação estrita, use “{button}”.",
-      exceptionsLabel: "Validade a confirmar · {expiry}",
+      exceptionsLabel: "PART001 · Validade a confirmar · {expiry}",
       gapSummary: "O que falta para os três pedidos?",
       gapBody: "Com PART001, a simulação cobre 131 pedidos. Para os três de fora, faltam {total} unidades de PART004.",
       gapUnits: "{count} un.",
@@ -138,7 +138,7 @@
     es: Object.freeze({
       btnIdle: "Verificar evidencia publicada",
       fileProof: "{count}/{count} archivos verificados",
-      decision: "Regla estricta · {plan} pedidos frente a {base} con FEFO",
+      decision: "Plan pareado · Regla estricta · {plan} pedidos frente a {base} con FEFO",
       kept: "Mantenidos",
       added: "Nuevos",
       removed: "Fuera",
@@ -169,7 +169,7 @@
       reconcileOk: "Plan emparejado y FEFO con regla estricta · {kept} pedidos en común, {added} solo en el emparejado, {removed} solo en FEFO.",
       reconcileInconclusive: "Pedidos sin verificar",
       reconcileFilesMatch: "Los {count} archivos coinciden con el manifiesto. Para repetir la comparación estricta, seleccione «{button}».",
-      exceptionsLabel: "Caducidad sin confirmar · {expiry}",
+      exceptionsLabel: "PART001 · Caducidad sin confirmar · {expiry}",
       gapSummary: "¿Qué falta para los tres pedidos?",
       gapBody: "Con PART001, la simulación cubre 131 pedidos. A los tres excluidos les faltan {total} unidades de PART004.",
       gapUnits: "{count} uds.",
@@ -182,7 +182,7 @@
     "zh-Hans": Object.freeze({
       btnIdle: "核验已发布证据",
       fileProof: "已核验 {count}/{count} 个文件",
-      decision: "严格规则 · {plan} 单，FEFO 为 {base} 单",
+      decision: "配对方案 · 严格规则 · {plan} 单，FEFO 为 {base} 单",
       kept: "保留",
       added: "新增",
       removed: "未覆盖",
@@ -213,7 +213,7 @@
       reconcileOk: "严格规则 · 两个方案共同满足 {kept} 个订单，仅配对方案满足 {added} 个，仅 FEFO 满足 {removed} 个。",
       reconcileInconclusive: "订单未核实",
       reconcileFilesMatch: "{count} 个文件均与清单一致。点击“{button}”可按严格规则重新核对订单。",
-      exceptionsLabel: "假设到期日 · {expiry} · 待确认",
+      exceptionsLabel: "PART001 · 假设到期日 · {expiry} · 待确认",
       gapSummary: "这三个订单还缺什么？",
       gapBody: "模拟补入 PART001 后覆盖 131 个订单。三个未满足的订单仍缺 {total} 件 PART004。",
       gapUnits: "{count} 件",
@@ -539,6 +539,11 @@
     // Nodes of the FEFO exception list currently in the panel, so policy or scenario changes
     // can add or remove only them, without rebuilding the panel, moving focus or closing details.
     let recNode = null;
+    let comparisonNodes = [];
+    function syncComparison() {
+      const hidden = !viewAllowsExceptions();
+      for (const node of comparisonNodes) node.hidden = hidden;
+    }
     let exNodes = null;
     // The closed "what is still missing" detail right after the exception list, when it applies.
     let gapNode = null;
@@ -698,6 +703,7 @@
     // render where the engine cannot insert after or remove a node.
     function syncExceptions() {
       if (state.kind !== "verified" || !recNode) return;
+      syncComparison();
       const want = Boolean(state.reconcile && state.exceptions && viewAllowsExceptions());
       const have = Boolean(exNodes);
       if (want !== have) {
@@ -764,7 +770,8 @@
       if (state.kind === "idle") {
         panel.hidden = true;
         if (typeof panel.removeAttribute === "function") panel.removeAttribute("data-order-check");
-        panel.replaceChildren();
+        comparisonNodes = [];
+      panel.replaceChildren();
         return;
       }
 
@@ -784,6 +791,7 @@
           if (child && child.className === "ve-details" && state.items.length > 0) wasOpen = Boolean(child.open);
         }
       }
+      comparisonNodes = [];
       panel.replaceChildren();
 
       const titleKey = state.kind === "pending"
@@ -821,6 +829,8 @@
             stats.append(metric);
           }
           panel.append(stats);
+          comparisonNodes = [head.children[0], stats, recEl];
+          syncComparison();
         }
         panel.append(recEl);
         recNode = recEl;

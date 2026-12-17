@@ -3,6 +3,9 @@
 
 /* The base .btn rule and inline-flex controls can override the native hidden attribute. */
 .ve-panel[hidden],
+.ve-panel .ve-decision[hidden],
+.ve-panel .ve-stats[hidden],
+.ve-panel .ve-reconcile[hidden],
 #paired-return[hidden],
 #paired-check-exceptions[hidden] {
   display: none;
