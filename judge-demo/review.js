@@ -1942,6 +1942,47 @@
   }
   const revealPairedArrival = preparePairedArrival();
 
+  // The browser resolves the fragment before the plan and expiry table settle.
+  // Keep the first SCO action visible only while the visitor has not taken over.
+  function prepareNativeProofArrival() {
+    if (location.hash !== "#native-proof" || !window.ResizeObserver ||
+        window.performance?.getEntriesByType?.("navigation")[0]?.type !== "navigate") return;
+    const section = $("native-proof");
+    const button = $("sco-read");
+    const events = ["pointerdown", "wheel", "touchstart", "keydown", "focusin",
+      "scroll", "hashchange", "popstate", "pagehide"];
+    const app = $("demo-app");
+    let expectedY = window.scrollY;
+    let height = app.offsetHeight;
+    function stop(event) {
+      if (event?.type === "focusin" && event.target === section) {
+        expectedY = window.scrollY;
+        return;
+      }
+      // Scroll anchoring can move the document while a card above expands.
+      if (event?.type === "scroll" && (event.target !== document ||
+          window.scrollY === expectedY || app.offsetHeight !== height)) return;
+      observer.disconnect();
+      clearTimeout(deadline);
+      for (const type of events) window.removeEventListener(type, stop, true);
+    }
+    const observer = new window.ResizeObserver(() => {
+      if (location.hash !== "#native-proof" ||
+          ![document.body, section].includes(document.activeElement)) return stop();
+      height = app.offsetHeight;
+      expectedY = window.scrollY;
+      const rect = button.getBoundingClientRect();
+      const top = section.getBoundingClientRect().top;
+      if (!rect.height || (top >= -1 && top <= 24 && rect.bottom <= window.innerHeight)) return;
+      section.scrollIntoView({ block: "start", behavior: "instant" });
+      expectedY = window.scrollY;
+    });
+    const deadline = setTimeout(stop, 8000);
+    for (const type of events) window.addEventListener(type, stop, { capture: true, passive: true });
+    observer.observe(app);
+  }
+  prepareNativeProofArrival();
+
   disclosure.addEventListener("toggle", () => {
     if (disclosure.open && caseData) void loadRecordedLead(caseData);
   });
