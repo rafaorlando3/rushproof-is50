@@ -13,7 +13,7 @@
       brandSub: "SCO Dispatch Triage · Read-only Judge Demo",
       langLabel: "Language",
       loadingTitle: "Loading verified SCO case…",
-      expiryJump: "Compare assumed arrival-lot expiry dates",
+      expiryJump: "Compare possible expiry dates",
       pairedHeading: "Compare paired plan · {orders} orders",
       entryCompare: "Compare paired plan",
       entryWait: "Checking paired plan…",
@@ -72,6 +72,8 @@
       downloadStrict: "Download original strict-plan receipt (JSON)",
       downloadInclusive: "Download inclusive-plan receipt (JSON)",
       protectedNote: "{prot} orders from the initial plan stay covered · hold stays until physical receiving confirms lot and expiry.",
+      originalHeading: "Original plan by ship date",
+      promisesCompared: "FEFO promises left out: {original} here, {paired} in the paired plan.",
       promisesHeading: "Exclusive promises by earliest ship-by date",
       promisesSummary: "Sorted earliest ship-by first so you can inspect which customer promises change under {policy}.",
       inclusiveExclusivesNote: "Across the {count} exclusive orders on each side, RushProof covers {rp} physical baskets vs {fefo} in FEFO ({delta} baskets).",
@@ -80,7 +82,7 @@
       earlierFefoNote: "Earliest exclusive promises: {count} FEFO-only order(s) ship earlier than the RushProof-only set.",
       emptyList: "No exclusive orders for this side.",
       detailsSummary: "Snapshot provenance & receipt verification",
-      provJump: "Where each number comes from",
+      provJump: "Trace the numbers",
       provReadLabel: "SCO snapshot",
       provRead: "Open orders and stock lots were captured on {asOf}.",
       provCalcLabel: "RushProof and FEFO counts",
@@ -123,11 +125,11 @@
       sco_dashboard: "IRIS BI",
       sco_dashboard_result: "{count} open weather alert",
       sco_dashboard_why: "The IRIS BI pivot, SQL and the SCO KPI agree on delivery timing.",
-      nativeProofGuide: "Check Strict in Docker · 123/126 FEFO promises kept",
+      nativeProofGuide: "Paired plan · 123/126 FEFO kept\nCheck in Docker",
       nativeRequire: "Use the source with scripts/verify_paired_units.py. Stop if it is missing. The v1.1.0 ZIP only runs the original plan.",
       nativeSteps: "Start RushProof with Docker from that folder. Once the Monday panel opens, save the Strict paired receipt beside compose.yaml. In that folder, run this in Terminal or Windows cmd.exe.",
       nativeResult: "Expect 123 orders in both plans, 8 added and 3 missed.",
-      nativeProofInstall: "v1.1.0 release: one-click install of the original plan, keeping 121/126 FEFO promises",
+      nativeProofInstall: "Original plan · 121/126 FEFO kept\nOne-click install · v1.1.0",
     }),
     "pt-BR": Object.freeze({
       docTitle: "RushProof — Comparação Somente Leitura de Políticas SCO",
@@ -135,7 +137,7 @@
       brandSub: "Triagem de Expedição SCO · Demo Somente Leitura",
       langLabel: "Idioma",
       loadingTitle: "Carregando caso SCO verificado…",
-      expiryJump: "Comparar hipóteses de validade do lote",
+      expiryJump: "Comparar validades possíveis",
       pairedHeading: "Comparar plano pareado · {orders} pedidos",
       entryCompare: "Comparar plano pareado",
       entryWait: "Conferindo o plano…",
@@ -194,6 +196,8 @@
       downloadStrict: "Baixar recibo do plano estrito original (JSON)",
       downloadInclusive: "Baixar recibo do plano inclusivo (JSON)",
       protectedNote: "{prot} pedidos do plano inicial preservados · retenção mantida até o recebimento físico confirmar lote e validade.",
+      originalHeading: "Plano original por data de envio",
+      promisesCompared: "Promessas FEFO de fora: {original} aqui e {paired} no plano pareado.",
       promisesHeading: "Promessas exclusivas por data mais cedo",
       promisesSummary: "Ordenadas pela menor data de envio para mostrar quais promessas mudam na política {policy}.",
       inclusiveExclusivesNote: "Nos {count} pedidos exclusivos de cada lado, o RushProof soma {rp} cestas físicas contra {fefo} do FEFO ({delta} cestas).",
@@ -202,7 +206,7 @@
       earlierFefoNote: "O FEFO cobre {count} pedidos com prazo anterior ao primeiro pedido exclusivo do RushProof.",
       emptyList: "Nenhum pedido exclusivo neste lado.",
       detailsSummary: "Proveniência do snapshot e verificação do recibo",
-      provJump: "De onde vem cada número",
+      provJump: "Ver origem dos números",
       provReadLabel: "Base de dados do SCO",
       provRead: "Os pedidos abertos e os lotes em estoque foram registrados em {asOf}.",
       provCalcLabel: "Contagens do RushProof e do FEFO",
@@ -245,11 +249,11 @@
       sco_dashboard: "IRIS BI",
       sco_dashboard_result: "{count} alerta climático aberto",
       sco_dashboard_why: "A tabela do IRIS BI, o SQL e o indicador do SCO coincidem nos prazos de entrega.",
-      nativeProofGuide: "Conferir plano pareado · 123/126 promessas FEFO mantidas",
+      nativeProofGuide: "Plano pareado · 123/126 FEFO mantidas\nConferir no Docker",
       nativeRequire: "Use a versão com scripts/verify_paired_units.py. Se faltar esse arquivo, pare. O ZIP v1.1.0 só roda o plano original.",
       nativeSteps: "Inicie o projeto com Docker nessa pasta. Quando o painel abrir, salve o recibo pareado da regra estrita ao lado de compose.yaml. Nessa pasta, execute no terminal ou no cmd.exe do Windows.",
       nativeResult: "Confira 123 pedidos em comum, 8 novos e 3 de fora.",
-      nativeProofInstall: "Versão v1.1.0: instalação em um clique do plano original, que mantém 121/126 promessas FEFO",
+      nativeProofInstall: "Plano original · 121/126 FEFO mantidas\nInstalar em um clique · v1.1.0",
     }),
     es: Object.freeze({
       docTitle: "RushProof — Comparación de Políticas SCO (Solo Lectura)",
@@ -257,7 +261,7 @@
       brandSub: "Triaje de Despacho SCO · Demo Solo Lectura",
       langLabel: "Idioma",
       loadingTitle: "Cargando caso SCO verificado…",
-      expiryJump: "Comparar supuestos de caducidad del lote",
+      expiryJump: "Comparar posibles vencimientos",
       pairedHeading: "Comparar plan pareado · {orders} pedidos",
       entryCompare: "Comparar plan pareado",
       entryWait: "Comprobando el plan…",
@@ -316,6 +320,8 @@
       downloadStrict: "Descargar recibo del plan estricto original (JSON)",
       downloadInclusive: "Descargar recibo del plan inclusivo (JSON)",
       protectedNote: "{prot} pedidos del plan inicial protegidos · retención vigente hasta confirmar lote y caducidad en recepción.",
+      originalHeading: "Plan original por fecha de envío",
+      promisesCompared: "Promesas FEFO fuera del plan: {original} aquí y {paired} en el plan emparejado.",
       promisesHeading: "Promesas exclusivas por fecha más temprana",
       promisesSummary: "Ordenadas por fecha de envío más próxima para ver qué promesas cambian bajo {policy}.",
       inclusiveExclusivesNote: "En los {count} pedidos exclusivos de cada lado, RushProof suma {rp} cestas físicas frente a {fefo} de FEFO ({delta} cestas).",
@@ -324,7 +330,7 @@
       earlierFefoNote: "Promesas más tempranas: {count} pedido(s) exclusivos de FEFO salen antes que el grupo exclusivo de RushProof.",
       emptyList: "Sin pedidos exclusivos en este lado.",
       detailsSummary: "Procedencia de la instantánea y verificación del recibo",
-      provJump: "De dónde sale cada número",
+      provJump: "Ver origen de las cifras",
       provReadLabel: "Datos de SCO",
       provRead: "Los pedidos abiertos y los lotes en almacén se registraron el {asOf}.",
       provCalcLabel: "Recuentos de RushProof y FEFO",
@@ -367,11 +373,11 @@
       sco_dashboard: "IRIS BI",
       sco_dashboard_result: "{count} alerta meteorológica abierta",
       sco_dashboard_why: "La tabla de IRIS BI, SQL y el indicador de SCO coinciden en los plazos de entrega.",
-      nativeProofGuide: "Comprobar el plan emparejado · 123/126 promesas FEFO mantenidas",
+      nativeProofGuide: "Plan emparejado · 123/126 FEFO mantenidas\nComprobar en Docker",
       nativeRequire: "Use la versión con scripts/verify_paired_units.py. Si falta ese archivo, deténgase. El ZIP v1.1.0 solo ejecuta el plan original.",
       nativeSteps: "Inicie el proyecto con Docker en esa carpeta. Cuando se abra el panel, guarde el comprobante emparejado de la regla estricta junto a compose.yaml. Ejecute esto en esa carpeta en la terminal o en cmd.exe de Windows.",
       nativeResult: "Compruebe 123 pedidos en común, 8 nuevos y 3 excluidos.",
-      nativeProofInstall: "Versión v1.1.0: instalación en un clic del plan original, que mantiene 121/126 promesas FEFO",
+      nativeProofInstall: "Plan original · 121/126 FEFO mantenidas\nInstalar en un clic · v1.1.0",
     }),
     "zh-Hans": Object.freeze({
       docTitle: "RushProof — SCO 策略只读对比演示",
@@ -379,7 +385,7 @@
       brandSub: "SCO 发货分诊 · 评委只读演示",
       langLabel: "语言",
       loadingTitle: "正在加载已验证的 SCO 案例…",
-      expiryJump: "比较批次有效期假设",
+      expiryJump: "比较有效期假设",
       pairedHeading: "比较配对方案 · {orders} 笔订单齐套",
       entryCompare: "比较配对方案",
       entryWait: "正在核验配对方案…",
@@ -438,6 +444,8 @@
       downloadStrict: "下载原严格规则方案回执（JSON）",
       downloadInclusive: "下载包含边界日方案回执（JSON）",
       protectedNote: "保留初始方案覆盖的 {prot} 笔订单 · 在收货处核实批次与效期前保持暂扣。",
+      originalHeading: "原方案 · 按发货日期",
+      promisesCompared: "未保留的 FEFO 承诺：原方案 {original} 项，配对方案 {paired} 项。",
       promisesHeading: "按最早发货日排序的独有承诺",
       promisesSummary: "按最早发货日升序排列，直观查看 {policy} 策略下哪些客户承诺发生变化。",
       inclusiveExclusivesNote: "各自独有的 {count} 笔订单中，RushProof 包含 {rp} 个实体礼篮，FEFO 包含 {fefo} 个（差值 {delta} 个礼篮）。",
@@ -446,7 +454,7 @@
       earlierFefoNote: "更早承诺提示：有 {count} 笔仅 FEFO 覆盖的订单发货日早于 RushProof 独有集合。",
       emptyList: "该侧无独有订单。",
       detailsSummary: "快照溯源与回执核验",
-      provJump: "各数字的来源",
+      provJump: "追溯数据来源",
       provReadLabel: "SCO 数据快照",
       provRead: "未完成订单和库存批次记录于 {asOf}。",
       provCalcLabel: "RushProof 和 FEFO 的计数",
@@ -489,11 +497,11 @@
       sco_dashboard: "IRIS BI",
       sco_dashboard_result: "{count} 条天气预警尚未关闭",
       sco_dashboard_why: "IRIS BI 透视表、SQL 和 SCO 指标的交付时效数据一致。",
-      nativeProofGuide: "核对配对方案 · 保留 123/126 项 FEFO 承诺",
+      nativeProofGuide: "配对方案 · 保留 123/126 项 FEFO 承诺\n在 Docker 中核对",
       nativeRequire: "请使用包含 scripts/verify_paired_units.py 的版本。缺少该文件时请停止。v1.1.0 压缩包仅运行原方案。",
       nativeSteps: "在该目录中用 Docker 启动项目。周一面板打开后，将严格规则下的配对回执保存到 compose.yaml 所在目录。在该目录中使用终端或 Windows cmd.exe 运行以下命令。",
       nativeResult: "应有 123 个共同订单，新增 8 个，未覆盖 3 个。",
-      nativeProofInstall: "v1.1.0 版本：一键安装原方案，保留 121/126 项 FEFO 承诺",
+      nativeProofInstall: "原方案 · 保留 121/126 项 FEFO 承诺\n一键安装 · v1.1.0",
     }),
   });
 
@@ -1622,6 +1630,11 @@
     }
 
     const { alternative: plan, published_plan: before, fefo_orders: fefo } = pairedPlan;
+    // Compare only after validating both plans against the same Strict case.
+    $("promises-summary").textContent = t("promisesCompared", {
+      original: fefo - before.kept_fefo,
+      paired: fefo - plan.kept_fefo,
+    });
     $("paired-title").textContent = t("pairedHeading", { orders: plan.orders });
     $("paired-preview").textContent = t("pairedPreview", {
       orderDelta: plan.orders - fefo,
@@ -1791,7 +1804,7 @@
 
     $("protected-note").textContent = t("protectedNote", { prot: caseData.protected_count });
 
-    $("promises-heading").textContent = t("promisesHeading");
+    $("promises-heading").textContent = t(active.id === "strict" ? "originalHeading" : "promisesHeading");
     $("promises-summary").textContent = t("promisesSummary", { policy: policyShortName(active) });
     updateInclusiveExclusives(caseData, active);
     $("fefo-only-heading").textContent = t("fefoOnlyHeading", { count: fefoSorted.length });

@@ -120,14 +120,17 @@
               </details>
             </div>
           </details>
-          <p><a id="native-proof-link" href="#native-proof">Four saved SCO checks</a></p>
-          <p><a id="expiry-jump" href="#expiry-compare">Compare assumed arrival-lot expiry dates</a></p>
+          <p><a id="native-proof-link" href="#native-proof">Four saved SCO checks</a>
+            <svg class="proof-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3M8 3h8v4H8zM8 14l3 3 5-6"/></svg></p>
+          <p><a id="expiry-jump" href="#expiry-compare">Compare possible expiry dates</a>
+            <svg class="proof-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16a1 1 0 0 1 1 1v14H3V6a1 1 0 0 1 1-1ZM7 3v4m10-4v4M3 10h18M7 14h2m3 0h2m-7 3h2"/></svg></p>
 
-          <p><a id="prov-jump" href="#details-disclosure">Where each number comes from</a></p>
+          <p><a id="prov-jump" href="#details-disclosure">Trace the numbers</a>
+            <svg class="proof-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 9A7 7 0 1 1 2 9a7 7 0 0 1 14 0Zm-2 5 7 7M6 9h6m-6 3h4"/></svg></p>
         </div>
       </section>
 
-      <section id="expiry-compare" class="card" aria-labelledby="expiry-heading">
+      <section id="expiry-compare" class="card" aria-labelledby="expiry-heading" tabindex="-1">
         <h2 id="expiry-heading" class="section-title">Arrival-lot expiry scenarios</h2>
         <p role="status">Expiry is unconfirmed. Loading the three simulations…</p>
       </section>
@@ -168,13 +171,16 @@
           </details></li>
         </ul>
         <details class="native-check" id="native-guide" hidden>
-          <summary id="native-recount">Check Strict in Docker · 123/126 FEFO promises kept</summary>
+          <summary id="native-recount">Paired plan · 123/126 FEFO kept
+Check in Docker</summary>
           <p id="native-require">Use the source with scripts/verify_paired_units.py. Stop if it is missing. The v1.1.0 ZIP only runs the original plan.</p>
           <p id="native-steps">Start RushProof with Docker from that folder. Once the Monday panel opens, save the Strict paired receipt beside compose.yaml. In that folder, run this in Terminal or Windows cmd.exe.</p>
           <code dir="ltr">docker compose exec -T -w /opt/rushproof rushproof python3 -m scripts.verify_paired_units --paired - &lt; rushproof-paired-promises.json</code>
           <p id="native-result">Expect 123 orders in both plans, 8 added and 3 missed.</p>
         </details>
-        <p><a id="native-proof-install" href="https://github.com/rafaorlando3/rushproof-is50/releases/tag/v1.1.0">v1.1.0 release: one-click install of the original plan, keeping 121/126 FEFO promises</a></p>
+        <p><a id="native-proof-install" href="https://github.com/rafaorlando3/rushproof-is50/releases/tag/v1.1.0">Original plan · 121/126 FEFO kept
+One-click install · v1.1.0</a>
+            <svg class="proof-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v4H3zM5 9v11h14V9M10 13h4"/></svg></p>
       </section>
 
       <!-- Exclusive promises ordered by earliest date -->
