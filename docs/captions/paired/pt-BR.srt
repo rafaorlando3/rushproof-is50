@@ -1,0 +1,73 @@
+1
+00:00:00,800 --> 00:00:05,727
+Uma remessa está anunciada no SCO: 117
+unidades de PART001.
+
+2
+00:00:05,777 --> 00:00:10,030
+Quais cestas devem sair, e qual promessa
+se quebra?
+
+3
+00:00:10,630 --> 00:00:15,809
+Mesmo snapshot verificado do SCO, mesmo
+estoque, mesmas 96 reservas.
+
+4
+00:00:15,859 --> 00:00:20,500
+Regra estrita: o lote só sai com mais de
+21 dias de validade.
+
+5
+00:00:21,100 --> 00:00:23,999
+O FEFO completa 126 pedidos.
+
+6
+00:00:24,049 --> 00:00:26,730
+O RushProof completa 131.
+
+7
+00:00:27,330 --> 00:00:34,328
+Com os mesmos 131, o plano pareado mantém
+123 das 126 promessas do FEFO, contra 121.
+
+8
+00:00:34,378 --> 00:00:38,020
+Os dias 18 e 19 de dezembro voltam ao
+plano.
+
+9
+00:00:38,070 --> 00:00:41,460
+Dois pedidos de 20 e 21 de dezembro saem.
+
+10
+00:00:42,060 --> 00:00:47,520
+E deixa 48 unidades a menos vencendo sem
+uso até 31 de janeiro, frente ao FEFO.
+
+11
+00:00:48,120 --> 00:00:51,178
+A validade de 13 de janeiro é uma
+hipótese.
+
+12
+00:00:51,228 --> 00:00:54,070
+O SCO ainda não confirmou o lote físico.
+
+13
+00:00:54,670 --> 00:00:58,270
+Cada número tem um recibo que você pode
+baixar e conferir.
+
+14
+00:00:58,870 --> 00:01:03,800
+Se o dia 21 contar como válido, os dois
+planos empatam em 144.
+
+15
+00:01:04,400 --> 00:01:07,478
+Abra a página do jurado e repita o caso.
+
+16
+00:01:07,528 --> 00:01:08,260
+Sem login.

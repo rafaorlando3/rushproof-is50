@@ -1,6 +1,6 @@
 # RushProof · What can Sam ship?
 
-[Replay in your browser (no login)](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=2990eb0436b1#paired-plan) · [66-second tour](https://youtu.be/5Daqf0q-K04) · [Install with Docker](#start-rushproof)
+[Replay in your browser (no login)](https://holiday-rush.78-17-93-244.sslip.io/judge/?v=2990eb0436b1#paired-plan) · [Paired plan · 66 s](https://youtu.be/5Daqf0q-K04) · [Install with Docker](#start-rushproof)
 
 **TL;DR · Strict (>21 days)** · Assuming PART001 expires **Jan 13, 2027** (unconfirmed in SCO), 131 orders vs 126 FEFO of 389 (**+5**). Three due Dec 17–19 drop out. **123/126 FEFO promises kept**, eight added. The 123 include all 96 orders protected in this simulation.
 
@@ -31,7 +31,7 @@ The replay counts orders. In **physical baskets**, that’s **261 vs 251** with 
 
 [Two earlier promises return](docs/judge-online.md#check-the-three-earlier-promises-before-choosing-131-orders) · Compared with the original plan, Dec 18 and 19 replace Dec 20 and 21. [Separate risk alternative](docs/judge-online.md#alternative-with-74-fewer-units-at-risk) · [Technical article](https://community.intersystems.com/post/same-131-baskets-two-more-fefo-promises-kept)
 
-Video captions in English and Simplified Chinese. Localized audio and screens in [Portuguese](https://youtu.be/ZroGp7ZUj3A) and [Spanish](https://youtu.be/fDvHow36a7E).
+[Paired tour and captions](docs/project-gallery.md#paired-tour) · English, [Português](https://youtu.be/ZroGp7ZUj3A), [Español](https://youtu.be/fDvHow36a7E) and 简体中文. The recordings call orders “baskets”.
 
 ### Local guided case · Original plan
 
@@ -89,7 +89,7 @@ If your system blocks the shortcut, open a terminal in the extracted folder and 
 
 **389 open orders analyzed (787 physical baskets total), each with a verified decision** on the pinned InterSystems Supply Chain Orchestrator (SCO) snapshot. Of these orders, **95** can be completed with eligible stock already in the warehouse.
 
-In the guided case, with the same simulated receipt, RushProof completes **131 orders vs 126 with FEFO**, keeps **96 orders from the initial plan covered**, and leaves **22 fewer component units at risk**. [Reproduce the comparison](docs/judge-walkthrough.md#verify-a-coverage-gain-under-the-same-receipt). [Watch the 76-second guided walkthrough with English captions](https://youtu.be/sN6hGfBTZEA).
+In the guided case, with the same simulated receipt, RushProof completes **131 orders vs 126 with FEFO**, keeps **96 orders from the initial plan covered**, and leaves **22 fewer component units at risk**. [Reproduce the comparison](docs/judge-walkthrough.md#verify-a-coverage-gain-under-the-same-receipt). [Original plan · 76 s with English captions](https://youtu.be/sN6hGfBTZEA).
 
 The simulation projects **366 of 389** orders on time with **60 days** of shelf life on arrival and **389 of 389** orders with **66 days**. The 66-day scenario assumes the announced shipments arrive on the expected date, in the announced quantities, with that shelf life. Decisions stay in simulation until receiving verifies the physical stock.
 

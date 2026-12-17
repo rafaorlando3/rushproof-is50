@@ -1,0 +1,72 @@
+1
+00:00:00,800 --> 00:00:04,978
+One shipment is announced in SCO: 117
+units of PART001.
+
+2
+00:00:05,028 --> 00:00:09,590
+Which holiday baskets should ship, and
+whose promise breaks?
+
+3
+00:00:10,190 --> 00:00:15,010
+Same verified SCO snapshot, same stock,
+same 96 reservations.
+
+4
+00:00:15,060 --> 00:00:19,640
+Strict rule: a lot ships only with more
+than 21 days left.
+
+5
+00:00:20,240 --> 00:00:23,112
+FEFO completes 126 orders.
+
+6
+00:00:23,162 --> 00:00:25,710
+RushProof completes 131.
+
+7
+00:00:26,310 --> 00:00:33,663
+At the same 131, the paired plan keeps 123
+of FEFO's 126 promises, up from 121.
+
+8
+00:00:33,713 --> 00:00:37,130
+December 18 and 19 come back on plan.
+
+9
+00:00:37,180 --> 00:00:41,160
+Two orders due December 20 and 21 leave
+it.
+
+10
+00:00:41,760 --> 00:00:46,860
+It also leaves 48 fewer unused units
+expiring by January 31 than FEFO.
+
+11
+00:00:47,460 --> 00:00:50,070
+The January 13 expiry is an assumption.
+
+12
+00:00:50,120 --> 00:00:52,730
+SCO has not confirmed the physical lot.
+
+13
+00:00:53,330 --> 00:00:56,040
+Every number has a receipt you can
+download and check.
+
+14
+00:00:56,640 --> 00:01:01,260
+If day 21 counts as shippable, both plans
+tie at 144.
+
+15
+00:01:01,860 --> 00:01:04,160
+Open the judge page and replay it.
+
+16
+00:01:04,210 --> 00:01:04,920
+No sign-in.

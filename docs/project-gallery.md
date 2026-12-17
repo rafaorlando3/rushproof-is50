@@ -8,9 +8,9 @@ The recording calls open orders “baskets”. The snapshot contains **389 order
 
 ## Compare the allocation plans
 
-**In the video** · The original Strict plan completes 131 orders versus 126 with FEFO. Both protect the same 96 reservations. The original plan keeps 121 of the 126 FEFO promises and leaves 22 fewer component units at risk.
+**Original walkthrough · 76 s** · The original Strict plan completes 131 orders versus 126 with FEFO. Both protect the same 96 reservations. The original plan keeps 121 of the 126 FEFO promises and leaves 22 fewer component units at risk.
 
-**In this checkout** · The [paired plan](judge-online.md#check-the-three-earlier-promises-before-choosing-131-orders) also completes 131 orders. It keeps 123 of 126 promises and leaves 48 fewer component units at risk than FEFO. Both simulations assume PART001 expires on Jan 13, 2027. SCO has not confirmed that date.
+**Paired tour** · The [paired plan](judge-online.md#check-the-three-earlier-promises-before-choosing-131-orders) also completes 131 orders. It keeps 123 of 126 promises and leaves 48 fewer component units at risk than FEFO. Both simulations assume PART001 expires on Jan 13, 2027. SCO has not confirmed that date.
 
 ![Allocation comparison showing 126 complete orders under FEFO and 131 under RushProof with 22 fewer units at risk](images/receipt-comparison.png)
 
@@ -20,9 +20,22 @@ At the exact shelf-life cutoff, the basket stays on hold and the previous alloca
 
 ![Expiry-boundary scenario marked blocked with the prior plan kept and downloadable scenario evidence](images/expiry-cutoff.png)
 
+## Paired tour
+
+**123 of 126 FEFO promises kept.** With the same 131 completed orders, two earlier promises replace two later ones. The paired plan leaves 48 fewer units at risk than FEFO.
+
+The recordings say “baskets” when counting orders. These SRT files clarify that unit and keep the original timing. The Spanish text also clarifies that Jan 31 counts toward expiry risk. The videos show the Dec 11 interface and use synthetic narration.
+
+| Language | Video | Timed captions |
+| --- | --- | --- |
+| English | [English audio · 66 s](https://youtu.be/5Daqf0q-K04) | [English SRT](captions/paired/en.srt) |
+| Português | [Áudio em português · 70 s](https://youtu.be/ZroGp7ZUj3A) | [SRT em português](captions/paired/pt-BR.srt) |
+| Español | [Audio en español · 78 s](https://youtu.be/fDvHow36a7E) | [SRT en español](captions/paired/es.srt) |
+| 简体中文 | [英语音频 · 66 秒](https://youtu.be/5Daqf0q-K04) | [简体中文字幕 SRT](captions/paired/zh-Hans.srt) |
+
 ## Walkthrough languages
 
-[Watch the narrated walkthrough on YouTube](https://youtu.be/sN6hGfBTZEA). The interface language selector is the globe in the navigation. Subtitles preserve the recorded wording.
+[Original walkthrough · 76 s on YouTube](https://youtu.be/sN6hGfBTZEA). The interface language selector is the globe in the navigation. Subtitles preserve the recorded wording.
 
 | Language | Captions | Walkthrough |
 | --- | --- | --- |
