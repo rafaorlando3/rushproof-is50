@@ -95,19 +95,18 @@ html, body {
   min-width: 0;
 }
 
+/* Same mark as the operator header (shell.js cube): one RushProof brand on every screen. */
 .brand-mark {
-  width: 34px;
-  height: 34px;
-  border-radius: 9px;
-  background: var(--accent);
-  color: var(--on-accent);
-  font-weight: 800;
-  font-size: 0.85rem;
+  width: 28px;
+  height: 28px;
+  color: var(--accent);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
 }
+
+.brand-mark .rp-cube { width: 100%; height: 100%; }
 
 .brand-name {
   margin: 0;

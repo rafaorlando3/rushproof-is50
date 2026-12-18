@@ -202,9 +202,19 @@
     return " (" + (delta > 0 ? "+" : "") + String(delta) + ")";
   }
 
+  // The scenario catalog (scripts/build_recovery_scenarios.py) states the origin as a sentence; older inline
+  // scenarios use a code. Both are shown; only a missing origin reads as unknown.
+  const ORIGIN_SENTENCES = {
+    hypothetical: "SCO inventory snapshot with a hypothetical receipt",
+    snapshot: "SCO inventory snapshot with no additional stock",
+  };
+  function isHypotheticalOrigin(origin) {
+    return origin === "hypothetical_receipt" || origin === ORIGIN_SENTENCES.hypothetical;
+  }
   function scenarioOriginLabel(origin) {
     if (origin === "hypothetical_receipt") return "Hypothetical receipt";
     if (origin === "snapshot_only") return "Stock snapshot only";
+    if (origin === ORIGIN_SENTENCES.hypothetical || origin === ORIGIN_SENTENCES.snapshot) return origin;
     return "Unknown scenario origin";
   }
 
@@ -568,7 +578,7 @@
 
       const meta = document.createElement("span");
       meta.className = "queue-item-meta";
-      if (entry.origin === "hypothetical_receipt" && sim.proposal_kind === "confirmed_receipt") {
+      if (isHypotheticalOrigin(entry.origin) && sim.proposal_kind === "confirmed_receipt") {
         showCopy(meta, "Simulated receipt · not verified in SCO");
       } else {
         showCopyParts(meta, [

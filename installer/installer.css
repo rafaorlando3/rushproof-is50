@@ -65,6 +65,7 @@ body {
   margin-bottom: 28px;
 }
 
+.ins-brand .rp-cube { width: 22px; height: 22px; flex-shrink: 0; color: currentColor; }
 .ins-brand {
   margin: 0;
   color: var(--ins-ink-soft);
@@ -347,3 +348,5 @@ pre:focus-visible {
   .ins-activity::after { background: Highlight; }
   .ins-step[data-state="done"] .ins-mark { forced-color-adjust: none; background: Highlight; color: HighlightText; }
 }
+
+.ins-brand { display: inline-flex; align-items: center; gap: 8px; }

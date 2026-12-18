@@ -82,7 +82,7 @@ class WorkqueueHTTPTests(unittest.TestCase):
         self.fetch("/api/supplier-coverage?order_id=order-b", expected=404)
 
     def test_context_links_serve_pages_and_reject_write_attempts(self):
-        self.assertIn(b"Blocked Basket Order Queue", self.fetch("/queue.html"))
+        self.assertIn(b"Orders on hold", self.fetch("/queue.html"))
         self.assertIn(b"Can this basket ship?", self.fetch("/?case=order-a"))
         markup = self.fetch("/suppliers.html?order_id=order-a")
         back_link, = re.findall(rb'<a\b[^>]*\sid="supplier-back-link"[^>]*>', markup)

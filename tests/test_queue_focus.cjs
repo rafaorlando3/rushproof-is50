@@ -38,7 +38,7 @@ test("all 4 languages (en, pt-BR, es, zh-Hans) cover queue navigation, filters, 
   const messages = loadMessages();
   const keys = [
     "Skip to blocked order queue",
-    "Blocked Basket Order Queue",
+    "Orders on hold",
     "Back to Triage",
     "Reload queue",
     "Language",

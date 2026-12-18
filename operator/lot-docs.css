@@ -107,6 +107,10 @@ pre,
   gap: 12px;
 }
 
+.ld-eyebrow .rp-cube { width: 18px; height: 18px; flex-shrink: 0; }
+.ld-back { margin-left: auto; margin-right: 12px; display: inline-flex; align-items: center; min-height: 40px; font-weight: 650; font-size: 14px; color: inherit; text-decoration: none; border-bottom: 1px solid currentColor; }
+.ld-back:hover { opacity: .8; }
+.ld-back:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
 .ld-eyebrow {
   margin: 0;
   font-size: 0.75rem;
@@ -362,3 +366,5 @@ summary { padding: 10px 0; color: var(--ld-accent); cursor: pointer; font-weight
 .ld-status:not(:empty){padding:10px 12px;border-radius:12px;background:var(--ld-warn-soft);color:var(--ld-warn)}
 .ld-card:has(> h2.ld-sr):not(:has(> :not([hidden],:empty,h2.ld-sr))){display:none}
 .ld-lang select{border-radius:12px;font-weight:600}
+
+.ld-eyebrow { display: flex; align-items: center; gap: 6px; }
