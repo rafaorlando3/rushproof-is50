@@ -33,7 +33,7 @@
                 opening: "SCO is preparing the issue analysis", failed: "SCO is not ready: {reason}", mismatch: "SCO holds a different decision: {note}", retry: "Try again" },
       shelf: { label: "Gingerbread shelf, {n} lots by expiry. Lot {from} has {fromDays} days and stops shipping. Lot {to} has {toDays} days and ships next.",
                tip: "{id} · {units} units · {days}", days: "{n} d", expired: "expired", expiredShort: "exp.", cliff: "{n} d" },
-      ai: { listen: "Listen", pause: "Pause", listenLabel: "Listen to Sam's Monday", note: "AI note", ruleNote: "Note",
+      ai: { listen: "Listen", pause: "Pause", listenLabel: "Listen to Sam's Monday", heard: "spoken numbers checked by listening back", note: "AI note", ruleNote: "Note",
             checked: "{n} of {total} numbers checked against SCO",
             src: { option1: "orders, SCO scenario 1", option2: "orders, SCO scenario 2", week_plan: "due by the week end, RushProof", week_fefo: "due by the week end, FEFO", week_orders: "orders due this week", waiting: "earlier orders wait", gain: "more orders", truck_units: "units on the truck", open_orders: "open orders", rule_days: "days, shipping rule", lot_days: "days left on the lot", baskets: "baskets", supplier_on_time: "on time", supplier_delivered: "deliveries", supplier_pct: "% on time", all_on_time: "on time, all suppliers", all_delivered: "deliveries, all suppliers", all_pct: "% on time, all", backup_pct: "% on time, backup", humidity_pct: "% humidity", humidity_minutes: "minutes" },
             model: "Written by AI", rule: "Fixed text", stores: "Message for the stores", call: "Call script",
@@ -63,7 +63,7 @@
                 opening: "O SCO está preparando a análise da issue", failed: "O SCO não está pronto: {reason}", mismatch: "O SCO guarda outra decisão: {note}", retry: "Tentar de novo" },
       shelf: { label: "Prateleira de gengibre, {n} lotes por validade. O lote {from} tem {fromDays} dias e para de sair. O lote {to} tem {toDays} dias e sai em seguida.",
                tip: "{id} · {units} unidades · {days}", days: "{n} d", expired: "vencido", expiredShort: "venc.", cliff: "{n} d" },
-      ai: { listen: "Ouvir", pause: "Pausar", listenLabel: "Ouvir a segunda do Sam", note: "Nota da IA", ruleNote: "Nota",
+      ai: { listen: "Ouvir", pause: "Pausar", listenLabel: "Ouvir a segunda do Sam", heard: "números falados conferidos ouvindo de volta", note: "Nota da IA", ruleNote: "Nota",
             checked: "{n} de {total} números conferidos no SCO",
             src: { option1: "pedidos, cenário 1 do SCO", option2: "pedidos, cenário 2 do SCO", week_plan: "no prazo da semana, RushProof", week_fefo: "no prazo da semana, FEFO", week_orders: "pedidos com prazo na semana", waiting: "pedidos anteriores esperam", gain: "pedidos a mais", truck_units: "unidades no caminhão", open_orders: "pedidos abertos", rule_days: "dias, regra de envio", lot_days: "dias restantes no lote", baskets: "cestas", supplier_on_time: "no prazo", supplier_delivered: "entregas", supplier_pct: "% no prazo", all_on_time: "no prazo, todos", all_delivered: "entregas, todos", all_pct: "% no prazo, todos", backup_pct: "% no prazo, reserva", humidity_pct: "% de umidade", humidity_minutes: "minutos" },
             model: "Escrito pela IA", rule: "Texto fixo", stores: "Mensagem para as lojas", call: "Roteiro da ligação",
@@ -93,7 +93,7 @@
                 opening: "SCO está preparando el análisis del issue", failed: "SCO no está listo: {reason}", mismatch: "SCO guarda otra decisión: {note}", retry: "Reintentar" },
       shelf: { label: "Estante de jengibre, {n} lotes por vencimiento. El lote {from} tiene {fromDays} días y deja de salir. El lote {to} tiene {toDays} días y sale a continuación.",
                tip: "{id} · {units} unidades · {days}", days: "{n} d", expired: "vencido", expiredShort: "venc.", cliff: "{n} d" },
-      ai: { listen: "Escuchar", pause: "Pausar", listenLabel: "Escuchar el lunes de Sam", note: "Nota de la IA", ruleNote: "Nota",
+      ai: { listen: "Escuchar", pause: "Pausar", listenLabel: "Escuchar el lunes de Sam", heard: "números hablados verificados al escuchar de nuevo", note: "Nota de la IA", ruleNote: "Nota",
             checked: "{n} de {total} números verificados en SCO",
             src: { option1: "pedidos, escenario 1 de SCO", option2: "pedidos, escenario 2 de SCO", week_plan: "con plazo en la semana, RushProof", week_fefo: "con plazo en la semana, FEFO", week_orders: "pedidos con plazo en la semana", waiting: "pedidos anteriores esperan", gain: "pedidos más", truck_units: "unidades en el camión", open_orders: "pedidos abiertos", rule_days: "días, regla de envío", lot_days: "días restantes del lote", baskets: "cestas", supplier_on_time: "a tiempo", supplier_delivered: "entregas", supplier_pct: "% a tiempo", all_on_time: "a tiempo, todos", all_delivered: "entregas, todos", all_pct: "% a tiempo, todos", backup_pct: "% a tiempo, respaldo", humidity_pct: "% de humedad", humidity_minutes: "minutos" },
             model: "Escrito por la IA", rule: "Texto fijo", stores: "Mensaje para las tiendas", call: "Guion de la llamada",
@@ -123,7 +123,7 @@
                 opening: "SCO 正在准备问题单分析", failed: "SCO 尚未就绪：{reason}", mismatch: "SCO 中是另一个决定：{note}", retry: "重试" },
       shelf: { label: "姜饼货架，按到期排列的 {n} 个批次。批次 {from} 剩 {fromDays} 天，停止发货。批次 {to} 剩 {toDays} 天，接着发货。",
                tip: "{id} · {units} 件 · {days}", days: "{n} 天", expired: "已过期", expiredShort: "过期", cliff: "{n} 天" },
-      ai: { listen: "收听", pause: "暂停", listenLabel: "收听 Sam 的周一", note: "AI 说明", ruleNote: "说明",
+      ai: { listen: "收听", pause: "暂停", listenLabel: "收听 Sam 的周一", heard: "已回听核对朗读的数字", note: "AI 说明", ruleNote: "说明",
             checked: "{n}/{total} 个数字已与 SCO 核对",
             src: { option1: "单，SCO 方案 1", option2: "单，SCO 方案 2", week_plan: "本周到期，RushProof", week_fefo: "本周到期，FEFO", week_orders: "本周到期订单", waiting: "更早的订单需等待", gain: "单（多出）", truck_units: "件在途", open_orders: "未结订单", rule_days: "天，发货规则", lot_days: "天（批次剩余）", baskets: "篮", supplier_on_time: "次按时", supplier_delivered: "次交付", supplier_pct: "% 按时", all_on_time: "次按时（全部）", all_delivered: "次交付（全部）", all_pct: "% 按时（全部）", backup_pct: "% 按时（备选）", humidity_pct: "% 湿度", humidity_minutes: "分钟" },
             model: "AI 撰写", rule: "固定文本", stores: "给门店的消息", call: "通话脚本",
@@ -259,7 +259,8 @@
     if (!src) return null;
     var t = T().ai;
     var label = h("span", { class: "sm-listen__l", text: t.listen });
-    listenBtn = h("button", { type: "button", class: "sm-listen", "aria-pressed": "false", "aria-label": t.listenLabel }, [
+    var heard = a.narration.heard && a.narration.heard.match ? " · " + t.heard : "";
+    listenBtn = h("button", { type: "button", class: "sm-listen", "aria-pressed": "false", "aria-label": t.listenLabel + heard, title: t.listenLabel + heard }, [
       h("span", { class: "sm-listen__icon", html: svg("speaker", 1.9) }),
       h("span", { class: "sm-eq", "aria-hidden": "true" }, [h("i"), h("i"), h("i")]), label
     ]);

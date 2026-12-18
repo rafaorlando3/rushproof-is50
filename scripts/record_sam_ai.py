@@ -25,6 +25,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -372,12 +373,70 @@ def narration_only(d, allowed):
     return problems
 
 
+HEAR_MODEL = "gpt-4o-transcribe"
+HEAR_LANG = {"en": "en", "pt-BR": "pt", "es": "es", "zh-Hans": "zh"}
+
+
+def transcribe(path, locale):
+    """Speech to text for one clip (OpenAI transcription). Numbers are asked for as digits."""
+    key = (os.environ.get("SCO_SUMMARY_OPENAI_API_KEY") or os.environ.get(TEXT_KEY) or "").strip()
+    if not key:
+        raise Refused("SCO_SUMMARY_OPENAI_API_KEY is not set")
+    boundary = "rp" + sha256(os.urandom(16)).hexdigest()[:24]
+    fields = {"model": HEAR_MODEL, "language": HEAR_LANG[locale], "response_format": "json",
+              "prompt": "Warehouse briefing. Write every number, day and percentage with digits."}
+    body = b"".join(f"--{boundary}\r\nContent-Disposition: form-data; name=\"{k}\"\r\n\r\n{v}\r\n".encode() for k, v in fields.items())
+    body += (f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{Path(path).name}\"\r\n"
+             "Content-Type: audio/mp4\r\n\r\n").encode() + Path(path).read_bytes() + f"\r\n--{boundary}--\r\n".encode()
+    request = Request("https://api.openai.com/v1/audio/transcriptions", data=body,
+                      headers={"Authorization": f"Bearer {key}", "Content-Type": f"multipart/form-data; boundary={boundary}"})
+    try:
+        with urlopen(request, timeout=90) as response:
+            return json.loads(response.read(200_000))["text"]
+    except HTTPError as error:
+        raise Refused(f"transcription HTTP {error.code}: {error.read(400).decode('utf-8', 'replace')}") from None
+
+
+def heard_check(text, heard):
+    """The numbers said must be the numbers written, in the same order (Sol 17/12: a clip said 121 for 71)."""
+    said, written = numbers_in(heard), numbers_in(text)
+    return {"model": HEAR_MODEL, "heard_numbers": said, "written_numbers": written, "match": said == written}
+
+
+def verify_audio(hear=transcribe):
+    """Listen back to every recorded narration and compare its numbers with the text. A mismatch removes the clip
+    from the manifest (narration pending), so the Listen button never plays a wrong number."""
+    cur = json.loads(OUT.read_text(encoding="utf-8"))
+    problems = []
+    for locale in LOCALES:
+        n = cur["locales"][locale]["narration"]
+        if not n.get("src"):
+            continue
+        clip = AUDIO / Path(n["src"]).name
+        _need_clip = clip.is_file() and sha256(clip.read_bytes()).hexdigest() == n["sha256"]
+        if not _need_clip:
+            problems.append(f"{locale}: clip missing or changed")
+            continue
+        verdict = heard_check(n["text"], hear(clip, locale))
+        verdict["checked_utc"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        if verdict["match"]:
+            n["heard"] = verdict
+        else:
+            cur["locales"][locale]["narration"] = {"text": n["text"], "pending": "spoken numbers differ from the text",
+                                                   "heard": verdict}
+            problems.append(f"{locale}: heard {verdict['heard_numbers']} for {verdict['written_numbers']}")
+        print(f"{locale}: heard back {'ok' if verdict['match'] else 'MISMATCH'} {verdict['heard_numbers']}", file=sys.stderr)
+    write_outputs(cur)
+    return problems
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--dry-run", action="store_true", help="no network: rule texts and narration scripts only")
     parser.add_argument("--rebind", metavar="MANIFEST", help="offline: bind a recorded manifest to the current facts")
     parser.add_argument("--audio", metavar="DIR", help="with --rebind: folder holding the recorded clips")
     parser.add_argument("--narration-only", action="store_true", help="record Cedar only where the narration is pending")
+    parser.add_argument("--verify-audio", action="store_true", help="transcribe every clip and compare its numbers")
     args = parser.parse_args(argv)
     d = json.loads(DATA.read_text(encoding="utf-8"))
     allowed = verified_numbers(d)
@@ -390,9 +449,20 @@ def main(argv=None):
         if pending:
             print(f"PENDING narration: {', '.join(pending)} (python3 -m scripts.record_sam_ai --narration-only)", file=sys.stderr)
         return 0
+    if args.verify_audio:
+        try:
+            problems = verify_audio()
+        except (Refused, KeyError, OSError, ValueError) as error:
+            print(f"PROBLEM: {error}", file=sys.stderr)
+            return 1
+        for p in problems:
+            print("PROBLEM:", p, file=sys.stderr)
+        return 1 if problems else 0
     if args.narration_only:
         try:
             problems = narration_only(d, allowed)
+            if not problems:
+                problems = verify_audio()  # every new clip is heard back before it can play
         except (Refused, KeyError, OSError, ValueError) as error:
             print(f"PROBLEM: {error}", file=sys.stderr)
             return 1

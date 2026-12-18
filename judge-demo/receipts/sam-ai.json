@@ -72,7 +72,10 @@
       "model_refusals": [],
       "narration": {
         "text": "Sam's Monday. First, call Prairie Crunch Snacks: their 117 candy canes decide the shortage, so ask for the label date. Second, switch the gingerbread lot on December 14: the old one has exactly 21 days left and never ships. Third, outdoor humidity stayed at 80 percent or more for an hour: read the indoor sensor. And the decision: By January 25, RushProof covers 131 orders versus 126 with FEFO, only if 3 earlier promises can move. For the week ending December 20, RushProof covers 71 orders versus 72 with FEFO. Keep FEFO if dates are firm.",
-        "pending": "narration text differs from the recording; run --narration-only"
+        "src": "./audio/sam-monday-en.m4a",
+        "bytes": 320631,
+        "sha256": "52ea8ac9f660966d9b76fdf02a6e9d42fc378505ef3940ed017748fba8d41797",
+        "voice": "cedar"
       }
     },
     "pt-BR": {
@@ -136,7 +139,10 @@
       "model_refusals": [],
       "narration": {
         "text": "A segunda do Sam. Primeiro, ligue para a Prairie Crunch Snacks: as 117 bengalas de doce decidem a falta, então peça a validade da etiqueta. Segundo, troque o lote de gengibre em 14 de dezembro: o antigo tem exatamente 21 dias e nunca sai. Terceiro, a umidade lá fora ficou em 80 por cento ou mais por uma hora: leia o sensor interno. E a decisão: Até 25 de janeiro, RushProof cobre 131 pedidos contra 126 com FEFO, somente se 3 promessas anteriores puderem ser adiadas. Para a semana encerrada em 20 de dezembro, RushProof cobre 71 pedidos contra 72 com FEFO. Mantenha FEFO se os prazos forem firmes.",
-        "pending": "narration text differs from the recording; run --narration-only"
+        "src": "./audio/sam-monday-pt-BR.m4a",
+        "bytes": 364894,
+        "sha256": "69e0b72299e596f6d51a5536a3007cab94bf7c99a9ae9b7876a1d87dba15d650",
+        "voice": "cedar"
       }
     },
     "es": {
@@ -200,7 +206,10 @@
       "model_refusals": [],
       "narration": {
         "text": "El lunes de Sam. Primero, llame a Prairie Crunch Snacks: sus 117 bastones de caramelo deciden la falta, así que pida la fecha de la etiqueta. Segundo, cambie el lote de jengibre el 14 de diciembre: el antiguo tiene exactamente 21 días y nunca sale. Tercero, la humedad exterior se mantuvo en 80 por ciento o más durante una hora: lea el sensor interior. Y la decisión: Para el 25 de enero, RushProof cubre 131 órdenes y FEFO 126, solo si las 3 promesas anteriores cambian. Para la semana que termina el 20 de diciembre, RushProof cubre 71 órdenes y FEFO 72. Mantendremos FEFO si las fechas son firmes.",
-        "pending": "narration text differs from the recording; run --narration-only"
+        "src": "./audio/sam-monday-es.m4a",
+        "bytes": 373196,
+        "sha256": "4741d73cdbd7e8cdcdeb056d4ce75903497db1a092cc1296d35f41f7f65efe6b",
+        "voice": "cedar"
       }
     },
     "zh-Hans": {
@@ -274,8 +283,12 @@
       "model_refusals": [],
       "narration": {
         "text": "Sam 的周一。第一，致电 Prairie Crunch Snacks：他们的 117 支拐杖糖决定这次缺货，请询问标签上的日期。第二，12 月 14 日 更换姜饼批次：旧批次正好剩 21 天，一律不发。第三，室外湿度在 80% 或以上持续了一小时：请读取室内传感器。最后是决策：到1月25日，RushProof覆盖131单比FEFO的126单多，前提是3个早期承诺能转移。到12月20日当周，RushProof覆盖71单比FEFO的72单少。日期确定则维持FEFO。",
-        "pending": "narration text differs from the recording; run --narration-only"
+        "src": "./audio/sam-monday-zh-Hans.m4a",
+        "bytes": 341855,
+        "sha256": "40573a3f1d02ae947de37c243dedea3ddf99d30db9f34ae5742e04244b44657e",
+        "voice": "cedar"
       }
     }
-  }
+  },
+  "narrated_utc": "2026-12-18T00:16:55+00:00"
 }

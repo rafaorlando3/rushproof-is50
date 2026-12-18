@@ -129,3 +129,33 @@ class RebindTests(unittest.TestCase):
                 path.write_text(json.dumps(data))
                 with self.assertRaises(rec.Refused):
                     self._run(path, audio)
+
+
+class HeardBackTests(unittest.TestCase):
+    """--verify-audio: a clip whose spoken numbers differ from its text is taken out of the manifest."""
+
+    def test_a_clip_that_says_121_for_71_is_withheld(self):
+        import tempfile, hashlib, shutil
+        tmp = Path(tempfile.mkdtemp())
+        cur = json.loads((Path(__file__).resolve().parents[1] / "judge-demo" / "receipts" / "sam-ai.json").read_text())
+        audio = tmp / "a"
+        audio.mkdir()
+        for loc in rec.LOCALES:
+            n = cur["locales"][loc]["narration"]
+            if n.get("src"):
+                (audio / Path(n["src"]).name).write_bytes(b"x")
+                n["sha256"] = hashlib.sha256(b"x").hexdigest()
+        (tmp / "out.json").write_text(json.dumps(cur))
+        def hear(clip, loc):
+            text = cur["locales"][loc]["narration"]["text"]
+            return text.replace("71", "121") if loc == "es" else text
+        with mock.patch.object(rec, "OUT", tmp / "out.json"), mock.patch.object(rec, "AUDIO", audio), \
+                mock.patch.object(rec, "OPERATOR", tmp / "op"):
+            (tmp / "op").mkdir()
+            problems = rec.verify_audio(hear=hear)
+            out = json.loads((tmp / "out.json").read_text())
+        self.assertEqual(len(problems), 1)
+        self.assertIn("121", problems[0])
+        self.assertNotIn("src", out["locales"]["es"]["narration"])
+        self.assertTrue(out["locales"]["en"]["narration"]["heard"]["match"])
+        shutil.rmtree(tmp)
