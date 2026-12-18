@@ -210,13 +210,18 @@ test("first-action Monday brief renders supplier/shipment, simulated order uses,
         await evalJs(`new Promise((resolve, reject) => {
           const deadline = Date.now() + 5000;
           (function poll() {
-            if (document.querySelector(".mp-brief-list")) return resolve(true);
+            // The draft and the four cards load independently. Focus only after
+            // both have mounted so a later card cannot move the focused CTA.
+            if (document.querySelector(".mp-brief-list") && document.querySelector("#rp-sam .sm-card--hero")) {
+              document.fonts.ready.then(() => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))));
+              return;
+            }
             if (Date.now() > deadline) return reject(new Error("Timed out waiting for .mp-brief-list"));
             setTimeout(poll, 30);
           })();
         })`);
 
-        const snap = await evalJs(`(() => {
+        const snap = await evalJs(`(async () => {
           const card = document.getElementById("monday-actions-card");
           const ctas = card.querySelectorAll(".mp-primary-cta-row .btn-primary");
           const cta = ctas[0];
@@ -226,6 +231,7 @@ test("first-action Monday brief renders supplier/shipment, simulated order uses,
             value: r.querySelector(".mp-brief-value")?.textContent || "",
           }));
           cta.focus();
+          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
           const rect = cta.getBoundingClientRect();
           return {
             scrollWidth: document.documentElement.scrollWidth,
@@ -245,7 +251,7 @@ test("first-action Monday brief renders supplier/shipment, simulated order uses,
         assert.equal(snap.externalCount, 0, "Must not add external links");
         assert.equal(snap.ctaHref, "/?case=5dd8951b-60b0-4d25-847c-741a3a5fadbe&from=monday");
         assert.ok(snap.ctaHeight >= 44, `Primary CTA height < 44px at ${width}px: ${snap.ctaHeight}`);
-        assert.ok(snap.ctaTop < 640, `Primary CTA below first viewport at ${width}px: ${snap.ctaTop}`);
+        assert.ok(snap.ctaTop < 640, `Focused primary CTA below the visible area at ${width}px: ${snap.ctaTop}`);
         assert.equal(snap.ctaFocused, true, "Primary CTA must be keyboard focusable");
         assert.equal(snap.rows.length, 2);
         const orderDetail = await evalJs(`(() => {

@@ -16,7 +16,9 @@ COPY rushproof /opt/rushproof/rushproof
 COPY sco /opt/rushproof/sco
 COPY scripts /opt/rushproof/scripts
 RUN sed -i 's/\r$//' /opt/rushproof/scripts/sco_after_start.sh && \
+    chmod -R a+rX /opt/rushproof && \
     chmod 0755 /opt/rushproof/scripts/sco_after_start.sh
 ENV ISC_DATA_DIRECTORY=/proof/durable IS50_SCO_IN_CONTAINER=intersystems-50 PYTHONDONTWRITEBYTECODE=1
 USER irisowner
+RUN test -r /opt/rushproof/scripts/compose_run.py && test -r /opt/rushproof/operator/monday.html
 CMD ["--after", "/opt/rushproof/scripts/sco_after_start.sh"]

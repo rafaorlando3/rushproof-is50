@@ -375,6 +375,8 @@ html[data-rp-theme="night"] .rp-sam {
     animation-duration: .001ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important;
     transition-duration: .001ms !important; transition-delay: 0s !important;
   }
+  /* The operator shell stops keyframes. Draw their final state without motion. */
+  .sm-check path, .sm-pal__strike { animation: none !important; stroke-dashoffset: 0; }
   .sm-dots i { animation: none !important; opacity: 1; }
   .sm-eq i { animation: none !important; transform: scaleY(.7); }
 }

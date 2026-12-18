@@ -1,12 +1,16 @@
 # Opt-in browser flow for Sam's Monday. Serve judge-demo on 127.0.0.1:8811 (python3 -m http.server 8811), then run.
 import asyncio
+import os
+from pathlib import Path
 from playwright.async_api import async_playwright
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
+        chrome = os.environ.get("SAM_CHROME", "/usr/bin/google-chrome")
+        shots = Path(os.environ.get("SAM_SHOTS", "/tmp"))
+        b = await p.chromium.launch(executable_path=chrome, chromium_sandbox=os.environ.get("SAM_SANDBOX") == "1")
         errs=[]
-        for loc in ["en","pt-BR"]:
-            pg = await b.new_page(viewport={"width": 1280, "height": 1000})
+        for loc in ["en", "pt-BR", "es", "zh-Hans"]:
+            pg = await b.new_page(locale="en-US", viewport={"width": 1280, "height": 1000})
             pg.on("pageerror", lambda e: errs.append(f"pageerror: {e}"))
             pg.on("console", lambda m: errs.append(f"{m.type}: {m.text}") if m.type=="error" else None)
             await pg.goto("http://127.0.0.1:8811/index.html#sams-monday")
@@ -14,7 +18,8 @@ async def main():
             if loc!="en":
                 await pg.select_option("#lang-select", loc)
                 await pg.wait_for_timeout(300)
-            # keyboard path: Done x3 then decide
+            assert await pg.input_value("#lang-select") == loc
+            # Complete the first three tasks, then decide.
             for key in ["call","pack","check"]:
                 await pg.click(f'section[data-card="{key}"] .sm-btn')
             await pg.click('.sm-tile[data-opt="1"]')
@@ -28,7 +33,7 @@ async def main():
             rec = await pg.text_content(".sm-record")
             print(loc, "|", title, "|", prog.strip(), "|", rec[:160])
             el = await pg.query_selector("#sams-monday")
-            await el.screenshot(path=f"/tmp/sam-done-{loc}.png")
+            await el.screenshot(path=shots / f"sam-done-{loc}.png")
             await pg.close()
         # option 2 + undo + reduced motion + 320px
         pg = await b.new_page(viewport={"width": 320, "height": 800}, reduced_motion="reduce")
@@ -36,22 +41,27 @@ async def main():
         await pg.goto("http://127.0.0.1:8811/index.html#sams-monday")
         await pg.wait_for_selector(".sm-card--hero")
         sw = await pg.evaluate("document.documentElement.scrollWidth")
+        assert sw <= 320, f"horizontal overflow: {sw}"
         await pg.click('section[data-card="call"] .sm-btn'); await pg.click('section[data-card="call"] .sm-done .sm-link')
         await pg.click('.sm-tile[data-opt="2"]'); await pg.click('section[data-card="decide"] .sm-action .sm-btn')
         await pg.wait_for_selector(".sm-closedwrap:not([hidden])")
+        for marker in (".sm-closed .sm-check path", ".sm-pal__strike"):
+            style = await pg.locator(marker).first.evaluate(
+                "el => [getComputedStyle(el).animationName, parseFloat(getComputedStyle(el).strokeDashoffset)]")
+            assert style == ["none", 0], (marker, style)
         assert await pg.locator(".sm-after .sm-aiblock").count() == 0, "option 2: no store waits, no message"
         print("320px scrollWidth", sw, "| after undo progress:", (await pg.text_content(".sm-progress__n")), "|", await pg.text_content(".sm-closed__title"))
         await pg.close()
         await live_cases(b, errs)
         await b.close()
-        print("\n".join(errs) or "no errors")
+        assert not errs, errs
+        print("no errors")
 
 
 async def live_cases(b, errs):
     """Sol 17/12 15h53: in live mode the page showed any closed issue as Sam's decision and offered a decision while
     SCO was opening or failed. Each case is served as /api/sam/shortage to the judge page switched to live mode."""
     import json, copy
-    from pathlib import Path
     run = json.loads((Path(__file__).parent / "fixtures" / "sam" / "decided-1.json").read_text())
     def body(kind):
         issue = copy.deepcopy(run["issue"])
@@ -68,7 +78,7 @@ async def live_cases(b, errs):
               "wrong-note": "warn", "wrong-author": "warn",
               "opening": "wait", "failed": "warn", "open": "offer"}
     for kind, want in expect.items():
-        pg = await b.new_page(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
+        pg = await b.new_page(locale="en-US", viewport={"width": 390, "height": 844}, reduced_motion="reduce")
         pg.on("pageerror", lambda e: errs.append(f"pageerror: {e}"))
         code, payload = body(kind)
         async def index(route):

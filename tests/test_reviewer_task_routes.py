@@ -90,6 +90,11 @@ class ReviewerTaskRoutes(unittest.TestCase):
             day = int(row["expiry"][-2:])
             margin = row["kept"] - row["fefo"]
             signed = f"{margin:+d}".replace("-", "−") if margin else "0"
+            # The two +5 scenarios in the guide explicitly name the cost in FEFO promises.
+            if margin == 5:
+                lost = row["fefo"] - row["fefoKept"]
+                self.assertEqual(lost, 3)
+                signed += f" ({lost} FEFO promises drop out)"
             expected.append(f"| {row['quantity']} | Jan {day} | {row['kept']} | "
                             f"{row['conditional']} | {row['fefo']} | {signed} |")
         self.assertEqual(observed, expected)

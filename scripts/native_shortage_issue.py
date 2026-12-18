@@ -29,6 +29,7 @@ import json
 from pathlib import Path
 import re
 import secrets
+from threading import Lock
 import subprocess
 import sys
 import time
@@ -344,7 +345,16 @@ def valid_option(option):
     return type(option) is int and option in (1, 2)
 
 
+# The local HTTP server handles multiple tabs on separate threads.
+_DECISION_LOCK = Lock()
+
+
 def decide(option, sleep=time.sleep):
+    with _DECISION_LOCK:
+        return _decide_locked(option, sleep)
+
+
+def _decide_locked(option, sleep):
     _need(valid_option(option), "option must be 1 (RushProof plan) or 2 (FEFO)")
     facts = shortage_facts(*load_inputs())
     uid = facts_uid(facts)
@@ -366,6 +376,7 @@ def decide(option, sleep=time.sleep):
               f"SCO holds this decision without Sam as its author ({issue['resolutionUser']!r}); RushProof will not "
               "attribute a decision it did not record")
     else:
+        _need(issue["status"] == "open", "SCO issue is not open for a decision")
         with sco_user(SAM, "Warehouse manager decision") as sam:
             for attempt in range(1, CLOSE_ATTEMPTS + 1):
                 status, answer = post(sam, f"/scbi/v1/closeissue/{uid}", {"comment": comment})
@@ -378,14 +389,17 @@ def decide(option, sleep=time.sleep):
                     break
                 # SCO 1.7.3 answers 500 (<UNDEFINED> statusCode in CloseIssue, sco-bug-reports #100) and may leave
                 # the issue open. Still open after a 500 is retried; anything else stops with SCO's answer.
-                _need(after and after["status"] == "open" and status == 500 and attempt < CLOSE_ATTEMPTS,
+                _need(after and after["uid"] == uid and after["status"] == "open" and status == 500 and attempt < CLOSE_ATTEMPTS,
                       f"SCO did not close the issue (HTTP {status}, attempt {attempt}): {str(answer)[:300]}")
                 warnings.append(f"closeissue attempt {attempt} answered HTTP {status}, issue still open; retried")
                 sleep(CLOSE_RETRY_SECONDS)
-            # This request closed it with this exact note (re-read above). SCO 1.7.3 leaves resolutionUser empty:
-            # Sam's own session records his name.
-            status, answer = post(sam, f"/scdata/v1/issues/{uid}", {"resolutionUser": SAM}, method="PATCH")
-            _need(status in (200, 201, 204), f"SCO did not record Sam on the issue (HTTP {status}): {str(answer)[:300]}")
+            # Another client may have closed the issue after our first read.
+            # Identical notes do not establish authorship. Never replace an author.
+            _need(not after["resolutionUser"] or after["resolutionUser"] == SAM,
+                  "SCO closed the issue under another author")
+            if not after["resolutionUser"]:
+                status, answer = post(sam, f"/scdata/v1/issues/{uid}", {"resolutionUser": SAM}, method="PATCH")
+                _need(status in (200, 201, 204), f"SCO did not record Sam on the issue (HTTP {status}): {str(answer)[:300]}")
         issue = read_issue(uid)
     _need(issue["uid"] == uid and issue["status"] == "closed", f"SCO issue is {issue['status']} after the decision")
     _need(issue["resolutionUser"] == SAM,

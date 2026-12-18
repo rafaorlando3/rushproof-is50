@@ -239,6 +239,15 @@ class PureTests(unittest.TestCase):
         with self.assertRaisesRegex(nsi.ShortageRefused, "did not close the issue .HTTP 500, attempt 8"):
             self._run_decide([self._issue()] * 10, [500] * 8)
 
+    def test_concurrent_close_with_the_same_note_preserves_the_author(self):
+        closed = self._issue(status="closed", resolutionNote=self._note(1), resolutionUser="Other")
+        for status in (200, 500):
+            with self.subTest(status=status), self.assertRaisesRegex(nsi.ShortageRefused, "another author"):
+                self._run_decide([self._issue(), closed, closed | {"resolutionUser": "Sam"}], [status])
+        sam = closed | {"resolutionUser": "Sam"}
+        _, calls, _ = self._run_decide([self._issue(), sam, sam], [200])
+        self.assertEqual([c[0] for c in calls], ["POST"])
+
     def test_closing_with_another_note_never_records_sam(self):
         """Sol 17/12 20h17 (closed.py): a note with the same prefix but other text was accepted."""
         wrong = self._issue(status="closed", resolutionNote="Option 1: unrelated")

@@ -420,11 +420,11 @@ test("projected curves, deficit marker, supplier drafts filter & exact copy in 4
       assert.equal(res.copied.includes("—"), false, `Em-dash must not appear in draft text (${loc})`);
       assert.equal(res.group_rows, 0, "The draft fixture supplies no group data");
 
-      assert.equal(res.review, false, "Internal facts start collapsed");
+      assert.equal(res.review, true, "Show the facts with the draft before copying");
       assert.ok(res.reviewLabel.includes("2"), "Show the number of demand lines");
       assert.ok(!res.copied.includes(res.reviewLabel));
       await chrome.evaluate(`document.getElementById('monday-draft-review-label').click()`);
-      assert.equal(await chrome.evaluate(`document.getElementById('monday-draft-review').open`), true);
+      assert.equal(await chrome.evaluate(`document.getElementById('monday-draft-review').open`), false, "The operator can collapse the facts");
 
       // Filter to second supplier (SUP-0003) and confirm facts & text update
       const secondSupplier = await chrome.evaluate(`(async () => {
@@ -456,7 +456,7 @@ test("projected curves, deficit marker, supplier drafts filter & exact copy in 4
       assert.ok(secondSupplier.text.includes("Golden Oven Bakery"));
       assert.ok(secondSupplier.text.includes("PART003"));
       assert.equal(secondSupplier.has_alt, false);
-      assert.equal(secondSupplier.review, false, "Close internal details on supplier switch");
+      assert.equal(secondSupplier.review, true, "Reopen the updated facts for the next supplier");
       assert.ok(secondSupplier.label.includes("1"));
       assert.ok(secondSupplier.origin.includes(summary + "1"), "Recalculate after switching supplier");
       assert.ok(secondSupplier.text.includes(line + "1"));
