@@ -384,7 +384,8 @@ def transcribe(path, locale):
         raise Refused("SCO_SUMMARY_OPENAI_API_KEY is not set")
     boundary = "rp" + sha256(os.urandom(16)).hexdigest()[:24]
     fields = {"model": HEAR_MODEL, "language": HEAR_LANG[locale], "response_format": "json",
-              "prompt": "Warehouse briefing. Write every number, day and percentage with digits."}
+              "prompt": "Sam's Monday, a warehouse briefing for Sam at CrunchCo. Write every number, day and percentage "
+                        "with digits."}
     body = b"".join(f"--{boundary}\r\nContent-Disposition: form-data; name=\"{k}\"\r\n\r\n{v}\r\n".encode() for k, v in fields.items())
     body += (f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{Path(path).name}\"\r\n"
              "Content-Type: audio/mp4\r\n\r\n").encode() + Path(path).read_bytes() + f"\r\n--{boundary}--\r\n".encode()
@@ -397,35 +398,130 @@ def transcribe(path, locale):
         raise Refused(f"transcription HTTP {error.code}: {error.read(400).decode('utf-8', 'replace')}") from None
 
 
-def heard_check(text, heard):
-    """The numbers said must be the numbers written, in the same order (Sol 17/12: a clip said 121 for 71)."""
-    said, written = numbers_in(heard), numbers_in(text)
-    return {"model": HEAR_MODEL, "heard_numbers": said, "written_numbers": written, "match": said == written}
+# Spoken numbers come back as digits or as words ("three", "três", "setenta y uno", "七十一"). Both sides, the
+# written narration and what was heard, go through the same normalisation, so an article that is also a number
+# ("uma hora", "一小时") counts on both sides and a missing "three" or a 121 heard for 71 still breaks the match.
+_UNITS = {
+    "en": {"zero": 0, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9,
+           "ten": 10, "eleven": 11, "twelve": 12, "thirteen": 13, "fourteen": 14, "fifteen": 15, "sixteen": 16,
+           "seventeen": 17, "eighteen": 18, "nineteen": 19, "twenty": 20, "thirty": 30, "forty": 40, "fifty": 50,
+           "sixty": 60, "seventy": 70, "eighty": 80, "ninety": 90,
+           "fourteenth": 14, "twentieth": 20, "twenty-fifth": 25},
+    "pt-BR": {"zero": 0, "um": 1, "uma": 1, "dois": 2, "duas": 2, "três": 3, "tres": 3, "quatro": 4, "cinco": 5,
+              "seis": 6, "sete": 7, "oito": 8, "nove": 9, "dez": 10, "onze": 11, "doze": 12, "treze": 13,
+              "catorze": 14, "quatorze": 14, "quinze": 15, "dezesseis": 16, "dezessete": 17, "dezoito": 18,
+              "dezenove": 19, "vinte": 20, "trinta": 30, "quarenta": 40, "cinquenta": 50, "sessenta": 60,
+              "setenta": 70, "oitenta": 80, "noventa": 90, "cem": 100, "cento": 100},
+    "es": {"cero": 0, "un": 1, "uno": 1, "una": 1, "dos": 2, "tres": 3, "cuatro": 4, "cinco": 5, "seis": 6, "siete": 7,
+           "ocho": 8, "nueve": 9, "diez": 10, "once": 11, "doce": 12, "trece": 13, "catorce": 14, "quince": 15,
+           "dieciséis": 16, "diecisiete": 17, "dieciocho": 18, "diecinueve": 19, "veinte": 20, "veintiuno": 21,
+           "veintiún": 21, "veintiuna": 21, "veintidós": 22, "veintitrés": 23, "veinticuatro": 24, "veinticinco": 25,
+           "veintiséis": 26, "veintisiete": 27, "veintiocho": 28, "veintinueve": 29, "treinta": 30, "cuarenta": 40,
+           "cincuenta": 50, "sesenta": 60, "setenta": 70, "ochenta": 80, "noventa": 90, "cien": 100, "ciento": 100},
+}
+_JOIN = {"en": {"and"}, "pt-BR": {"e"}, "es": {"y"}}
+_ZH = {"零": 0, "一": 1, "二": 2, "两": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9}
+
+
+def _zh_value(run):
+    total, current = 0, 0
+    for ch in run:
+        if ch in _ZH:
+            current = _ZH[ch]
+        elif ch == "十":
+            total += (current or 1) * 10
+            current = 0
+        elif ch == "百":
+            total += (current or 1) * 100
+            current = 0
+    return total + current
+
+
+# Words that are not quantities: list order ("First", 第一), weekday (周一), "per cent" (cento/ciento = 100).
+_NOT_QUANTITY = {"en": r"\b(first|second|third)\b", "pt-BR": r"\b(primeiro|segundo|terceiro|por cento)\b",
+                 "es": r"\b(primero|segundo|tercero|por ciento)\b", "zh-Hans": r"第[一二三四五六七八九十]|周[一二三四五六日]|星期[一二三四五六日天]"}
+
+
+def spoken_numbers(text, locale):
+    """Numbers in reading order, from digits and from number words of the locale."""
+    text = re.sub(_NOT_QUANTITY[locale], " ", text, flags=re.I)
+    if locale == "pt-BR":  # "20 dez" is December, not ten
+        text = re.sub(r"\b(\d{1,2})\s+(de\s+)?dez\b\.?", r"\1 dezembro", text, flags=re.I)
+    if locale == "zh-Hans":
+        out = []
+        for m in re.finditer(r"\d[\d,.]*|[零一二两三四五六七八九十百]+", text):
+            out.extend(numbers_in(m.group())) if m.group()[0].isdigit() else out.append(_zh_value(m.group()))
+        return out
+    units, joins = _UNITS[locale], _JOIN[locale]
+    out, current = [], None
+
+    def fits(cur, v):  # "seventy" + "one", "ciento" + "veintiún", "cento e trinta" + "e um"; never "126" + "3"
+        return cur is not None and ((v < 10 and cur % 10 == 0) or (10 <= v < 100 and cur % 100 == 0))
+    for tok in re.findall(r"\d[\d,.]*\d|\d|[^\W\d_]+(?:-[^\W\d_]+)*|[^\w\s]", text.lower()):
+        words = tok.split("-")
+        if all(w in units or w == "hundred" for w in words) and tok[0].isalpha():
+            for w in words:
+                if w == "hundred":
+                    current = (current or 1) * 100
+                elif fits(current, units[w]):
+                    current += units[w]
+                else:
+                    if current is not None:
+                        out.append(current)
+                    current = units[w]
+            continue
+        if tok in joins and current is not None:
+            continue
+        if current is not None:
+            out.append(current)
+            current = None
+        if tok[0].isdigit():
+            out.extend(numbers_in(tok))
+    if current is not None:
+        out.append(current)
+    return out
+
+
+_NAME = {"zh-Hans": [(r"(山姆|萨姆|桑姆|三姆)", "Sam"), (r"^\s*(3|三)\s*的周一", "Sam 的周一")]}
+
+
+def heard_check(text, heard, locale="en"):
+    """The numbers said must be the numbers written, same values in the same order (Sol 17/12: a clip said 121 for 71;
+    the first verifier lost a spoken "three"). The transcript is kept with the verdict."""
+    for pattern, repl in _NAME.get(locale, []):
+        heard = re.sub(pattern, repl, heard)
+    said, written = spoken_numbers(heard, locale), spoken_numbers(text, locale)
+    return {"model": HEAR_MODEL, "transcript": heard, "heard_numbers": said, "written_numbers": written,
+            "match": said == written}
 
 
 def verify_audio(hear=transcribe):
-    """Listen back to every recorded narration and compare its numbers with the text. A mismatch removes the clip
-    from the manifest (narration pending), so the Listen button never plays a wrong number."""
+    """Listen back to every narration clip (also one withheld by an earlier check) and compare its numbers with the
+    text. A mismatch moves the clip under "withheld", so the Listen button never plays it and a later check can
+    restore it without anyone editing the manifest. Every locale must be checked: a pending narration is a problem."""
     cur = json.loads(OUT.read_text(encoding="utf-8"))
-    problems = []
+    problems, checked = [], 0
     for locale in LOCALES:
         n = cur["locales"][locale]["narration"]
-        if not n.get("src"):
+        clipinfo = {k: n[k] for k in ("src", "bytes", "sha256", "voice") if k in n} if n.get("src") else n.get("withheld")
+        if not clipinfo:
+            problems.append(f"{locale}: no clip to check ({n.get('pending', 'no audio')})")
             continue
-        clip = AUDIO / Path(n["src"]).name
-        _need_clip = clip.is_file() and sha256(clip.read_bytes()).hexdigest() == n["sha256"]
-        if not _need_clip:
+        clip = AUDIO / Path(clipinfo["src"]).name
+        if not (clip.is_file() and sha256(clip.read_bytes()).hexdigest() == clipinfo["sha256"]):
             problems.append(f"{locale}: clip missing or changed")
             continue
-        verdict = heard_check(n["text"], hear(clip, locale))
+        verdict = heard_check(n["text"], hear(clip, locale), locale)
         verdict["checked_utc"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        checked += 1
         if verdict["match"]:
-            n["heard"] = verdict
+            cur["locales"][locale]["narration"] = {"text": n["text"], **clipinfo, "heard": verdict}
         else:
             cur["locales"][locale]["narration"] = {"text": n["text"], "pending": "spoken numbers differ from the text",
-                                                   "heard": verdict}
+                                                   "withheld": clipinfo, "heard": verdict}
             problems.append(f"{locale}: heard {verdict['heard_numbers']} for {verdict['written_numbers']}")
         print(f"{locale}: heard back {'ok' if verdict['match'] else 'MISMATCH'} {verdict['heard_numbers']}", file=sys.stderr)
+    print(f"checked {checked} of {len(LOCALES)} clips", file=sys.stderr)
     write_outputs(cur)
     return problems
 

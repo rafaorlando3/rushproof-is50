@@ -132,30 +132,80 @@ class RebindTests(unittest.TestCase):
 
 
 class HeardBackTests(unittest.TestCase):
-    """--verify-audio: a clip whose spoken numbers differ from its text is taken out of the manifest."""
+    """--verify-audio on a self-contained manifest of four clips (Sol 17/12 22h23: the first test leaned on the
+    checkout manifest, and the verifier lost a spoken "three")."""
 
-    def test_a_clip_that_says_121_for_71_is_withheld(self):
-        import tempfile, hashlib, shutil
+    TEXTS = {"en": "Pack 131 orders, not 126, only if the 3 earlier promises can move. By Dec 20, 71 versus 72.",
+             "pt-BR": "Separe 131 pedidos, não 126, só se as 3 promessas anteriores puderem mudar. Até 20 dez, 71 contra 72.",
+             "es": "Prepare 131 pedidos, no 126, solo si las 3 promesas anteriores pueden moverse. Hasta el 20 dic, 71 frente a 72.",
+             "zh-Hans": "Sam 的周一。打包 131 单而不是 126 单，前提是 3 个更早的承诺可以调整。截至 12月20日，71 对 72。"}
+    HEARD = {"en": "Pack one hundred thirty-one orders, not one hundred twenty-six, only if the three earlier promises can move. By December 20, seventy-one versus seventy-two.",
+             "pt-BR": "Separe cento e trinta e um pedidos, não cento e vinte e seis, só se as três promessas anteriores puderem mudar. Até 20 de dezembro, setenta e um contra setenta e dois.",
+             "es": "Prepare ciento treinta y un pedidos, no ciento veintiséis, solo si las tres promesas anteriores pueden moverse. Hasta el 20 de diciembre, setenta y uno frente a setenta y dos.",
+             "zh-Hans": "3的周一。打包一百三十一单而不是一百二十六单，前提是三个更早的承诺可以调整。截至12月20日，七十一对七十二。"}
+
+    def _setup(self):
+        import tempfile, hashlib
         tmp = Path(tempfile.mkdtemp())
-        cur = json.loads((Path(__file__).resolve().parents[1] / "judge-demo" / "receipts" / "sam-ai.json").read_text())
         audio = tmp / "a"
         audio.mkdir()
+        cur = {"format": "rushproof_sam_ai_v1", "locales": {}}
         for loc in rec.LOCALES:
-            n = cur["locales"][loc]["narration"]
-            if n.get("src"):
-                (audio / Path(n["src"]).name).write_bytes(b"x")
-                n["sha256"] = hashlib.sha256(b"x").hexdigest()
+            (audio / f"sam-monday-{loc}.m4a").write_bytes(loc.encode())
+            cur["locales"][loc] = {"narration": {"text": self.TEXTS[loc], "src": f"./audio/sam-monday-{loc}.m4a",
+                                                 "bytes": len(loc), "sha256": hashlib.sha256(loc.encode()).hexdigest(),
+                                                 "voice": "cedar"}}
         (tmp / "out.json").write_text(json.dumps(cur))
-        def hear(clip, loc):
-            text = cur["locales"][loc]["narration"]["text"]
-            return text.replace("71", "121") if loc == "es" else text
+        (tmp / "op").mkdir()
+        return tmp, audio
+
+    def _verify(self, tmp, audio, heard):
         with mock.patch.object(rec, "OUT", tmp / "out.json"), mock.patch.object(rec, "AUDIO", audio), \
                 mock.patch.object(rec, "OPERATOR", tmp / "op"):
-            (tmp / "op").mkdir()
-            problems = rec.verify_audio(hear=hear)
-            out = json.loads((tmp / "out.json").read_text())
-        self.assertEqual(len(problems), 1)
-        self.assertIn("121", problems[0])
-        self.assertNotIn("src", out["locales"]["es"]["narration"])
-        self.assertTrue(out["locales"]["en"]["narration"]["heard"]["match"])
-        shutil.rmtree(tmp)
+            problems = rec.verify_audio(hear=lambda clip, loc: heard[loc])
+            return problems, json.loads((tmp / "out.json").read_text())
+
+    def test_numbers_said_as_words_match_in_all_four_languages(self):
+        tmp, audio = self._setup()
+        problems, out = self._verify(tmp, audio, self.HEARD)
+        self.assertEqual(problems, [])
+        for loc in rec.LOCALES:
+            n = out["locales"][loc]["narration"]
+            self.assertTrue(n["heard"]["match"], loc)
+            self.assertIn("src", n)
+            self.assertTrue(n["heard"]["transcript"], "the transcript is kept with the verdict")
+
+    def test_wrong_missing_or_moved_numbers_are_withheld_then_restored_by_a_good_check(self):
+        tmp, audio = self._setup()
+        bad = dict(self.HEARD)
+        bad["es"] = bad["es"].replace("setenta y uno", "ciento veintiuno")          # 121 for 71
+        bad["en"] = bad["en"].replace("the three earlier", "the earlier")              # the lost "three"
+        bad["pt-BR"] = bad["pt-BR"].replace("setenta e um contra setenta e dois", "setenta e dois contra setenta e um")
+        bad["zh-Hans"] = bad["zh-Hans"].replace("三个更早", "更早")
+        problems, out = self._verify(tmp, audio, bad)
+        self.assertEqual(len(problems), 4)
+        self.assertIn("121", " ".join(problems))
+        for loc in rec.LOCALES:
+            n = out["locales"][loc]["narration"]
+            self.assertNotIn("src", n, loc)
+            self.assertIn("withheld", n)
+        problems, out = self._verify(tmp, audio, self.HEARD)
+        self.assertEqual(problems, [])
+        self.assertTrue(all("src" in out["locales"][l]["narration"] for l in rec.LOCALES), "a good check restores the clip")
+
+    def test_a_pending_narration_is_a_problem_not_a_silent_skip(self):
+        tmp, audio = self._setup()
+        data = json.loads((tmp / "out.json").read_text())
+        data["locales"]["es"]["narration"] = {"text": self.TEXTS["es"], "pending": "re-record"}
+        (tmp / "out.json").write_text(json.dumps(data))
+        problems, _ = self._verify(tmp, audio, self.HEARD)
+        self.assertEqual(problems, ["es: no clip to check (re-record)"])
+
+    def test_spoken_number_parser(self):
+        cases = [("en", "one hundred twenty-six, three earlier", [126, 3]), ("en", "first, 80 percent", [80]),
+                 ("pt-BR", "cento e vinte e seis, três, 80 por cento", [126, 3, 80]),
+                 ("es", "ciento veintiún, setenta y un órdenes y setenta y dos", [121, 71, 72]),
+                 ("zh-Hans", "第一，周一，一百二十六，七十一", [126, 71])]
+        for loc, text, want in cases:
+            with self.subTest(text=text):
+                self.assertEqual(rec.spoken_numbers(text, loc), want)
