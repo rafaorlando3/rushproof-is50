@@ -331,6 +331,15 @@ html[data-rp-theme="night"] .rp-sam {
   .sm-head .sm-listen { grid-area: listen; justify-self: start; margin: 0; }
 }
 
+/* One card on its own page (data-only): the answer first, a way back to the four */
+.sm-wrap--solo { gap: 10px; margin-bottom: 20px; }
+.sm-back { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; font-size: 14px; font-weight: 650; color: var(--rp-accent); text-decoration: none; }
+.sm-back:hover { text-decoration: underline; text-underline-offset: 3px; }
+.sm-back:focus-visible { outline: 3px solid var(--rp-focus); outline-offset: 2px; border-radius: 6px; }
+.sm-back__i { width: 16px; height: 16px; display: grid; transform: rotate(180deg); }
+.sm-back__i svg { width: 100%; height: 100%; }
+.sm-card--solo { max-width: 560px; }
+
 /* Footer */
 .sm-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .sm-foot p { font-size: 13px; color: var(--rp-muted); }

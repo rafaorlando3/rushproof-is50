@@ -27,7 +27,8 @@
       errorDetail: "Could not load the snapshot right now. No figures were substituted. Try again or open the order queue.",
       retryBtn: "Try again",
       fallbackQueue: "Open order queue",
-      actionsHeading: "What to do today",
+      actionsHeading: "The shipment behind the call",
+      detailsHeading: "Warehouse details behind the four cards",
       readonlyBadge: "Read-only · hold preserved",
       moreActions: "More actions ({count})",
       openCase: "Open guided case",
@@ -136,7 +137,8 @@
       errorDetail: "Não foi possível carregar o snapshot agora. Nenhum número foi substituído. Tente novamente ou abra a fila.",
       retryBtn: "Tentar novamente",
       fallbackQueue: "Abrir fila de pedidos",
-      actionsHeading: "O que fazer hoje",
+      actionsHeading: "A entrega por trás da ligação",
+      detailsHeading: "Detalhes do armazém por trás dos quatro cartões",
       readonlyBadge: "Somente leitura · retenção mantida",
       moreActions: "Mais ações ({count})",
       openCase: "Abrir caso guiado",
@@ -248,7 +250,8 @@
       errorDetail: "No se pudo cargar la instantánea ahora. No se sustituyó ningún dato. Intente de nuevo o abra la cola.",
       retryBtn: "Intentar de nuevo",
       fallbackQueue: "Abrir cola de pedidos",
-      actionsHeading: "Qué hacer hoy",
+      actionsHeading: "El envío detrás de la llamada",
+      detailsHeading: "Detalles del almacén detrás de las cuatro tarjetas",
       readonlyBadge: "Solo lectura · retención conservada",
       moreActions: "Más acciones ({count})",
       openCase: "Abrir caso guiado",
@@ -360,7 +363,8 @@
       errorDetail: "当前无法加载快照，未用固定数字替代。请重试或打开订单队列。",
       retryBtn: "重试",
       fallbackQueue: "打开订单队列",
-      actionsHeading: "今日首要操作",
+      actionsHeading: "这通电话背后的到货",
+      detailsHeading: "四张卡片背后的仓库详情",
       readonlyBadge: "只读 · 保持暂扣",
       moreActions: "更多操作 ({count})",
       openCase: "打开引导案例",
@@ -650,6 +654,7 @@
   const els = {
     skipLink: page.getElementById("monday-skip-link"),
     pageTitle: page.getElementById("monday-page-title"),
+    detailsHeading: page.getElementById("monday-details-heading"),
     meta: page.getElementById("monday-meta"),
     simPill: page.getElementById("monday-simulation-note"),
     status: page.getElementById("monday-status"),
@@ -873,6 +878,7 @@
     if (els.retryBtn) els.retryBtn.textContent = msg("retryBtn");
     if (els.fallbackQueue) els.fallbackQueue.textContent = msg("fallbackQueue");
     if (els.actionsHeading) els.actionsHeading.textContent = msg("actionsHeading");
+    if (els.detailsHeading) els.detailsHeading.textContent = msg("detailsHeading");
     if (els.readonlyBadge) els.readonlyBadge.textContent = msg("readonlyBadge");
     if (els.provenanceSummary) els.provenanceSummary.textContent = msg("provSummary");
     if (els.provenanceNote) els.provenanceNote.textContent = msg("provNote");

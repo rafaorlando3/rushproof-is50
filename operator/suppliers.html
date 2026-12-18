@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="/styles.css" />
   <link rel="stylesheet" href="/suppliers.css" />
   <link rel="stylesheet" href="/shell.css" />
+  <link rel="stylesheet" href="/sams-monday.css" />
 </head>
 <body class="rushproof">
   <a class="skip-link" href="#suppliers-main" data-i18n>Skip to supplier coverage</a>
@@ -37,6 +38,7 @@
   </header>
 
   <main class="container" id="suppliers-main" tabindex="-1" aria-label="Supplier coverage" data-i18n-aria-label>
+    <div id="rp-sam" class="rp-sam" data-source="/sam-monday.json" data-live="true" data-only="call" data-heading="h2"></div>
     <section id="suppliers-banner" class="banner banner-info" role="status" aria-live="polite" aria-atomic="true">
       Checking supplier coverage…
     </section>
@@ -215,5 +217,6 @@
   <script src="/shell.js"></script>
   <script src="/triage-search.js"></script>
   <script src="/suppliers.js"></script>
+  <script src="/sams-monday.js"></script>
 </body>
 </html>

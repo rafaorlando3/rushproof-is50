@@ -98,3 +98,12 @@ console.log("sams-monday shelf and ai ok");
   }
   console.log("sams-monday issue identity ok");
 }
+
+// One card on its own page (data-only): Suppliers shows Call, Humidity shows Check, Lot check shows Pack.
+for (const [page, only] of [["operator/suppliers.html", "call"], ["operator/humidity.html", "check"], ["operator/lot-docs.html", "pack"]]) {
+  const html = read(page);
+  assert.match(html, new RegExp(`id="rp-sam"[^>]*data-only="${only}"`), `${page} opens with the ${only} card`);
+  assert.match(html, /\/sams-monday\.css/);
+  assert.match(html, /<script src="\/sams-monday\.js"/);
+}
+console.log("sams-monday solo cards ok");

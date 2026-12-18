@@ -15,7 +15,7 @@
       footer: "Simulation over the official CrunchCo snapshot. Nothing is shipped.",
       loading: "Loading Sam's Monday…", failed: "Sam's Monday did not load: {reason}",
       chips: { call: "SCO · Business KPI", pack: "SCO · Lot API", check: "SCO · Weather issue", decide: "SCO · Issue analysis" },
-      pages: { call: "Suppliers", pack: "Lot check", check: "Humidity", decide: "Orders" }, open: "Open {page}",
+      pages: { call: "Suppliers", pack: "Lot check", check: "Humidity", decide: "Orders" }, open: "Open {page}", back: "Back to Sam's Monday",
       call: { verb: "Call", title: "Call {supplier}", line: "Ask for the label date on the {units} candy canes.",
               of: "of {total} deliveries on time", scope: "All suppliers {pct}%",
               control: "No slump in 14 days", controlSlump: "Slump on {day}", controlLabel: "Daily on-time share by committed day, with the normal range", backup: "Backup: {supplier} {pct}%" },
@@ -46,7 +46,7 @@
       footer: "Simulação sobre o snapshot oficial da CrunchCo. Nada é expedido.",
       loading: "Carregando a segunda do Sam…", failed: "A segunda do Sam não carregou: {reason}",
       chips: { call: "SCO · KPI de negócio", pack: "SCO · API de lote", check: "SCO · Issue de clima", decide: "SCO · Análise da issue" },
-      pages: { call: "Fornecedores", pack: "Checagem de lote", check: "Umidade", decide: "Pedidos" }, open: "Abrir {page}",
+      pages: { call: "Fornecedores", pack: "Checagem de lote", check: "Umidade", decide: "Pedidos" }, open: "Abrir {page}", back: "Voltar para a segunda do Sam",
       call: { verb: "Ligar", title: "Ligar para {supplier}", line: "Pergunte a validade das {units} bengalas de doce.",
               of: "de {total} entregas no prazo", scope: "Todos os fornecedores {pct}%",
               control: "Sem queda em 14 dias", controlSlump: "Queda em {day}", controlLabel: "Entregas no prazo por dia prometido, com a faixa normal", backup: "Reserva: {supplier} {pct}%" },
@@ -77,7 +77,7 @@
       footer: "Simulación sobre el snapshot oficial de CrunchCo. No se envía nada.",
       loading: "Cargando el lunes de Sam…", failed: "El lunes de Sam no cargó: {reason}",
       chips: { call: "SCO · KPI de negocio", pack: "SCO · API de lotes", check: "SCO · Issue de clima", decide: "SCO · Análisis del issue" },
-      pages: { call: "Proveedores", pack: "Revisión de lote", check: "Humedad", decide: "Pedidos" }, open: "Abrir {page}",
+      pages: { call: "Proveedores", pack: "Revisión de lote", check: "Humedad", decide: "Pedidos" }, open: "Abrir {page}", back: "Volver al lunes de Sam",
       call: { verb: "Llamar", title: "Llamar a {supplier}", line: "Pregunte la fecha de vencimiento de los {units} bastones de caramelo.",
               of: "de {total} entregas a tiempo", scope: "Todos los proveedores {pct}%",
               control: "Sin caída en 14 días", controlSlump: "Caída el {day}", controlLabel: "Entregas a tiempo por día comprometido, con el rango normal", backup: "Respaldo: {supplier} {pct}%" },
@@ -108,7 +108,7 @@
       footer: "基于 CrunchCo 官方快照的模拟，不会发货。",
       loading: "正在加载 Sam 的周一…", failed: "Sam 的周一未能加载：{reason}",
       chips: { call: "SCO · 业务 KPI", pack: "SCO · 批次 API", check: "SCO · 天气问题单", decide: "SCO · 问题分析" },
-      pages: { call: "供应商", pack: "批次检查", check: "湿度", decide: "订单" }, open: "打开{page}",
+      pages: { call: "供应商", pack: "批次检查", check: "湿度", decide: "订单" }, open: "打开{page}", back: "返回 Sam 的周一",
       call: { verb: "致电", title: "致电 {supplier}", line: "询问这 {units} 支拐杖糖的到期日期。",
               of: "/ {total} 次按时交付", scope: "全部供应商 {pct}%",
               control: "14 天内无下滑", controlSlump: "{day} 出现下滑", controlLabel: "按承诺日期的每日准时率及正常范围", backup: "备选：{supplier} {pct}%" },
@@ -142,6 +142,8 @@
 
   var state = { call: false, pack: false, check: false, decide: false, decided: null };
   var ORDER = ["call", "pack", "check", "decide"];
+  /* data-only (call, pack or check): one card at the top of its own page, with a way back to the four. */
+  var ONLY = root.getAttribute("data-only");
   var AI_SOURCE = root.getAttribute("data-ai") || SOURCE.replace(/sam-monday\.json(\?.*)?$/, "sam-ai.json");
   var data = null, ai = null, locale = "en", cards = {}, title, ring, progN, progL, progSr;
   var audio = null, listenBtn = null, listenBar = null;
@@ -372,7 +374,7 @@
   var PAGES = { call: "/suppliers.html", pack: "/docs", check: "/humidity.html", decide: "/queue.html" };
   function chip(c, key) {
     var foot = h("div", { class: "sm-foot" }, [h("span", { class: "sm-chip" }, [h("span", { html: svg("sco") }), T().chips[key]])]);
-    if (LIVE && PAGES[key]) {
+    if (LIVE && PAGES[key] && !ONLY) {
       var page = T().pages[key];
       foot.appendChild(h("a", { class: "sm-open", href: PAGES[key] }, [fill(T().open, { page: page }),
         h("span", { class: "sm-open__i", "aria-hidden": "true", html: svg("arrow", 2) })]));
@@ -396,7 +398,7 @@
     var btn = h("button", { type: "button", class: "sm-btn", text: T().doneButton });
     c.inner.appendChild(visual);
     c.inner.appendChild(h("p", { class: "sm-line", text: line }));
-    c.inner.appendChild(btn);
+    if (!ONLY) c.inner.appendChild(btn);
     var doneText = h("span", { class: "sm-done__text" });
     var undo = h("button", { type: "button", class: "sm-link", text: T().undo });
     var done = h("div", { class: "sm-done", hidden: true }, [h("span", { class: "sm-check", html: svg("check", 2.6) }), doneText, undo]);
@@ -804,6 +806,17 @@
   /* ---------- mount, re-render on language change ---------- */
   function render() {
     cards = {};
+    if (ONLY && ({ call: 1, pack: 1, check: 1 })[ONLY]) {
+      ({ call: buildCall, pack: buildPack, check: buildCheck })[ONLY]();
+      var solo = cards[ONLY];
+      solo.sec.classList.add("sm-card--solo");
+      var pageBack = document.querySelector(".ld-back");  // the page header already links back
+      root.replaceChildren(h("div", { class: "sm-wrap sm-wrap--solo" }, [
+        pageBack ? null : h("a", { class: "sm-back", href: "/monday.html#sams-monday" }, [h("span", { class: "sm-back__i", "aria-hidden": "true", html: svg("arrow", 2) }), T().back]),
+        solo.sec]));
+      reveal(solo);
+      return;
+    }
     var header = buildHeader();
     var grid = h("div", { class: "sm-grid" });
     buildCall(); buildPack(); buildCheck(); buildDecide();
@@ -827,7 +840,7 @@
     c.sec.classList.add("is-in");
     c.onIn.forEach(function (fn) { fn(); });
   }
-  function langSelect() { return document.getElementById("lang-select") || document.getElementById("operator-language"); }
+  function langSelect() { return document.getElementById("lang-select") || document.getElementById("operator-language") || document.getElementById("ld-language"); }
   function pickLocale() {
     var sel = langSelect();
     var v = (sel && sel.value) || document.documentElement.lang || "en";

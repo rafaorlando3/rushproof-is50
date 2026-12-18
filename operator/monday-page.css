@@ -1185,3 +1185,6 @@ html[data-rp-theme="night"] .mp-supplier-check-body {
 html[data-rp-theme="night"] .mp-supplier-check-note {
   color: var(--muted, #c9c3b8);
 }
+
+/* Sam's four cards answer; everything below is the detail behind them, under one heading. */
+.mp-details-title { margin: 8px 0 2px; font-size: 1.15rem; font-weight: 700; letter-spacing: -0.01em; }
