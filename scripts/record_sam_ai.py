@@ -264,9 +264,19 @@ def narration_text(d, locale, decide_text):
     switch = date.fromisoformat(d["pack"]["day"])
     names = {"en": switch.strftime("%B %-d"), "pt-BR": f"{switch.day} de dezembro", "es": f"{switch.day} de diciembre",
              "zh-Hans": f"12 月 {switch.day} 日"}
-    return NARRATION[locale].format(supplier=d["call"]["supplier"], units=d["call"]["truck"]["units"],
+    text = NARRATION[locale].format(supplier=d["call"]["supplier"], units=d["call"]["truck"]["units"],
                                     switch=names[locale], old=d["pack"]["from"]["days_left"],
                                     hum=d["check"]["threshold_pct"], decide=decide_text)
+    return spoken(text, locale)
+
+
+def spoken(text, locale):
+    """How the voice must say it. In English Cedar reads FEFO as "FIFO" (Sol, ouvido-2330), the opposite rule, so the
+    narration spells it and names it once. Only the spoken script changes; the texts on screen keep FEFO."""
+    if locale == "en" and "FEFO" in text:
+        text = text.replace("FEFO", "F-E-F-O, first expired first out,", 1).replace("FEFO", "F-E-F-O")
+        text = text.replace("first out,,", "first out,").replace("first out,.", "first out.")
+    return text
 
 
 def record_audio(locale, text):
