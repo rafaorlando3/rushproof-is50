@@ -82,7 +82,15 @@ html[data-rp-theme="night"] .rp-sam {
 .sm-card.is-done .sm-collapse { grid-template-rows: 0fr; opacity: 0; }
 .sm-line { font-size: 16px; text-wrap: pretty; }
 .sm-big { font-size: 48px; line-height: 1; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-.sm-chip { margin-top: auto; align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; font-size: 12px; font-weight: 500; color: var(--rp-muted); background: var(--rp-bg); border: 1px solid var(--rp-border); border-radius: 999px; }
+.sm-foot { margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.sm-open { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; font-size: 13px; font-weight: 650; color: var(--rp-accent); text-decoration: none; border-radius: 6px; }
+.sm-open:hover { text-decoration: underline; text-underline-offset: 3px; }
+.sm-open:focus-visible { outline: 3px solid var(--rp-focus); outline-offset: 2px; }
+.sm-open__i { width: 14px; height: 14px; display: grid; transition: transform .2s var(--rp-ease); }
+.sm-open__i svg { width: 100%; height: 100%; }
+.sm-open:hover .sm-open__i { transform: translateX(2px); }
+.sm-tile__of { margin-top: -2px; font-size: 12px; font-weight: 600; color: var(--rp-muted); font-variant-numeric: tabular-nums; }
+.sm-chip { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; font-size: 12px; font-weight: 500; color: var(--rp-muted); background: var(--rp-bg); border: 1px solid var(--rp-border); border-radius: 999px; }
 .sm-chip svg { width: 14px; height: 14px; }
 .sm-vstack { display: flex; flex-direction: column; gap: 12px; }
 
