@@ -20,6 +20,8 @@ Sam runs CrunchCo's gift-basket warehouse. On a December Monday he has five minu
 
 Nothing is shipped or reserved. The candy-cane expiry (Jan 13) is a simulation input until Sam reads the label.
 
+Every judge sees the same Monday. The cards are built for the Monday after the snapshot date (Monday, Dec 14), so the numbers match SCO on whatever day you open the demo.
+
 
 ## Start RushProof
 
